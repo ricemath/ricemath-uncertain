@@ -5,7 +5,6 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
-#[cfg(feature = "alloc")]
 mod math;
 #[cfg(feature = "alloc")]
 mod uncertain;
@@ -21,3 +20,6 @@ pub use mc::{McResult, monte_carlo};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+mod fixed;
+pub use fixed::UncertainN;

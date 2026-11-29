@@ -27,6 +27,10 @@ cargo test --offline $J --workspace
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline $J --no-default-features
 
+step "no_std check crate, library without std and alloc (host)"
+cargo build --offline $J -p no-std-check
+cargo clippy --offline $J --no-default-features --all-targets -- -D warnings
+
 step "cargo clippy and test with alloc but no std"
 cargo clippy --offline $J --no-default-features --features alloc --all-targets -- -D warnings
 cargo test --offline $J --no-default-features --features alloc
@@ -37,6 +41,7 @@ RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
   cargo build --offline $J --no-default-features --target thumbv7em-none-eabihf
+  cargo build --offline $J -p no-std-check --target thumbv7em-none-eabihf
 else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
@@ -46,5 +51,12 @@ cargo clippy --offline $J --features mc --all-targets -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --features mc --no-deps
 cargo test --offline $J --features mc
 cargo test --offline $J --release --features mc --test mc
+
+step "no_std build for a target without an operating system (wasm32-unknown-unknown)"
+if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  cargo build --offline $J -p no-std-check --target wasm32-unknown-unknown
+else
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
+fi
 
 printf '\ngate: green\n'
