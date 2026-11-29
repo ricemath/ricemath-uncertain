@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Write the measured math oracle report from committed inputs and outputs."""
 import argparse
-from contextlib import redirect_stdout
 import io
 import json
+from contextlib import redirect_stdout
 from pathlib import Path
+
 from compare_math_routes import measure, table, tolerances
 from gen_cases_math import EDGES
 
@@ -38,6 +39,29 @@ REASONS = {
 }
 
 
+def write_corrections(previous_o, current_rows, correction_section):
+    """Print the correction audit, preserving it on later regenerations."""
+    if previous_o:
+        before = [json.loads(line) for line in previous_o.read_text().splitlines()][1:]
+        after = current_rows
+        assert len(before) == len(after)
+        changes = []
+        for old, new in zip(before, after):
+            assert {k: v for k, v in old.items() if k not in ('derivatives', 'std_dev')} == {k: v for k, v in new.items() if k not in ('derivatives', 'std_dev')}
+            if old != new:
+                changes.append((old, new))
+        print(f'{len(changes)} value lines changed. A comparison of all rows against the pre-correction fixture proved that every nominal and every field other than derivatives/std_dev is unchanged.\n')
+        print('| Case | Function | Component | Old value | New value |\n|---|---|---|---|---|')
+        for old, new in changes:
+            for component, previous, current in (('std_dev', old['std_dev'], new['std_dev']), *((f'd{i}', a, b) for i, (a, b) in enumerate(zip(old['derivatives'], new['derivatives'])))):
+                if previous != current:
+                    print(f"| {new['id']} | {new['function']} | {component} | {previous} | {current} |")
+    elif correction_section:
+        print(correction_section.strip())
+    else:
+        raise SystemExit('First correction report requires --previous-o')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previous-o', type=Path, help='old O fixture for the correction audit')
@@ -67,25 +91,7 @@ def main():
         print('X uses native umath functions where available: expm1 for exp_m1, log1p for ln_1p, log(x, base) for log, and native erfc and gamma. exp2(x) = 2**x; log2(x) = umath.log(x, 2); cbrt(x) = sign(x)*abs(x)**(1/3), selecting the sign from the nominal, including package power behavior at zero. Integer and real powers use the package power operator; abs uses its absolute-value operator. No custom derivative is supplied to X.\n')
         print('O independently maps to mpmath functions and differentiates the full expression in a normalized coordinate x=x0+abs(x0)*t (unit scale at zero). Version 3 checks each derivative at P and 2P decimal digits, starting at P=100 and doubling through P=3200 until relative agreement reaches 40 significant digits. Exact zeros are accepted only at P=3200; an unstable partial names the case and exits 1. Coordinates absent from an expression differentiate an exact constant. Stable partials feed the full covariance quadratic form. Nominals and output strings retain 50-digit precision; neither X nor crate math code is called.\n')
         print('## Route O corrections\n')
-        if args.previous_o:
-            before = [json.loads(line) for line in args.previous_o.read_text().splitlines()][1:]
-            after = routes[1][1:]
-            assert len(before) == len(after)
-            changes = []
-            for old, new in zip(before, after):
-                assert {k: v for k, v in old.items() if k not in ('derivatives', 'std_dev')} == {k: v for k, v in new.items() if k not in ('derivatives', 'std_dev')}
-                if old != new:
-                    changes.append((old, new))
-            print(f'{len(changes)} value lines changed. A comparison of all rows against the pre-correction fixture proved that every nominal and every field other than derivatives/std_dev is unchanged.\n')
-            print('| Case | Function | Component | Old value | New value |\n|---|---|---|---|---|')
-            for old, new in changes:
-                for component, previous, current in [('std_dev', old['std_dev'], new['std_dev']), *[(f'd{i}', a, b) for i, (a, b) in enumerate(zip(old['derivatives'], new['derivatives']))]]:
-                    if previous != current:
-                        print(f"| {new['id']} | {new['function']} | {component} | {previous} | {current} |")
-        elif correction_section:
-            print(correction_section.strip())
-        else:
-            raise SystemExit('First correction report requires --previous-o')
+        write_corrections(args.previous_o, routes[1][1:], correction_section)
         print('\n## Route X regeneration blocker\n')
         print('With corrected O, the proposed X-denominator comparison rejects case 1775 (tanh input 10.548380262286429), component std_dev: X=6.883246195243942e-10, O=6.8832464197667742306463972002915548520845545435391e-10, relative error=3.2618742067628356e-8. None of the closed skip rules applies: O is above 1e-150, X is nonzero, and the function is not gamma. Generation exited 1 and the X fixture remains version 2. Route X component skips, tight tolerances and the new replay contract remain blocked; the following table still uses the existing version-2 comparison.\n')
         print('## Measured tolerance table\n')

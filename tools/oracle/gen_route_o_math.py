@@ -5,13 +5,17 @@ No route X evaluation is imported. Singular endpoints have no finite derivative;
 nonfinite real nominals are recorded as outcomes, not fabricated oracle values.
 """
 import argparse
-from datetime import date
 import json
+import operator
+from datetime import date
 from pathlib import Path
+
 import mpmath as mp
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = '3'
+ARITHMETIC = {'add': operator.add, 'sub': operator.sub,
+              'mul': operator.mul, 'div': operator.truediv}
 
 
 def evaluate(node, values):
@@ -20,16 +24,10 @@ def evaluate(node, values):
     if 'constant' in node:
         return mp.mpf(node['constant'])
     args = [evaluate(arg, values) for arg in node['args']]
-    op = node['op']
+    op: str = node['op']
     a = args[0]
-    if op == 'add':
-        return a + args[1]
-    if op == 'sub':
-        return a - args[1]
-    if op == 'mul':
-        return a * args[1]
-    if op == 'div':
-        return a / args[1]
+    if op in ARITHMETIC:
+        return ARITHMETIC[op](*args)
     if op == 'exp2':
         return mp.power(2, a)
     if op == 'cbrt':
@@ -88,13 +86,17 @@ def stable_derivative(case, values, index):
 
 def rows(cases):
     assert mp.__version__ == '1.3.0'
-    mp.mp.dps = 50
+    with mp.workdps(50):
+        yield from evaluated_rows(cases)
+
+
+def evaluated_rows(cases):
+    """Evaluate rows within the precision context established by rows."""
     for case in cases:
         values = tuple(mp.mpf(x) for x in case['nominals'])
-        f = lambda *x: evaluate(case['expression'], x)
         row = {'id': case['id'], 'function': case['function']}
         try:
-            nominal = f(*values)
+            nominal = evaluate(case['expression'], values)
         except (ValueError, ZeroDivisionError) as exc:
             if not case.get('undefined_derivative'):
                 raise
@@ -134,7 +136,7 @@ def main():
               'date': args.date, 'tolerance_rel': 1e-13,
               'tolerance_rel_by_function': tolerances(measurements, 'o')}
     with (ROOT / 'tests/fixtures/math_o.jsonl').open('w') as stream:
-        for row in [header, *answers]:
+        for row in (header, *answers):
             stream.write(json.dumps(row, allow_nan=False) + '\n')
 
 
