@@ -21,6 +21,10 @@ cargo test --offline $J --workspace
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline $J --no-default-features
 
+step "cargo clippy and test with alloc but no std"
+cargo clippy --offline $J --no-default-features --features alloc --all-targets -- -D warnings
+cargo test --offline $J --no-default-features --features alloc
+
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 

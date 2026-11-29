@@ -5,9 +5,28 @@ the measured inputs it came from, so correlations are kept: `x - x` is exactly z
 `(x + y) / x` uses the covariance of numerator and denominator. This is the first-order (linear) method of the
 GUM, the behaviour of the Python package `uncertainties`, with a Monte Carlo mode to check it.
 
-## Status: started, nothing usable yet
+## Usage
 
-The repository is seeded. The SkyBuild factory builds it row by row (`PLAN.md`). Nothing is on crates.io.
+The allocated core supports arithmetic and correlated inputs. The default `std`
+feature enables `alloc`; `--no-default-features --features alloc` also supports the
+core in `no_std` environments with an allocator. Nothing is published yet.
+
+```rust
+# #[cfg(feature = "alloc")]
+# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+use ricemath_uncertain::{Uncertain, covariance};
+
+let x = Uncertain::new(10.0, 0.5)?;
+let y = Uncertain::new(3.0, 0.2)?;
+let total = &x + &y;
+assert_eq!(total.nominal(), 13.0);
+assert_eq!((&x - &x).std_dev(), 0.0);
+assert_eq!(covariance(&x, &total), x.variance());
+# Ok(())
+# }
+# #[cfg(not(feature = "alloc"))]
+# fn main() {}
+```
 
 Planned for 0.1: arithmetic, the math functions of `f64` with derivatives, covariance and correlation,
 correlated inputs, a Monte Carlo mode, `no_std` for microcontrollers, `f32` and `f64`, results bit-identical on
