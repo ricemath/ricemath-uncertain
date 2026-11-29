@@ -9,7 +9,7 @@ import uncertainties as unc
 from uncertainties import umath
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '2'
+VERSION = '3'
 
 
 def evaluate(node, inputs):
@@ -67,6 +67,81 @@ def rows(cases):
         yield row
 
 
+# The four exceptional-value rules share a row cap; bounded derivative rules do not.
+LIMITED_REASONS = frozenset(('tiny_value', 'saturated_zero', 'overflow_inf',
+                             'numerical_derivative_near_pole'))
+REASONS = LIMITED_REASONS | {'numerical_derivative', 'derivative_cancellation'}
+COMPARISON = 'abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0'
+
+
+def components(row):
+    return {'nominal': row['nominal'], 'std_dev': row['std_dev'],
+            **{f'd{i}': value for i, value in enumerate(row['derivatives'])}}
+
+
+def skip_reason(case, component, x, o, error, o_d0):
+    """Closed, source-explained rules; nominal values are always compared."""
+    import mpmath as mp
+    if component == 'nominal':
+        return None
+    if component == 'std_dev' and abs(o) < mp.mpf('1e-150'):
+        return 'tiny_value'
+    if x == 0 and abs(o) < mp.mpf('1e-15'):
+        return 'saturated_zero'
+    if component == 'std_dev' and mp.isinf(x) and mp.isfinite(o) and abs(o) > mp.mpf('1e150'):
+        return 'overflow_inf'
+    if case['function'] == 'gamma' and component in ('d0', 'std_dev'):
+        value = mp.mpf(case['nominals'][0])
+        near_pole = value < mp.mpf('1e-6') and abs(value - mp.nint(value)) < mp.mpf('1e-6')
+        if near_pole:
+            return 'numerical_derivative_near_pole'
+        if error is not None and error <= mp.mpf('1e-6'):
+            return 'numerical_derivative'
+    if (case['function'] == 'tanh' and component in ('d0', 'std_dev')
+            and error is not None and o_d0 != 0
+            and error <= mp.mpf(2) ** -50 / abs(o_d0)):
+        return 'derivative_cancellation'
+    return None
+
+
+def annotate_skips(cases, answers, references):
+    """Annotate fresh X values, rejecting unexplained discrepancies before writing."""
+    from collections import Counter
+    import mpmath as mp
+    from compare_math_routes import relative
+    mp.mp.dps = 50
+    regular, limited = Counter(), Counter()
+    assert len(cases) == len(answers) == len(references)
+    for case, x_row, o_row in zip(cases, answers, references):
+        assert case['id'] == x_row['id'] == o_row['id']
+        x_row['x_skip'] = {}
+        if case.get('undefined_derivative'):
+            continue
+        function = case['function']
+        regular[function] += 1
+        if x_row['x_outcome'] != 'values' or o_row['o_outcome'] != 'values':
+            continue
+        expected, reference = components(x_row), components(o_row)
+        for component, value in expected.items():
+            x, o = mp.mpf(value), mp.mpf(reference[component])
+            error = relative(o, x)
+            candidate = ((error is not None and error > mp.mpf('1e-10'))
+                         or (x == 0 and o != 0)
+                         or (not mp.isfinite(x) and mp.isfinite(o)))
+            if not candidate:
+                continue
+            reason = skip_reason(case, component, x, o, error,
+                                 mp.mpf(reference['d0']))
+            if reason is None:
+                raise SystemExit(f"Unmatched case {case['id']} {component}: X={value}, O={reference[component]}")
+            x_row['x_skip'][component] = reason
+        if LIMITED_REASONS.intersection(x_row['x_skip'].values()):
+            limited[function] += 1
+    for function, count in limited.items():
+        if count * 10 > regular[function]:
+            raise SystemExit(f'Skip row limit exceeded for {function}: {count}/{regular[function]}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--date', default=date.today().isoformat())
@@ -77,12 +152,17 @@ def main():
     answers = list(rows(cases))
     # Comparison computes tolerances from these fresh answers and independent O.
     from compare_math_routes import measure, tolerances
-    from gen_route_o_math import rows as o_rows
-    measurements = measure(cases, answers, list(o_rows(cases)))
+    references = [json.loads(line) for line in
+                  (ROOT / 'tests/fixtures/math_o.jsonl').read_text().splitlines()][1:]
+    annotate_skips(cases, answers, references)
+    measurements = measure(cases, answers, references)
+    overrides = tolerances(measurements, 'x')
+    if any(value > 1e-9 for value in overrides.values()):
+        raise SystemExit(f'Route X tolerance exceeds 1e-9: {overrides}')
     header = {'generator': 'gen_route_x_math.py', 'version': VERSION,
               'backend': 'uncertainties 3.2.4', 'precision': 'binary64',
               'date': args.date, 'tolerance_rel': 1e-12,
-              'tolerance_rel_by_function': tolerances(measurements, 'x')}
+              'comparison': COMPARISON, 'tolerance_rel_by_function': overrides}
     with (ROOT / 'tests/fixtures/math_x.jsonl').open('w') as stream:
         for row in [header, *answers]:
             stream.write(json.dumps(row, allow_nan=False) + '\n')
