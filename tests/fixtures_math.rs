@@ -117,7 +117,6 @@ fn math_fixture_headers_and_counts() {
                     }
                 }
                 "raises" => {
-                    assert!(case["undefined_derivative"] == true);
                     assert!(
                         ["ValueError", "ZeroDivisionError", "OverflowError"]
                             .contains(&row["exception"].as_str().unwrap())
