@@ -33,6 +33,32 @@ correlated inputs, a Monte Carlo mode, `no_std` for microcontrollers, `f32` and 
 every platform (through `libm`), each function checked against `uncertainties` and against a 50-digit
 calculation.
 
+## Embedded use
+
+Without default features the crate is `no_std` and needs no allocator
+(`default-features = false`). `UncertainN<T, N>` holds a nominal value and a dense array of
+derivatives with respect to `N` inputs declared by index, for `T = f32` or `f64`. It has the
+arithmetic, the math functions, covariance and correlation of `Uncertain`, and correlated
+inputs from a covariance matrix. With `f32` the math runs in the libm `f32` functions; the
+accuracy rule and the measured errors are in `docs/f32.md`.
+
+```rust
+use ricemath_uncertain::UncertainN;
+
+let x = UncertainN::<f32, 2>::input(0, 2.0, 0.1).unwrap();
+let y = UncertainN::<f32, 2>::input(1, 3.0, 0.2).unwrap();
+let z = x * y.sin() + 1.0;
+assert_eq!((x - x).std_dev(), 0.0);
+assert!(z.covariance(&x) > 0.0);
+let cov = [[0.04, 0.01], [0.01, 0.09]];
+let [a, b] = UncertainN::<f64, 2>::correlated([1.0, 2.0], cov).unwrap();
+assert!((a.correlation(&b) - 1.0 / 6.0).abs() < 1e-12);
+```
+
+The gate builds `examples/no_std_check`, a `#![no_std]` crate that uses `UncertainN`
+without `std` and `alloc`, for the host and, where the targets are installed, for
+`thumbv7em-none-eabihf` (Cortex-M4F) and `wasm32-unknown-unknown`.
+
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
