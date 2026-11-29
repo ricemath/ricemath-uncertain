@@ -1,0 +1,10 @@
+[package]
+name = "no-std-check"
+version = "0.0.0"
+edition = "2024"
+description = "Build check: ricemath-uncertain in a no_std crate without std and without alloc."
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+ricemath-uncertain = { path = "../..", default-features = false }
