@@ -33,10 +33,46 @@ def main():
             subprocess.run(command, cwd=ROOT, check=True)
         assert [digest(path) for path in paths] == expected
         assert [digest(path) for path in arithmetic] == before
-    from compare_math_routes import measure, tolerances
+    from compare_math_routes import (COMPARISON_X, COMPONENTS, SKIP_REASONS,
+                                     assign_skips, components, measure, relative,
+                                     skip_reason, tolerances)
     cases = json.loads((ROOT / paths[0]).read_text())['cases']
     routes = [[json.loads(line) for line in (ROOT / path).read_text().splitlines()]
               for path in paths[1:]]
+    import copy
+    import mpmath as mp
+    mp.mp.dps = 50
+    x_header = routes[0][0]
+    assert x_header['version'] == '3'
+    assert x_header['comparison'] == COMPARISON_X
+    assert 0 < x_header['tolerance_rel'] <= 1e-9
+    assert all(0 < value <= 1e-9 for value in x_header['tolerance_rel_by_function'].values())
+    regenerated = copy.deepcopy(routes[0][1:])
+    assign_skips(cases, regenerated, routes[1][1:])
+    assert regenerated == routes[0][1:]
+    for case, x, o in zip(cases, routes[0][1:], routes[1][1:]):
+        assert isinstance(x['x_skip'], dict)
+        assert 'nominal' not in x['x_skip']
+        for component, reason in x['x_skip'].items():
+            assert component in COMPONENTS and reason in SKIP_REASONS
+            assert reason == skip_reason(case, component, components(x)[component], components(o)[component])
+        if case.get('undefined_derivative') or x['x_outcome'] != 'values' or o['o_outcome'] != 'values':
+            continue
+        tolerance = x_header['tolerance_rel_by_function'].get(case['function'], x_header['tolerance_rel'])
+        for component, xv in components(x).items():
+            if component not in x['x_skip']:
+                error = relative(components(o)[component], xv)
+                assert error is None or error <= tolerance, (case['id'], component, error)
+    # Given an unexplained nominal discrepancy, classification must fail closed.
+    # This changed copy never writes a fixture or modifies an input case.
+    bad = copy.deepcopy(routes[0][1:])
+    bad[0]['nominal'] = str(mp.mpf(bad[0]['nominal']) * 2)
+    try:
+        assign_skips(cases, bad, routes[1][1:])
+    except ValueError as exc:
+        assert 'case 0 nominal:' in str(exc) and 'X=' in str(exc) and 'O=' in str(exc)
+    else:
+        raise AssertionError('unexplained component accepted')
     measurements = measure(cases, routes[0][1:], routes[1][1:])
     for route, data in zip(('x', 'o'), routes):
         assert data[0]['tolerance_rel_by_function'] == tolerances(measurements, route)
