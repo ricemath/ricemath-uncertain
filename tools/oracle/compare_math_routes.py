@@ -57,11 +57,15 @@ def measure(cases, x_rows, o_rows):
         if x.get('x_outcome') == 'values':
             entry['paired'] += 1
             for field in ('nominal', 'std_dev'):
-                error = relative(x[field], o[field])
+                if field in x.get('x_skip', {}):
+                    continue
+                error = relative(o[field], x[field])
                 if error is not None:
                     entry[field] = max(entry[field], error)
             for i, (a, b) in enumerate(zip(x['derivatives'], o['derivatives'])):
-                error = relative(a, b)
+                if f'd{i}' in x.get('x_skip', {}):
+                    continue
+                error = relative(b, a)
                 if error is not None:
                     entry['derivatives'][i] = max(entry['derivatives'][i], error)
         try:
@@ -92,7 +96,7 @@ def tolerances(measurements, route):
 
 
 def table(measurements):
-    print('| function | nominal X/O | std dev X/O | d0 X/O | d1 X/O | math/O | paired | math cases |')
+    print('| function | nominal replay | std dev replay | d0 replay | d1 replay | math/O | paired | math cases |')
     print('|---|---:|---:|---:|---:|---:|---:|---:|')
     for function, entry in measurements.items():
         numbers = [entry['nominal'], entry['std_dev'], *entry['derivatives'], entry['math']]
