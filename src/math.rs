@@ -16,22 +16,43 @@ pub(crate) fn d_exp_m1(x: f64) -> (f64, f64) {
 fn defined(condition: bool, derivative: f64) -> f64 {
     if condition { derivative } else { f64::NAN }
 }
+fn ln(x: f64) -> f64 {
+    if (0.5..=1.5).contains(&x) {
+        libm::log1p(x - 1.0)
+    } else {
+        libm::log(x)
+    }
+}
 pub(crate) fn d_ln(x: f64) -> (f64, f64) {
-    (libm::log(x), defined(x > 0.0, 1.0 / x))
+    (ln(x), defined(x > 0.0, 1.0 / x))
 }
 pub(crate) fn d_ln_1p(x: f64) -> (f64, f64) {
     (libm::log1p(x), defined(x > -1.0, 1.0 / (1.0 + x)))
 }
 pub(crate) fn d_log10(x: f64) -> (f64, f64) {
-    (libm::log10(x), defined(x > 0.0, (1.0 / x) / LN_10))
+    (
+        if (0.5..=1.5).contains(&x) {
+            ln(x) / LN_10
+        } else {
+            libm::log10(x)
+        },
+        defined(x > 0.0, (1.0 / x) / LN_10),
+    )
 }
 pub(crate) fn d_log2(x: f64) -> (f64, f64) {
-    (libm::log2(x), defined(x > 0.0, (1.0 / x) / LN_2))
+    (
+        if (0.5..=1.5).contains(&x) {
+            ln(x) / LN_2
+        } else {
+            libm::log2(x)
+        },
+        defined(x > 0.0, (1.0 / x) / LN_2),
+    )
 }
 pub(crate) fn d_log(x: f64, base: f64) -> (f64, f64) {
-    let b = libm::log(base);
+    let b = ln(base);
     (
-        libm::log(x) / b,
+        ln(x) / b,
         defined(x > 0.0 && base > 0.0 && base != 1.0, (1.0 / x) / b),
     )
 }
@@ -58,7 +79,7 @@ pub(crate) fn d_powi(x: f64, p: i32) -> (f64, f64) {
 }
 pub(crate) fn d_pow(x: f64, p: f64) -> (f64, f64, f64) {
     let (y, dx) = d_powf(x, p);
-    (y, dx, defined(x > 0.0, y * libm::log(x)))
+    (y, dx, defined(x > 0.0, y * ln(x)))
 }
 pub(crate) fn d_sin(x: f64) -> (f64, f64) {
     (libm::sin(x), libm::cos(x))
