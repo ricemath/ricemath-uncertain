@@ -1,0 +1,43 @@
+# AGENTS.md: rules for every agent and person working in this repository
+
+`CLAUDE.md` points here. Read `PLAN.md` first (scope and rows).
+
+## 1. Sources (provenance)
+
+1. Read only the code sources in `PROVENANCE.md` (today: the Python package `uncertainties`,
+   BSD-3-Clause, at the tag named there). To add one: check its licence, then add a row first.
+2. Never read, run or copy code or tests of a library under GPL, LGPL, AGPL or CeCILL, or with
+   no licence. Papers and public documentation may be read.
+3. Allowed licences for code you read or port from: MIT, BSD, Apache-2.0, Boost, ISC, public domain.
+4. Dependencies of the library: `libm` only (owner decision 2026-11-28). Any other dependency
+   needs the owner's approval. Dev-dependencies for tests are allowed (licence check with cargo deny).
+5. Code and comments name no build box and no development branch.
+
+## 2. Fixture rule
+
+1. Fixtures (`tests/fixtures/`) are produced by committed generator scripts in `tools/oracle/`.
+   Never type a fixture value.
+2. Implementation rows may not change the fixtures or the generators. If a fixture looks wrong,
+   stop and report it.
+3. A validation route must not call the code under test. Route O (an mpmath calculation of the
+   derivatives at 50 digits) shares no code with the implementation; route X is the Python
+   package `uncertainties`.
+4. A fixture file starts with a header line that names the generator, its version, the
+   precision and the date.
+5. Tolerances are written in a spec or a fixture header, not in the test code.
+
+## 3. Citation rule
+
+1. A citation has a source, a locator and a `read` value (`direct` or `via`).
+2. Never write an equation number, page, clause or DOI that you did not read. A missing locator
+   is written `missing`.
+
+## 4. Quality rules
+
+1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.
+2. The crate is `no_std` without the default feature `std`; all transcendental math goes
+   through `libm`, so results are bit-identical on every platform (owner decisions 2026-11-28).
+3. Every public function has tests against at least two routes of different kinds.
+4. `tools/gate.sh` must be green before you hand work in. It runs cargo offline.
+5. Keep builds small (`nice -n 10`, `-j 2`). Run no other project's tests.
+6. Do not publish, push, or create remote repositories. The owner does the first publish.

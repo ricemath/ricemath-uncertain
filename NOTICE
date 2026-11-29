@@ -1,0 +1,42 @@
+ricemath-uncertain
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. Notices are kept as the licences require.
+
+1. uncertainties (Python package)
+   Repository:  https://github.com/lmfit/uncertainties
+   Tag:         3.2.4 (commit 3045fe423e6d4e8f3f9d4baaa86dfa2376591c70)
+   Licence:     BSD-3-Clause (file LICENSE.txt at that tag)
+   Used for:    the behaviour to match (linear propagation, correlations, derived-variable
+                rules) and computed values for test fixtures (route X). No source file of it
+                is copied into this repository.
+   Its notice, quoted as the licence requires:
+
+     Copyright (c) 2010-2020, Eric O. LEBIGOT (EOL).
+     All rights reserved.
+     
+     Redistribution and use in source and binary forms, with or without modification, are 
+     permitted provided that the following conditions are met:
+     
+         * Redistributions of source code must retain the above copyright notice, this list of 
+     conditions and the following disclaimer.
+         * Redistributions in binary form must reproduce the above copyright notice, this list 
+     of conditions and the following disclaimer in the documentation and/or other materials 
+     provided with the distribution.
+         * The names of its contributors may not be used to endorse or promote products derived 
+     from this software without specific prior written permission.
+     
+     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS 
+     OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF 
+     MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE 
+     COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, 
+     EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF 
+     SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) 
+     HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR 
+     TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS 
+     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+2. JCGM 100:2008 (GUM) and JCGM 101:2008 (Monte Carlo supplement)
+   Free documents of the Joint Committee for Guides in Metrology (BIPM). Read for the
+   definitions of standard uncertainty, covariance and the Monte Carlo method. No text is copied.

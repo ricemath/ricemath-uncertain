@@ -1,0 +1,28 @@
+[package]
+name = "ricemath-uncertain"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Numbers with uncertainty in Rust: first-order (linear) propagation with full correlation tracking, as the Python package uncertainties does, and a Monte Carlo mode."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["uncertainty", "error-propagation", "measurement", "gum", "metrology"]
+categories = ["science", "mathematics", "no-std"]
+repository = "https://github.com/ricemath/ricemath-uncertain-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+
+[features]
+default = ["std"]
+std = []
+
+# No dependencies yet. Row UNC-2 adds `libm` (owner decision 2026-11-28: all transcendental math
+# goes through libm, so results are bit-identical on every platform).
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
