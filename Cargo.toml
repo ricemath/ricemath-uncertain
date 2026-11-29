@@ -16,6 +16,7 @@ publish = false
 default = ["std"]
 std = ["alloc"]
 alloc = []
+mc = ["alloc"]
 
 [dependencies]
 libm = "0.2"

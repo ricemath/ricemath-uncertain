@@ -46,6 +46,12 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "feature mc: clippy, doc, and tests in debug and release"
+cargo clippy --offline $J --features mc --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --features mc --no-deps
+cargo test --offline $J --features mc
+cargo test --offline $J --release --features mc --test mc
+
 step "no_std build for a target without an operating system (wasm32-unknown-unknown)"
 if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
   cargo build --offline $J -p no-std-check --target wasm32-unknown-unknown
