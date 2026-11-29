@@ -50,7 +50,7 @@ standard deviation, and derivatives per route. Record these measurements in the
 commit message. Header/count checks also require ordered IDs, finite answers,
 nonnegative standard deviations, and the expected number of partial derivatives.
 
-## Math oracles (schema version 2)
+## Math oracles (schema version 3)
 
 Generate and inspect the math routes independently of any crate math functions:
 
@@ -80,7 +80,8 @@ The logarithmic and atanh endpoints raise ValueError in route X; abs(0) has a
 finite package derivative. The measured endpoint table is in docs/oracle-math.md.
 
 Route O records `o_outcome: "values"` only on differentiable cases, using
-50-digit mpmath differentiation and the covariance quadratic form. At flagged
+adaptive mpmath differentiation checked to 40 significant digits at P and 2P digits
+(starting at P=100, doubling through P=3200), 50-digit serialization, and the covariance quadratic form. At flagged
 endpoints with a finite nominal it records `o_outcome: "undefined_derivative"`
 and that nominal, with no derivative claim. A nonfinite nominal instead has
 `o_outcome: "nonfinite_nominal"`; an exception has `o_outcome: "raises"`.
@@ -92,7 +93,10 @@ replay even when the package gives finite derivatives. U4 is a crate rule;
 Header `tolerance_rel_by_function` overrides the default for that function only.
 The comparison uses the arithmetic rule (relative to the expected nonzero value,
 absolute for expected zero), ignores nonfinite pairs, and reports sample counts.
-Route X overrides are 10 times the maximum finite X/O discrepancy above 1e-13;
+Route X rows carry `x_skip`, mapping excluded components to documented reason codes.
+X comparison uses X as expected and denominator; zero X uses absolute error.
+Route X overrides are 10 times the maximum unskipped finite discrepancy above 1e-13,
+capped at 1e-9; unmatched skip candidates and over 10% skipped rows abort generation;
 route O overrides are 8 times the maximum finite Python math/O nominal error above
 1.25e-14. Python math measurements compare the function itself before any surrounding arithmetic.
 Neither threshold is a library implementation measurement. See the measured table
