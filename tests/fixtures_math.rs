@@ -76,7 +76,7 @@ fn math_fixture_headers_and_counts() {
         let mut lines = text.lines();
         let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
         assert_eq!(header["generator"], format!("gen_route_{route}_math.py"));
-        assert_eq!(header["version"], if route == "o" { "3" } else { "2" });
+        assert_eq!(header["version"], "3");
         let (backend, precision) = if route == "x" {
             ("uncertainties 3.2.4", "binary64")
         } else {
@@ -92,8 +92,19 @@ fn math_fixture_headers_and_counts() {
         for (function, value) in header["tolerance_rel_by_function"].as_object().unwrap() {
             assert!(FUNCTIONS.contains(&function.as_str()));
             tolerance(value);
+            if route == "x" {
+                assert!(value.as_f64().unwrap() <= 1e-9);
+            }
             assert!(value.as_f64().unwrap() > header["tolerance_rel"].as_f64().unwrap());
         }
+        if route == "x" {
+            assert_eq!(
+                header["comparison"],
+                "abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0"
+            );
+        }
+        let mut regular = BTreeMap::new();
+        let mut limited = BTreeMap::new();
         let rows: Vec<Value> = lines
             .map(|line| serde_json::from_str(line).unwrap())
             .collect();
@@ -101,6 +112,40 @@ fn math_fixture_headers_and_counts() {
         for (case, row) in cases.iter().zip(rows) {
             assert_eq!(row["id"], case["id"]);
             assert_eq!(row["function"], case["function"]);
+            if route == "x" {
+                let skips = row["x_skip"].as_object().expect("component skip map");
+                for (component, reason) in skips {
+                    assert!(["std_dev", "d0", "d1"].contains(&component.as_str()));
+                    assert!(
+                        [
+                            "tiny_value",
+                            "saturated_zero",
+                            "overflow_inf",
+                            "numerical_derivative_near_pole",
+                            "numerical_derivative",
+                            "derivative_cancellation"
+                        ]
+                        .contains(&reason.as_str().unwrap())
+                    );
+                }
+                if case["undefined_derivative"] != true {
+                    let function = case["function"].as_str().unwrap();
+                    *regular.entry(function).or_insert(0) += 1;
+                    if skips.values().any(|reason| {
+                        [
+                            "tiny_value",
+                            "saturated_zero",
+                            "overflow_inf",
+                            "numerical_derivative_near_pole",
+                        ]
+                        .contains(&reason.as_str().unwrap())
+                    }) {
+                        *limited.entry(function).or_insert(0) += 1;
+                    }
+                } else {
+                    assert!(skips.is_empty());
+                }
+            }
             let outcome = row[format!("{route}_outcome")].as_str().unwrap();
             match outcome {
                 "values" => {
@@ -130,6 +175,9 @@ fn math_fixture_headers_and_counts() {
                 }
                 _ => panic!("unexpected outcome {outcome}"),
             }
+        }
+        for (function, count) in limited {
+            assert!(count * 10 <= regular[function], "{function}");
         }
     }
 }
