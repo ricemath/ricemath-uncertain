@@ -161,13 +161,18 @@ impl Uncertain {
 
 /// Returns the covariance contributed by shared independent inputs.
 pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
+    scaled_covariance(a, b, 1.0, 1.0)
+}
+
+fn scaled_covariance(a: &Uncertain, b: &Uncertain, sa: f64, sb: f64) -> f64 {
     let (mut i, mut j, mut sum) = (0, 0, 0.0);
     while i < a.derivatives.len() && j < b.derivatives.len() {
         match a.derivatives[i].0.cmp(&b.derivatives[j].0) {
             core::cmp::Ordering::Less => i += 1,
             core::cmp::Ordering::Greater => j += 1,
             core::cmp::Ordering::Equal => {
-                sum += (a.derivatives[i].1 * a.std_devs[i]) * (b.derivatives[j].1 * b.std_devs[j]);
+                sum += (a.derivatives[i].1 * a.std_devs[i] / sa)
+                    * (b.derivatives[j].1 * b.std_devs[j] / sb);
                 i += 1;
                 j += 1;
             }
@@ -182,7 +187,7 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     if sa == 0.0 || sb == 0.0 {
         f64::NAN
     } else {
-        covariance(a, b) / sa / sb
+        scaled_covariance(a, b, sa, sb)
     }
 }
 
