@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Write the measured math oracle report from committed inputs and outputs."""
+import argparse
 from contextlib import redirect_stdout
 import io
 import json
@@ -38,6 +39,11 @@ REASONS = {
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--previous-o', type=Path, help='old O fixture for the correction audit')
+    args = parser.parse_args()
+    prior_report = (ROOT / 'docs/oracle-math.md').read_text()
+    correction_section = prior_report.split('## Route O corrections\n', 1)[1].split('\n## ', 1)[0] if '## Route O corrections\n' in prior_report else None
     cases = json.loads((ROOT / 'tools/oracle/cases_math.json').read_text())['cases']
     routes = [[json.loads(line) for line in (ROOT / f'tests/fixtures/math_{r}.jsonl').read_text().splitlines()]
               for r in ('x', 'o')]
@@ -59,7 +65,29 @@ def main():
                 print(f"| {case['function']} | {case['nominals']} | {x['x_outcome']}: {x.get('exception', x.get('derivatives'))} | {o['o_outcome']}: {o.get('nominal', o.get('exception'))} |")
         print('\n## Function formulas and independence\n')
         print('X uses native umath functions where available: expm1 for exp_m1, log1p for ln_1p, log(x, base) for log, and native erfc and gamma. exp2(x) = 2**x; log2(x) = umath.log(x, 2); cbrt(x) = sign(x)*abs(x)**(1/3), selecting the sign <<cut 197 chars by kit>>
-        print('O independently maps to mpmath functions, using sign(x)*root(abs(x),3) for the real cube root and log(x,2) for log2. It differentiates the full expression at 50 decimal digits with mp.diff, in a normalized coordinate x = x0 + <<cut 404 chars by kit>>
+        print('O independently maps to mpmath functions and differentiates the full expression in a normalized coordinate x=x0+abs(x0)*t (unit scale at zero). Version 3 checks each derivative at P and 2P decimal digits, starting at P=100 and doubling through P=3200 until relative agreement reaches 40 significant digits. Exact zeros are accepted only at P=3200; an unstable partial names the case and exits 1. Coordinates absent from an expression differentiate an exact constant. Stable partials feed the full covariance quadratic form. Nominals and output strings retain 50-digit precision; neither X nor crate math code is called.\n')
+        print('## Route O corrections\n')
+        if args.previous_o:
+            before = [json.loads(line) for line in args.previous_o.read_text().splitlines()][1:]
+            after = routes[1][1:]
+            assert len(before) == len(after)
+            changes = []
+            for old, new in zip(before, after):
+                assert {k: v for k, v in old.items() if k not in ('derivatives', 'std_dev')} == {k: v for k, v in new.items() if k not in ('derivatives', 'std_dev')}
+                if old != new:
+                    changes.append((old, new))
+            print(f'{len(changes)} value lines changed. A comparison of all rows against the pre-correction fixture proved that every nominal and every field other than derivatives/std_dev is unchanged.\n')
+            print('| Case | Function | Component | Old value | New value |\n|---|---|---|---|---|')
+            for old, new in changes:
+                for component, previous, current in [('std_dev', old['std_dev'], new['std_dev']), *[(f'd{i}', a, b) for i, (a, b) in enumerate(zip(old['derivatives'], new['derivatives']))]]:
+                    if previous != current:
+                        print(f"| {new['id']} | {new['function']} | {component} | {previous} | {current} |")
+        elif correction_section:
+            print(correction_section.strip())
+        else:
+            raise SystemExit('First correction report requires --previous-o')
+        print('\n## Route X regeneration blocker\n')
+        print('With corrected O, the proposed X-denominator comparison rejects case 1775 (tanh input 10.548380262286429), component std_dev: X=6.883246195243942e-10, O=6.8832464197667742306463972002915548520845545435391e-10, relative error=3.2618742067628356e-8. None of the closed skip rules applies: O is above 1e-150, X is nonzero, and the function is not gamma. Generation exited 1 and the X fixture remains version 2. Route X component skips, tight tolerances and the new replay contract remain blocked; the following table still uses the existing version-2 comparison.\n')
         print('## Measured tolerance table\n')
         print('For expected nonzero values, error = abs(actual-expected)/abs(expected); expected zero uses absolute error. Maximum finite discrepancies are measured across all regular cases; endpoint outcomes and nonfinite pairs are exclude <<cut 264 chars by kit>>
         table(measurements)
