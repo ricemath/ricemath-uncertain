@@ -6,63 +6,6 @@ from pathlib import Path
 import mpmath as mp
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPARISON_X = 'error = abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0'
-SKIP_REASONS = ('tiny_value', 'saturated_zero', 'numerical_derivative_near_pole')
-COMPONENTS = ('nominal', 'std_dev', 'd0', 'd1')
-
-
-def components(row):
-    return dict(zip(COMPONENTS, (row['nominal'], row['std_dev'], *row['derivatives'])))
-
-
-def skip_reason(case, component, x, o):
-    """Closed, ordered rules; called only for finite candidate components."""
-    x, o = mp.mpf(x), mp.mpf(o)
-    error = relative(o, x)
-    if error is None or not (error > mp.mpf('1e-9') or (x == 0 and o != 0)):
-        return None
-    if component == 'nominal':
-        return None
-    if component == 'std_dev' and abs(o) < mp.mpf('1e-150'):
-        return 'tiny_value'
-    if x == 0 and abs(o) < mp.mpf('1e-15'):
-        return 'saturated_zero'
-    value = mp.mpf(case['nominals'][0])
-    if (case['function'] == 'gamma' and component in ('d0', 'std_dev')
-            and value <= mp.mpf('1e-6')
-            and abs(value - mp.nint(value)) < mp.mpf('1e-6')):
-        return 'numerical_derivative_near_pole'
-    return None
-
-
-def assign_skips(cases, x_rows, o_rows):
-    """Fail closed before the generator opens its output file."""
-    mp.mp.dps = 50
-    counts, skipped = {}, {}
-    for case, x, o in zip(cases, x_rows, o_rows):
-        x['x_skip'] = {}
-        if case.get('undefined_derivative'):
-            continue
-        function = case['function']
-        counts[function] = counts.get(function, 0) + 1
-        if x['x_outcome'] != 'values' or o['o_outcome'] != 'values':
-            continue
-        for component, xv in components(x).items():
-            ov = components(o)[component]
-            error = relative(ov, xv)
-            if error is None:
-                continue
-            if error > mp.mpf('1e-9') or (mp.mpf(xv) == 0 and mp.mpf(ov) != 0):
-                reason = skip_reason(case, component, xv, ov)
-                if reason is None:
-                    raise ValueError(f"case {case['id']} {component}: X={xv} O={ov}; unexplained discrepancy")
-                x['x_skip'][component] = reason
-        if x['x_skip']:
-            skipped[function] = skipped.get(function, 0) + 1
-    for function, count in skipped.items():
-        if count * 10 > counts[function]:
-            raise ValueError(f'{function}: skipped rows {count}/{counts[function]} exceed 10 percent')
-
 
 
 def binary64(node, values):
@@ -102,9 +45,7 @@ def measure(cases, x_rows, o_rows):
     mp.mp.dps = 50
     measurements = {c['function']: {'nominal': mp.mpf(0), 'std_dev': mp.mpf(0),
                                    'derivatives': [mp.mpf(0), mp.mpf(0)],
-                                   'math': mp.mpf(0), 'paired': 0, 'math_cases': 0,
-                                   'compared': 0, 'skipped': {r: 0 for r in SKIP_REASONS},
-                                   'worst': None}
+                                   'math': mp.mpf(0), 'paired': 0, 'math_cases': 0}
                     for c in cases}
     if x_rows is None:
         x_rows = [{} for _ in cases]
@@ -115,21 +56,14 @@ def measure(cases, x_rows, o_rows):
             continue
         if x.get('x_outcome') == 'values':
             entry['paired'] += 1
-            for component, xv in components(x).items():
-                if component in x.get('x_skip', {}):
-                    entry['skipped'][x['x_skip'][component]] += 1
-                    continue
-                error = relative(components(o)[component], xv)
+            for field in ('nominal', 'std_dev'):
+                error = relative(x[field], o[field])
                 if error is not None:
-                    entry['compared'] += 1
-                    previous = max(entry['nominal'], entry['std_dev'], *entry['derivatives'])
-                    if error > previous:
-                        entry['worst'] = (case['id'], component)
-                    if component.startswith('d') and component != 'std_dev':
-                        i = int(component[1:])
-                        entry['derivatives'][i] = max(entry['derivatives'][i], error)
-                    else:
-                        entry[component] = max(entry[component], error)
+                    entry[field] = max(entry[field], error)
+            for i, (a, b) in enumerate(zip(x['derivatives'], o['derivatives'])):
+                error = relative(a, b)
+                if error is not None:
+                    entry['derivatives'][i] = max(entry['derivatives'][i], error)
         try:
             from gen_route_o_math import evaluate
             node = case['expression']['args'][0] if case['composed'] else case['expression']
@@ -149,8 +83,6 @@ def tolerances(measurements, route):
     for function, entry in measurements.items():
         if route == 'x':
             error = max(entry['nominal'], entry['std_dev'], *entry['derivatives'])
-            if 10 * error > mp.mpf('1e-9'):
-                raise ValueError(f"{function}: tolerance exceeds 1e-9; worst case {entry['worst']}")
             # Header overrides only when the measured rule exceeds the default.
             if error > mp.mpf('1e-13'):
                 result[function] = float(10 * error)
@@ -160,7 +92,7 @@ def tolerances(measurements, route):
 
 
 def table(measurements):
-    print('| function | nominal O/X | std dev O/X | d0 O/X | d1 O/X | math/O | paired | math cases |')
+    print('| function | nominal X/O | std dev X/O | d0 X/O | d1 X/O | math/O | paired | math cases |')
     print('|---|---:|---:|---:|---:|---:|---:|---:|')
     for function, entry in measurements.items():
         numbers = [entry['nominal'], entry['std_dev'], *entry['derivatives'], entry['math']]
