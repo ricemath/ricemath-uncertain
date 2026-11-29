@@ -47,7 +47,7 @@ dependencies = [
 
 [[package]]
 name = "ricemath-uncertain"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "libm",
  "serde_json",
