@@ -651,4 +651,3 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);
     value.unary(nominal, derivative)
 }
-

@@ -30,7 +30,10 @@ pub(crate) fn d_log2(x: f64) -> (f64, f64) {
 }
 pub(crate) fn d_log(x: f64, base: f64) -> (f64, f64) {
     let b = libm::log(base);
-    (libm::log(x) / b, defined(x > 0.0 && base > 0.0 && base != 1.0, (1.0 / x) / b))
+    (
+        libm::log(x) / b,
+        defined(x > 0.0 && base > 0.0 && base != 1.0, (1.0 / x) / b),
+    )
 }
 pub(crate) fn d_sqrt(x: f64) -> (f64, f64) {
     let y = sqrt(x);
@@ -41,7 +44,11 @@ pub(crate) fn d_cbrt(x: f64) -> (f64, f64) {
     (y, defined(x != 0.0, (1.0 / y) / y / 3.0))
 }
 pub(crate) fn d_powf(x: f64, p: f64) -> (f64, f64) {
-    let derivative = if p == 0.0 { 0.0 } else if p == 1.0 { 1.0 } else {
+    let derivative = if p == 0.0 {
+        0.0
+    } else if p == 1.0 {
+        1.0
+    } else {
         defined(x != 0.0 || p > 1.0, p * libm::pow(x, p - 1.0))
     };
     (libm::pow(x, p), derivative)
@@ -53,14 +60,21 @@ pub(crate) fn d_pow(x: f64, p: f64) -> (f64, f64, f64) {
     let (y, dx) = d_powf(x, p);
     (y, dx, defined(x > 0.0, y * libm::log(x)))
 }
-pub(crate) fn d_sin(x: f64) -> (f64, f64) { (libm::sin(x), libm::cos(x)) }
-pub(crate) fn d_cos(x: f64) -> (f64, f64) { (libm::cos(x), -libm::sin(x)) }
+pub(crate) fn d_sin(x: f64) -> (f64, f64) {
+    (libm::sin(x), libm::cos(x))
+}
+pub(crate) fn d_cos(x: f64) -> (f64, f64) {
+    (libm::cos(x), -libm::sin(x))
+}
 pub(crate) fn d_tan(x: f64) -> (f64, f64) {
     let c = libm::cos(x);
     (libm::tan(x), 1.0 / c / c)
 }
 pub(crate) fn d_asin(x: f64) -> (f64, f64) {
-    (libm::asin(x), defined(x.abs() < 1.0, 1.0 / sqrt((1.0 - x) * (1.0 + x))))
+    (
+        libm::asin(x),
+        defined(x.abs() < 1.0, 1.0 / sqrt((1.0 - x) * (1.0 + x))),
+    )
 }
 pub(crate) fn d_acos(x: f64) -> (f64, f64) {
     (libm::acos(x), -d_asin(x).1)
@@ -72,20 +86,36 @@ pub(crate) fn d_atan(x: f64) -> (f64, f64) {
 pub(crate) fn d_atan2(y: f64, x: f64) -> (f64, f64, f64) {
     let h = hypot(x, y);
     let valid = h != 0.0 && !(y == 0.0 && x < 0.0);
-    (libm::atan2(y, x), defined(valid, (x / h) / h), defined(valid, -(y / h) / h))
+    (
+        libm::atan2(y, x),
+        defined(valid, (x / h) / h),
+        defined(valid, -(y / h) / h),
+    )
 }
-pub(crate) fn d_sinh(x: f64) -> (f64, f64) { (libm::sinh(x), libm::cosh(x)) }
-pub(crate) fn d_cosh(x: f64) -> (f64, f64) { (libm::cosh(x), libm::sinh(x)) }
+pub(crate) fn d_sinh(x: f64) -> (f64, f64) {
+    (libm::sinh(x), libm::cosh(x))
+}
+pub(crate) fn d_cosh(x: f64) -> (f64, f64) {
+    (libm::cosh(x), libm::sinh(x))
+}
 pub(crate) fn d_tanh(x: f64) -> (f64, f64) {
     let e = libm::exp(-2.0 * x.abs());
     (libm::tanh(x), 4.0 * e / ((1.0 + e) * (1.0 + e)))
 }
-pub(crate) fn d_asinh(x: f64) -> (f64, f64) { (libm::asinh(x), 1.0 / hypot(x, 1.0)) }
+pub(crate) fn d_asinh(x: f64) -> (f64, f64) {
+    (libm::asinh(x), 1.0 / hypot(x, 1.0))
+}
 pub(crate) fn d_acosh(x: f64) -> (f64, f64) {
-    (libm::acosh(x), defined(x > 1.0, (1.0 / sqrt(x - 1.0)) / sqrt(x + 1.0)))
+    (
+        libm::acosh(x),
+        defined(x > 1.0, (1.0 / sqrt(x - 1.0)) / sqrt(x + 1.0)),
+    )
 }
 pub(crate) fn d_atanh(x: f64) -> (f64, f64) {
-    (libm::atanh(x), defined(x.abs() < 1.0, (1.0 / (1.0 - x)) / (1.0 + x)))
+    (
+        libm::atanh(x),
+        defined(x.abs() < 1.0, (1.0 / (1.0 - x)) / (1.0 + x)),
+    )
 }
 pub(crate) fn d_hypot(x: f64, y: f64) -> (f64, f64, f64) {
     let h = hypot(x, y);
@@ -118,13 +148,24 @@ fn digamma(mut x: f64) -> f64 {
         x += 1.0;
     }
     let z = 1.0 / x / x;
-    let series = z * (1.0 / 12.0 - z * (1.0 / 120.0 - z * (1.0 / 252.0
-        - z * (1.0 / 240.0 - z * (1.0 / 132.0 - z * (691.0 / 32760.0
-        - z * (1.0 / 12.0 - z * (3617.0 / 8160.0))))))));
+    let series = z
+        * (1.0 / 12.0
+            - z * (1.0 / 120.0
+                - z * (1.0 / 252.0
+                    - z * (1.0 / 240.0
+                        - z * (1.0 / 132.0
+                            - z * (691.0 / 32760.0 - z * (1.0 / 12.0 - z * (3617.0 / 8160.0))))))));
     correction + libm::log(x) - 0.5 / x - series
 }
 pub(crate) fn d_gamma(x: f64) -> (f64, f64) {
     let y = libm::tgamma(x);
     let derivative = libm::exp(libm::lgamma(x)) * digamma(x);
-    (y, if y.is_sign_negative() { -derivative } else { derivative })
+    (
+        y,
+        if y.is_sign_negative() {
+            -derivative
+        } else {
+            derivative
+        },
+    )
 }
