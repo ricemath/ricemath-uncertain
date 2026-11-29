@@ -15,10 +15,10 @@ publish = false
 [features]
 default = ["std"]
 std = ["alloc"]
-alloc = ["dep:libm"]
+alloc = []
 
 [dependencies]
-libm = { version = "0.2", optional = true }
+libm = "0.2"
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -29,3 +29,6 @@ all = { level = "warn", priority = -1 }
 
 [dev-dependencies]
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
+
+[workspace]
+members = ["examples/no_std_check"]

@@ -1,168 +1,257 @@
-//! Scalar libm boundary and analytic first derivatives.
+//! Scalar libm boundary and analytic first derivatives, for `f32` and `f64`.
 use core::f64::consts::{LN_2, LN_10, PI};
+use core::ops::{Add, Div, Mul, Neg, Sub};
+#[cfg(feature = "alloc")]
 pub(crate) use libm::{hypot, sqrt};
 
-pub(crate) fn d_exp(x: f64) -> (f64, f64) {
-    let y = libm::exp(x);
+macro_rules! float {
+    ($($name:ident($($arg:ident),+) = $f64:ident, $f32:ident;)+) => {
+        /// `f32` or `f64`. Every operation calls the libm function of that type, so
+        /// `f32` math runs in the libm `f32` functions. Not nameable outside the crate.
+        pub trait Float:
+            Copy
+            + PartialOrd
+            + Neg<Output = Self>
+            + Add<Output = Self>
+            + Sub<Output = Self>
+            + Mul<Output = Self>
+            + Div<Output = Self>
+        {
+            /// The machine epsilon of the type.
+            const EPSILON: Self;
+            /// Rounds an `f64` constant to the type.
+            fn of(value: f64) -> Self;
+            /// Returns true for NaN.
+            fn is_nan(self) -> bool;
+            $(#[doc = concat!("libm `", stringify!($f64), "` or `", stringify!($f32), "`.")]
+            fn $name($($arg: Self),+) -> Self;)+
+        }
+        impl Float for f64 {
+            const EPSILON: Self = f64::EPSILON;
+            fn of(value: f64) -> Self {
+                value
+            }
+            fn is_nan(self) -> bool {
+                f64::is_nan(self)
+            }
+            $(fn $name($($arg: Self),+) -> Self {
+                libm::$f64($($arg),+)
+            })+
+        }
+        impl Float for f32 {
+            const EPSILON: Self = f32::EPSILON;
+            fn of(value: f64) -> Self {
+                value as f32
+            }
+            fn is_nan(self) -> bool {
+                f32::is_nan(self)
+            }
+            $(fn $name($($arg: Self),+) -> Self {
+                libm::$f32($($arg),+)
+            })+
+        }
+    };
+}
+float! {
+    exp(x) = exp, expf; exp2(x) = exp2, exp2f; exp_m1(x) = expm1, expm1f; ln(x) = log, logf;
+    ln_1p(x) = log1p, log1pf; log10(x) = log10, log10f; log2(x) = log2, log2f;
+    sqrt(x) = sqrt, sqrtf; cbrt(x) = cbrt, cbrtf; pow(x, y) = pow, powf; sin(x) = sin, sinf;
+    cos(x) = cos, cosf; tan(x) = tan, tanf; asin(x) = asin, asinf; acos(x) = acos, acosf;
+    atan(x) = atan, atanf; atan2(y, x) = atan2, atan2f; sinh(x) = sinh, sinhf;
+    cosh(x) = cosh, coshf; tanh(x) = tanh, tanhf; asinh(x) = asinh, asinhf;
+    acosh(x) = acosh, acoshf; atanh(x) = atanh, atanhf; hypot(x, y) = hypot, hypotf;
+    erf(x) = erf, erff; erfc(x) = erfc, erfcf; tgamma(x) = tgamma, tgammaf;
+    lgamma(x) = lgamma, lgammaf; floor(x) = floor, floorf; round(x) = round, roundf;
+    fabs(x) = fabs, fabsf; fmax(x, y) = fmax, fmaxf; copysign(x, y) = copysign, copysignf;
+}
+
+/// Rounds an `f64` constant to `T`.
+pub(crate) fn k<T: Float>(value: f64) -> T {
+    T::of(value)
+}
+
+pub(crate) fn d_exp<T: Float>(x: T) -> (T, T) {
+    let y = T::exp(x);
     (y, y)
 }
-pub(crate) fn d_exp2(x: f64) -> (f64, f64) {
-    let y = libm::exp2(x);
-    (y, y * LN_2)
+pub(crate) fn d_exp2<T: Float>(x: T) -> (T, T) {
+    let y = T::exp2(x);
+    (y, y * k(LN_2))
 }
-pub(crate) fn d_exp_m1(x: f64) -> (f64, f64) {
-    (libm::expm1(x), libm::exp(x))
+pub(crate) fn d_exp_m1<T: Float>(x: T) -> (T, T) {
+    (T::exp_m1(x), T::exp(x))
 }
-fn defined(condition: bool, derivative: f64) -> f64 {
-    if condition { derivative } else { f64::NAN }
+fn defined<T: Float>(condition: bool, derivative: T) -> T {
+    if condition { derivative } else { k(f64::NAN) }
 }
-pub(crate) fn d_ln(x: f64) -> (f64, f64) {
-    (libm::log(x), defined(x > 0.0, 1.0 / x))
+pub(crate) fn d_ln<T: Float>(x: T) -> (T, T) {
+    (T::ln(x), defined(x > k(0.0), k::<T>(1.0) / x))
 }
-pub(crate) fn d_ln_1p(x: f64) -> (f64, f64) {
-    (libm::log1p(x), defined(x > -1.0, 1.0 / (1.0 + x)))
-}
-pub(crate) fn d_log10(x: f64) -> (f64, f64) {
-    (libm::log10(x), defined(x > 0.0, (1.0 / x) / LN_10))
-}
-pub(crate) fn d_log2(x: f64) -> (f64, f64) {
-    (libm::log2(x), defined(x > 0.0, (1.0 / x) / LN_2))
-}
-pub(crate) fn d_log(x: f64, base: f64) -> (f64, f64) {
-    let b = libm::log(base);
+pub(crate) fn d_ln_1p<T: Float>(x: T) -> (T, T) {
     (
-        libm::log(x) / b,
-        defined(x > 0.0 && base > 0.0 && base != 1.0, (1.0 / x) / b),
+        T::ln_1p(x),
+        defined(x > k(-1.0), k::<T>(1.0) / (k::<T>(1.0) + x)),
     )
 }
-pub(crate) fn d_sqrt(x: f64) -> (f64, f64) {
-    let y = sqrt(x);
-    (y, defined(x > 0.0, 0.5 / y))
+pub(crate) fn d_log10<T: Float>(x: T) -> (T, T) {
+    (
+        T::log10(x),
+        defined(x > k(0.0), (k::<T>(1.0) / x) / k(LN_10)),
+    )
 }
-pub(crate) fn d_cbrt(x: f64) -> (f64, f64) {
-    let y = libm::cbrt(x);
-    (y, defined(x != 0.0, (1.0 / y) / y / 3.0))
+pub(crate) fn d_log2<T: Float>(x: T) -> (T, T) {
+    (T::log2(x), defined(x > k(0.0), (k::<T>(1.0) / x) / k(LN_2)))
 }
-pub(crate) fn d_powf(x: f64, p: f64) -> (f64, f64) {
-    let derivative = if p == 0.0 {
-        0.0
-    } else if p == 1.0 {
-        1.0
+pub(crate) fn d_log<T: Float>(x: T, base: T) -> (T, T) {
+    let b = T::ln(base);
+    (
+        T::ln(x) / b,
+        defined(
+            x > k(0.0) && base > k(0.0) && base != k(1.0),
+            (k::<T>(1.0) / x) / b,
+        ),
+    )
+}
+pub(crate) fn d_sqrt<T: Float>(x: T) -> (T, T) {
+    let y = T::sqrt(x);
+    (y, defined(x > k(0.0), k::<T>(0.5) / y))
+}
+pub(crate) fn d_cbrt<T: Float>(x: T) -> (T, T) {
+    let y = T::cbrt(x);
+    (y, defined(x != k(0.0), (k::<T>(1.0) / y) / y / k(3.0)))
+}
+pub(crate) fn d_powf<T: Float>(x: T, p: T) -> (T, T) {
+    let derivative = if p == k(0.0) {
+        k(0.0)
+    } else if p == k(1.0) {
+        k(1.0)
     } else {
-        defined(x != 0.0 || p > 1.0, p * libm::pow(x, p - 1.0))
+        defined(x != k(0.0) || p > k(1.0), p * T::pow(x, p - k(1.0)))
     };
-    (libm::pow(x, p), derivative)
+    (T::pow(x, p), derivative)
 }
-pub(crate) fn d_powi(x: f64, p: i32) -> (f64, f64) {
-    d_powf(x, f64::from(p))
+pub(crate) fn d_powi<T: Float>(x: T, p: i32) -> (T, T) {
+    d_powf(x, k(f64::from(p)))
 }
-pub(crate) fn d_pow(x: f64, p: f64) -> (f64, f64, f64) {
+pub(crate) fn d_pow<T: Float>(x: T, p: T) -> (T, T, T) {
     let (y, dx) = d_powf(x, p);
-    (y, dx, defined(x > 0.0, y * libm::log(x)))
+    (y, dx, defined(x > k(0.0), y * T::ln(x)))
 }
-pub(crate) fn d_sin(x: f64) -> (f64, f64) {
-    (libm::sin(x), libm::cos(x))
+pub(crate) fn d_sin<T: Float>(x: T) -> (T, T) {
+    (T::sin(x), T::cos(x))
 }
-pub(crate) fn d_cos(x: f64) -> (f64, f64) {
-    (libm::cos(x), -libm::sin(x))
+pub(crate) fn d_cos<T: Float>(x: T) -> (T, T) {
+    (T::cos(x), -T::sin(x))
 }
-pub(crate) fn d_tan(x: f64) -> (f64, f64) {
-    let c = libm::cos(x);
-    (libm::tan(x), 1.0 / c / c)
+pub(crate) fn d_tan<T: Float>(x: T) -> (T, T) {
+    let c = T::cos(x);
+    (T::tan(x), k::<T>(1.0) / c / c)
 }
-pub(crate) fn d_asin(x: f64) -> (f64, f64) {
+pub(crate) fn d_asin<T: Float>(x: T) -> (T, T) {
     (
-        libm::asin(x),
-        defined(x.abs() < 1.0, 1.0 / sqrt((1.0 - x) * (1.0 + x))),
+        T::asin(x),
+        defined(
+            T::fabs(x) < k(1.0),
+            k::<T>(1.0) / T::sqrt((k::<T>(1.0) - x) * (k::<T>(1.0) + x)),
+        ),
     )
 }
-pub(crate) fn d_acos(x: f64) -> (f64, f64) {
-    (libm::acos(x), -d_asin(x).1)
+pub(crate) fn d_acos<T: Float>(x: T) -> (T, T) {
+    (T::acos(x), -d_asin(x).1)
 }
-pub(crate) fn d_atan(x: f64) -> (f64, f64) {
-    let h = hypot(1.0, x);
-    (libm::atan(x), (1.0 / h) / h)
+pub(crate) fn d_atan<T: Float>(x: T) -> (T, T) {
+    let h = T::hypot(k(1.0), x);
+    (T::atan(x), (k::<T>(1.0) / h) / h)
 }
-pub(crate) fn d_atan2(y: f64, x: f64) -> (f64, f64, f64) {
-    let h = hypot(x, y);
-    let valid = h != 0.0 && !(y == 0.0 && x < 0.0);
+pub(crate) fn d_atan2<T: Float>(y: T, x: T) -> (T, T, T) {
+    let h = T::hypot(x, y);
+    let valid = h != k(0.0) && !(y == k(0.0) && x < k(0.0));
     (
-        libm::atan2(y, x),
+        T::atan2(y, x),
         defined(valid, (x / h) / h),
         defined(valid, -(y / h) / h),
     )
 }
-pub(crate) fn d_sinh(x: f64) -> (f64, f64) {
-    (libm::sinh(x), libm::cosh(x))
+pub(crate) fn d_sinh<T: Float>(x: T) -> (T, T) {
+    (T::sinh(x), T::cosh(x))
 }
-pub(crate) fn d_cosh(x: f64) -> (f64, f64) {
-    (libm::cosh(x), libm::sinh(x))
+pub(crate) fn d_cosh<T: Float>(x: T) -> (T, T) {
+    (T::cosh(x), T::sinh(x))
 }
-pub(crate) fn d_tanh(x: f64) -> (f64, f64) {
-    let e = libm::exp(-2.0 * x.abs());
-    (libm::tanh(x), 4.0 * e / ((1.0 + e) * (1.0 + e)))
+pub(crate) fn d_tanh<T: Float>(x: T) -> (T, T) {
+    let e = T::exp(k::<T>(-2.0) * T::fabs(x));
+    let one = k::<T>(1.0);
+    (T::tanh(x), k::<T>(4.0) * e / ((one + e) * (one + e)))
 }
-pub(crate) fn d_asinh(x: f64) -> (f64, f64) {
-    (libm::asinh(x), 1.0 / hypot(x, 1.0))
+pub(crate) fn d_asinh<T: Float>(x: T) -> (T, T) {
+    (T::asinh(x), k::<T>(1.0) / T::hypot(x, k(1.0)))
 }
-pub(crate) fn d_acosh(x: f64) -> (f64, f64) {
+pub(crate) fn d_acosh<T: Float>(x: T) -> (T, T) {
     (
-        libm::acosh(x),
-        defined(x > 1.0, (1.0 / sqrt(x - 1.0)) / sqrt(x + 1.0)),
+        T::acosh(x),
+        defined(
+            x > k(1.0),
+            (k::<T>(1.0) / T::sqrt(x - k(1.0))) / T::sqrt(x + k(1.0)),
+        ),
     )
 }
-pub(crate) fn d_atanh(x: f64) -> (f64, f64) {
+pub(crate) fn d_atanh<T: Float>(x: T) -> (T, T) {
+    let one = k::<T>(1.0);
     (
-        libm::atanh(x),
-        defined(x.abs() < 1.0, (1.0 / (1.0 - x)) / (1.0 + x)),
+        T::atanh(x),
+        defined(T::fabs(x) < one, (one / (one - x)) / (one + x)),
     )
 }
-pub(crate) fn d_hypot(x: f64, y: f64) -> (f64, f64, f64) {
-    let h = hypot(x, y);
-    (h, defined(h != 0.0, x / h), defined(h != 0.0, y / h))
+pub(crate) fn d_hypot<T: Float>(x: T, y: T) -> (T, T, T) {
+    let h = T::hypot(x, y);
+    (h, defined(h != k(0.0), x / h), defined(h != k(0.0), y / h))
 }
-pub(crate) fn d_abs(x: f64) -> (f64, f64) {
-    (x.abs(), defined(x != 0.0, if x > 0.0 { 1.0 } else { -1.0 }))
+pub(crate) fn d_abs<T: Float>(x: T) -> (T, T) {
+    let sign = if x > k(0.0) { k(1.0) } else { k(-1.0) };
+    (T::fabs(x), defined(x != k(0.0), sign))
 }
-pub(crate) fn d_erf(x: f64) -> (f64, f64) {
-    (libm::erf(x), 2.0 / sqrt(PI) * libm::exp(-x * x))
+pub(crate) fn d_erf<T: Float>(x: T) -> (T, T) {
+    (T::erf(x), k::<T>(2.0) / T::sqrt(k(PI)) * T::exp(-x * x))
 }
-pub(crate) fn d_erfc(x: f64) -> (f64, f64) {
-    (libm::erfc(x), -d_erf(x).1)
+pub(crate) fn d_erfc<T: Float>(x: T) -> (T, T) {
+    (T::erfc(x), -d_erf(x).1)
 }
 
 // Logarithmic derivative of gamma: recurrence to a positive asymptotic region,
 // followed by the Bernoulli series through x^-16. Reflection bounds work for
 // large negative arguments; reduction before sin/cos preserves pole distance.
-fn digamma(mut x: f64) -> f64 {
-    if x.is_nan() || x == f64::NEG_INFINITY || (x <= 0.0 && x == libm::floor(x)) {
-        return f64::NAN;
+fn digamma<T: Float>(mut x: T) -> T {
+    if x.is_nan() || x == k(f64::NEG_INFINITY) || (x <= k(0.0) && x == T::floor(x)) {
+        return k(f64::NAN);
     }
-    if x < -32.0 {
-        let r = x - libm::round(x);
-        return digamma(1.0 - x) - PI * libm::cos(PI * r) / libm::sin(PI * r);
+    if x < k(-32.0) {
+        let r = x - T::round(x);
+        return digamma(k::<T>(1.0) - x)
+            - k::<T>(PI) * T::cos(k::<T>(PI) * r) / T::sin(k::<T>(PI) * r);
     }
-    let mut correction = 0.0;
-    while x < 16.0 {
-        correction -= 1.0 / x;
-        x += 1.0;
+    let mut correction = k::<T>(0.0);
+    while x < k(16.0) {
+        correction = correction - k::<T>(1.0) / x;
+        x = x + k(1.0);
     }
-    let z = 1.0 / x / x;
+    let z = k::<T>(1.0) / x / x;
+    let c = |value: f64| k::<T>(value);
     let series = z
-        * (1.0 / 12.0
-            - z * (1.0 / 120.0
-                - z * (1.0 / 252.0
-                    - z * (1.0 / 240.0
-                        - z * (1.0 / 132.0
-                            - z * (691.0 / 32760.0 - z * (1.0 / 12.0 - z * (3617.0 / 8160.0))))))));
-    correction + libm::log(x) - 0.5 / x - series
+        * (c(1.0 / 12.0)
+            - z * (c(1.0 / 120.0)
+                - z * (c(1.0 / 252.0)
+                    - z * (c(1.0 / 240.0)
+                        - z * (c(1.0 / 132.0)
+                            - z * (c(691.0 / 32760.0)
+                                - z * (c(1.0 / 12.0) - z * c(3617.0 / 8160.0))))))));
+    correction + T::ln(x) - k::<T>(0.5) / x - series
 }
-pub(crate) fn d_gamma(x: f64) -> (f64, f64) {
-    let y = libm::tgamma(x);
-    let derivative = libm::exp(libm::lgamma(x)) * digamma(x);
+pub(crate) fn d_gamma<T: Float>(x: T) -> (T, T) {
+    let y = T::tgamma(x);
+    let derivative = T::exp(T::lgamma(x)) * digamma(x);
     (
         y,
-        if y.is_sign_negative() {
+        if T::copysign(k(1.0), y) < k(0.0) {
             -derivative
         } else {
             derivative
