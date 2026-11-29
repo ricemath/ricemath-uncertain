@@ -108,7 +108,7 @@ mod replay {
 
         let mut maxima = [0.0_f64; 4];
         let mut endpoints = 0;
-        let mut nonfinite_x_deviations = 0;
+        let mut skipped_components = [0_usize; 4];
         for (case, row) in cases.iter().zip(rows) {
             assert_eq!(case["id"], row["id"]);
             let tolerance = header["tolerance_rel_by_function"][case["function"].as_str().unwrap()]
@@ -157,16 +157,16 @@ mod replay {
                 &context,
                 &mut maxima[0],
             );
-            if route == "x"
-                && !row["std_dev"]
-                    .as_str()
-                    .unwrap()
-                    .parse::<f64>()
-                    .unwrap()
-                    .is_finite()
-            {
-                // Raw X squares components and can overflow although a norm is finite.
-                nonfinite_x_deviations += 1;
+            // Only explicit per-component annotations may exclude route X values.
+            let skips = if route == "x" {
+                let skips = row["x_skip"].as_object().expect("route X skip object");
+                assert!(skips.keys().all(|key| matches!(key.as_str(), "std_dev" | "d0" | "d1")));
+                Some(skips)
+            } else {
+                None
+            };
+            if skips.is_some_and(|skips| skips.contains_key("std_dev")) {
+                skipped_components[1] += 1;
             } else {
                 check(
                     value.std_dev(),
@@ -187,6 +187,10 @@ mod replay {
                 .zip(row["derivatives"].as_array().unwrap())
                 .enumerate()
             {
+                if skips.is_some_and(|skips| skips.contains_key(&format!("d{index}"))) {
+                    skipped_components[2 + index] += 1;
+                    continue;
+                }
                 let id = input.derivatives().next().unwrap().0;
                 let actual = derivatives
                     .iter()
@@ -202,7 +206,7 @@ mod replay {
             }
         }
         println!(
-            "route {route}: {} cases, max errors [nominal, std_dev, d0, d1] {maxima:?}, U4 endpoints {endpoints}, nonfinite X deviations excluded {nonfinite_x_deviations}",
+            "route {route}: {} cases, max errors [nominal, std_dev, d0, d1] {maxima:?}, U4 endpoints {endpoints}, explicitly skipped [nominal, std_dev, d0, d1] {skipped_components:?}",
             cases.len()
         );
     }
