@@ -102,7 +102,8 @@ mod replay {
 
     fn check(actual: f64, expected: &Value, tolerance: f64, context: &str, maximum: &mut f64) {
         let expected: f64 = expected.as_str().unwrap().parse().unwrap();
-        let error = (actual - expected).abs() / expected.abs().max(1.0);
+        let scale = if expected == 0.0 { 1.0 } else { expected.abs() };
+        let error = (actual - expected).abs() / scale;
         assert!(
             actual.is_finite() && error <= tolerance,
             "{context}: {actual} != {expected}, error {error:e}"

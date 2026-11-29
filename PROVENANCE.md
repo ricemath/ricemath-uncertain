@@ -10,13 +10,13 @@ Code sources an agent may read for this repository. Add a row here first, after 
 Do not read: any GPL, LGPL, AGPL or CeCILL library, or a library with no licence. The Rust crate `measurements`
 and other uncertainty crates may be used as comparison only after their licence is added here.
 
-Generator-only numerical tools (licences checked from installed distribution metadata):
+Oracle and audit tools (licence checks recorded below):
 
 | Source | Version | Licence | May read | Use |
 |---|---|---|---|---|
 | mpmath | 1.3.0 | BSD-3-Clause | public API, metadata | route O, 50-digit differentiation and covariance quadratic form |
 | NumPy | 2.3.5 | BSD-3-Clause | public API, metadata | route X correlated_values backend |
-| EmbarkStudios/cargo-deny | 0.22.2 | MIT OR Apache-2.0 | release binary, licence | development-dependency licence audit only |
+| EmbarkStudios/cargo-deny | 0.22.2 | MIT | release binary, licence | development-dependency licence audit only |
 
 Licence checks: source = installed mpmath distribution; locator =
 `/usr/share/doc/python3-mpmath/copyright`, `License: BSD-3-clause`; read = direct.

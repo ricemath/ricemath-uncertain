@@ -41,8 +41,9 @@ Route O uses `mpmath.diff` for each partial and computes the standard deviation
 from the full covariance quadratic form. Neither oracle uses Cholesky code from
 the Rust implementation.
 
-Comparison rule: `abs(actual - expected) / max(1, abs(expected)) <= tolerance_rel`.
-This gives an absolute tolerance near zero, including canceled derivatives.
+Comparison rule for nonzero answers:
+`abs(actual - expected) / abs(expected) <= tolerance_rel`. For expected zero,
+use `abs(actual) <= tolerance_rel`, including canceled derivatives.
 Tolerances are specified only in fixture headers: route O starts at 1e-13,
 route X at 1e-12. Replay prints the largest scaled relative error across nominal,
 standard deviation, and derivatives per route. Record these measurements in the
