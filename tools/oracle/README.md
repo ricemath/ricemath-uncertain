@@ -50,7 +50,7 @@ standard deviation, and derivatives per route. Record these measurements in the
 commit message. Header/count checks also require ordered IDs, finite answers,
 nonnegative standard deviations, and the expected number of partial derivatives.
 
-## Math oracles (schema version 2)
+## Math oracles (schema version 3)
 
 Generate and inspect the math routes independently of any crate math functions:
 
@@ -91,18 +91,35 @@ replay even when the package gives finite derivatives. U4 is a crate rule;
 
 Header `tolerance_rel_by_function` overrides the default for that function only.
 The comparison uses the arithmetic rule (relative to the expected nonzero value,
-absolute for expected zero), ignores nonfinite pairs, and reports sample counts.
-Route X overrides are 10 times the maximum finite X/O discrepancy above 1e-13;
+absolute for expected zero). X is the expected value for route X measurements;
+nonfinite pairs retain their raw outcomes and are omitted from finite maxima.
+Route X overrides are 10 times the maximum finite O-versus-X replay discrepancy after skips above 1e-13;
 route O overrides are 8 times the maximum finite Python math/O nominal error above
 1.25e-14. Python math measurements compare the function itself before any surrounding arithmetic.
 Neither threshold is a library implementation measurement. See the measured table
-and formula inventory in docs/oracle-math.md. The X generator computes its own
-fresh O reference for measurement; O never imports or executes route X. The route
+and formula inventory in docs/oracle-math.md. The X generator reads the committed O fixture for measurement and never regenerates
+it; O never imports or executes route X. The route
 evaluators share only the generated case list, not an evaluator or derivatives.
 
-To verify two identical regenerations and refresh the report:
+Every route X row carries `x_skip`, a component-to-reason object. A replay skips
+only the named components, never `nominal`. Candidates exceed 1e-10 replay error,
+have zero X and nonzero O, or nonfinite X and finite O. The closed reasons are
+`tiny_value`, `saturated_zero`, `overflow_inf`, `numerical_derivative_near_pole`,
+`numerical_derivative`, and `derivative_cancellation`. The first four together may
+affect at most 10 percent of regular rows per function; the last two are limited
+by their numerical error bounds. Unmatched candidates fail before writing.
+See the exact predicates, source causes, per-component audit, and **Replay
+contract** in docs/oracle-math.md. X overrides must remain at most 1e-9.
+
+To verify two identical X regenerations (preserving O and arithmetic) and refresh the report:
 
 ```sh
 .venv/bin/python tools/oracle/verify_math_oracles.py
 .venv/bin/python tools/oracle/write_math_report.py
+.venv/bin/python -m pytest -q tests/test_bdd_math_x.py
 ```
+
+The BDD checks need the development-only MIT packages pytest and pytest-bdd.
+Feature: `tests/features/math_x.feature`; steps: `tests/test_bdd_math_x.py`.
+They cover headers, justified skips and caps, O-as-actual replay, unknown-candidate
+exit status, inclusive derivative bounds, and the complete report audit.

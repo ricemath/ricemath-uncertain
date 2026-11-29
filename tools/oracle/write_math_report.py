@@ -25,19 +25,6 @@ DOMAINS = {
     'abs': 'real; cusp at zero', 'erf': 'real', 'erfc': 'real',
     'gamma': 'real excluding nonpositive integers (poles)',
 }
-REASONS = {
-    'exp': 'The package squares binary64 error components; tiny standard deviations underflow to zero.',
-    'exp2': 'The package squares binary64 error components; tiny standard deviations underflow to zero.',
-    'ln': 'At very large inputs, squaring tiny binary64 error components underflows to zero.',
-    'log10': 'At very large inputs, squaring tiny binary64 error components underflows to zero.',
-    'log2': 'At very large inputs, squaring tiny binary64 error components underflows to zero.',
-    'log': 'At very large inputs, squaring tiny binary64 error components underflows to zero.',
-    'cbrt': 'Large input gives a tiny derivative whose squared binary64 error component underflows; the exponent 1/3 is also rounded.',
-    'erf': 'At large magnitude, squared binary64 error components underflow to zero.',
-    'erfc': 'At large magnitude, squared binary64 error components underflow to zero.',
-    'tanh': 'At saturated inputs the package derivative is zero, while the high-precision closed form remains nonzero.',
-    'gamma': 'The package uses numerical differentiation, which loses accuracy very close to poles.',
-}
 
 
 def write_corrections(previous_o, current_rows, correction_section):

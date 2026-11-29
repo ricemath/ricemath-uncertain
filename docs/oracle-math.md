@@ -484,7 +484,7 @@ Computed skipped components: derivative_cancellation 50, numerical_derivative 14
 
 For expected nonzero values, error = abs(actual-expected)/abs(expected); expected zero uses absolute error. X discrepancies use X as expected and exclude x_skip components; math/O is unchanged. Maximum finite discrepancies are measured across all regular cases; endpoint outcomes and nonfinite pairs are excluded. The paired column counts regular value rows, even when a component overflows; math cases counts finite nominal comparisons. Python math is evaluated on the function itself before any surrounding arithmetic, against the corresponding 50-digit function value.
 
-| function | nominal X/O | std dev X/O | d0 X/O | d1 X/O | math/O | paired | math cases |
+| function | nominal replay | std dev replay | d0 replay | d1 replay | math/O | paired | math cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | exp | 1.849752435e-16 | 4.109728586e-16 | 2.773099179e-16 | 0.000000000e+00 | 8.890058184e-17 | 80 | 80 |
 | exp2 | 2.272344298e-16 | 3.307577128e-16 | 2.206812452e-16 | 0.000000000e+00 | 9.643321815e-17 | 80 | 80 |

@@ -96,7 +96,7 @@ def tolerances(measurements, route):
 
 
 def table(measurements):
-    print('| function | nominal X/O | std dev X/O | d0 X/O | d1 X/O | math/O | paired | math cases |')
+    print('| function | nominal replay | std dev replay | d0 replay | d1 replay | math/O | paired | math cases |')
     print('|---|---:|---:|---:|---:|---:|---:|---:|')
     for function, entry in measurements.items():
         numbers = [entry['nominal'], entry['std_dev'], *entry['derivatives'], entry['math']]
