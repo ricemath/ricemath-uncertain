@@ -24,3 +24,9 @@ Source = installed NumPy distribution metadata; locator = `License`; read = dire
 Source = EmbarkStudios/cargo-deny; locator =
 `https://raw.githubusercontent.com/EmbarkStudios/cargo-deny/main/LICENSE-MIT`;
 read = direct (MIT permission grant checked before running the release binary).
+
+BDD oracle checks use pytest 9.2.0 and pytest-bdd 9.0.1 as development tools
+(MIT; public API and installed distribution metadata only). Licence checks:
+source = installed pytest 9.2.0 distribution; locator = METADATA,
+`License-Expression: MIT`; read = direct. Source = installed pytest-bdd 9.0.1
+distribution; locator = METADATA, `License-Expression: MIT`; read = direct.
