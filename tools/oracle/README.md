@@ -49,3 +49,53 @@ route X at 1e-12. Replay prints the largest scaled relative error across nominal
 standard deviation, and derivatives per route. Record these measurements in the
 commit message. Header/count checks also require ordered IDs, finite answers,
 nonnegative standard deviations, and the expected number of partial derivatives.
+
+## Math oracles (schema version 2)
+
+Generate and inspect the math routes independently of any crate math functions:
+
+```sh
+.venv/bin/python tools/oracle/gen_cases_math.py
+.venv/bin/python tools/oracle/gen_route_o_math.py --date 2026-11-29
+.venv/bin/python tools/oracle/gen_route_x_math.py --date 2026-11-29
+.venv/bin/python tools/oracle/compare_math_routes.py
+nice -n 10 cargo test --offline -j 2 --test fixtures_math math_fixture_headers_and_counts
+```
+
+Math schema uses the arithmetic expression tree with function names as operations;
+`function` identifies the function under test, and `composed` identifies arithmetic
+wrapping a math result. `nominals` and `covariance` retain the arithmetic input
+format. Each function has 80 regular cases, including 16 compositions with all four
+arithmetic operations, plus endpoint probes. All numbers in answers are strings;
+nonfinite spellings are exactly `"NaN"`, `"inf"`, and `"-inf"`.
+
+Revision 2 preserves **raw uncertainties 3.2.4 behavior**. A route X row has
+`x_outcome: "values"` and its returned nominal, standard deviation and partials,
+or `x_outcome: "raises"` with the exception class. Range-related exceptions on
+extreme regular inputs are preserved too. Do not synthesize NaNs to make route X
+match U4. Endpoint rows are flagged `undefined_derivative` as mathematical probes,
+not assertions about the package: sqrt(0), abs(0), asin(±1), acos(±1), ln(0),
+ln_1p(-1), acosh(1), atanh(±1), cbrt(0), hypot(0,0), atan2(0,0).
+The logarithmic and atanh endpoints raise ValueError in route X; abs(0) has a
+finite package derivative. The measured endpoint table is in docs/oracle-math.md.
+
+Route O records `o_outcome: "values"` only on differentiable cases, using
+50-digit mpmath differentiation and the covariance quadratic form. At flagged
+endpoints with a finite nominal it records `o_outcome: "undefined_derivative"`
+and that nominal, with no derivative claim. A nonfinite nominal instead has
+`o_outcome: "nonfinite_nominal"`; an exception has `o_outcome: "raises"`.
+These outcome rows preserve case alignment but are excluded from derivative
+replay comparisons. Route X endpoint rows must also be excluded from crate-vs-X
+replay even when the package gives finite derivatives. U4 is a crate rule;
+`tests/u4_endpoints.rs` belongs to a later implementation row, not these fixtures.
+
+Header `tolerance_rel_by_function` overrides the default for that function only.
+The comparison uses the arithmetic rule (relative to the expected nonzero value,
+absolute for expected zero), ignores nonfinite pairs, and reports sample counts.
+Route X overrides are 10 times the maximum finite X/O discrepancy above 1e-13;
+route O overrides are 8 times the maximum finite Python math/O nominal error above
+1.25e-14. Python math measurements include the surrounding binary64 arithmetic.
+Neither threshold is a library implementation measurement. See the measured table
+and formula inventory in docs/oracle-math.md. The X generator computes its own
+fresh O reference for measurement; O never imports or executes route X. The route
+evaluators share only the generated case list, not an evaluator or derivatives.
