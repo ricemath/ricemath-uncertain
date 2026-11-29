@@ -52,8 +52,18 @@ def encode(value):
 
 def stable_derivative(case, values, index):
     """Compare P and 2P digits; never accept a premature pair of zeros."""
+    def depends(node):
+        return node.get('input') == index if 'input' in node else any(
+            depends(arg) for arg in node.get('args', []))
+
+    dependent = depends(case['expression'])
+
     def at_precision(precision):
         with mp.workdps(precision):
+            if not dependent:
+                # The expression is constant in this coordinate. Still perform
+                # the same precision checks on its exact zero derivative.
+                return mp.diff(lambda t: mp.mpf(0), 0)
             value = values[index]
             scale = abs(value) or 1
             return mp.diff(
