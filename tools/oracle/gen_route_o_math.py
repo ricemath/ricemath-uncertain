@@ -43,7 +43,11 @@ def evaluate(node, values):
 
 
 def encode(value):
-    return 'NaN' if mp.isnan(value) else mp.nstr(value, 50)
+    if mp.isnan(value):
+        return 'NaN'
+    if mp.isinf(value):
+        return 'inf' if value > 0 else '-inf'
+    return mp.nstr(value, 50)
 
 
 def rows(cases):
@@ -70,7 +74,7 @@ def rows(cases):
         else:
             derivatives = [
                 mp.diff(lambda t: f(*(values[:i] + (value + (abs(value) or 1) * t,)
-                                      + values[i + 1:])), 0) / (abs(value) or 1)
+                                      + values[i + 1:])), 0, addprec=2048) / (abs(value) or 1)
                 for i, value in enumerate(values)]
             variance = mp.fsum(derivatives[i] * mp.mpf(cov) * derivatives[j]
                                for i, line in enumerate(case['covariance'])
