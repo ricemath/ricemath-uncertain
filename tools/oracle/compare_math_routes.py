@@ -65,10 +65,13 @@ def measure(cases, x_rows, o_rows):
                 if error is not None:
                     entry['derivatives'][i] = max(entry['derivatives'][i], error)
         try:
-            value = binary64(case['expression'], case['nominals'])
+            from gen_route_o_math import evaluate
+            node = case['expression']['args'][0] if case['composed'] else case['expression']
+            value = binary64(node, case['nominals'])
+            reference = evaluate(node, tuple(mp.mpf(x) for x in case['nominals']))
         except (ValueError, OverflowError, ZeroDivisionError):
             continue
-        error = relative(value, o['nominal'])
+        error = relative(value, reference)
         if error is not None:
             entry['math_cases'] += 1
             entry['math'] = max(entry['math'], error)
