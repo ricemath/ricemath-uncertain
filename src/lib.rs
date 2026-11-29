@@ -13,6 +13,10 @@ pub use uncertain::{
     Uncertain, UncertainError, VarId, correlated_values, correlation, covariance,
     covariance_matrix, erf, erfc, gamma,
 };
+#[cfg(feature = "mc")]
+mod mc;
+#[cfg(feature = "mc")]
+pub use mc::{McResult, monte_carlo};
 
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

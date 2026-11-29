@@ -417,6 +417,33 @@ pub fn correlated_values(
     if cov.len() != n || cov.iter().any(|row| row.len() != n) {
         return Err(UncertainError::DimensionMismatch);
     }
+    let lower = cholesky(cov)?;
+    let bases = (0..n)
+        .map(|_| Uncertain::new(0.0, 1.0))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(nominals
+        .iter()
+        .enumerate()
+        .map(|(i, &nominal)| {
+            let mut value = Uncertain::exact(nominal);
+            for (j, base) in bases.iter().enumerate().take(i + 1) {
+                if lower[i][j] != 0.0 {
+                    value.derivatives.push((base.derivatives[0].0, lower[i][j]));
+                    value.std_devs.push(1.0);
+                }
+            }
+            value
+        })
+        .collect())
+}
+
+/// Lower Cholesky factor of a square covariance matrix, with the checks and
+/// tolerances documented on [`correlated_values`].
+pub(crate) fn cholesky(cov: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, UncertainError> {
+    let n = cov.len();
+    if cov.iter().any(|row| row.len() != n) {
+        return Err(UncertainError::DimensionMismatch);
+    }
     let mut scale: f64 = 0.0;
     for &value in cov.iter().flatten() {
         if !value.is_finite() {
@@ -463,23 +490,7 @@ pub fn correlated_values(
             }
         }
     }
-    let bases = (0..n)
-        .map(|_| Uncertain::new(0.0, 1.0))
-        .collect::<Result<Vec<_>, _>>()?;
-    Ok(nominals
-        .iter()
-        .enumerate()
-        .map(|(i, &nominal)| {
-            let mut value = Uncertain::exact(nominal);
-            for (j, base) in bases.iter().enumerate().take(i + 1) {
-                if lower[i][j] != 0.0 {
-                    value.derivatives.push((base.derivatives[0].0, lower[i][j]));
-                    value.std_devs.push(1.0);
-                }
-            }
-            value
-        })
-        .collect())
+    Ok(lower)
 }
 
 macro_rules! binary_op {
