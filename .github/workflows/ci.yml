@@ -1,0 +1,16 @@
+name: gate
+# Short matrix (Linux x86_64) on every push and pull request (owner decision 2026-11-28).
+# The full platform matrix runs only at major releases; its workflow is added by a later row.
+on: [push, pull_request]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Fetch crates once, then run the gate offline
+        run: cargo fetch
+      - name: Gate
+        run: tools/gate.sh

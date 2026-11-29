@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# The gate: every check of the repository. Run from anywhere: nice -n 10 tools/gate.sh
+# Offline on purpose: nothing here may reach the network.
+set -euo pipefail
+export PATH="$HOME/.cargo/bin:$PATH"
+cd "$(dirname "$0")/.."
+export CARGO_NET_OFFLINE=true
+J="-j 2"
+
+step() { printf '\n== %s\n' "$*"; }
+
+step "cargo fmt --check"
+cargo fmt --all --check
+
+step "cargo clippy -D warnings"
+cargo clippy --offline $J --workspace --all-targets -- -D warnings
+
+step "cargo test"
+cargo test --offline $J --workspace
+
+step "cargo test --no-default-features (no_std mode on the host)"
+cargo test --offline $J --no-default-features
+
+step "cargo doc, warnings are errors"
+RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
+
+step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
+if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
+  cargo build --offline $J --no-default-features --target thumbv7em-none-eabihf
+else
+  echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+fi
+
+printf '\ngate: green\n'
