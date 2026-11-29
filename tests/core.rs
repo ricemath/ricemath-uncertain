@@ -1,3 +1,4 @@
+//! Analytic, numerical, and structural validation of the allocated core.
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{

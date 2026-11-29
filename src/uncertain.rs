@@ -61,9 +61,14 @@ impl Uncertain {
         if std_dev.is_nan() || std_dev < 0.0 {
             return Err(UncertainError::InvalidStdDev);
         }
-        let id = NEXT_ID
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
-            .map_err(|_| UncertainError::VarIdExhausted)?;
+        let mut id = NEXT_ID.load(Ordering::Relaxed);
+        loop {
+            let next = id.checked_add(1).ok_or(UncertainError::VarIdExhausted)?;
+            match NEXT_ID.compare_exchange_weak(id, next, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => break,
+                Err(current) => id = current,
+            }
+        }
         Ok(Self {
             nominal,
             derivatives: vec![(VarId(id), 1.0)],
