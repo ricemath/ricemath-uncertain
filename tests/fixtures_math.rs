@@ -78,7 +78,10 @@ fn math_fixture_headers_and_counts() {
         assert_eq!(header["generator"], format!("gen_route_{route}_math.py"));
         assert_eq!(header["version"], if route == "x" { "3" } else { "2" });
         if route == "x" {
-            assert_eq!(header["comparison"], "error = abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0");
+            assert_eq!(
+                header["comparison"],
+                "error = abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0"
+            );
             assert!(header["tolerance_rel"].as_f64().unwrap() <= 1e-9);
         }
         let (backend, precision) = if route == "x" {
@@ -112,8 +115,14 @@ fn math_fixture_headers_and_counts() {
                 let skips = row["x_skip"].as_object().expect("component skip object");
                 for (component, reason) in skips {
                     assert!(["std_dev", "d0", "d1"].contains(&component.as_str()));
-                    assert!(["tiny_value", "saturated_zero", "numerical_derivative_near_pole"]
-                        .contains(&reason.as_str().unwrap()));
+                    assert!(
+                        [
+                            "tiny_value",
+                            "saturated_zero",
+                            "numerical_derivative_near_pole"
+                        ]
+                        .contains(&reason.as_str().unwrap())
+                    );
                 }
                 if case["undefined_derivative"] != true {
                     let function = case["function"].as_str().unwrap();
@@ -159,7 +168,10 @@ fn math_fixture_headers_and_counts() {
             }
         }
         for (function, count) in skipped {
-            assert!(count * 10 <= regular[function], "{function}: skip limit exceeded");
+            assert!(
+                count * 10 <= regular[function],
+                "{function}: skip limit exceeded"
+            );
         }
     }
 }

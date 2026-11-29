@@ -69,7 +69,7 @@ format. Each function has 80 regular cases, including 16 compositions with all f
 arithmetic operations, plus endpoint probes. All numbers in answers are strings;
 nonfinite spellings are exactly `"NaN"`, `"inf"`, and `"-inf"`.
 
-Revision 2 preserves **raw uncertainties 3.2.4 behavior**. A route X row has
+Revision 3 of route X preserves **raw uncertainties 3.2.4 behavior**. A route X row has
 `x_outcome: "values"` and its returned nominal, standard deviation and partials,
 or `x_outcome: "raises"` with the exception class. Range-related exceptions on
 extreme regular inputs are preserved too. Do not synthesize NaNs to make route X
@@ -92,7 +92,14 @@ replay even when the package gives finite derivatives. U4 is a crate rule;
 Header `tolerance_rel_by_function` overrides the default for that function only.
 The comparison uses the arithmetic rule (relative to the expected nonzero value,
 absolute for expected zero), ignores nonfinite pairs, and reports sample counts.
-Route X overrides are 10 times the maximum finite X/O discrepancy above 1e-13;
+Route X version 3 records `comparison` as abs(O-X)/abs(X), absolute when X is zero.
+Each row has `x_skip`, an object from component names to closed reason codes:
+`tiny_value`, `saturated_zero`, `numerical_derivative_near_pole`. Nominal is never
+skipped; no more than 10 percent of regular rows of a function may contain skips.
+Only unskipped components determine X overrides: ten times the largest error
+when that product exceeds 1e-12, capped at 1e-9 (exceeding it aborts generation).
+Unexplained candidates also abort, naming the case, component and both values.
+See docs/oracle-math.md for the exact rules and replay contract. Route O is version 2;
 route O overrides are 8 times the maximum finite Python math/O nominal error above
 1.25e-14. Python math measurements compare the function itself before any surrounding arithmetic.
 Neither threshold is a library implementation measurement. See the measured table
