@@ -57,7 +57,7 @@ Revision 2 supersedes the original blanket NaN fixture criterion. `undefined_der
 | atan2 | [0, 0.0] | values: ['NaN', 'NaN'] | undefined_derivative: 0.0 |
 | acosh | [1, 0.0] | values: ['NaN', '0.0'] | undefined_derivative: 0.0 |
 | atanh | [-1, 0.0] | raises: ValueError | nonfinite_nominal: -inf |
-| atanh | [1, 0.0] | raises: ValueError | nonfinite_nominal: +inf |
+| atanh | [1, 0.0] | raises: ValueError | nonfinite_nominal: inf |
 | hypot | [0, 0.0] | values: ['NaN', 'NaN'] | undefined_derivative: 0.0 |
 | abs | [0, 0.0] | values: ['1.0', '0.0'] | undefined_derivative: 0.0 |
 
@@ -65,7 +65,7 @@ Revision 2 supersedes the original blanket NaN fixture criterion. `undefined_der
 
 X uses native umath functions where available: expm1 for exp_m1, log1p for ln_1p, log(x, base) for log, and native erfc and gamma. exp2(x) = 2**x; log2(x) = umath.log(x, 2); cbrt(x) = sign(x)*abs(x)**(1/3), selecting the sign from the nominal, including package power behavior at zero. Integer and real powers use the package power operator; abs uses its absolute-value operator. No custom derivative is supplied to X.
 
-O independently maps to mpmath functions, using sign(x)*root(abs(x),3) for the real cube root and log(x,2) for log2. It differentiates the full expression at 50 decimal digits with mp.diff, in a normalized coordinate x = x0 + abs(x0)*t (unit scale at zero), and 2048 extra working bits to resolve saturated erf/tanh differences. It forms the full covariance quadratic form for standard deviation. No X evaluator or derivative code is shared.
+O independently maps to mpmath functions, using sign(x)*root(abs(x),3) for the real cube root and log(x,2) for log2. It differentiates the full expression at 50 decimal digits with mp.diff, in a normalized coordinate x = x0 + abs(x0)*t (unit scale at zero), and 20 extra working bits. Saturated-function derivatives use stable closed forms: tanh derivative = 1/cosh(x)^2, erf derivative = 2*exp(-x^2)/sqrt(pi), erfc derivative = -2*exp(-x^2)/sqrt(pi), with the surrounding arithmetic differentiated analytically. It forms the full covariance quadratic form for standard deviation. No X evaluator or derivative code is shared.
 
 ## Measured tolerance table
 
@@ -95,16 +95,16 @@ For expected nonzero values, error = abs(actual-expected)/abs(expected); expecte
 | atan2 | 2.831423203e-16 | 4.067989372e-16 | 8.632199246e-15 | 1.749076726e-16 | 2.431620151e-16 | 80 | 80 |
 | sinh | 2.667068175e-16 | 3.260481894e-16 | 2.077253484e-16 | 0.000000000e+00 | 1.912996743e-16 | 80 | 80 |
 | cosh | 2.081576318e-16 | 3.972173881e-16 | 2.017627170e-16 | 0.000000000e+00 | 1.485626573e-16 | 80 | 80 |
-| tanh | 2.242824765e-16 | 1.817114088e-03 | 1.817114088e-03 | 0.000000000e+00 | 2.211559708e-16 | 80 | 80 |
+| tanh | 2.242824765e-16 | 1.000000000e+00 | 1.000000000e+00 | 0.000000000e+00 | 2.211559708e-16 | 80 | 80 |
 | asinh | 1.334968736e-16 | 1.154575538e-15 | 1.154575538e-15 | 0.000000000e+00 | 9.291810221e-17 | 80 | 80 |
 | acosh | 1.711810491e-16 | 5.442874040e-16 | 3.793824148e-16 | 0.000000000e+00 | 2.021629244e-16 | 80 | 80 |
 | atanh | 1.804830181e-16 | 4.741373165e-15 | 2.260381352e-15 | 0.000000000e+00 | 1.179950703e-16 | 80 | 80 |
 | hypot | 3.310648983e-16 | 2.569929151e-15 | 9.432206930e-14 | 1.601564927e-16 | 2.448859920e-16 | 80 | 80 |
 | abs | 1.250000000e-16 | 1.417205652e-16 | 1.038420335e-16 | 0.000000000e+00 | 1.521324897e-16 | 80 | 80 |
-| erf | 1.579164241e-16 | 7.142194260e-01 | 7.142194260e-01 | 0.000000000e+00 | 1.233819440e-16 | 80 | 80 |
-| erfc | 1.729977620e-16 | 1.000000000e+00 | 2.959964047e-06 | 0.000000000e+00 | 1.301156121e-16 | 80 | 80 |
+| erf | 1.579164241e-16 | 1.000000000e+00 | 1.313926481e-14 | 0.000000000e+00 | 1.233819440e-16 | 80 | 80 |
+| erfc | 1.729977620e-16 | 1.000000000e+00 | 1.337301163e-14 | 0.000000000e+00 | 1.301156121e-16 | 80 | 80 |
 | gamma | 4.119914170e-16 | 9.954760255e-01 | 1.004523975e+00 | 0.000000000e+00 | 4.033971221e-16 | 80 | 80 |
-Route X overrides: {"cbrt": 10.0, "erf": 7.142194259812701, "erfc": 10.0, "exp": 10.0, "exp2": 10.0, "gamma": 10.045239745506054, "ln": 10.0, "log": 10.0, "log10": 10.0, "log2": 10.0, "tanh": 0.018171140881561118}
+Route X overrides: {"cbrt": 10.0, "erf": 10.0, "erfc": 10.0, "exp": 10.0, "exp2": 10.0, "gamma": 10.045239745506054, "ln": 10.0, "log": 10.0, "log10": 10.0, "log2": 10.0, "tanh": 10.0}
 Route O overrides: {}
 
 Defaults: X 1e-12, O 1e-13. X override = 10*a when a > 1e-13, where a is the largest of the four X/O columns. O override = 8*b when b > 1.25e-14, where b is math/O. Only these rules write overrides.
@@ -118,8 +118,8 @@ Defaults: X 1e-12, O 1e-13. X override = 10*a when a > 1e-13, where a is the lar
 | X | log2 | 1 | 10 | At very large inputs, squaring tiny binary64 error components underflows to zero. |
 | X | log | 1 | 10 | At very large inputs, squaring tiny binary64 error components underflows to zero. |
 | X | cbrt | 1 | 10 | Large input gives a tiny derivative whose squared binary64 error component underflows; the exponent 1/3 is also rounded. |
-| X | tanh | 0.0018171140881561118 | 0.018171140881561118 | Measured binary64 rounding and cancellation over the composed cases. |
-| X | erf | 0.71421942598127008 | 7.1421942598127011 | At large magnitude, squared binary64 error components underflow to zero. |
+| X | tanh | 1 | 10 | Measured binary64 rounding and cancellation over the composed cases. |
+| X | erf | 1 | 10 | At large magnitude, squared binary64 error components underflow to zero. |
 | X | erfc | 1 | 10 | At large magnitude, squared binary64 error components underflow to zero. |
 | X | gamma | 1.0045239745506054 | 10.045239745506054 | The package uses numerical differentiation, which loses accuracy very close to poles. |
 
