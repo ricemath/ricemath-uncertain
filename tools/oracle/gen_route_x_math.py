@@ -9,7 +9,7 @@ import uncertainties as unc
 from uncertainties import umath
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '3'
+VERSION = '2'
 
 
 def evaluate(node, inputs):
@@ -76,14 +76,12 @@ def main():
     cases = json.loads((ROOT / 'tools/oracle/cases_math.json').read_text())['cases']
     answers = list(rows(cases))
     # Comparison computes tolerances from these fresh answers and independent O.
-    from compare_math_routes import COMPARISON, annotate_skips, measure, tolerances
+    from compare_math_routes import measure, tolerances
     from gen_route_o_math import rows as o_rows
-    references = list(o_rows(cases))
-    annotate_skips(cases, answers, references)
-    measurements = measure(cases, answers, references)
+    measurements = measure(cases, answers, list(o_rows(cases)))
     header = {'generator': 'gen_route_x_math.py', 'version': VERSION,
               'backend': 'uncertainties 3.2.4', 'precision': 'binary64',
-              'date': args.date, 'comparison': COMPARISON, 'tolerance_rel': 1e-12,
+              'date': args.date, 'tolerance_rel': 1e-12,
               'tolerance_rel_by_function': tolerances(measurements, 'x')}
     with (ROOT / 'tests/fixtures/math_x.jsonl').open('w') as stream:
         for row in [header, *answers]:
