@@ -32,6 +32,7 @@ REASONS = {
     'cbrt': 'Large input gives a tiny derivative whose squared binary64 error component underflows; the exponent 1/3 is also rounded.',
     'erf': 'At large magnitude, squared binary64 error components underflow to zero.',
     'erfc': 'At large magnitude, squared binary64 error components underflow to zero.',
+    'tanh': 'At saturated inputs the package derivative is zero, while the high-precision closed form remains nonzero.',
     'gamma': 'The package uses numerical differentiation, which loses accuracy very close to poles.',
 }
 
@@ -73,7 +74,7 @@ def main():
         print('\nLarge X tolerances reflect raw package limitations at extreme probes; they are not evidence of high crate accuracy. Later replay should report component maxima, retain the tighter O check, and exclude nonfinite pairs and endpoint X comparisons. No larger O tolerance was measured.\n')
         print('## Reproduction\n\nUse the exact versions in tools/oracle/requirements.txt (generator-only dependencies). From the repository root:\n\n```sh\n.venv/bin/python tools/oracle/gen_cases_math.py\n.venv/bin/python tools/oracle/gen_route_o_math.py --date 2026-11-29\n.venv/bin/python tools/oracle/gen_route_x_math.py --date 2026-11-29\n.venv/bin/python tools/oracle/compare_math_routes.py\n.venv/bin/python tools/oracle/verify_math_oracles.py\n.venv/bin/python tools/oracle/write_math_report.py\nnice -n 10 cargo test --offline -j 2 --test fixtures_math math_fixture_headers_and_counts\nnice -n 10 tools/gate.sh\n```\n')
         print('The verifier regenerates twice with the same date, checks identical bytes, checks arithmetic files remain unchanged, checks measured header overrides and analytically checks tiny-domain derivatives. The Rust test only reads committed files and runs without Python or network. Copy the printed comparison table into the final commit message; the launcher owns commits in this session.\n')
-        print('Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct via execution. mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct via execution. Python math public API; locator = compare_math_routes.py function binary64; read = direct via execution. Licence provenance is recorded in PROVENANCE.md.')
+        print('Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct (API execution). mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct (API execution). Python math public API; locator = compare_math_routes.py function binary64; read = direct (API execution). Licence provenance is recorded in PROVENANCE.md.')
     (ROOT / 'docs/oracle-math.md').write_text(out.getvalue())
 
 
