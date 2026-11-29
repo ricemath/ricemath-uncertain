@@ -68,7 +68,7 @@ def rows(cases):
             # finite-difference at a cusp would invent a derivative (e.g. abs(0)).
             row.update(o_outcome='undefined_derivative', nominal=encode(nominal))
         else:
-            derivatives = [mp.diff(f, values, tuple(int(i == j) for j in range(len(values))))
+            derivatives = [mp.diff(f, values, tuple(int(i == j) for j in range(len(values))), relative=True)
                            for i in range(len(values))]
             variance = mp.fsum(derivatives[i] * mp.mpf(cov) * derivatives[j]
                                for i, line in enumerate(case['covariance'])
