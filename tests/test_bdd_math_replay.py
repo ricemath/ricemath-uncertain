@@ -2,12 +2,14 @@
 
 import os
 import subprocess
+from importlib import import_module
 from pathlib import Path
 
-from pytest_bdd import given, scenarios, then, when
+# The Python test plugin is required at runtime, outside the Rust-only gate.
+bdd = import_module('pytest_bdd')
 
 ROOT = Path(__file__).resolve().parents[1]
-scenarios('features/math_replay.feature')
+bdd.scenarios('features/math_replay.feature')
 
 # Explicit registration keeps step callables visible to static usage checks.
 
@@ -17,7 +19,7 @@ def rust_targets():
     assert (ROOT / 'Cargo.toml').is_file()
 
 
-given('the Rust math acceptance targets')(rust_targets)
+bdd.given('the Rust math acceptance targets')(rust_targets)
 
 
 def run_rust(target):
@@ -34,7 +36,7 @@ def replay():
     return run_rust('replay_math')
 
 
-when('the Rust math replay runs', target_fixture='rust_replay')(replay)
+bdd.when('the Rust math replay runs', target_fixture='rust_replay')(replay)
 
 
 # Successful Rust assertions prove both independent routes and singular cases.
@@ -44,7 +46,7 @@ def routes_pass(rust_replay):
     assert 'test replay::route_o ... ok' in rust_replay.stdout
 
 
-then('both routes pass their header tolerances')(routes_pass)
+bdd.then('both routes pass their header tolerances')(routes_pass)
 
 
 # This step executes the existing source-tree boundary check without duplicating it.
@@ -52,7 +54,7 @@ def boundary():
     return run_rust('math_boundary')
 
 
-when('the Rust scalar boundary check runs', target_fixture='rust_boundary')(boundary)
+bdd.when('the Rust scalar boundary check runs', target_fixture='rust_boundary')(boundary)
 
 
 # A successful boundary assertion protects the single private libm module.
@@ -61,4 +63,4 @@ def boundary_passes(rust_boundary):
     assert 'test transcendental_calls_stay_in_math_module ... ok' in rust_boundary.stdout
 
 
-then('the scalar boundary check passes')(boundary_passes)
+bdd.then('the scalar boundary check passes')(boundary_passes)
