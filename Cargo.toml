@@ -15,10 +15,10 @@ publish = false
 [features]
 default = ["std"]
 std = ["alloc"]
-alloc = []
+alloc = ["dep:libm"]
 
 [dependencies]
-libm = "0.2"
+libm = { version = "0.2", optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

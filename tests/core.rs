@@ -59,6 +59,12 @@ fn identities_and_input_derivatives() {
     assert_eq!(covariance(&x, &y), 0.0);
     assert!(correlation(&Uncertain::exact(1.0), &x).is_nan());
     assert!(correlation(&input(1.0, 0.0), &x).is_nan());
+    for sigma in [1e-200, 1e200] {
+        let large_or_small = input(1.0, sigma);
+        close(correlation(&large_or_small, &large_or_small), 1.0);
+        close(correlation(&large_or_small, &(-&large_or_small)), -1.0);
+        assert_eq!(large_or_small.std_dev(), sigma);
+    }
     assert_eq!(Uncertain::exact(1.0).variance(), 0.0);
     assert_eq!(Uncertain::exact(1.0).derivatives().len(), 0);
 }
