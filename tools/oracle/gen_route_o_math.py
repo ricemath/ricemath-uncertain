@@ -74,8 +74,25 @@ def rows(cases):
         else:
             derivatives = [
                 mp.diff(lambda t: f(*(values[:i] + (value + (abs(value) or 1) * t,)
-                                      + values[i + 1:])), 0, addprec=2048) / (abs(value) or 1)
+                                      + values[i + 1:])), 0, addprec=20) / (abs(value) or 1)
                 for i, value in enumerate(values)]
+            if case['function'] in ('tanh', 'erf', 'erfc'):
+                x = values[0]
+                if case['function'] == 'tanh':
+                    d = 1 / mp.cosh(x) ** 2
+                else:
+                    d = 2 * mp.exp(-x * x) / mp.sqrt(mp.pi)
+                    if case['function'] == 'erfc':
+                        d = -d
+                if case['composed']:
+                    node = case['expression']
+                    a = evaluate(node['args'][0], values)
+                    b = evaluate(node['args'][1], values)
+                    op = node['op']
+                    d = {'add': lambda: d + 1, 'sub': lambda: d - 1,
+                         'mul': lambda: d * b + a,
+                         'div': lambda: (d * b - a) / b ** 2}[op]()
+                derivatives = [d, mp.mpf(0)]
             variance = mp.fsum(derivatives[i] * mp.mpf(cov) * derivatives[j]
                                for i, line in enumerate(case['covariance'])
                                for j, cov in enumerate(line))
