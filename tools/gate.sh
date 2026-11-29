@@ -41,4 +41,10 @@ else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
 fi
 
+step "feature mc: clippy, doc, and tests in debug and release"
+cargo clippy --offline $J --features mc --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --features mc --no-deps
+cargo test --offline $J --features mc
+cargo test --offline $J --release --features mc --test mc
+
 printf '\ngate: green\n'
