@@ -160,7 +160,11 @@ mod replay {
             // Only explicit per-component annotations may exclude route X values.
             let skips = if route == "x" {
                 let skips = row["x_skip"].as_object().expect("route X skip object");
-                assert!(skips.keys().all(|key| matches!(key.as_str(), "std_dev" | "d0" | "d1")));
+                assert!(
+                    skips
+                        .keys()
+                        .all(|key| matches!(key.as_str(), "std_dev" | "d0" | "d1"))
+                );
                 Some(skips)
             } else {
                 None
