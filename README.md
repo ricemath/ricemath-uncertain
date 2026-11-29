@@ -17,3 +17,5 @@ calculation.
 ## Licence
 
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
+
+Development cycle dev-001 started 2026-11-29 (standing pull request dev-001 to main).
