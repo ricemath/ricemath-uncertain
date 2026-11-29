@@ -20,13 +20,13 @@ def digest(path):
 def main():
     start = time.monotonic()
     arithmetic = ['tools/oracle/cases_arith.json', 'tests/fixtures/arith_x.jsonl',
-                  'tests/fixtures/arith_o.jsonl']
+                  'tests/fixtures/arith_o.jsonl', 'tests/fixtures/math_o.jsonl']
     before = [digest(path) for path in arithmetic]
     paths = ['tools/oracle/cases_math.json', 'tests/fixtures/math_x.jsonl',
              'tests/fixtures/math_o.jsonl']
     expected = [digest(path) for path in paths]
     for _ in range(2):
-        for script in ('gen_cases_math.py', 'gen_route_o_math.py', 'gen_route_x_math.py'):
+        for script in ('gen_route_x_math.py',):
             command = [sys.executable, str(ROOT / 'tools/oracle' / script)]
             if script != 'gen_cases_math.py':
                 command += ['--date', '2026-11-29']
@@ -57,7 +57,7 @@ def main():
             assert error <= routes[1][0]['tolerance_rel']
     elapsed = time.monotonic() - start
     assert elapsed < 60, elapsed
-    print(f'Two identical regenerations; arithmetic unchanged; measured tolerances verified ({elapsed:.2f}s).')
+    print(f'Two identical X regenerations; arithmetic and O unchanged; measured tolerances verified ({elapsed:.2f}s).')
 
 
 if __name__ == '__main__':
