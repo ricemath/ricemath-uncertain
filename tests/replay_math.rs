@@ -189,7 +189,7 @@ mod replay {
             }
         }
         println!(
-            "route {route}: {} cases, max errors [nominal, std_dev, d0, d1] {maxima:e?}, U4 endpoints {endpoints}",
+            "route {route}: {} cases, max errors [nominal, std_dev, d0, d1] {maxima:?}, U4 endpoints {endpoints}",
             cases.len()
         );
     }
