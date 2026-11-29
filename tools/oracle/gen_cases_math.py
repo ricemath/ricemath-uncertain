@@ -72,7 +72,7 @@ def main():
             if function in ('pow', 'powf'):
                 second = [0.5, 1.5, -0.5, 2.5][index % 4]
             if function == 'powi':
-                second = [2, 3, 4, 5][index % 4]
+                second = ([2, 3, 4, 5][index % 4] if value == 0 else [-3, -2, 0, 3][index % 4])
             if function == 'log':
                 second = [0.5, 2.0, 10.0, 1.0000000000000002][index % 4]
             a, b = {'input': 0}, {'input': 1}
