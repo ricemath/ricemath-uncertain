@@ -4,11 +4,16 @@ use serde_json::Value;
 const CASES: &str = include_str!("../tools/oracle/cases_arith.json");
 
 fn load_route(route: &str) -> (Value, Vec<Value>) {
-    let path = format!("{}/tests/fixtures/arith_{route}.jsonl", env!("CARGO_MANIFEST_DIR"));
+    let path = format!(
+        "{}/tests/fixtures/arith_{route}.jsonl",
+        env!("CARGO_MANIFEST_DIR")
+    );
     let contents = std::fs::read_to_string(path).expect("committed oracle fixture");
     let mut lines = contents.lines();
     let header: Value = serde_json::from_str(lines.next().expect("fixture header")).unwrap();
-    let rows = lines.map(|line| serde_json::from_str(line).unwrap()).collect();
+    let rows = lines
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
     (header, rows)
 }
 
@@ -31,7 +36,7 @@ fn validate_header(header: &Value, route: &str) {
     let day: u32 = date[8..].parse().unwrap();
     assert!(year > 0 && (1..=12).contains(&month));
     let days = match month {
-        2 if year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400)) => 29,
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
         2 => 28,
         4 | 6 | 9 | 11 => 30,
         _ => 31,
@@ -53,7 +58,10 @@ fn fixture_headers_and_counts() {
         for (index, (case, row)) in cases.iter().zip(&rows).enumerate() {
             assert_eq!(case["id"].as_u64().unwrap(), index as u64);
             assert_eq!(row["id"], case["id"]);
-            assert_eq!(row["derivatives"].as_array().unwrap().len(), case["nominals"].as_array().unwrap().len());
+            assert_eq!(
+                row["derivatives"].as_array().unwrap().len(),
+                case["nominals"].as_array().unwrap().len()
+            );
             for number in std::iter::once(&row["nominal"])
                 .chain(std::iter::once(&row["std_dev"]))
                 .chain(row["derivatives"].as_array().unwrap())
@@ -95,7 +103,10 @@ mod replay {
     fn check(actual: f64, expected: &Value, tolerance: f64, context: &str, maximum: &mut f64) {
         let expected: f64 = expected.as_str().unwrap().parse().unwrap();
         let error = (actual - expected).abs() / expected.abs().max(1.0);
-        assert!(actual.is_finite() && error <= tolerance, "{context}: {actual} != {expected}, error {error:e}");
+        assert!(
+            actual.is_finite() && error <= tolerance,
+            "{context}: {actual} != {expected}, error {error:e}"
+        );
         *maximum = maximum.max(error);
     }
 
@@ -110,26 +121,70 @@ mod replay {
         for (case, row) in cases.iter().zip(rows) {
             assert_eq!(case["id"], row["id"]);
             let context = format!("route {route} case {}", case["id"]);
-            let nominals: Vec<_> = case["nominals"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
-            let covariance: Vec<Vec<_>> = case["covariance"].as_array().unwrap().iter().map(|row| row.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()).collect();
+            let nominals: Vec<_> = case["nominals"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap())
+                .collect();
+            let covariance: Vec<Vec<_>> = case["covariance"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| {
+                    row.as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|v| v.as_f64().unwrap())
+                        .collect()
+                })
+                .collect();
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let value = evaluate(&case["expression"], &inputs);
-            check(value.nominal(), &row["nominal"], tolerance, &context, &mut maximum);
-            check(value.std_dev(), &row["std_dev"], tolerance, &context, &mut maximum);
-            let independent: Vec<_> = nominals.iter().map(|&v| Uncertain::new(v, 1.0).unwrap()).collect();
+            check(
+                value.nominal(),
+                &row["nominal"],
+                tolerance,
+                &context,
+                &mut maximum,
+            );
+            check(
+                value.std_dev(),
+                &row["std_dev"],
+                tolerance,
+                &context,
+                &mut maximum,
+            );
+            let independent: Vec<_> = nominals
+                .iter()
+                .map(|&v| Uncertain::new(v, 1.0).unwrap())
+                .collect();
             let partials = evaluate(&case["expression"], &independent);
             let derivatives: Vec<_> = partials.derivatives().collect();
-            for (input, expected) in independent.iter().zip(row["derivatives"].as_array().unwrap()) {
+            for (input, expected) in independent
+                .iter()
+                .zip(row["derivatives"].as_array().unwrap())
+            {
                 let id = input.derivatives().next().unwrap().0;
-                let actual = derivatives.iter().find(|(key, _)| *key == id).map_or(0.0, |(_, derivative)| *derivative);
+                let actual = derivatives
+                    .iter()
+                    .find(|(key, _)| *key == id)
+                    .map_or(0.0, |(_, derivative)| *derivative);
                 check(actual, expected, tolerance, &context, &mut maximum);
             }
         }
-        println!("route {route}: {} cases, maximum scaled relative error {maximum:e}", cases.len());
+        println!(
+            "route {route}: {} cases, maximum scaled relative error {maximum:e}",
+            cases.len()
+        );
     }
 
     #[test]
-    fn route_x() { replay("x"); }
+    fn route_x() {
+        replay("x");
+    }
     #[test]
-    fn route_o() { replay("o"); }
+    fn route_o() {
+        replay("o");
+    }
 }

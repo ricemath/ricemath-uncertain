@@ -15,6 +15,9 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline $J --workspace --all-targets -- -D warnings
 
+step "oracle fixture headers and case counts (Rust only)"
+cargo test --offline $J --test replay_arith fixture_headers_and_counts
+
 step "cargo test"
 cargo test --offline $J --workspace
 
