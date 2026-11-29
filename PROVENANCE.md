@@ -30,3 +30,10 @@ BDD oracle checks use pytest 9.2.0 and pytest-bdd 9.0.1 as development tools
 source = installed pytest 9.2.0 distribution; locator = METADATA,
 `License-Expression: MIT`; read = direct. Source = installed pytest-bdd 9.0.1
 distribution; locator = METADATA, `License-Expression: MIT`; read = direct.
+
+Implementation BDD checks also ran with cached pytest-bdd 8.1.0 (MIT).
+Licence check: source = installed pytest-bdd 8.1.0 distribution; locator =
+METADATA, `License: MIT`; read = direct. Only its public test-runner API is used.
+The cached compatibility run used pytest 9.1.1 (MIT); source = installed
+pytest 9.1.1 distribution; locator = METADATA, `License-Expression: MIT`;
+read = direct.
