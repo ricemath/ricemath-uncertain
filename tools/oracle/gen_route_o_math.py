@@ -11,7 +11,7 @@ from pathlib import Path
 import mpmath as mp
 
 ROOT = Path(__file__).resolve().parents[2]
-VERSION = '2'
+VERSION = '3'
 
 
 def evaluate(node, values):
@@ -50,6 +50,32 @@ def encode(value):
     return mp.nstr(value, 50)
 
 
+def stable_derivative(case, values, index):
+    """Compare P and 2P digits; never accept a premature pair of zeros."""
+    def at_precision(precision):
+        with mp.workdps(precision):
+            value = values[index]
+            scale = abs(value) or 1
+            return mp.diff(
+                lambda t: evaluate(case['expression'],
+                                   values[:index] + (value + scale * t,)
+                                   + values[index + 1:]),
+                0, addprec=20) / scale
+
+    precision = 100
+    low = at_precision(precision)
+    while precision <= 3200:
+        high = at_precision(2 * precision)
+        with mp.workdps(2 * precision):
+            if (low and high and abs(low - high) <= abs(high) * mp.mpf('1e-40')):
+                return high
+            if precision == 3200 and low == high == 0:
+                return high
+        precision *= 2
+        low = high
+    raise SystemExit(f"unstable derivative: case {case['id']} d{index} at P=3200")
+
+
 def rows(cases):
     assert mp.__version__ == '1.3.0'
     mp.mp.dps = 50
@@ -72,27 +98,8 @@ def rows(cases):
             # finite-difference at a cusp would invent a derivative (e.g. abs(0)).
             row.update(o_outcome='undefined_derivative', nominal=encode(nominal))
         else:
-            derivatives = [
-                mp.diff(lambda t: f(*(values[:i] + (value + (abs(value) or 1) * t,)
-                                      + values[i + 1:])), 0, addprec=20) / (abs(value) or 1)
-                for i, value in enumerate(values)]
-            if case['function'] in ('tanh', 'erf', 'erfc'):
-                x = values[0]
-                if case['function'] == 'tanh':
-                    d = 1 / mp.cosh(x) ** 2
-                else:
-                    d = 2 * mp.exp(-x * x) / mp.sqrt(mp.pi)
-                    if case['function'] == 'erfc':
-                        d = -d
-                if case['composed']:
-                    node = case['expression']
-                    a = evaluate(node['args'][0], values)
-                    b = evaluate(node['args'][1], values)
-                    op = node['op']
-                    d = {'add': lambda: d + 1, 'sub': lambda: d - 1,
-                         'mul': lambda: d * b + a,
-                         'div': lambda: (d * b - a) / b ** 2}[op]()
-                derivatives = [d, mp.mpf(0)]
+            derivatives = [stable_derivative(case, values, i)
+                           for i in range(len(values))]
             variance = mp.fsum(derivatives[i] * mp.mpf(cov) * derivatives[j]
                                for i, line in enumerate(case['covariance'])
                                for j, cov in enumerate(line))
