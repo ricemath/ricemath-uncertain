@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-uncertain"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Numbers with uncertainty in Rust: first-order (linear) propagation with full correlation tracking, as the Python package uncertainties does, and a Monte Carlo mode."
@@ -11,6 +11,19 @@ categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-uncertain-rust"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
+# The files of the package (cargo package --list).
+include = [
+    "/src/",
+    "/tests/",
+    "/examples/",
+    "/README.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+    "/NOTICE",
+    "/PROVENANCE.md",
+    "/CHANGELOG.md",
+    "/Cargo.toml",
+]
 
 [features]
 default = ["std"]
@@ -30,6 +43,10 @@ all = { level = "warn", priority = -1 }
 
 [dev-dependencies]
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
+
+[[example]]
+name = "validation_report"
+required-features = ["alloc"]
 
 [workspace]
 members = ["examples/no_std_check"]
