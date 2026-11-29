@@ -9,3 +9,10 @@ Code sources an agent may read for this repository. Add a row here first, after 
 
 Do not read: any GPL, LGPL, AGPL or CeCILL library, or a library with no licence. The Rust crate `measurements`
 and other uncertainty crates may be used as comparison only after their licence is added here.
+
+Generator-only numerical tools (licences checked from installed distribution metadata):
+
+| Source | Version | Licence | May read | Use |
+|---|---|---|---|---|
+| mpmath | 1.3.0 | BSD-3-Clause | public API, metadata | route O, 50-digit differentiation and covariance quadratic form |
+| NumPy | 2.3.5 | BSD-3-Clause | public API, metadata | route X correlated_values backend |
