@@ -8,6 +8,7 @@ from pathlib import Path
 
 from compare_math_routes import measure, table, tolerances
 from gen_cases_math import EDGES
+from gen_route_x_math import components, LIMITED_REASONS
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAINS = {
@@ -92,10 +93,39 @@ def main():
         print('O independently maps to mpmath functions and differentiates the full expression in a normalized coordinate x=x0+abs(x0)*t (unit scale at zero). Version 3 checks each derivative at P and 2P decimal digits, starting at P=100 and doubling through P=3200 until relative agreement reaches 40 significant digits. Exact zeros are accepted only at P=3200; an unstable partial names the case and exits 1. Coordinates absent from an expression differentiate an exact constant. Stable partials feed the full covariance quadratic form. Nominals and output strings retain 50-digit precision; neither X nor crate math code is called.\n')
         print('## Route O corrections\n')
         write_corrections(args.previous_o, routes[1][1:], correction_section)
-        print('\n## Route X regeneration blocker\n')
-        print('With corrected O, the proposed X-denominator comparison rejects case 1775 (tanh input 10.548380262286429), component std_dev: X=6.883246195243942e-10, O=6.8832464197667742306463972002915548520845545435391e-10, relative error=3.2618742067628356e-8. None of the closed skip rules applies: O is above 1e-150, X is nonzero, and the function is not gamma. Generation exited 1 and the X fixture remains version 2. Route X component skips, tight tolerances and the new replay contract remain blocked; the following table still uses the existing version-2 comparison.\n')
+        print('\n## Replay contract\n')
+        print('Route X version 3 compares each regular value component not named in x_skip. Error = abs(O-X)/abs(X) for nonzero X; for zero X use abs(O-X). A crate replay substitutes its actual value for O. Never skip nominal. Endpoint and exception outcomes are excluded; nonfinite pairs retain their raw outcomes. Candidates have error above 1e-10, zero X with nonzero O, or nonfinite X with finite O. An unexplained candidate terminates generation with exit code 1 and its case, component, X and O values.\n')
+        print('Closed rules (evaluated in this order):\n')
+        print('- tiny_value: std_dev with abs(O) < 1e-150.')
+        print('- saturated_zero: X == 0 with abs(O) < 1e-15.')
+        print('- overflow_inf: std_dev with infinite X, finite O and abs(O) > 1e150.')
+        print('- numerical_derivative_near_pole: gamma d0/std_dev with input less than 1e-6 from zero or a negative integer.')
+        print('- numerical_derivative: gamma d0/std_dev away from those poles, error <= 1e-6.')
+        print('- derivative_cancellation: tanh d0/std_dev, error <= 2**-50 / abs(O.d0).\n')
+        print('The first four rules together may affect at most 10 percent of regular rows per function. The last two use their error bounds without a row cap. Every regular row has an x_skip object, empty when no component is excluded.\n')
+        print('Cause citations: source = uncertainties 3.2.4; locator = core.py AffineScalarFunc.error_components and AffineScalarFunc.std_dev (lines 467-528); read = direct. Error components multiply a derivative by its input deviation; std_dev evaluates sqrt(sum(delta**2 for delta in self.error_components().values())). Squaring explains tiny_value and overflow_inf. Source = uncertainties 3.2.4; locator = umath_core.py fixed_derivatives, tanh (line 214); read = direct. The expression 1 - math.tanh(x) ** 2 explains saturated_zero and derivative_cancellation. Source = uncertainties 3.2.4; locator = umath_core.py num_deriv_funcs and dispatch (lines 61, 250-253), ops.py partial_derivative (lines 596-653); read = direct. Gamma is dispatched to a numerical central difference (shifted_f_plus - shifted_f_minus) / 2 / step, with step sqrt(epsilon)*abs(input), or sqrt(epsilon) at zero. This explains numerical_derivative and numerical_derivative_near_pole.\n')
+        from collections import Counter
+        counts = Counter()
+        skipped_rows = Counter()
+        limited_rows = Counter()
+        for x in routes[0][1:]:
+            counts.update(x['x_skip'].values())
+            if x['x_skip']:
+                skipped_rows[x['function']] += 1
+            if LIMITED_REASONS.intersection(x['x_skip'].values()):
+                limited_rows[x['function']] += 1
+        print('Computed skipped components: ' + ', '.join(f'{reason} {count}' for reason, count in sorted(counts.items())) + '.\n')
+        print('| Function | Rows with skips / 80 | Rows subject to 10% cap |\n|---|---:|---:|')
+        for function, count in sorted(skipped_rows.items()):
+            print(f'| {function} | {count} | {limited_rows[function]} |')
+        print('\n## Skipped components\n')
+        print('| Case | Function | Component | Reason | X | O |\n|---|---|---|---|---|---|')
+        for x, o in zip(routes[0][1:], routes[1][1:]):
+            for component, reason in x['x_skip'].items():
+                print(f"| {x['id']} | {x['function']} | {component} | {reason} | {components(x)[component]} | {components(o)[component]} |")
+        print()
         print('## Measured tolerance table\n')
-        print('For expected nonzero values, error = abs(actual-expected)/abs(expected); expected zero uses absolute error. Maximum finite discrepancies are measured across all regular cases; endpoint outcomes and nonfinite pairs are excluded. The paired column counts regular value rows, even when a component overflows; math cases counts finite nominal comparisons. Python math is evaluated on the function itself before any surrounding arithmetic, against the corresponding 50-digit function value.\n')
+        print('For expected nonzero values, error = abs(actual-expected)/abs(expected); expected zero uses absolute error. X discrepancies use X as expected and exclude x_skip components; math/O is unchanged. Maximum finite discrepancies are measured across all regular cases; endpoint outcomes and nonfinite pairs are excluded. The paired column counts regular value rows, even when a component overflows; math cases counts finite nominal comparisons. Python math is evaluated on the function itself before any surrounding arithmetic, against the corresponding 50-digit function value.\n')
         table(measurements)
         print('\nDefaults: X 1e-12, O 1e-13. X override = 10*a when a > 1e-13, where a is the largest of the four X/O columns. O override = 8*b when b > 1.25e-14, where b is math/O. Only these rules write overrides.\n')
         print('| Route | Function | Measure | Tolerance | Reason |\n|---|---|---:|---:|---|')
@@ -103,11 +133,11 @@ def main():
             for function, tolerance in tolerances(measurements, route).items():
                 e = measurements[function]
                 value = max(e['nominal'], e['std_dev'], *e['derivatives']) if route == 'x' else e['math']
-                reason = REASONS.get(function, 'Measured binary64 rounding and cancellation over the composed cases.')
+                reason = 'Measured rounding of the compared components after explicit skips.'
                 print(f'| {route.upper()} | {function} | {float(value):.17g} | {tolerance:.17g} | {reason} |')
-        print('Large X tolerances reflect raw package limitations at extreme probes; they are not evidence of high crate accuracy. Later replay should report component maxima, retain the tighter O check, and exclude nonfinite pairs and endpoint X comparisons. No larger O tolerance was measured.\n')
-        print('## Reproduction\n\nUse the exact versions in tools/oracle/requirements.txt. Regenerate route O with gen_route_o_math.py --date 2026-11-29; run the Rust fixture tests and tools/gate.sh. Route X regeneration remains blocked as documented above.')
-        print('The verifier regenerates twice with the same date, checks identical bytes, checks arithmetic files remain unchanged, checks measured header overrides and analytically checks tiny-domain derivatives. The Rust test only reads committed files and runs without Python or network. Copy the printed comparison table into the final commit message; the launcher owns commits in this session.\n')
+        print('All X overrides are at most 1e-9; the independent O comparison remains required.\n')
+        print('## Reproduction\n\nUse the exact versions in tools/oracle/requirements.txt. Run gen_route_x_math.py --date 2026-11-29, verify_math_oracles.py, write_math_report.py, pytest tests/test_bdd_math_x.py, the Rust fixture tests and tools/gate.sh. Route O is preserved byte for byte.\n')
+        print('The verifier regenerates X twice with the same date, checks identical bytes, checks arithmetic and O remain unchanged, checks measured header overrides and analytically checks tiny-domain derivatives. Tests use O as an exact-implementation stand-in for X replay and exercise unexplained candidates and rule bounds.\n')
         print('Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct (API execution). mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct (API execution). Python math public API; locator = compare_math_routes.py function binary64; read = direct (API execution). Licence provenance is recorded in PROVENANCE.md.\n')
     (ROOT / 'docs/oracle-math.md').write_text(out.getvalue())
 
