@@ -9,6 +9,8 @@ from pytest_bdd import given, scenarios, then, when
 ROOT = Path(__file__).resolve().parents[1]
 scenarios('features/math_replay.feature')
 
+# Explicit registration keeps step callables visible to static usage checks.
+
 
 # Existing oracle setup needs Python backends; these checks consume fixtures in Rust.
 def rust_targets():
