@@ -14,11 +14,11 @@ publish = false
 
 [features]
 default = ["std"]
-std = []
+std = ["alloc"]
+alloc = []
 
-# No dependencies yet. Row UNC-2 adds `libm` (owner decision 2026-11-28: all transcendental math
-# goes through libm, so results are bit-identical on every platform).
 [dependencies]
+libm = "0.2"
 
 [lints.rust]
 unsafe_code = "forbid"
