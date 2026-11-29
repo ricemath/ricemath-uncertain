@@ -73,25 +73,38 @@ impl Uncertain {
 
     /// Creates a value with no uncertain inputs.
     pub fn exact(value: f64) -> Self {
-        Self { nominal: value, derivatives: Vec::new(), std_devs: Vec::new() }
+        Self {
+            nominal: value,
+            derivatives: Vec::new(),
+            std_devs: Vec::new(),
+        }
     }
 
     /// Returns the nominal value.
-    pub fn nominal(&self) -> f64 { self.nominal }
+    pub fn nominal(&self) -> f64 {
+        self.nominal
+    }
 
     /// Returns the standard deviation, using a scaled norm to avoid overflow.
     pub fn std_dev(&self) -> f64 {
-        self.derivatives.iter().zip(&self.std_devs)
+        self.derivatives
+            .iter()
+            .zip(&self.std_devs)
             .fold(0.0, |norm, ((_, d), s)| {
                 let term = d * s;
                 // Preserve undefined derivatives even if another term is infinite.
-                if norm.is_nan() || term.is_nan() { f64::NAN }
-                else { libm::hypot(norm, term) }
+                if norm.is_nan() || term.is_nan() {
+                    f64::NAN
+                } else {
+                    libm::hypot(norm, term)
+                }
             })
     }
 
     /// Returns the variance of the linear approximation.
-    pub fn variance(&self) -> f64 { covariance(self, self) }
+    pub fn variance(&self) -> f64 {
+        covariance(self, self)
+    }
 
     /// Iterates over `(input identity, derivative)` in increasing identity order.
     pub fn derivatives(&self) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_ {
@@ -100,22 +113,35 @@ impl Uncertain {
 
     fn combine(&self, rhs: &Self, nominal: f64, left: f64, right: f64) -> Self {
         let mut out = Self::exact(nominal);
-        out.derivatives.reserve(self.derivatives.len() + rhs.derivatives.len());
-        out.std_devs.reserve(self.derivatives.len() + rhs.derivatives.len());
+        out.derivatives
+            .reserve(self.derivatives.len() + rhs.derivatives.len());
+        out.std_devs
+            .reserve(self.derivatives.len() + rhs.derivatives.len());
         let (mut i, mut j) = (0, 0);
         while i < self.derivatives.len() || j < rhs.derivatives.len() {
             let (id, d, s);
             if j == rhs.derivatives.len()
-                || (i < self.derivatives.len() && self.derivatives[i].0 < rhs.derivatives[j].0) {
-                (id, d, s) = (self.derivatives[i].0, left * self.derivatives[i].1, self.std_devs[i]);
+                || (i < self.derivatives.len() && self.derivatives[i].0 < rhs.derivatives[j].0)
+            {
+                (id, d, s) = (
+                    self.derivatives[i].0,
+                    left * self.derivatives[i].1,
+                    self.std_devs[i],
+                );
                 i += 1;
             } else if i == self.derivatives.len() || rhs.derivatives[j].0 < self.derivatives[i].0 {
-                (id, d, s) = (rhs.derivatives[j].0, right * rhs.derivatives[j].1, rhs.std_devs[j]);
+                (id, d, s) = (
+                    rhs.derivatives[j].0,
+                    right * rhs.derivatives[j].1,
+                    rhs.std_devs[j],
+                );
                 j += 1;
             } else {
-                (id, d, s) = (self.derivatives[i].0,
+                (id, d, s) = (
+                    self.derivatives[i].0,
                     left * self.derivatives[i].1 + right * rhs.derivatives[j].1,
-                    self.std_devs[i]);
+                    self.std_devs[i],
+                );
                 i += 1;
                 j += 1;
             }
@@ -136,8 +162,7 @@ pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
             core::cmp::Ordering::Less => i += 1,
             core::cmp::Ordering::Greater => j += 1,
             core::cmp::Ordering::Equal => {
-                sum += (a.derivatives[i].1 * a.std_devs[i])
-                    * (b.derivatives[j].1 * b.std_devs[j]);
+                sum += (a.derivatives[i].1 * a.std_devs[i]) * (b.derivatives[j].1 * b.std_devs[j]);
                 i += 1;
                 j += 1;
             }
@@ -149,8 +174,11 @@ pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
 /// Returns the correlation coefficient, or NaN if either deviation is zero.
 pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     let (sa, sb) = (a.std_dev(), b.std_dev());
-    if sa == 0.0 || sb == 0.0 { f64::NAN }
-    else { covariance(a, b) / sa / sb }
+    if sa == 0.0 || sb == 0.0 {
+        f64::NAN
+    } else {
+        covariance(a, b) / sa / sb
+    }
 }
 
 /// Returns the symmetric covariance matrix of the given values.
@@ -172,14 +200,19 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
 /// with absolute tolerance `1e-12 * max(abs(cov[i][j]))` (zero for a zero matrix).
 /// Accepted asymmetry is averaged before factorization. Negative residual pivots
 /// within tolerance are clamped to zero. See `docs/core-spec.md` for validation.
-pub fn correlated_values(nominals: &[f64], cov: &[Vec<f64>]) -> Result<Vec<Uncertain>, UncertainError> {
+pub fn correlated_values(
+    nominals: &[f64],
+    cov: &[Vec<f64>],
+) -> Result<Vec<Uncertain>, UncertainError> {
     let n = nominals.len();
     if cov.len() != n || cov.iter().any(|row| row.len() != n) {
         return Err(UncertainError::DimensionMismatch);
     }
     let mut scale: f64 = 0.0;
     for &value in cov.iter().flatten() {
-        if !value.is_finite() { return Err(UncertainError::NonFiniteCovariance); }
+        if !value.is_finite() {
+            return Err(UncertainError::NonFiniteCovariance);
+        }
         scale = scale.max(value.abs());
     }
     let tolerance = 1e-12 * scale;
@@ -193,31 +226,51 @@ pub fn correlated_values(nominals: &[f64], cov: &[Vec<f64>]) -> Result<Vec<Uncer
     let mut lower = vec![vec![0.0; n]; n];
     for i in 0..n {
         for j in 0..=i {
-            let mut residual = if i == j { cov[i][i] }
-                else { 0.5 * cov[i][j] + 0.5 * cov[j][i] };
-            for k in 0..j { residual -= lower[i][k] * lower[j][k]; }
+            let mut residual = if i == j {
+                cov[i][i]
+            } else {
+                0.5 * cov[i][j] + 0.5 * cov[j][i]
+            };
+            for k in 0..j {
+                residual -= lower[i][k] * lower[j][k];
+            }
+            if !residual.is_finite() {
+                return Err(UncertainError::NotPositiveSemidefinite);
+            }
             if i == j {
-                if residual < -tolerance { return Err(UncertainError::NotPositiveSemidefinite); }
+                if residual < -tolerance {
+                    return Err(UncertainError::NotPositiveSemidefinite);
+                }
                 lower[i][j] = libm::sqrt(residual.max(0.0));
             } else if lower[j][j] == 0.0 {
-                if residual.abs() > tolerance { return Err(UncertainError::NotPositiveSemidefinite); }
+                if residual.abs() > tolerance {
+                    return Err(UncertainError::NotPositiveSemidefinite);
+                }
             } else {
                 lower[i][j] = residual / lower[j][j];
-                if !lower[i][j].is_finite() { return Err(UncertainError::NotPositiveSemidefinite); }
+                if !lower[i][j].is_finite() {
+                    return Err(UncertainError::NotPositiveSemidefinite);
+                }
             }
         }
     }
-    let bases = (0..n).map(|_| Uncertain::new(0.0, 1.0)).collect::<Result<Vec<_>, _>>()?;
-    Ok(nominals.iter().enumerate().map(|(i, &nominal)| {
-        let mut value = Uncertain::exact(nominal);
-        for (j, base) in bases.iter().enumerate().take(i + 1) {
-            if lower[i][j] != 0.0 {
-                value.derivatives.push((base.derivatives[0].0, lower[i][j]));
-                value.std_devs.push(1.0);
+    let bases = (0..n)
+        .map(|_| Uncertain::new(0.0, 1.0))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(nominals
+        .iter()
+        .enumerate()
+        .map(|(i, &nominal)| {
+            let mut value = Uncertain::exact(nominal);
+            for (j, base) in bases.iter().enumerate().take(i + 1) {
+                if lower[i][j] != 0.0 {
+                    value.derivatives.push((base.derivatives[0].0, lower[i][j]));
+                    value.std_devs.push(1.0);
+                }
             }
-        }
-        value
-    }).collect())
+            value
+        })
+        .collect())
 }
 
 macro_rules! binary_op {
@@ -231,76 +284,143 @@ macro_rules! binary_op {
         }
         impl $trait<Uncertain> for Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: Uncertain) -> Uncertain { (&self).$method(&rhs) }
+            fn $method(self, rhs: Uncertain) -> Uncertain {
+                (&self).$method(&rhs)
+            }
         }
         impl $trait<&Uncertain> for Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: &Uncertain) -> Uncertain { (&self).$method(rhs) }
+            fn $method(self, rhs: &Uncertain) -> Uncertain {
+                (&self).$method(rhs)
+            }
         }
         impl $trait<Uncertain> for &Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: Uncertain) -> Uncertain { self.$method(&rhs) }
+            fn $method(self, rhs: Uncertain) -> Uncertain {
+                self.$method(&rhs)
+            }
         }
         impl $trait<f64> for &Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: f64) -> Uncertain { self.$method(&Uncertain::exact(rhs)) }
+            fn $method(self, rhs: f64) -> Uncertain {
+                self.$method(&Uncertain::exact(rhs))
+            }
         }
         impl $trait<f64> for Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: f64) -> Uncertain { (&self).$method(rhs) }
+            fn $method(self, rhs: f64) -> Uncertain {
+                (&self).$method(rhs)
+            }
         }
         impl $trait<Uncertain> for f64 {
             type Output = Uncertain;
-            fn $method(self, rhs: Uncertain) -> Uncertain { Uncertain::exact(self).$method(&rhs) }
+            fn $method(self, rhs: Uncertain) -> Uncertain {
+                Uncertain::exact(self).$method(&rhs)
+            }
         }
         impl $trait<&Uncertain> for f64 {
             type Output = Uncertain;
-            fn $method(self, rhs: &Uncertain) -> Uncertain { Uncertain::exact(self).$method(rhs) }
+            fn $method(self, rhs: &Uncertain) -> Uncertain {
+                Uncertain::exact(self).$method(rhs)
+            }
         }
         impl $trait<&f64> for &Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: &f64) -> Uncertain { self.$method(*rhs) }
+            fn $method(self, rhs: &f64) -> Uncertain {
+                self.$method(*rhs)
+            }
         }
         impl $trait<&f64> for Uncertain {
             type Output = Uncertain;
-            fn $method(self, rhs: &f64) -> Uncertain { (&self).$method(*rhs) }
+            fn $method(self, rhs: &f64) -> Uncertain {
+                (&self).$method(*rhs)
+            }
         }
         impl $trait<&Uncertain> for &f64 {
             type Output = Uncertain;
-            fn $method(self, rhs: &Uncertain) -> Uncertain { (*self).$method(rhs) }
+            fn $method(self, rhs: &Uncertain) -> Uncertain {
+                (*self).$method(rhs)
+            }
         }
         impl $trait<Uncertain> for &f64 {
             type Output = Uncertain;
-            fn $method(self, rhs: Uncertain) -> Uncertain { (*self).$method(&rhs) }
+            fn $method(self, rhs: Uncertain) -> Uncertain {
+                (*self).$method(&rhs)
+            }
         }
         impl $assign<Uncertain> for Uncertain {
-            fn $assign_method(&mut self, rhs: Uncertain) { *self = (&*self).$method(&rhs); }
+            fn $assign_method(&mut self, rhs: Uncertain) {
+                *self = (&*self).$method(&rhs);
+            }
         }
         impl $assign<&Uncertain> for Uncertain {
-            fn $assign_method(&mut self, rhs: &Uncertain) { *self = (&*self).$method(rhs); }
+            fn $assign_method(&mut self, rhs: &Uncertain) {
+                *self = (&*self).$method(rhs);
+            }
         }
         impl $assign<f64> for Uncertain {
-            fn $assign_method(&mut self, rhs: f64) { *self = (&*self).$method(rhs); }
+            fn $assign_method(&mut self, rhs: f64) {
+                *self = (&*self).$method(rhs);
+            }
         }
         impl $assign<&f64> for Uncertain {
-            fn $assign_method(&mut self, rhs: &f64) { *self = (&*self).$method(*rhs); }
+            fn $assign_method(&mut self, rhs: &f64) {
+                *self = (&*self).$method(*rhs);
+            }
         }
     };
 }
-binary_op!(Add, add, AddAssign, add_assign, a, b,
-    a.combine(b, a.nominal + b.nominal, 1.0, 1.0));
-binary_op!(Sub, sub, SubAssign, sub_assign, a, b,
-    a.combine(b, a.nominal - b.nominal, 1.0, -1.0));
-binary_op!(Mul, mul, MulAssign, mul_assign, a, b,
-    a.combine(b, a.nominal * b.nominal, b.nominal, a.nominal));
-binary_op!(Div, div, DivAssign, div_assign, a, b,
-    a.combine(b, a.nominal / b.nominal, 1.0 / b.nominal, -(a.nominal / b.nominal) / b.nominal));
+binary_op!(
+    Add,
+    add,
+    AddAssign,
+    add_assign,
+    a,
+    b,
+    a.combine(b, a.nominal + b.nominal, 1.0, 1.0)
+);
+binary_op!(
+    Sub,
+    sub,
+    SubAssign,
+    sub_assign,
+    a,
+    b,
+    a.combine(b, a.nominal - b.nominal, 1.0, -1.0)
+);
+binary_op!(
+    Mul,
+    mul,
+    MulAssign,
+    mul_assign,
+    a,
+    b,
+    a.combine(b, a.nominal * b.nominal, b.nominal, a.nominal)
+);
+binary_op!(
+    Div,
+    div,
+    DivAssign,
+    div_assign,
+    a,
+    b,
+    a.combine(
+        b,
+        a.nominal / b.nominal,
+        1.0 / b.nominal,
+        -(a.nominal / b.nominal) / b.nominal
+    )
+);
 
 impl Neg for &Uncertain {
     type Output = Uncertain;
-    fn neg(self) -> Uncertain { self.combine(&Uncertain::exact(0.0), -self.nominal, -1.0, 0.0) }
+    fn neg(self) -> Uncertain {
+        self.combine(&Uncertain::exact(0.0), -self.nominal, -1.0, 0.0)
+    }
 }
 impl Neg for Uncertain {
     type Output = Uncertain;
-    fn neg(self) -> Uncertain { -&self }
+    fn neg(self) -> Uncertain {
+        -&self
+    }
 }
