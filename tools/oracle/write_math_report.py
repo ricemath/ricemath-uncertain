@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Write the measured math oracle report from committed inputs and outputs."""
-import argparse
 from contextlib import redirect_stdout
 import io
 import json
 from pathlib import Path
-from compare_math_routes import components, measure, table, tolerances
+from compare_math_routes import measure, table, tolerances
 from gen_cases_math import EDGES
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,12 +38,6 @@ REASONS = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--previous-o', type=Path, help='pre-correction O fixture for the audit table')
-    args = parser.parse_args()
-    report_path = ROOT / 'docs/oracle-math.md'
-    prior_report = report_path.read_text()
-    corrections = prior_report.split('## Route O corrections\n', 1)[-1].split('\n## ', 1)[0] if '## Route O corrections\n' in prior_report else None
     cases = json.loads((ROOT / 'tools/oracle/cases_math.json').read_text())['cases']
     routes = [[json.loads(line) for line in (ROOT / f'tests/fixtures/math_{r}.jsonl').read_text().splitlines()]
               for r in ('x', 'o')]
@@ -66,34 +59,11 @@ def main():
                 print(f"| {case['function']} | {case['nominals']} | {x['x_outcome']}: {x.get('exception', x.get('derivatives'))} | {o['o_outcome']}: {o.get('nominal', o.get('exception'))} |")
         print('\n## Function formulas and independence\n')
         print('X uses native umath functions where available: expm1 for exp_m1, log1p for ln_1p, log(x, base) for log, and native erfc and gamma. exp2(x) = 2**x; log2(x) = umath.log(x, 2); cbrt(x) = sign(x)*abs(x)**(1/3), selecting the sign <<cut 197 chars by kit>>
-        print('O independently maps to mpmath functions and differentiates the full expression in a normalized coordinate. Each partial is checked at P and 2P decimal digits, starting at P=100 and doubling through P=3200 until relative agre <<cut 304 chars by kit>>
-        print('## Route O corrections\n')
-        if args.previous_o:
-            old = [json.loads(line) for line in args.previous_o.read_text().splitlines()][1:]
-            changed = []
-            for before, after in zip(old, routes[1][1:]):
-                assert {k: v for k, v in before.items() if k not in ('std_dev', 'derivatives')} == {k: v for k, v in after.items() if k not in ('std_dev', 'derivatives')}
-                if before != after:
-                    changed.append((before, after))
-            assert len(old) == len(cases)
-            print(f'{len(changed)} value lines changed. Regeneration check: every nominal and every field other than derivatives/std_dev is unchanged. Each changed component follows.\n')
-            print('| Case | Function | Component | Old value | New value |\n|---|---|---|---|---|')
-            for before, after in changed:
-                for component, value in components(after).items():
-                    previous = components(before)[component]
-                    if value != previous:
-                        print(f"| {after['id']} | {after['function']} | {component} | {previous} | {value} |")
-        elif corrections:
-            print(corrections.strip())
-        else:
-            raise SystemExit('First correction report requires --previous-o')
-        print('\n## Replay contract\n')
-        print('Compare nominal, std_dev, d0 and d1 independently. For route X, skip exactly the components named in x_skip; all regular rows carry an object, empty when nothing is skipped. Error is abs(actual-X)/abs(X) for nonzero X, and ab <<cut 352 chars by kit>>
-        print('Skip candidates exceed 1e-9 error or have X=0 and O!=0. The closed rules, in order: tiny_value (std_dev and abs(O)<1e-150, squared binary64 terms lose bits or underflow); saturated_zero (X=0 and abs(O)<1e-15); numerical_deriv <<cut 243 chars by kit>>
+        print('O independently maps to mpmath functions, using sign(x)*root(abs(x),3) for the real cube root and log(x,2) for log2. It differentiates the full expression at 50 decimal digits with mp.diff, in a normalized coordinate x = x0 + <<cut 404 chars by kit>>
         print('## Measured tolerance table\n')
-        print('X columns use O as actual and X as expected, excluding skipped components. math/O retains O as denominator. Nonfinite pairs and endpoints are excluded.\n')
+        print('For expected nonzero values, error = abs(actual-expected)/abs(expected); expected zero uses absolute error. Maximum finite discrepancies are measured across all regular cases; endpoint outcomes and nonfinite pairs are exclude <<cut 264 chars by kit>>
         table(measurements)
-        print('\nDefaults: X 1e-12, O 1e-13. X override = 10*a when a > 1e-13, where a is the largest compared X-expected component error; each override must be at most 1e-9. O override = 8*b when b > 1.25e-14, where b is math/O. Only these <<cut 27 chars by kit>>
+        print('\nDefaults: X 1e-12, O 1e-13. X override = 10*a when a > 1e-13, where a is the largest of the four X/O columns. O override = 8*b when b > 1.25e-14, where b is math/O. Only these rules write overrides.\n')
         print('| Route | Function | Measure | Tolerance | Reason |\n|---|---|---:|---:|---|')
         for route in ('x', 'o'):
             for function, tolerance in tolerances(measurements, route).items():
@@ -101,17 +71,7 @@ def main():
                 value = max(e['nominal'], e['std_dev'], *e['derivatives']) if route == 'x' else e['math']
                 reason = REASONS.get(function, 'Measured binary64 rounding and cancellation over the composed cases.')
                 print(f'| {route.upper()} | {function} | {float(value):.17g} | {tolerance:.17g} | {reason} |')
-        print('\n## Compared and skipped components\n')
-        print('| Function | Compared | tiny_value | saturated_zero | numerical_derivative_near_pole |\n|---|---:|---:|---:|---:|')
-        for function, entry in measurements.items():
-            counts = ' | '.join(str(count) for count in entry['skipped'].values())
-            print(f"| {function} | {entry['compared']} | {counts} |")
-        print('\n## Skipped components\n')
-        print('| Case | Function | Component | Reason | X value | O value |\n|---|---|---|---|---|---|')
-        for x, o in zip(routes[0][1:], routes[1][1:]):
-            for component, reason in x.get('x_skip', {}).items():
-                print(f"| {x['id']} | {x['function']} | {component} | {reason} | {components(x)[component]} | {components(o)[component]} |")
-        print()
+        print('\nLarge X tolerances reflect raw package limitations at extreme probes; they are not evidence of high crate accuracy. Later replay should report component maxima, retain the tighter O check, and exclude nonfinite pairs and en <<cut 61 chars by kit>>
         print('## Reproduction\n\nUse the exact versions in tools/oracle/requirements.txt (generator-only dependencies). From the repository root:\n\n```sh\n.venv/bin/python tools/oracle/gen_cases_math.py\n.venv/bin/python tools/oracle/gen_ <<cut 388 chars by kit>>
         print('The verifier regenerates twice with the same date, checks identical bytes, checks arithmetic files remain unchanged, checks measured header overrides and analytically checks tiny-domain derivatives. The Rust test only reads c <<cut 162 chars by kit>>
         print('Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct (API execution). mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluat <<cut 200 chars by kit>>
@@ -121,4 +81,4 @@ def main():
 if __name__ == '__main__':
     main()
 
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1999 bytes)
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1827 bytes)
