@@ -1,4 +1,5 @@
 //! Replay both committed math routes, including singular endpoint contracts.
+#![cfg(feature = "alloc")]
 use serde_json::Value;
 const CASES: &str = include_str!("../tools/oracle/cases_math.json");
 fn load_route(route: &str) -> (Value, Vec<Value>) {
