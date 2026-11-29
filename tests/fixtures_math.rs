@@ -235,3 +235,30 @@ fn route_o_exp_m1_extreme_derivative_is_nonzero() {
     assert_ne!(actual, 0.0);
     assert!((actual / expected - 1.0).abs() <= header["tolerance_rel"].as_f64().unwrap());
 }
+
+#[test]
+fn route_o_exp_m1_extreme_derivative_is_nonzero() {
+    let load = |route| -> (Value, Vec<Value>) {
+        let path = format!(
+            "{}/tests/fixtures/math_{route}.jsonl",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let contents = std::fs::read_to_string(path).unwrap();
+        let mut lines = contents.lines();
+        let header = serde_json::from_str(lines.next().unwrap()).unwrap();
+        (
+            header,
+            lines
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect(),
+        )
+    };
+    let (header, xs) = load("x");
+    let (_, os) = load("o");
+    assert_eq!(os[160]["id"], 160);
+    assert_eq!(os[160]["function"], "exp_m1");
+    let actual = number(&os[160]["derivatives"][0]);
+    let expected = number(&xs[160]["derivatives"][0]);
+    assert_ne!(actual, 0.0);
+    assert!((actual / expected - 1.0).abs() <= header["tolerance_rel"].as_f64().unwrap());
+}
