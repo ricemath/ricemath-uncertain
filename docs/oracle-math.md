@@ -118,7 +118,7 @@ Defaults: X 1e-12, O 1e-13. X override = 10*a when a > 1e-13, where a is the lar
 | X | log2 | 1 | 10 | At very large inputs, squaring tiny binary64 error components underflows to zero. |
 | X | log | 1 | 10 | At very large inputs, squaring tiny binary64 error components underflows to zero. |
 | X | cbrt | 1 | 10 | Large input gives a tiny derivative whose squared binary64 error component underflows; the exponent 1/3 is also rounded. |
-| X | tanh | 1 | 10 | Measured binary64 rounding and cancellation over the composed cases. |
+| X | tanh | 1 | 10 | At saturated inputs the package derivative is zero, while the high-precision closed form remains nonzero. |
 | X | erf | 1 | 10 | At large magnitude, squared binary64 error components underflow to zero. |
 | X | erfc | 1 | 10 | At large magnitude, squared binary64 error components underflow to zero. |
 | X | gamma | 1.0045239745506054 | 10.045239745506054 | The package uses numerical differentiation, which loses accuracy very close to poles. |
@@ -142,4 +142,4 @@ nice -n 10 tools/gate.sh
 
 The verifier regenerates twice with the same date, checks identical bytes, checks arithmetic files remain unchanged, checks measured header overrides and analytically checks tiny-domain derivatives. The Rust test only reads committed files and runs without Python or network. Copy the printed comparison table into the final commit message; the launcher owns commits in this session.
 
-Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct via execution. mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct via execution. Python math public API; locator = compare_math_routes.py function binary64; read = direct via execution. Licence provenance is recorded in PROVENANCE.md.
+Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct (API execution). mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct (API execution). Python math public API; locator = compare_math_routes.py function binary64; read = direct (API execution). Licence provenance is recorded in PROVENANCE.md.

@@ -49,6 +49,12 @@ def main():
                           'sqrt': lambda: 1 / (2 * mp.sqrt(value)),
                           'cbrt': lambda: 1 / (3 * mp.root(value, 3) ** 2)}[case['function']]()
             assert mp.almosteq(mp.mpf(row['derivatives'][0]), derivative)
+    for case, row in zip(cases, routes[1][1:]):
+        if case['function'] == 'gamma' and not case['composed']:
+            value = mp.mpf(case['nominals'][0])
+            expected_derivative = mp.gamma(value) * mp.digamma(value)
+            error = abs(mp.mpf(row['derivatives'][0]) / expected_derivative - 1)
+            assert error <= routes[1][0]['tolerance_rel']
     elapsed = time.monotonic() - start
     assert elapsed < 60, elapsed
     print(f'Two identical regenerations; arithmetic unchanged; measured tolerances verified ({elapsed:.2f}s).')
