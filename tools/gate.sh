@@ -18,6 +18,9 @@ cargo clippy --offline $J --workspace --all-targets -- -D warnings
 step "oracle fixture headers and case counts (Rust only)"
 cargo test --offline $J --test replay_arith fixture_headers_and_counts
 
+step "math oracle fixture headers and case counts (Rust only)"
+cargo test --offline $J --test fixtures_math math_fixture_headers_and_counts
+
 step "cargo test"
 cargo test --offline $J --workspace
 
