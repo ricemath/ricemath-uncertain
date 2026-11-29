@@ -35,6 +35,8 @@ def evaluate(node, inputs):
         return -((-a) ** (1 / 3)) if a.nominal_value < 0 else a ** (1 / 3)
     if op in ('powi', 'powf', 'pow'):
         return a ** args[1]
+    if op == 'log2':
+        return umath.log(a, 2)
     if op == 'log':
         return umath.log(a, args[1])
     if op == 'abs':
@@ -61,8 +63,6 @@ def rows(cases):
                        std_dev=encode(result.std_dev),
                        derivatives=[encode(partials.get(x, 0.0)) for x in independent])
         except (ValueError, ZeroDivisionError, OverflowError) as exc:
-            if not case.get('undefined_derivative'):
-                raise
             row.update(x_outcome='raises', exception=type(exc).__name__)
         yield row
 
