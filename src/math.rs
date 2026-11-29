@@ -169,3 +169,11 @@ pub(crate) fn d_gamma(x: f64) -> (f64, f64) {
         },
     )
 }
+
+/// Box-Muller transform: two independent standard normals from two uniforms in (0, 1].
+#[cfg(feature = "mc")]
+pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
+    let r = sqrt(-2.0 * libm::log(u1));
+    let t = 2.0 * PI * u2;
+    (r * libm::cos(t), r * libm::sin(t))
+}
