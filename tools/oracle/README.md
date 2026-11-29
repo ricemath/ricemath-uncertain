@@ -94,8 +94,15 @@ The comparison uses the arithmetic rule (relative to the expected nonzero value,
 absolute for expected zero), ignores nonfinite pairs, and reports sample counts.
 Route X overrides are 10 times the maximum finite X/O discrepancy above 1e-13;
 route O overrides are 8 times the maximum finite Python math/O nominal error above
-1.25e-14. Python math measurements include the surrounding binary64 arithmetic.
+1.25e-14. Python math measurements compare the function itself before any surrounding arithmetic.
 Neither threshold is a library implementation measurement. See the measured table
 and formula inventory in docs/oracle-math.md. The X generator computes its own
 fresh O reference for measurement; O never imports or executes route X. The route
 evaluators share only the generated case list, not an evaluator or derivatives.
+
+To verify two identical regenerations and refresh the report:
+
+```sh
+.venv/bin/python tools/oracle/verify_math_oracles.py
+.venv/bin/python tools/oracle/write_math_report.py
+```
