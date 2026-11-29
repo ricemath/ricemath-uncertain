@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 const FUNCTIONS: [&str; 31] = [
     "exp", "exp2", "exp_m1", "ln", "ln_1p", "log10", "log2", "log", "sqrt", "cbrt", "powi", "powf",
-    "pow", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh",
-    "atanh", "hypot", "abs", "erf", "erfc", "gamma",
+    "pow", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh",
+    "acosh", "atanh", "hypot", "abs", "erf", "erfc", "gamma",
 ];
 
 fn number(value: &Value) -> f64 {
@@ -39,7 +39,9 @@ fn math_fixture_headers_and_counts() {
         *counts.entry(function).or_insert(0) += 1;
         if case["composed"] == true {
             *compositions.entry(function).or_insert(0) += 1;
-            assert!(["add", "sub", "mul", "div"].contains(&case["expression"]["op"].as_str().unwrap()));
+            assert!(
+                ["add", "sub", "mul", "div"].contains(&case["expression"]["op"].as_str().unwrap())
+            );
         }
     }
     assert_eq!(counts.len(), FUNCTIONS.len());
@@ -49,10 +51,17 @@ fn math_fixture_headers_and_counts() {
     }
     // Revision 2 preserves raw oracle behavior; U4 belongs to later crate tests.
     for (function, points) in [
-        ("sqrt", vec![0.0]), ("abs", vec![0.0]), ("asin", vec![-1.0, 1.0]),
-        ("acos", vec![-1.0, 1.0]), ("ln", vec![0.0]), ("ln_1p", vec![-1.0]),
-        ("acosh", vec![1.0]), ("atanh", vec![-1.0, 1.0]), ("cbrt", vec![0.0]),
-        ("hypot", vec![0.0]), ("atan2", vec![0.0]),
+        ("sqrt", vec![0.0]),
+        ("abs", vec![0.0]),
+        ("asin", vec![-1.0, 1.0]),
+        ("acos", vec![-1.0, 1.0]),
+        ("ln", vec![0.0]),
+        ("ln_1p", vec![-1.0]),
+        ("acosh", vec![1.0]),
+        ("atanh", vec![-1.0, 1.0]),
+        ("cbrt", vec![0.0]),
+        ("hypot", vec![0.0]),
+        ("atan2", vec![0.0]),
     ] {
         for point in points {
             assert!(cases.iter().any(|case| case["function"] == function
@@ -85,7 +94,9 @@ fn math_fixture_headers_and_counts() {
             tolerance(value);
             assert!(value.as_f64().unwrap() > header["tolerance_rel"].as_f64().unwrap());
         }
-        let rows: Vec<Value> = lines.map(|line| serde_json::from_str(line).unwrap()).collect();
+        let rows: Vec<Value> = lines
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
         assert_eq!(rows.len(), cases.len());
         for (case, row) in cases.iter().zip(rows) {
             assert_eq!(row["id"], case["id"]);
@@ -97,15 +108,20 @@ fn math_fixture_headers_and_counts() {
                     let std_dev = number(&row["std_dev"]);
                     assert!(std_dev.is_nan() || std_dev >= 0.0);
                     let derivatives = row["derivatives"].as_array().unwrap();
-                    assert_eq!(derivatives.len(), case["nominals"].as_array().unwrap().len());
+                    assert_eq!(
+                        derivatives.len(),
+                        case["nominals"].as_array().unwrap().len()
+                    );
                     for derivative in derivatives {
                         number(derivative);
                     }
                 }
                 "raises" => {
                     assert!(case["undefined_derivative"] == true);
-                    assert!(["ValueError", "ZeroDivisionError", "OverflowError"]
-                        .contains(&row["exception"].as_str().unwrap()));
+                    assert!(
+                        ["ValueError", "ZeroDivisionError", "OverflowError"]
+                            .contains(&row["exception"].as_str().unwrap())
+                    );
                 }
                 "undefined_derivative" | "nonfinite_nominal" => {
                     assert_eq!(route, "o");
