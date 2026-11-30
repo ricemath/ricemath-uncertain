@@ -21,6 +21,26 @@ has no destructor that runs at a known time.
 |---|---|---|
 | 1 | crate `wasm/`, exports of the C library, export check | done |
 | 2 | JavaScript wrapper `wasm/js/` and `.d.ts` | done |
-| 3 | replay of the oracle cases under Node, bit compare | open |
+| 3 | replay of the oracle cases under Node, bit compare | done |
 | 4 | Monte Carlo mode through one host import | open |
 | 5 | full document, Node example, README | open |
+
+## Proof by replay
+
+`wasm/examples/core_results.rs` evaluates every expression in the two oracle case
+files with the host Rust core and prints one JSON line per case. The gate pipes
+these lines to `tools/wasm/replay.mjs`, which evaluates the same cases under Node
+through `wasm/js/uncertain.js`. All case arithmetic and math run in WebAssembly.
+
+The replay compares the nominal value, standard deviation, the full covariance
+matrix of the result followed by the inputs in row order, and each covariance
+between the result and an input. It compares hexadecimal f64 bits, including the
+sign of zero; all NaNs are encoded as `nan` and count as equal. It also checks
+case counts, unique file/id pairs and coverage of every operation in the C replay.
+Every temporary and input value is freed.
+
+A run printed:
+
+```text
+wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 67238 values compared, 0 differences
+```
