@@ -422,15 +422,26 @@ mod mutants_math {
 
     fn divide_wide(a: (f64, f64), denominator: f64) -> (f64, f64) {
         let high = a.0 / denominator;
-        add_wide((high, 0.0), ((libm::fma(-high, denominator, a.0) + a.1) / denominator, 0.0))
+        add_wide(
+            (high, 0.0),
+            (
+                (libm::fma(-high, denominator, a.0) + a.1) / denominator,
+                0.0,
+            ),
+        )
     }
 
     // Independent convergent harmonic limit, extrapolated in 1/N; no Bernoulli series.
     fn harmonic_reference(x: f64) -> f64 {
-        let ln_two = include_str!("../tests/fixtures/math_o.jsonl").lines().skip(1)
+        let ln_two = include_str!("../tests/fixtures/math_o.jsonl")
+            .lines()
+            .skip(1)
             .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
-            .find(|row| row["function"] == "exp2" && row["nominal"].as_str()
-                .and_then(|s| s.parse::<f64>().ok()) == Some(1.0)).unwrap();
+            .find(|row| {
+                row["function"] == "exp2"
+                    && row["nominal"].as_str().and_then(|s| s.parse::<f64>().ok()) == Some(1.0)
+            })
+            .unwrap();
         let ln_two = decimal_wide(ln_two["derivatives"][0].as_str().unwrap());
         let mut sum = (0.0, 0.0);
         let mut table = [(0.0, 0.0); 12];
@@ -451,8 +462,10 @@ mod mutants_math {
         for order in 1..table.len() {
             let factor = f64::from(1 << order);
             for j in 0..table.len() - order {
-                table[j] = divide_wide(add_wide(scale_wide(table[j + 1], factor),
-                    (-table[j].0, -table[j].1)), factor - 1.0);
+                table[j] = divide_wide(
+                    add_wide(scale_wide(table[j + 1], factor), (-table[j].0, -table[j].1)),
+                    factor - 1.0,
+                );
             }
         }
         table[0].0 + table[0].1
@@ -495,7 +508,11 @@ mod mutants_math {
                 / denominator.0;
             let expected = high + low;
             let x = cases["cases"][id as usize]["nominals"][0].as_f64().unwrap();
-            assert_eq!(harmonic_reference(x).to_bits(), expected.to_bits(), "reference {id}");
+            assert_eq!(
+                harmonic_reference(x).to_bits(),
+                expected.to_bits(),
+                "reference {id}"
+            );
             assert_eq!(digamma(x).to_bits(), expected.to_bits(), "case {id}");
             checked += 1;
         }
