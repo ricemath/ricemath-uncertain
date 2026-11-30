@@ -46,3 +46,4 @@ Final gate remains green; checking production-source provenance and waiting for 
 All 20 Box-Muller mutations caught; supplied set reconciles to 59 caught and five equivalent. Original 317-mutant run completed, and production source matches commit 6ab83df byte-for-byte.
 Reconciled the report against caught summaries, including completed Box-Muller, reflection, and coefficient audits; compacted prose wrapping to keep all required notes under 400 total lines.
 - 2026-11-30T06:59:36Z launcher: no commit for 60 s; 2081 s elapsed. Files changed so far: docs/mutants/math.md, docs/worker-notes/demand-5369f4f3b9cc442bb5bf86e7efbd2abe.md, src/math.rs.
+About five minutes remain: all 59 killable mutations are matched to caught summaries, five are proven equivalent, the gate is green, and the final broad iteration is still running.
