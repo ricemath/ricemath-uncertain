@@ -4,3 +4,4 @@ I will document equivalent mutants and timeout loop behavior, run mutation valid
 Mutation audit is running with two workers; private helper tests will include domain endpoints, recurrence, reflection, and Box-Muller geometry.
 Added private-helper regression tests for domain boundaries, finite-difference atan2 partials, saturated tanh, digamma identities/fixtures, and Box-Muller quadrants; first focused run started.
 First focused run exposed a fixture-key mismatch and finite-difference cancellation; corrected the key and increased the step before rerunning.
+All five focused tests pass in 0.51 seconds; started a second exhaustive mutation run with mc enabled and unit tests selected, plus the full gate.
