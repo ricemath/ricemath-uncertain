@@ -23,25 +23,25 @@ Exact-rounding checks use compensated arithmetic on existing 50-digit fixture qu
 | `168:51 d_atan2` | `< → ==` | Killed: the negative-axis cut must have NaN partials. |
 | `182:27 d_tanh` | `delete −` | Killed: saturation must retain a finite zero slope. |
 | `210:21 d_abs` | `> → >=` | Equivalent: the only changed case is zero, whose sign is discarded by defined. |
-| `224:19 digamma` | `|| → &&` | Pending: canonical NaN payloads exercise the early return. |
-| `224:48 digamma` | `|| → &&` | Pending: nonpositive integer poles exercise the early return. |
+| `224:19 digamma` | `|| → &&` | Killed: canonical NaN payloads exercise the early return. |
+| `224:48 digamma` | `|| → &&` | Killed: nonpositive integer poles exercise the early return. |
 | `227:10 digamma` | `< → <=` | Equivalent: −32 is a pole handled before this branch. |
-| `227:10 digamma` | `< → ==` | Pending: a large negative quarter integer exercises reflection. |
-| `228:19 digamma` | `− → +`; `− → /` | Pending: negative half/quarter integers obey reflection. |
-| `229:36 digamma` | `− → +`; `− → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:13 digamma` | `− → +`; `− → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:26 digamma` | `* → +`; `* → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:46 digamma` | `* → +`; `* → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:51 digamma` | `/ → *` | Pending: negative half/quarter integers obey reflection. |
-| `230:71 digamma` | `* → +`; `* → /` | Pending: negative half/quarter integers obey reflection. |
-| `233:13 digamma` | `< → <=` | Pending: the harmonic limit checks correct rounding at x=4. |
-| `245:29 digamma` | `− → +` | Pending: the existing oracle quotient checks the rounded result. |
-| `246:33 digamma` | `− → +`; `− → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:37 digamma` | `* → +`; `* → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:46 digamma` | `/ → %`; `/ → *` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:54 digamma` | `− → +`; `− → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:58 digamma` | `* → +`; `* → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:69 digamma` | `/ → %` | Pending: independent harmonic extrapolation bounds the small series terms. |
+| `227:10 digamma` | `< → ==` | Killed: a large negative quarter integer exercises reflection. |
+| `228:19 digamma` | `− → +`; `− → /` | Killed: negative half/quarter integers obey reflection. |
+| `229:36 digamma` | `− → +`; `− → /` | Killed: negative half/quarter integers obey reflection. |
+| `230:13 digamma` | `− → +`; `− → /` | Killed: negative half/quarter integers obey reflection. |
+| `230:26 digamma` | `* → +`; `* → /` | Killed: negative half/quarter integers obey reflection. |
+| `230:46 digamma` | `* → +`; `* → /` | Killed: negative half/quarter integers obey reflection. |
+| `230:51 digamma` | `/ → *` | Killed: negative half/quarter integers obey reflection. |
+| `230:71 digamma` | `* → +`; `* → /` | Killed: negative half/quarter integers obey reflection. |
+| `233:13 digamma` | `< → <=` | Killed: the harmonic limit checks correct rounding at x=4. |
+| `245:29 digamma` | `− → +` | Killed: the existing oracle quotient checks the rounded result. |
+| `246:33 digamma` | `− → +`; `− → /` | Killed: independent harmonic extrapolation bounds the small series terms. |
+| `246:37 digamma` | `* → +`; `* → /` | Killed: independent harmonic extrapolation bounds the small series terms. |
+| `246:46 digamma` | `/ → %`; `/ → *` | Killed: independent harmonic extrapolation bounds the small series terms. |
+| `246:54 digamma` | `− → +`; `− → /` | Killed: independent harmonic extrapolation bounds the small series terms. |
+| `246:58 digamma` | `* → +`; `* → /` | Killed: independent harmonic extrapolation bounds the small series terms. |
+| `246:69 digamma` | `/ → %` | Killed: independent harmonic extrapolation bounds the small series terms. |
 | `254:35 d_gamma` | `< → <=` | Equivalent: copysign(1,y) is ±1 and cannot equal zero. |
 | `265:5 box_muller` | `return (-1,-1)`; `return (-1,0)`; `return (-1,1)`; `return (0,-1)`; `return (0,0)`; `return (0,1)`; `return (1,-1)`; `return (1,0)`; `return (1,1)` | Pending: varying input radii exclude a constant output pair. |
 | `265:18 box_muller` | `delete −` | Pending: every interior uniform must produce finite normals. |
