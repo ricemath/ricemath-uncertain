@@ -11,10 +11,11 @@ description = "WebAssembly build of ricemath-uncertain with a plain C ABI. Not p
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+libm = "0.2"
 ricemath-uncertain-capi = { path = "../capi" }
 
 [dev-dependencies]
-ricemath-uncertain = { path = ".." }
+ricemath-uncertain = { path = "..", features = ["mc"] }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
 
 [lints.rust]
