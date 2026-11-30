@@ -9,12 +9,18 @@ Pointers and `size_t` are 32-bit offsets into `memory`; free allocated buffers w
 the same size passed to `rm_wasm_alloc`.
 A Rust panic is a WebAssembly trap, so status 6 does not return.
 
+The ES module wrapper `wasm/js/uncertain.js` has hand-written declarations in
+`wasm/js/uncertain.d.ts`. Names use camelCase after removing `rm_uncertain_`:
+`exp_m1` becomes `expM1`, `ln_1p` becomes `ln1p`, `std_dev` becomes `stdDev`,
+and `new` becomes `create`. Call `free()` on every value and result: JavaScript
+has no destructor that runs at a known time.
+
 ## Status
 
 | Part | Content | Status |
 |---|---|---|
 | 1 | crate `wasm/`, exports of the C library, export check | done |
-| 2 | JavaScript wrapper `wasm/js/` and `.d.ts` | open |
+| 2 | JavaScript wrapper `wasm/js/` and `.d.ts` | done |
 | 3 | replay of the oracle cases under Node, bit compare | open |
 | 4 | Monte Carlo mode through one host import | open |
 | 5 | full document, Node example, README | open |
