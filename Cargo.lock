@@ -58,6 +58,7 @@ name = "ricemath-uncertain-capi"
 version = "0.1.0"
 dependencies = [
  "ricemath-uncertain",
+ "serde_json",
 ]
 
 [[package]]
