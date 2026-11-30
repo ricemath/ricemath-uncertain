@@ -33,3 +33,4 @@ Removed a redundant newly added fixture replay to preserve the 400-line limit; e
 Dedicated reflection audit caught the sole tested mutant; both recurrence-update mutations timed out in the targeted audit, confirming their unbounded loops.
 Corrected a failed edit script and completed the central-difference consolidation and full gamma-quotient checks; one remaining tiny coefficient division needs a focused probe.
 The last-coefficient multiplication-to-division mutation changes a coefficient rather than the power of x; checking a separate independent-oracle probe for that direction of error.
+Focused checks exposed exponent-form fixture strings and finite-difference roundoff; retained ordinary float parsing for broad replays and used the existing route X bound for numerical derivatives.

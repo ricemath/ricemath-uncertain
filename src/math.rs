@@ -304,6 +304,12 @@ mod mutants_math {
         assert_eq!(d_powf(0.0_f64, 1.0).1, 1.0);
         assert!(d_powf(0.0_f64, 0.5).1.is_nan());
     }
+    fn close_numerical(actual: f64, expected: f64) {
+        let header: serde_json::Value = serde_json::from_str(
+            include_str!("../tests/fixtures/math_x.jsonl").lines().next().unwrap()).unwrap();
+        let tolerance = header["tolerance_rel"].as_f64().unwrap();
+        assert!(actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0));
+    }
     fn central(f: impl Fn(f64) -> f64, x: f64) -> f64 {
         let h = 1.0 / 256.0;
         let slope = |step| (f(x + step) - f(x - step)) / (2.0 * step);
@@ -313,18 +319,18 @@ mod mutants_math {
     fn smooth_partials_from_central_differences() {
         for (y, x) in [(3.0, 4.0), (-3.0, -4.0), (0.0, 4.0)] {
             let (_, dy, dx) = d_atan2(y, x);
-            close(dy, central(|v| libm::atan2(v, x), y));
-            close(dx, central(|v| libm::atan2(y, v), x));
+            close_numerical(dy, central(|v| libm::atan2(v, x), y));
+            close_numerical(dx, central(|v| libm::atan2(y, v), x));
         }
         for x in [2.0, 4.0, 8.0] {
-            close(d_log10(x).1, central(libm::log10, x));
-            close(d_log2(x).1, central(libm::log2, x));
-            close(
+            close_numerical(d_log10(x).1, central(libm::log10, x));
+            close_numerical(d_log2(x).1, central(libm::log2, x));
+            close_numerical(
                 d_log(x, 3.0).1,
                 central(|v| libm::log(v) / libm::log(3.0), x),
             );
-            close(d_powf(x, 2.0).1, central(|v| v * v, x));
-            close(d_abs(-x).1, central(libm::fabs, -x));
+            close_numerical(d_powf(x, 2.0).1, central(|v| v * v, x));
+            close_numerical(d_abs(-x).1, central(libm::fabs, -x));
         }
         // Saturation must retain a finite derivative even when exp(2*abs(x)) overflows.
         assert_eq!(d_tanh(400.0_f64).1.to_bits(), 0.0_f64.to_bits());
@@ -481,6 +487,11 @@ mod mutants_math {
             if case["function"] != "gamma" || case["composed"] == true {
                 continue;
             }
+            let x = case["nominals"][0].as_f64().unwrap();
+            let nominal: f64 = row["nominal"].as_str().unwrap().parse().unwrap();
+            let slope: f64 = row["derivatives"][0].as_str().unwrap().parse().unwrap();
+            close(digamma(x), slope / nominal);
+            if ![2443, 2465].contains(&id) { continue; }
             let numerator = decimal_wide(row["derivatives"][0].as_str().unwrap());
             let denominator = decimal_wide(row["nominal"].as_str().unwrap());
             let high = numerator.0 / denominator.0;
@@ -488,11 +499,6 @@ mod mutants_math {
                 - high * denominator.1)
                 / denominator.0;
             let expected = high + low;
-            let x = case["nominals"][0].as_f64().unwrap();
-            close(digamma(x), expected);
-            if ![2443, 2465].contains(&id) {
-                continue;
-            }
             assert_eq!(
                 harmonic_reference(x).to_bits(),
                 expected.to_bits(),

@@ -5,7 +5,7 @@ All regression tests are in `src/math.rs::mutants_math`; production code and fix
 checks Richardson-extrapolated smooth partials and saturated tanh. Digamma uses poles,
 recurrence, reflection, committed gamma slopes/nominals, and an independent harmonic limit.
 `box_muller_radius_quadrants_and_endpoint` requires feature `mc`.
-Comparison bounds come from the committed route O header, absolute below magnitude one.
+Comparison bounds use the route O header (route X for finite differences), absolute below magnitude one.
 Exact-rounding checks use compensated arithmetic on existing 50-digit fixture quotients.
 
 | Location in src/math.rs | Mutation | Classification and code fact or observable outcome |
