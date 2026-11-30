@@ -28,3 +28,4 @@ The reflection-to-equality mutation survives broad identities; extending the ind
 The reflection-to-equality mutant survived loose identity bounds; added a correctly rounded negative-quarter probe against the independent harmonic limit, and compacted the test module to keep the total under 400 lines.
 Resuming the mc audit with cargo-mutants --iterate, retaining caught results and selecting unit plus both math replay suites to avoid repeatedly running unrelated fixture validators and arithmetic checks; the full gate is green.
 Latest negative-quarter probe is in the focused suite and has a dedicated one-mutant audit; final broad audit resumes previous catches with math-specific integration suites.
+Removed a redundant newly added fixture replay to preserve the 400-line limit; existing integration replays retain full fixture coverage and the exact-quotient test still independently checks the harmonic oracle.
