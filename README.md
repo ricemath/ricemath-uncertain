@@ -12,7 +12,7 @@ GUM, the behaviour of the Python package `uncertainties`, with a Monte Carlo mod
   without an allocator.
 - `monte_carlo` (feature `mc`): propagation of distributions with an in-crate deterministic generator.
 - All transcendental math goes through `libm`, so results are bit-identical on every platform. The only
-  dependency is `libm`. No unsafe code in the library; the C library in `capi/` uses `unsafe` only at the C boundary.
+  dependency is `libm`. No unsafe code in the library; the C library in `capi/` and the WebAssembly module in `wasm/` use `unsafe` only at their boundary.
 
 Version 0.1.0. Nothing is published yet.
 
@@ -166,6 +166,11 @@ them against route O with the `f32` rule of `docs/f32.md`.
 
 The C library in `capi/` provides static and shared libraries with a C99 header.
 Build, linking, ownership rules and an executable example are in `docs/c-api.md`.
+
+## JavaScript and WebAssembly
+
+The WebAssembly module in `wasm/` exposes the C library through the JavaScript wrapper in `wasm/js/`.
+Build and load instructions, ownership rules and a Node example are in `docs/wasm.md`; nothing is published.
 
 ## Citation
 
