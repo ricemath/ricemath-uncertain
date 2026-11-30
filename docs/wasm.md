@@ -22,7 +22,7 @@ has no destructor that runs at a known time.
 | 1 | crate `wasm/`, exports of the C library, export check | done |
 | 2 | JavaScript wrapper `wasm/js/` and `.d.ts` | done |
 | 3 | replay of the oracle cases under Node, bit compare | done |
-| 4 | Monte Carlo mode through one host import | open |
+| 4 | Monte Carlo mode through one host import | done |
 | 5 | full document, Node example, README | open |
 
 ## Proof by replay
@@ -44,3 +44,28 @@ A run printed:
 ```text
 wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 67238 values compared, 0 differences
 ```
+
+## Callbacks and the Monte Carlo mode
+
+The module imports exactly one host function:
+`env.rm_wasm_host_call(callback: u32, x: u32, n: u32) -> f64`.
+`x` is the memory offset of `n` doubles, valid during the call. The wrapper
+keeps a table from callback ids to JavaScript functions and copies the doubles
+into a new `Float64Array` before calling the function, so memory growth does not
+invalidate the array. `monteCarlo(inputs, f, samples, seed)` registers `f`, runs
+the core sampler and removes the callback in a `finally` block. It returns
+`{ samples, mean, stdDev, low, high }`; seed accepts a number or bigint and is
+reduced to an unsigned 64-bit integer.
+
+If the callback throws, the host keeps the first thrown value, returns NaN and
+skips further calls to that callback. After the core returns, the wrapper throws
+the same value. Status errors throw `UncertainError`. Each call cleans its table
+entry, so the next call can succeed after an error.
+
+Callbacks that use only `+`, `-`, `*` and `/` on doubles give the same bits in
+JavaScript and Rust when the operation order matches (IEEE 754 binary64, with
+no fused operations). For exponential, natural logarithm, sine and cosine,
+use the frozen `api.libm` member: `exp`, `ln`, `sin` and `cos` call the module's
+scalar libm exports. JavaScript `Math` functions do not promise the same bits.
+The replay checks linear arithmetic, exponential and sine-times callbacks
+against the native Rust core, plus zero samples and callback error recovery.
