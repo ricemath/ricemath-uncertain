@@ -444,7 +444,10 @@ mod mutants_math {
             let low = (libm::fma(-high, denominator.0, 1.0) - high * denominator.1) / denominator.0;
             sum = add_wide(sum, (high, low));
             if k + 1 == next {
-                table[index] = add_wide(scale_wide(ln_two, (index + first_power) as f64), (-sum.0, -sum.1));
+                table[index] = add_wide(
+                    scale_wide(ln_two, (index + first_power) as f64),
+                    (-sum.0, -sum.1),
+                );
                 next *= 2;
                 index += 1;
             }
