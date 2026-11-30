@@ -27,6 +27,10 @@ async function main() {
   const slot = api.rm_wasm_alloc(16);
   assert.notEqual(slot, 0, 'rm_wasm_alloc(16) returned null');
   assert.equal(slot % 8, 0, 'rm_wasm_alloc(16) returned an unaligned pointer');
+  assert.equal(api.rm_wasm_monte_carlo(0, 0, 1, 1, 1n, 0), 5, 'null MC output');
+  new Float64Array(api.memory.buffer, slot, 2).fill(123);
+  assert.equal(api.rm_wasm_monte_carlo(0, 0, 1, 1, 1n, slot), 5, 'null MC inputs');
+  assert.deepEqual([...new Float64Array(api.memory.buffer, slot, 2)], [123, 123], 'MC error preserves output');
   const handles = [];
   const status = (name, args, expected = 0) => {
     assert.equal(api[name](...args), expected, `${name}(${args.join(', ')}) status`);

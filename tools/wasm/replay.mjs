@@ -104,7 +104,7 @@ async function main() {
     const f = core.mc === 'exp' ? (v) => api.libm.exp(v[0])
       : core.mc === 'sin_times' ? (v) => api.libm.sin(v[0]) * v[1] : linear;
     try {
-      const result = api.monteCarlo(inputs, f, core.samples, core.seed);
+      const result = api.monteCarlo(inputs, f, core.samples, BigInt(core.seed));
       assert.equal(result.samples, core.samples, `${core.mc}: samples`);
       for (const [js, rust] of [['mean', 'mean'], ['stdDev', 'std_dev'], ['low', 'low'], ['high', 'high']]) {
         assert.match(core[rust], /^(?:[0-9a-f]{16}|nan)$/, `invalid MC bits: ${core.mc}, ${rust}`);
