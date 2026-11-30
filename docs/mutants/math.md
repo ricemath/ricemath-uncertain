@@ -1,4 +1,4 @@
-Previously missed: 64; killed: verification pending; equivalent: 5 (branch proofs below).
+Previously missed: 64; killed: 59; equivalent: 5.
 
 All tests are in `src/math.rs::mutants_math`; production code and fixtures are unchanged.
 Domain endpoints, Richardson differences, saturated tanh, digamma identities and oracle quotients are checked.
@@ -42,13 +42,13 @@ Exact-rounding checks use compensated arithmetic on existing 50-digit fixture qu
 | `246:58 digamma` | `* → +`; `* → /` | Killed: independent harmonic extrapolation bounds the small series terms. |
 | `246:69 digamma` | `/ → %` | Killed: independent harmonic extrapolation bounds the small series terms. |
 | `254:35 d_gamma` | `< → <=` | Equivalent: copysign(1,y) is ±1 and cannot equal zero. |
-| `265:5 box_muller` | `return (-1,-1)`; `return (-1,0)`; `return (-1,1)`; `return (0,-1)`; `return (0,0)`; `return (0,1)`; `return (1,-1)`; `return (1,0)`; `return (1,1)` | Pending: varying input radii exclude a constant output pair. |
-| `265:18 box_muller` | `delete −` | Pending: every interior uniform must produce finite normals. |
-| `265:23 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `266:17 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `266:22 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `267:8 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `267:26 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
+| `265:5 box_muller` | `return (-1,-1)`; `return (-1,0)`; `return (-1,1)`; `return (0,-1)`; `return (0,0)`; `return (0,1)`; `return (1,-1)`; `return (1,0)`; `return (1,1)` | Killed: varying input radii exclude a constant output pair. |
+| `265:18 box_muller` | `delete −` | Killed: every interior uniform must produce finite normals. |
+| `265:23 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
+| `266:17 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
+| `266:22 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
+| `267:8 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
+| `267:26 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
 
 Timeouts: `235:15 + → *` has no iteration limit and leaves x unchanged below 16.
 `235:15 + → −` has no iteration limit and moves x away from the stopping threshold.

@@ -43,3 +43,4 @@ Final gate exits zero with gate: green; reconciling each supplied mutation again
 Recorded the additional unbounded while-comparison mutation at line 233 discovered by the targeted audit; all three unbounded loop mutations remain documented without production changes.
 - 2026-11-30T06:56:32Z launcher: no commit for 60 s; 1897 s elapsed. Files changed so far: docs/mutants/math.md, docs/worker-notes/demand-5369f4f3b9cc442bb5bf86e7efbd2abe.md, src/math.rs.
 Final gate remains green; checking production-source provenance and waiting for the last Box-Muller cases before fixing the report totals.
+All 20 Box-Muller mutations caught; supplied set reconciles to 59 caught and five equivalent. Original 317-mutant run completed, and production source matches commit 6ab83df byte-for-byte.
