@@ -11,3 +11,4 @@ Unit-only mutation selection missed unrelated functions, so restarted the post-c
 - 2026-11-30T06:31:28Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-5369f4f3b9cc442bb5bf86e7efbd2abe.md, src/math.rs.
 Documented five provable equivalent candidates and both unbounded timeout loops; tiny series sign mutations are distinguishable and will not be mislabeled equivalent.
 Current regression suite passes with custom NaN payload probes and a larger negative reflection argument; exploring rounded fixture quotients for the remaining sub-ULP series mutations.
+Five equivalent cases have direct branch proofs; other survivors will be recorded as unresolved unless an independent expectation kills them. No oracle dependency or fixture changes will be introduced.
