@@ -20,23 +20,12 @@ macro_rules! call {
     }};
 }
 fn parameters(case: &Value) -> (Vec<f64>, Vec<Vec<f64>>) {
-    let numbers = |row: &Value| {
-        row.as_array()
-            .unwrap()
-            .iter()
-            .map(|v| v.as_f64().unwrap())
-            .collect()
-    };
     (
-        numbers(&case["nominals"]),
-        case["covariance"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(numbers)
-            .collect(),
+        serde_json::from_value(case["nominals"].clone()).unwrap(),
+        serde_json::from_value(case["covariance"].clone()).unwrap(),
     )
 }
+
 fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
     let matrix: Vec<_> = covariance.iter().flatten().copied().collect();
     let mut out = vec![std::ptr::null_mut(); nominals.len()];
@@ -67,8 +56,9 @@ fn evaluate_c(node: &Value, inputs: &[Handle]) -> Handle {
     let args = node["args"].as_array().unwrap();
     let left = evaluate_c(&args[0], inputs);
     let op = node["op"].as_str().unwrap();
-    let unary = match op {
-        "neg" => Some(rm_uncertain_neg as unsafe extern "C" fn(_, _) -> _),
+    type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
+    let unary: Option<Unary> = match op {
+        "neg" => Some(rm_uncertain_neg),
         "exp" => Some(rm_uncertain_exp),
         "exp2" => Some(rm_uncertain_exp2),
         "exp_m1" => Some(rm_uncertain_exp_m1),
@@ -100,19 +90,14 @@ fn evaluate_c(node: &Value, inputs: &[Handle]) -> Handle {
         return Handle(call!(function(left.0)));
     }
     let right = evaluate_c(&args[1], inputs);
+    let scalar = call!(rm_uncertain_nominal(right.0));
     Handle(match op {
         "add" => call!(rm_uncertain_add(left.0, right.0)),
         "sub" => call!(rm_uncertain_sub(left.0, right.0)),
         "mul" => call!(rm_uncertain_mul(left.0, right.0)),
         "div" => call!(rm_uncertain_div(left.0, right.0)),
-        "log" => call!(rm_uncertain_log(
-            left.0,
-            call!(rm_uncertain_nominal(right.0))
-        )),
-        "powf" => call!(rm_uncertain_powf(
-            left.0,
-            call!(rm_uncertain_nominal(right.0))
-        )),
+        "log" => call!(rm_uncertain_log(left.0, scalar)),
+        "powf" => call!(rm_uncertain_powf(left.0, scalar)),
         "powi" => call!(rm_uncertain_powi(
             left.0,
             args[1]["constant"].as_i64().unwrap().try_into().unwrap()
