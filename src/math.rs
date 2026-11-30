@@ -266,11 +266,9 @@ pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
     let t = 2.0 * PI * u2;
     (r * libm::cos(t), r * libm::sin(t))
 }
-
 #[cfg(test)]
 mod mutants_math {
     use super::*;
-
     // Bounds and independent routes are specified in docs/mutants/math.md.
     fn close(actual: f64, expected: f64) {
         let header: serde_json::Value = serde_json::from_str(
@@ -286,7 +284,6 @@ mod mutants_math {
             "{actual:.17e} != {expected:.17e}"
         );
     }
-
     #[test]
     fn derivative_domain_endpoints() {
         for zero in [0.0_f64, -0.0] {
@@ -307,7 +304,6 @@ mod mutants_math {
         assert_eq!(d_powf(0.0_f64, 1.0).1, 1.0);
         assert!(d_powf(0.0_f64, 0.5).1.is_nan());
     }
-
     #[test]
     fn smooth_partials_from_central_differences() {
         // The step is an input, not a comparison tolerance.
@@ -327,7 +323,6 @@ mod mutants_math {
         assert_eq!(d_tanh(400.0_f64).1.to_bits(), 0.0_f64.to_bits());
         assert_eq!(d_tanh(-400.0_f32).1.to_bits(), 0.0_f32.to_bits());
     }
-
     #[test]
     fn digamma_poles_recurrence_and_reflection() {
         for x in [f64::NAN, f64::NEG_INFINITY, -33.0, -32.0, -1.0, -0.0, 0.0] {
@@ -354,7 +349,6 @@ mod mutants_math {
             close(digamma(x) - digamma(1.0 - x), -PI * cot);
         }
     }
-
     #[test]
     fn digamma_from_committed_gamma_derivatives() {
         let cases: serde_json::Value =
@@ -374,7 +368,6 @@ mod mutants_math {
             close(digamma(x), slope / nominal);
         }
     }
-
     // Compensated decimal arithmetic retains the oracle strings' extra digits;
     // it contains no gamma or digamma algorithm.
     fn add_wide(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
@@ -384,7 +377,6 @@ mod mutants_math {
         let high = sum + error;
         (high, error - (high - sum))
     }
-
     fn decimal_wide(text: &str) -> (f64, f64) {
         let negative = text.starts_with('-');
         let mut value = (0.0, 0.0);
@@ -414,12 +406,10 @@ mod mutants_math {
             result
         }
     }
-
     fn scale_wide(a: (f64, f64), factor: f64) -> (f64, f64) {
         let high = a.0 * factor;
         add_wide((high, libm::fma(a.0, factor, -high)), (a.1 * factor, 0.0))
     }
-
     fn divide_wide(a: (f64, f64), denominator: f64) -> (f64, f64) {
         let high = a.0 / denominator;
         add_wide(
@@ -430,7 +420,6 @@ mod mutants_math {
             ),
         )
     }
-
     // Independent convergent harmonic limit, extrapolated in 1/N; no Bernoulli series.
     fn harmonic_reference(x: f64) -> f64 {
         let ln_two = include_str!("../tests/fixtures/math_o.jsonl")
@@ -445,16 +434,17 @@ mod mutants_math {
         let ln_two = decimal_wide(ln_two["derivatives"][0].as_str().unwrap());
         let mut sum = (0.0, 0.0);
         let mut table = [(0.0, 0.0); 12];
-        let mut next = 32;
+        let first_power = if x < 0.0 { 6 } else { 5 };
+        let mut next = 1 << first_power;
         let mut index = 0;
-        for k in 0..65536 {
+        for k in 0..(1 << (first_power + 11)) {
             // Retain the low part when adding a large integer to x.
             let denominator = add_wide((x, 0.0), (f64::from(k), 0.0));
             let high = 1.0 / denominator.0;
             let low = (libm::fma(-high, denominator.0, 1.0) - high * denominator.1) / denominator.0;
             sum = add_wide(sum, (high, low));
             if k + 1 == next {
-                table[index] = add_wide(scale_wide(ln_two, (index + 5) as f64), (-sum.0, -sum.1));
+                table[index] = add_wide(scale_wide(ln_two, (index + first_power) as f64), (-sum.0, -sum.1));
                 next *= 2;
                 index += 1;
             }
@@ -474,7 +464,6 @@ mod mutants_math {
         );
         table[0].0 + table[0].1
     }
-
     #[test]
     fn digamma_small_terms_against_harmonic_limit() {
         for line in include_str!("../docs/mutants/math.md").lines() {
@@ -488,7 +477,6 @@ mod mutants_math {
             }
         }
     }
-
     #[test]
     fn digamma_rounding_against_oracle_quotients() {
         let cases: serde_json::Value =
@@ -522,7 +510,6 @@ mod mutants_math {
         }
         assert_eq!(checked, 2);
     }
-
     #[cfg(feature = "mc")]
     #[test]
     fn box_muller_radius_quadrants_and_endpoint() {

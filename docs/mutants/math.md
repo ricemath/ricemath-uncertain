@@ -81,12 +81,13 @@ Both can run forever; production code is unchanged. The initial audit also timed
 on the equivalent d_abs mutation under concurrent load; that branch adds no loop.
 
 Independent harmonic-limit accuracy contract: digamma(x) = lim[ln(N) − Σ(k=0..N−1) 1/(x+k)].
-Compensated sums at N=32,64,...,65536 are extrapolated in 1/N through order eleven;
+Compensated sums at N=32,64,...,65536 (64,...,131072 for negative x) use extrapolation through order eleven;
 the last two orders must round identically. ln(N) uses the existing 50-digit exp2 slope
 at zero (ln 2), multiplied by N's binary exponent. No Bernoulli coefficients or digamma
 code enter this reference. Two existing gamma quotients independently check its rounding.
 The following absolute error budgets are in reference ULPs; 0.5 requires correct rounding.
 
+harmonic-probe: -33.25 0.5
 harmonic-probe: 4 0.5
 harmonic-probe: 8.010585100137638 0.5
 harmonic-probe: 1.698491301220048 11.5
