@@ -13,3 +13,4 @@ Documented five provable equivalent candidates and both unbounded timeout loops;
 Current regression suite passes with custom NaN payload probes and a larger negative reflection argument; exploring rounded fixture quotients for the remaining sub-ULP series mutations.
 Five equivalent cases have direct branch proofs; other survivors will be recorded as unresolved unless an independent expectation kills them. No oracle dependency or fixture changes will be introduced.
 Added an exact-rounding check using compensated parsing of two existing oracle slope/nominal quotients; this targets the first tiny Bernoulli sign mutation without new fixtures or dependencies.
+Full gate completed with gate: green (uninstalled target checks skipped by the gate); all six focused tests pass in 0.79 seconds combined. Mutation audits remain running.
