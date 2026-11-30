@@ -452,9 +452,9 @@ pub(crate) fn cholesky(cov: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, UncertainError
         scale = scale.max(value.abs());
     }
     let tolerance = 1e-12 * scale;
-    for i in 0..n {
-        for j in 0..i {
-            if (cov[i][j] - cov[j][i]).abs() > tolerance {
+    for (i, row) in cov.iter().enumerate() {
+        for (j, other_row) in cov.iter().enumerate().take(i) {
+            if (row[j] - other_row[i]).abs() > tolerance {
                 return Err(UncertainError::NotSymmetric);
             }
         }
@@ -467,8 +467,8 @@ pub(crate) fn cholesky(cov: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, UncertainError
             } else {
                 0.5 * cov[i][j] + 0.5 * cov[j][i]
             };
-            for k in 0..j {
-                residual -= lower[i][k] * lower[j][k];
+            for (&left, &right) in lower[i].iter().zip(&lower[j]).take(j) {
+                residual -= left * right;
             }
             if !residual.is_finite() {
                 return Err(UncertainError::NotPositiveSemidefinite);
