@@ -49,3 +49,4 @@ Reconciled the report against caught summaries, including completed Box-Muller, 
 About five minutes remain: all 59 killable mutations are matched to caught summaries, five are proven equivalent, the gate is green, and the final broad iteration is still running.
 The final iteration has reached the digamma section; all observed survivors have the documented branch-equivalence proofs, and no further code changes are needed.
 Final mc iteration has completed 140/198 additional cases; all 59 supplied killable mutations are already verified and the gate is green.
+Final review confirms all five equivalence proofs match the production branches; only the resumed broad mutation pass remains, with no new source edits needed.
