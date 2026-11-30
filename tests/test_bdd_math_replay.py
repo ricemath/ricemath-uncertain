@@ -64,3 +64,32 @@ def boundary_passes(rust_boundary):
 
 
 bdd.then('the scalar boundary check passes')(boundary_passes)
+
+
+# Core regression orchestration reuses the Rust runner and existing repository setup.
+def core_regressions():
+    integration = run_rust('mutants_core')
+    private = subprocess.run(
+        ['nice', '-n', '10', 'cargo', 'test', '--offline', '-j', '2',
+         '--lib', 'mutants_core_tests'], cwd=ROOT,
+        capture_output=True, text=True, timeout=60, check=False,
+    )
+    return integration, private
+
+
+bdd.when('the Rust core mutation regressions run',
+         target_fixture='core_regressions')(core_regressions)
+
+
+# Both public observations and private Cholesky boundaries must execute successfully.
+def core_regressions_pass(results):
+    for result in results:
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert '0 failed' in result.stdout
+
+
+def core_regressions_result(core_regressions):
+    core_regressions_pass(core_regressions)
+
+
+bdd.then('the core mutation regressions pass')(core_regressions_result)

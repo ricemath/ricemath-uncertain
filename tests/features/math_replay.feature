@@ -8,3 +8,8 @@ Feature: Math functions use independent oracles and a portable scalar boundary
     Given the Rust math acceptance targets
     When the Rust scalar boundary check runs
     Then the scalar boundary check passes
+
+  Scenario: Core mutation boundaries remain observable
+    Given the Rust math acceptance targets
+    When the Rust core mutation regressions run
+    Then the core mutation regressions pass

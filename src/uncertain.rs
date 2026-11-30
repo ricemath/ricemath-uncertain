@@ -671,6 +671,10 @@ mod mutants_core_tests {
     #[test]
     fn cholesky_zero_and_tolerance_boundaries() {
         assert_eq!(
+            cholesky(&[vec![4.0, 0.0], vec![0.0, -2e-12]]).unwrap(),
+            vec![vec![2.0, 0.0], vec![0.0, 0.0]]
+        );
+        assert_eq!(
             cholesky(&[vec![0.0, 0.0], vec![0.0, 0.0]]).unwrap(),
             vec![vec![0.0, 0.0], vec![0.0, 0.0]]
         );
