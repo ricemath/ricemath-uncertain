@@ -527,7 +527,6 @@ mod mutants_math {
     #[test]
     fn box_muller_radius_quadrants_and_endpoint() {
         for u in [0.25, 0.5, 0.75, 1.0] {
-            let radius_squared = -2.0 * libm::log(u);
             for (angle, sx, sy) in [
                 (0.125, 1.0, 1.0),
                 (0.375, -1.0, 1.0),
@@ -535,7 +534,7 @@ mod mutants_math {
                 (0.875, 1.0, -1.0),
             ] {
                 let (x, y) = box_muller(u, angle);
-                close(x * x + y * y, radius_squared);
+                close(libm::exp(-(x * x + y * y) / 2.0), u);
                 close(x.abs(), y.abs());
                 if u < 1.0 {
                     assert_eq!(x.signum(), sx);

@@ -20,3 +20,4 @@ Targeted audit found the reflection-equality mutant still survives; tightened th
 Seven tests pass in 1.60 seconds combined; harmonic extrapolation now cross-checks two convergence orders, and reflection is compared as a bounded difference to expose the branch replacement.
 Started the final gate and an audit restricted to the originally listed digamma locations using the final harmonic tests; earlier full audits continue unchanged.
 The mutation report now enumerates all 64 supplied mutants with five equivalence proofs; remaining classifications are explicitly pending tool verification.
+Changed the Box-Muller check to invert the radial transform instead of repeating its forward formula; final audits and gate are still running.
