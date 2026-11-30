@@ -1,8 +1,8 @@
-Previously uncaught: 56; killed by this row: pending validation; equivalent: 0.
+Previously uncaught: 56; killed by this row: 55; equivalent: 0; unviable: 1.
 
 The requested command (with two jobs to obey AGENTS.md) reports all 56 as MISSED:
 its default features exclude `mc`, so none of those results establishes equivalence.
-The meaningful check adds `--features mc`; results below refer to that run.
+With `--features mc`, cargo-mutants 27.1.0 reports 55 caught, 1 unviable, 0 missed and 0 timeouts.
 All locations are in `src/mc.rs`, using the original production line numbers.
 The table groups mutations with the same test; every reported mutation is included.
 Stream pins in `mc::tests::present_stream_bits` capture the present implementation,
