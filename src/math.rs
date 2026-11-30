@@ -349,9 +349,9 @@ mod mutants_math {
             (-32.25, -1.0),
             (-32.75, 1.0),
             (-100.25, -1.0),
-            (-16384.25, -1.0),
+            (-1048576.25, -1.0),
         ] {
-            close(digamma(x), digamma(1.0 - x) - PI * cot);
+            close(digamma(x) - digamma(1.0 - x), -PI * cot);
         }
     }
 
@@ -448,7 +448,7 @@ mod mutants_math {
         let mut next = 32;
         let mut index = 0;
         for k in 0..65536 {
-            // x+k is exact for these probes (checked using compensated addition).
+            // Retain the low part when adding a large integer to x.
             let denominator = add_wide((x, 0.0), (f64::from(k), 0.0));
             let high = 1.0 / denominator.0;
             let low = (libm::fma(-high, denominator.0, 1.0) - high * denominator.1) / denominator.0;
