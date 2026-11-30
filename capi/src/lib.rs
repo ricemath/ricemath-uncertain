@@ -81,8 +81,15 @@ unsafe fn output<T>(out: *mut T, operation: impl FnOnce() -> Result<T, Uncertain
     }
 }
 
+// The scalar-argument form also covers the planned log, powf, and powi calls.
 macro_rules! unary {
     ($name:ident, $result:ty, $operation:expr, $doc:literal) => {
+        unary!(@impl $name, $result, [], $operation, $doc);
+    };
+    ($name:ident, $result:ty, $arg:ident: $arg_type:ty, $operation:expr, $doc:literal) => {
+        unary!(@impl $name, $result, [$arg: $arg_type], $operation, $doc);
+    };
+    (@impl $name:ident, $result:ty, [$($arg:ident: $arg_type:ty),*], $operation:expr, $doc:literal) => {
         #[doc = $doc]
         ///
         /// Returns null-pointer status without writing if either pointer is null.
@@ -93,13 +100,13 @@ macro_rules! unary {
         /// aligned and writable for one result. The handle must remain live
         /// for this call. A returned handle is owned by the caller.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(x: *const RmUncertain, out: *mut $result) -> i32 {
+        pub unsafe extern "C" fn $name(x: *const RmUncertain, $($arg: $arg_type,)* out: *mut $result) -> i32 {
             if x.is_null() || out.is_null() {
                 return RM_UNCERTAIN_NULL_POINTER;
             }
             // SAFETY: non-null x is live and out is writable by the caller's
             // contract; output delays its write until this borrow has ended.
-            unsafe { output(out, || Ok(($operation)(&(*x).0))) }
+            unsafe { output(out, || Ok(($operation)(&(*x).0 $(, $arg)*))) }
         }
     };
 }
