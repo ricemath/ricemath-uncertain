@@ -5,3 +5,4 @@ Mutation audit is running with two workers; private helper tests will include do
 Added private-helper regression tests for domain boundaries, finite-difference atan2 partials, saturated tanh, digamma identities/fixtures, and Box-Muller quadrants; first focused run started.
 First focused run exposed a fixture-key mismatch and finite-difference cancellation; corrected the key and increased the step before rerunning.
 All five focused tests pass in 0.51 seconds; started a second exhaustive mutation run with mc enabled and unit tests selected, plus the full gate.
+- 2026-11-30T06:29:26Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-5369f4f3b9cc442bb5bf86e7efbd2abe.md, src/math.rs.
