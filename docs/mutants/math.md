@@ -52,7 +52,8 @@ Exact-rounding checks use compensated arithmetic on existing 50-digit fixture qu
 
 Timeouts: `235:15 + → *` has no iteration limit and leaves x unchanged below 16.
 `235:15 + → −` has no iteration limit and moves x away from the stopping threshold.
-Both can run forever; production code is unchanged. The initial audit also timed out
+Additional `233:13 < → >` is unbounded at positive infinity, since infinity plus one is unchanged.
+All three can run forever; production code is unchanged. The initial audit also timed out
 on the equivalent d_abs mutation under concurrent load; that branch adds no loop.
 
 Independent harmonic-limit accuracy contract: digamma(x) = lim[ln(N) − Σ(k=0..N−1) 1/(x+k)].
