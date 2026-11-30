@@ -1,5 +1,5 @@
 //! Print host core results as hexadecimal bits for the Node WebAssembly replay.
-use ricemath_uncertain::{Uncertain, correlated_values, covariance_matrix};
+use ricemath_uncertain::{Uncertain, correlated_values, covariance_matrix, monte_carlo};
 use serde_json::{Value, json};
 
 fn evaluate_core(node: &Value, inputs: &[Uncertain]) -> Uncertain {
@@ -97,5 +97,33 @@ fn main() {
                 })
             );
         }
+    }
+    let mut linear = vec![Uncertain::new(2.0, 0.3).unwrap()];
+    linear
+        .extend(correlated_values(&[1.0, -0.5], &[vec![0.04, 0.012], vec![0.012, 0.09]]).unwrap());
+    let linear_fn = |v: &[f64]| 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0;
+    let exp = [Uncertain::new(1.0, 0.5).unwrap()];
+    let sin_times = [
+        Uncertain::new(1.0, 0.2).unwrap(),
+        Uncertain::new(-3.0, 1.5).unwrap(),
+    ];
+    let seed = 20261129;
+    for (name, result) in [
+        ("linear", monte_carlo(&linear, linear_fn, 20_000, seed)),
+        ("exp", monte_carlo(&exp, |v| libm::exp(v[0]), 20_000, seed)),
+        (
+            "sin_times",
+            monte_carlo(&sin_times, |v| libm::sin(v[0]) * v[1], 20_000, seed),
+        ),
+        ("no_samples", monte_carlo(&linear, linear_fn, 0, seed)),
+    ] {
+        println!(
+            "{}",
+            json!({
+                "mc": name, "samples": result.samples, "seed": seed.to_string(),
+                "mean": bits(result.mean), "std_dev": bits(result.std_dev),
+                "low": bits(result.low), "high": bits(result.high),
+            })
+        );
     }
 }
