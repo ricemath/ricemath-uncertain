@@ -1,11 +1,6 @@
 Previously missed: 64; killed: 59; equivalent: 5.
 
-All tests are in `src/math.rs::mutants_math`; production code and fixtures are unchanged.
-Domain endpoints, Richardson differences, saturated tanh, digamma identities and oracle quotients are checked.
-The independent harmonic limit resolves small series terms.
-`box_muller_radius_quadrants_and_endpoint` requires feature `mc`.
-Comparison bounds use the route O header (route X for finite differences), absolute below magnitude one.
-Exact-rounding checks use compensated arithmetic on existing 50-digit fixture quotients.
+All tests are in `src/math.rs::mutants_math`; production code and fixtures are unchanged. Domain endpoints, Richardson differences, saturated tanh, digamma identities and oracle quotients are checked. The independent harmonic limit resolves small series terms. `box_muller_radius_quadrants_and_endpoint` requires feature `mc`. Comparison bounds use the route O header (route X for finite differences), absolute below magnitude one. Exact-rounding checks use compensated arithmetic on existing 50-digit fixture quotients.
 
 | Location in src/math.rs | Mutation | Classification and code fact or observable outcome |
 | --- | --- | --- |
@@ -50,18 +45,9 @@ Exact-rounding checks use compensated arithmetic on existing 50-digit fixture qu
 | `267:8 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
 | `267:26 box_muller` | `* → +`; `* → /` | Killed: radius and eighth-turn quadrants determine both components. |
 
-Timeouts: `235:15 + → *` has no iteration limit and leaves x unchanged below 16.
-`235:15 + → −` has no iteration limit and moves x away from the stopping threshold.
-Additional `233:13 < → >` is unbounded at positive infinity, since infinity plus one is unchanged.
-All three can run forever; production code is unchanged. The initial audit also timed out
-on the equivalent d_abs mutation under concurrent load; that branch adds no loop.
+Timeouts: `235:15 + → *` has no iteration limit and leaves x unchanged below 16. `235:15 + → −` has no iteration limit and moves x away from the stopping threshold. Additional `233:13 < → >` is unbounded at positive infinity, since infinity plus one is unchanged. All three can run forever; production code is unchanged. The initial audit also timed out on the equivalent d_abs mutation under concurrent load; that branch adds no loop.
 
-Independent harmonic-limit accuracy contract: digamma(x) = lim[ln(N) − Σ(k=0..N−1) 1/(x+k)].
-Compensated sums at N=32,64,...,65536 (64,...,131072 for negative x) use extrapolation through order eleven;
-the last two orders must round identically. ln(N) uses the existing 50-digit exp2 slope
-at zero (ln 2), multiplied by N's binary exponent. No Bernoulli coefficients or digamma
-code enter this reference. Two existing gamma quotients independently check its rounding.
-The following absolute error budgets are in reference ULPs; 0.5 requires correct rounding.
+Independent harmonic-limit accuracy contract: digamma(x) = lim[ln(N) − Σ(k=0..N−1) 1/(x+k)]. Compensated sums at N=32,64,...,65536 (64,...,131072 for negative x) use extrapolation through order eleven; the last two orders must round identically. ln(N) uses the existing 50-digit exp2 slope at zero (ln 2), multiplied by N's binary exponent. No Bernoulli coefficients or digamma code enter this reference. Two existing gamma quotients independently check its rounding. The following absolute error budgets are in reference ULPs; 0.5 requires correct rounding.
 
 harmonic-probe: -33.25 0.5
 harmonic-probe: 4 0.5
@@ -69,6 +55,4 @@ harmonic-probe: 8.010585100137638 0.5
 harmonic-probe: 1.698491301220048 11.5
 harmonic-probe: 1.498285240519736 25.5
 
-Validation: cargo-mutants 27.1.0, two workers (repository build limit), default and mc features;
-latest digamma locations also use unit tests after adding the harmonic reference.
-Superseded exploratory unit-only audits were stopped.
+Validation: cargo-mutants 27.1.0, two workers (repository build limit), default and mc features; latest digamma locations also use unit tests after adding the harmonic reference. Superseded exploratory unit-only audits were stopped.
