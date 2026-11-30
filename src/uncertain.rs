@@ -665,8 +665,27 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
 
 #[cfg(test)]
 mod mutants_core_tests {
-    use super::cholesky;
+    use super::{UncertainError, cholesky};
     use alloc::vec;
+
+    #[test]
+    fn cholesky_rejects_next_value_outside_tolerance() {
+        // Unit-scale tolerance is documented on correlated_values.
+        let outside = f64::from_bits(1e-12_f64.to_bits() + 1);
+        assert!(cholesky(&[vec![1.0, 0.0], vec![0.0, -1e-12]]).is_ok());
+        assert_eq!(
+            cholesky(&[vec![1.0, 0.0], vec![0.0, -outside]]),
+            Err(UncertainError::NotPositiveSemidefinite)
+        );
+        assert_eq!(
+            cholesky(&[vec![0.0, outside], vec![outside, 1.0]]),
+            Err(UncertainError::NotPositiveSemidefinite)
+        );
+        assert_eq!(
+            cholesky(&[vec![0.0, 0.0], vec![outside, 1.0]]),
+            Err(UncertainError::NotSymmetric)
+        );
+    }
 
     #[test]
     fn cholesky_zero_and_tolerance_boundaries() {

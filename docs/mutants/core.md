@@ -24,6 +24,8 @@ For both float types, a singular 3 by 3 covariance matrix also reconstructs the
 exact factors of the vectors (2, 0), (1, 3), (0, 4) and all nine covariance entries.
 The private `uncertain::mutants_core_tests` module checks Cholesky zero pivots,
 nonunit scale, exact tolerance boundaries, and a singular 3 by 3 Gram matrix.
+It also checks the next representable value outside each unit-scale tolerance
+and distinguishes asymmetric from non-positive-semidefinite input errors.
 All numerical comparisons in these new tests are exact; matrix tolerances are
 those already documented on the constructors.
 
