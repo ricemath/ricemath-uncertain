@@ -1,3 +1,4 @@
+/** @typedef {import('./uncertain.d.ts').UncertainModule} UncertainModule */
 const stateKey = Symbol('module');
 const handleKey = Symbol('handle');
 export const STATUS = Object.freeze({
