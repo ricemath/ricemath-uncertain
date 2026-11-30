@@ -1,4 +1,4 @@
-Previously uncaught: 19; killed by this row: 16; equivalent: 3.
+Previously uncaught: 19; killed by this row: 14; equivalent: 5.
 
 The original locations below refer to the production code, which this row does
 not change. Counts exclude the separately reported timeout mutant.
@@ -8,6 +8,9 @@ not change. Counts exclude the separately reported timeout mutant.
 | `src/fixed.rs:198` (`terms`) | `/` to `*` | Its only caller is `std_dev`, which always passes positive one as `scale`, so multiplication and division give the same bits. |
 | `src/uncertain.rs:321` (`combine`) | `+` to `*` | This expression only reserves derivative vector capacity; the subsequent merge pushes the same entries regardless of initial capacity, assuming successful allocation. |
 | `src/uncertain.rs:323` (`combine`) | `+` to `*` | This expression only reserves standard-deviation vector capacity; the subsequent merge pushes the same entries regardless of initial capacity, assuming successful allocation. |
+
+| `src/uncertain.rs:375` (`scaled_covariance`) | `+=` to `*=` | After an equal identity the right index advances, so the next comparison is Less and advances the unchanged left index without adding another term, or the loop exits with the same sum. |
+| `src/uncertain.rs:376` (`scaled_covariance`) | `+=` to `*=` | After an equal identity the left index advances, so the next comparison is Greater and advances the unchanged right index without adding another term, or the loop exits with the same sum. |
 
 The capacity equivalences describe numerical behavior, not allocation cost or
 failure under resource exhaustion.
@@ -31,7 +34,8 @@ The BDD scenario is `Core mutation boundaries remain observable` in
 The reported timeout at `src/uncertain.rs:370`, changing `i += 1` to
 `i *= 1`, has **no iteration limit**: when the first left identity is smaller,
 `i` stays zero and the while condition never changes. The same problem occurs
-for `j *= 1` at lines 371/376 and `i *= 1` at line 375 when their branches run.
+for `j *= 1` in the Greater branch at line 371; unlike an Equal branch,
+this branch advances no other index.
 The new sparse covariance test performs the calculation in a worker thread and
 requires a response within one second, so these stalled mutants fail promptly;
 the normal computation completes without waiting. Production code is unchanged.
@@ -51,8 +55,6 @@ the normal computation completes without waiting. Production code is unchanged.
 | `src/fixed.rs:207` | `\|\|` to `&&` | Disjoint inputs have zero covariance despite an infinite derivative. |
 | `src/uncertain.rs:371` | `+=` to `*=` | Sparse covariance must finish within the bounded wait. |
 | `src/uncertain.rs:371` | `+=` to `-=` | Reversing the operands preserves the exact shared variance. |
-| `src/uncertain.rs:375` | `+=` to `*=` | Traversal advances after the shared identity. |
-| `src/uncertain.rs:376` | `+=` to `*=` | Traversal advances both sides after the shared identity. |
 | `src/uncertain.rs:454` | `*` to `/` | A scale-four matrix accepts and clamps a small negative pivot. |
 | `src/uncertain.rs:457` | `>` to `>=` | Zero and exact-tolerance asymmetry are accepted. |
 | `src/uncertain.rs:482` | `>` to `>=` | Zero and exact-tolerance residuals at a zero pivot are accepted. |
