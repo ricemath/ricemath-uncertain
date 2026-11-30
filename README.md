@@ -171,3 +171,4 @@ them against route O with the `f32` rule of `docs/f32.md`.
 MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
 
 Development cycle dev-001 started 2026-11-29 (standing pull request dev-001 to main).
+Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
