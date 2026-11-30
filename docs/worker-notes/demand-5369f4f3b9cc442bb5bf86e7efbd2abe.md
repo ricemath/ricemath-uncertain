@@ -15,3 +15,4 @@ Five equivalent cases have direct branch proofs; other survivors will be recorde
 Added an exact-rounding check using compensated parsing of two existing oracle slope/nominal quotients; this targets the first tiny Bernoulli sign mutation without new fixtures or dependencies.
 Full gate completed with gate: green (uninstalled target checks skipped by the gate); all six focused tests pass in 0.79 seconds combined. Mutation audits remain running.
 A final targeted digamma audit is running against the newest tests; evaluating an independent harmonic-limit route for the smallest distinguishable series changes.
+Implemented a separate compensated harmonic-limit oracle with Richardson extrapolation; its bounds live in the mutation document and it is checked against existing high-precision fixture quotients.
