@@ -81,60 +81,37 @@ unsafe fn output<T>(out: *mut T, operation: impl FnOnce() -> Result<T, Uncertain
     }
 }
 
-// The scalar-argument form also covers the planned log, powf, and powi calls.
-macro_rules! unary {
-    ($name:ident, $result:ty, $operation:expr, $doc:literal) => {
-        unary!(@impl $name, $result, [], $operation, $doc);
-    };
-    ($name:ident, $result:ty, $arg:ident: $arg_type:ty, $operation:expr, $doc:literal) => {
-        unary!(@impl $name, $result, [$arg: $arg_type], $operation, $doc);
-    };
-    (@impl $name:ident, $result:ty, [$($arg:ident: $arg_type:ty),*], $operation:expr, $doc:literal) => {
+// Shared boundary for unary, binary, and future scalar-argument operations.
+macro_rules! export {
+    ($name:ident, $result:ty, [$($input:ident),+], [$($arg:ident: $ty:ty),*], $op:expr, $doc:literal) => {
         #[doc = $doc]
-        ///
-        /// Returns null-pointer status without writing if either pointer is null.
-        /// Errors and caught panics leave the output unchanged.
-        ///
+        /// Errors and caught panics leave output unchanged; null pointers return status 5.
         /// # Safety
-        /// `x` must be null or point to a live handle. `out` must be null or
-        /// aligned and writable for one result. The handle must remain live
-        /// for this call. A returned handle is owned by the caller.
+        /// Input pointers must be null or live handles for the entire call.
+        /// Output must be null or aligned and writable for one result.
+        /// The caller owns any returned handle and must free it exactly once.
         #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(x: *const RmUncertain, $($arg: $arg_type,)* out: *mut $result) -> i32 {
-            if x.is_null() || out.is_null() {
+        pub unsafe extern "C" fn $name($($input: *const RmUncertain,)+ $($arg: $ty,)* out: *mut $result) -> i32 {
+            if $( $input.is_null() || )+ out.is_null() {
                 return RM_UNCERTAIN_NULL_POINTER;
             }
-            // SAFETY: non-null x is live and out is writable by the caller's
-            // contract; output delays its write until this borrow has ended.
-            unsafe { output(out, || Ok(($operation)(&(*x).0 $(, $arg)*))) }
+            // SAFETY: callers guarantee live inputs and writable output;
+            // output writes only after all input borrows have ended.
+            unsafe { output(out, || Ok(($op)($(&(*$input).0,)+ $($arg),*))) }
         }
     };
 }
-
+macro_rules! unary {
+    ($name:ident, $result:ty, $op:expr; $doc:literal) => {
+        export!($name, $result, [x], [], $op, $doc);
+    };
+    ($name:ident, $result:ty, $arg:ident: $ty:ty, $op:expr; $doc:literal) => {
+        export!($name, $result, [x], [$arg: $ty], $op, $doc);
+    };
+}
 macro_rules! binary {
-    ($name:ident, $result:ty, $operation:expr, $doc:literal) => {
-        #[doc = $doc]
-        ///
-        /// Returns null-pointer status without writing if any pointer is null.
-        /// Errors and caught panics leave the output unchanged.
-        ///
-        /// # Safety
-        /// `a` and `b` must be null or point to live handles. `out` must be null
-        /// or aligned and writable for one result. Both handles must remain
-        /// live for this call. A returned handle is owned by the caller.
-        #[unsafe(no_mangle)]
-        pub unsafe extern "C" fn $name(
-            a: *const RmUncertain,
-            b: *const RmUncertain,
-            out: *mut $result,
-        ) -> i32 {
-            if a.is_null() || b.is_null() || out.is_null() {
-                return RM_UNCERTAIN_NULL_POINTER;
-            }
-            // SAFETY: non-null inputs are live and out is writable by the
-            // caller's contract; both input borrows end before the output write.
-            unsafe { output(out, || Ok(($operation)(&(*a).0, &(*b).0))) }
-        }
+    ($name:ident, $result:ty, $op:expr; $doc:literal) => {
+        export!($name, $result, [a, b], [], $op, $doc);
     };
 }
 
@@ -180,72 +157,23 @@ pub unsafe extern "C" fn rm_uncertain_free(x: *mut RmUncertain) {
     }
 }
 
-unary!(
-    rm_uncertain_clone,
-    *mut RmUncertain,
-    |x: &Uncertain| handle(x.clone()),
-    "Clones a handle, preserving correlations."
-);
-unary!(
-    rm_uncertain_neg,
-    *mut RmUncertain,
-    |x: &Uncertain| handle(-x),
-    "Negates a value."
-);
-binary!(
-    rm_uncertain_add,
-    *mut RmUncertain,
-    |a: &Uncertain, b: &Uncertain| handle(a + b),
-    "Adds two values."
-);
-binary!(
-    rm_uncertain_sub,
-    *mut RmUncertain,
-    |a: &Uncertain, b: &Uncertain| handle(a - b),
-    "Subtracts two values."
-);
-binary!(
-    rm_uncertain_mul,
-    *mut RmUncertain,
-    |a: &Uncertain, b: &Uncertain| handle(a * b),
-    "Multiplies two values."
-);
-binary!(
-    rm_uncertain_div,
-    *mut RmUncertain,
-    |a: &Uncertain, b: &Uncertain| handle(a / b),
-    "Divides two values using floating-point domain behavior."
-);
-unary!(
-    rm_uncertain_nominal,
-    f64,
-    Uncertain::nominal,
-    "Returns the nominal value."
-);
-unary!(
-    rm_uncertain_std_dev,
-    f64,
-    Uncertain::std_dev,
-    "Returns the standard deviation."
-);
-unary!(
-    rm_uncertain_variance,
-    f64,
-    Uncertain::variance,
-    "Returns the variance."
-);
-binary!(
-    rm_uncertain_covariance,
-    f64,
-    covariance,
-    "Returns the covariance of two values."
-);
-binary!(
-    rm_uncertain_correlation,
-    f64,
-    correlation,
-    "Returns correlation, or NaN if either deviation is zero."
-);
+unary!(rm_uncertain_clone, *mut RmUncertain, |x: &Uncertain| handle(x.clone());
+    "Clones a handle, preserving correlations.");
+unary!(rm_uncertain_neg, *mut RmUncertain, |x: &Uncertain| handle(-x); "Negates a value.");
+binary!(rm_uncertain_add, *mut RmUncertain, |a: &Uncertain, b: &Uncertain| handle(a + b);
+    "Adds two values.");
+binary!(rm_uncertain_sub, *mut RmUncertain, |a: &Uncertain, b: &Uncertain| handle(a - b);
+    "Subtracts two values.");
+binary!(rm_uncertain_mul, *mut RmUncertain, |a: &Uncertain, b: &Uncertain| handle(a * b);
+    "Multiplies two values.");
+binary!(rm_uncertain_div, *mut RmUncertain, |a: &Uncertain, b: &Uncertain| handle(a / b);
+    "Divides two values using floating-point domain behavior.");
+unary!(rm_uncertain_nominal, f64, Uncertain::nominal; "Returns the nominal value.");
+unary!(rm_uncertain_std_dev, f64, Uncertain::std_dev; "Returns the standard deviation.");
+unary!(rm_uncertain_variance, f64, Uncertain::variance; "Returns the variance.");
+binary!(rm_uncertain_covariance, f64, covariance; "Returns the covariance of two values.");
+binary!(rm_uncertain_correlation, f64, correlation;
+    "Returns correlation, or NaN if either deviation is zero.");
 
 /// Returns immutable, NUL-terminated status text valid for the library's lifetime.
 #[unsafe(no_mangle)]
