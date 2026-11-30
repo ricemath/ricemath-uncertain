@@ -98,7 +98,7 @@ compares their output with this block:
 
 <!-- expected output of capi/examples/example.c -->
 ```text
-x * y: 7.0 1.47309198626562
+x * y: 6 1.47309198626562
 x / y: 1.5 0.213600093632938
 x - x: 0 0
 sin(x): 0.141120008059867 0.395996998640178
