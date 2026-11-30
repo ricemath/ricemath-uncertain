@@ -311,7 +311,7 @@ mod mutants_math {
     #[test]
     fn smooth_partials_from_central_differences() {
         // The step is an input, not a comparison tolerance.
-        let h = 1.0 / 128.0;
+        let h = 1.0 / 256.0;
         for (y, x) in [(3.0, 4.0), (-3.0, -4.0), (0.0, 4.0)] {
             let (_, dy, dx) = d_atan2(y, x);
             let numerical_y = (libm::atan2(y + h, x) - libm::atan2(y - h, x)) / (2.0 * h);
