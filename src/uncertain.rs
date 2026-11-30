@@ -670,6 +670,11 @@ mod mutants_core_tests {
 
     #[test]
     fn cholesky_zero_and_tolerance_boundaries() {
+        // Gram matrix of rows (2, 0, 0), (1, 3, 0), (0, 0, 0).
+        assert_eq!(
+            cholesky(&[vec![4.0, 2.0, 0.0], vec![2.0, 10.0, 0.0], vec![0.0; 3]]).unwrap(),
+            vec![vec![2.0, 0.0, 0.0], vec![1.0, 3.0, 0.0], vec![0.0; 3]]
+        );
         assert_eq!(
             cholesky(&[vec![4.0, 0.0], vec![0.0, -2e-12]]).unwrap(),
             vec![vec![2.0, 0.0], vec![0.0, 0.0]]
