@@ -454,6 +454,55 @@ mod tests {
     }
 
     #[test]
+    fn covariance_matrix_matches_core_bits_and_symmetry() {
+        let (x, y) = (new(3.0, 0.4), new(2.0, 0.3));
+        let z = Handle(call!(rm_uncertain_mul(x.0, y.0)));
+        let handles = [x.0, y.0, z.0];
+        let (a, b) = (
+            Uncertain::new(3.0, 0.4).unwrap(),
+            Uncertain::new(2.0, 0.3).unwrap(),
+        );
+        let product = &a * &b;
+        let expected = ricemath_uncertain::covariance_matrix(&[a, b, product]);
+        let mut out = [123.0; 9];
+        // SAFETY: all three handles are live; out has nine writable entries.
+        assert_eq!(
+            unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), 3, out.as_mut_ptr()) },
+            0
+        );
+        for i in 0..3 {
+            for j in 0..3 {
+                assert_eq!(out[i * 3 + j].to_bits(), expected[i][j].to_bits());
+                assert_eq!(out[i * 3 + j].to_bits(), out[j * 3 + i].to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn covariance_matrix_errors_empty_and_overflow_preserve_outputs() {
+        let x = new(3.0, 0.4);
+        let handles = [x.0, null_mut()];
+        let mut out = [123.0; 4];
+        // SAFETY: nulls and oversized dimensions are rejected before access;
+        // otherwise arrays have the required extents, and x remains live.
+        unsafe {
+            for n in [0, 2, usize::MAX] {
+                assert_eq!(rm_uncertain_covariance_matrix(null(), n, out.as_mut_ptr()), 5);
+                assert_eq!(rm_uncertain_covariance_matrix(handles.as_ptr(), n, null_mut()), 5);
+                assert_eq!(out, [123.0; 4]);
+            }
+            assert_eq!(rm_uncertain_covariance_matrix(handles.as_ptr(), 2, out.as_mut_ptr()), 5);
+            assert_eq!(out, [123.0; 4]);
+            for n in [usize::MAX, 1usize << (usize::BITS / 2 - 1)] {
+                assert_eq!(rm_uncertain_covariance_matrix(handles.as_ptr(), n, out.as_mut_ptr()), 2);
+                assert_eq!(out, [123.0; 4]);
+            }
+            assert_eq!(rm_uncertain_covariance_matrix(handles.as_ptr(), 0, out.as_mut_ptr()), 0);
+            assert_eq!(out, [123.0; 4]);
+        }
+    }
+
+    #[test]
     fn correlated_inputs_match_core_and_analytic_covariance() {
         let nominals = [1.0, 2.0];
         let cov = [0.04, 0.01, 0.01, 0.09];
