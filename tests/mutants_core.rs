@@ -1,0 +1,82 @@
+//! Exact boundary regressions for fixed-size and allocated uncertainty values.
+use ricemath_uncertain::UncertainN;
+
+macro_rules! fixed_boundaries {
+    ($name:ident, $t:ty) => {
+        #[test]
+        fn $name() {
+            type U = UncertainN<$t, 2>;
+            // Zero deviation and zero covariance are valid, including signed zero.
+            for zero in [0.0, -0.0] {
+                assert_eq!(U::input(0, 3.0, zero).unwrap().std_dev(), 0.0);
+            }
+            let zero = U::correlated([2.0, 3.0], [[0.0; 2]; 2]).unwrap();
+            assert_eq!(zero[0].derivatives(), &[0.0, 0.0]);
+            assert_eq!(zero[1].std_dev(), 0.0);
+            assert!(U::correlated([0.0; 2], [[0.0, 1.0], [1.0, 4.0]]).is_none());
+            assert!(U::correlated([0.0; 2], [[<$t>::INFINITY, 0.0], [0.0, 1.0]]).is_none());
+            // One nonzero independent component: normalized covariance is exactly one.
+            let x = U::input(0, 1.0, 2.0).unwrap();
+            assert_eq!(x.correlation(&x).to_bits(), (1.0 as $t).to_bits());
+            // Undefined derivatives must survive an infinite norm in either order.
+            let infinite = U::input(0, 1.0, <$t>::INFINITY).unwrap();
+            let undefined = U::input(1, 0.0, 1.0).unwrap().sqrt();
+            assert!((infinite + undefined).std_dev().is_nan());
+            let undefined = U::input(0, 0.0, 1.0).unwrap().sqrt();
+            let infinite = U::input(1, 1.0, <$t>::INFINITY).unwrap();
+            assert!((undefined + infinite).std_dev().is_nan());
+            // Disjoint inputs have no covariance, even with an infinite derivative.
+            let independent = U::input(1, 2.0, 1.0).unwrap();
+            assert_eq!(
+                undefined.covariance(&independent).to_bits(),
+                (0.0 as $t).to_bits()
+            );
+            assert_eq!(
+                independent.covariance(&undefined).to_bits(),
+                (0.0 as $t).to_bits()
+            );
+        }
+    };
+}
+fixed_boundaries!(fixed_f64_boundaries, f64);
+fixed_boundaries!(fixed_f32_boundaries, f32);
+
+#[test]
+fn fixed_scaled_tolerance_and_negative_boundary() {
+    type U = UncertainN<f64, 2>;
+    // The documented tolerance is 4e-12 here, so the small pivot is clamped.
+    let values = U::correlated([0.0; 2], [[4.0, 0.0], [0.0, -2e-12]]).unwrap();
+    assert_eq!(values[0].std_dev().to_bits(), 2.0_f64.to_bits());
+    assert_eq!(values[1].std_dev().to_bits(), 0.0_f64.to_bits());
+    // At scale one the negative residual is exactly the documented tolerance.
+    assert!(U::correlated([0.0; 2], [[1.0, 0.0], [0.0, -1e-12]]).is_some());
+}
+
+#[cfg(feature = "alloc")]
+#[test]
+fn sparse_covariance_traversal_finishes_and_counts_shared_inputs() {
+    use ricemath_uncertain::{Uncertain, covariance};
+    // A bounded wait catches stalled merge indices without hanging the test process.
+    let (send, receive) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let a = Uncertain::new(0.0, 2.0).unwrap();
+        let b = Uncertain::new(0.0, 3.0).unwrap();
+        let c = Uncertain::new(0.0, 4.0).unwrap();
+        let ab = &a + &b;
+        let bc = &b + &c;
+        let results = [
+            covariance(&ab, &bc),
+            covariance(&bc, &ab),
+            covariance(&ab, &ab),
+        ];
+        send.send(results).unwrap();
+    });
+    // This deadline is a liveness bound, not a numerical comparison tolerance.
+    let results = receive
+        .recv_timeout(std::time::Duration::from_secs(1))
+        .unwrap();
+    assert_eq!(
+        results.map(f64::to_bits),
+        [9.0_f64, 9.0, 13.0].map(f64::to_bits)
+    );
+}

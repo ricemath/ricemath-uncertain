@@ -662,3 +662,20 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);
     value.unary(nominal, derivative)
 }
+
+#[cfg(test)]
+mod mutants_core_tests {
+    use super::cholesky;
+    use alloc::vec;
+
+    #[test]
+    fn cholesky_zero_and_tolerance_boundaries() {
+        assert_eq!(
+            cholesky(&[vec![0.0, 0.0], vec![0.0, 0.0]]).unwrap(),
+            vec![vec![0.0, 0.0], vec![0.0, 0.0]]
+        );
+        // Scale is one: the asymmetry and zero-pivot residual equal tolerance.
+        assert!(cholesky(&[vec![0.0, 0.0], vec![1e-12, 1.0]]).is_ok());
+        assert!(cholesky(&[vec![0.0, 1e-12], vec![1e-12, 1.0]]).is_ok());
+    }
+}
