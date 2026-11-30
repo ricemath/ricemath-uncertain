@@ -91,7 +91,6 @@ harmonic-probe: 4 0.5
 harmonic-probe: 8.010585100137638 0.5
 harmonic-probe: 1.698491301220048 11.5
 
-Validation: cargo-mutants 27.1.0, two workers (repository build limit), first with default
-features and then with mc enabled. Latest digamma locations are also audited against
-unit tests after adding the harmonic reference. Exploratory older unit-only audits were
-stopped when they excluded integration coverage or were superseded by stronger tests.
+Validation: cargo-mutants 27.1.0, two workers (repository build limit), default and mc features;
+latest digamma locations also use unit tests after adding the harmonic reference.
+Superseded exploratory unit-only audits were stopped.

@@ -22,3 +22,4 @@ Started the final gate and an audit restricted to the originally listed digamma 
 The mutation report now enumerates all 64 supplied mutants with five equivalence proofs; remaining classifications are explicitly pending tool verification.
 Changed the Box-Muller check to invert the radial transform instead of repeating its forward formula; final audits and gate are still running.
 Final report lists all 64 supplied cases; waiting for exhaustive audits and distinguishing resource-related initial timeouts from the two genuinely unbounded recurrence mutations.
+Scope review confirms the source diff only appends a cfg(test) module; production and fixture files remain unchanged. Seven focused tests still pass after using the inverse radial identity.
