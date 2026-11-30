@@ -64,6 +64,21 @@ throw `UncertainError`, with numeric `status` and string `statusName` members.
 `STATUS` is a frozen object of named codes (`OK`, `INVALID_STD_DEV`, and so on);
 `api.statusName(code)` returns the C status name. The status table in
 [the C library document](c-api.md#status-codes) lists the codes and meanings.
+The constants below are members of `STATUS`:
+
+| Constant | Value | `statusName` | Meaning |
+|---|---:|---|---|
+| `OK` | 0 | `ok` | Success |
+| `INVALID_STD_DEV` | 1 | `invalid_std_dev` | Negative or NaN standard deviation |
+| `DIMENSION_MISMATCH` | 2 | `dimension_mismatch` | Covariance dimensions differ or are too large |
+| `NON_FINITE_COVARIANCE` | 3 | `non_finite_covariance` | Nonfinite covariance entry |
+| `NOT_SYMMETRIC` | 4 | `not_symmetric` | Asymmetric covariance matrix |
+| `NULL_POINTER` | 5 | `null_pointer` | Null input or output pointer |
+| `PANIC` | 6 | `panic` | Reserved here: a panic traps instead |
+| `UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error |
+| `NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix |
+| `VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted |
+
 For example, `api.create(1.0, -1.0)` throws status `STATUS.INVALID_STD_DEV`.
 Argument checks can also throw JavaScript `TypeError` or `RangeError`.
 Floating-point domain errors can return NaN or infinity with a success status.
