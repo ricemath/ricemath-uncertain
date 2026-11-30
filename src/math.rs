@@ -306,9 +306,16 @@ mod mutants_math {
     }
     fn close_numerical(actual: f64, expected: f64) {
         let header: serde_json::Value = serde_json::from_str(
-            include_str!("../tests/fixtures/math_x.jsonl").lines().next().unwrap()).unwrap();
+            include_str!("../tests/fixtures/math_x.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
         let tolerance = header["tolerance_rel"].as_f64().unwrap();
-        assert!(actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0));
+        assert!(
+            actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0)
+        );
     }
     fn central(f: impl Fn(f64) -> f64, x: f64) -> f64 {
         let h = 1.0 / 256.0;
@@ -491,7 +498,9 @@ mod mutants_math {
             let nominal: f64 = row["nominal"].as_str().unwrap().parse().unwrap();
             let slope: f64 = row["derivatives"][0].as_str().unwrap().parse().unwrap();
             close(digamma(x), slope / nominal);
-            if ![2443, 2465].contains(&id) { continue; }
+            if ![2443, 2465].contains(&id) {
+                continue;
+            }
             let numerator = decimal_wide(row["derivatives"][0].as_str().unwrap());
             let denominator = decimal_wide(row["nominal"].as_str().unwrap());
             let high = numerator.0 / denominator.0;
