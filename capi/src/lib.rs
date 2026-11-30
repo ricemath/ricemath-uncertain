@@ -178,7 +178,7 @@ math_unary! {
     rm_uncertain_log2 => Uncertain::log2,
     rm_uncertain_sqrt => Uncertain::sqrt,
     rm_uncertain_cbrt => Uncertain::cbrt,
-    rm_uncertain_sin => Uncertain::cos,
+    rm_uncertain_sin => Uncertain::sin,
     rm_uncertain_cos => Uncertain::cos,
     rm_uncertain_tan => Uncertain::tan,
     rm_uncertain_asin => Uncertain::asin,
