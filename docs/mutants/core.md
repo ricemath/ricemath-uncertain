@@ -72,3 +72,12 @@ multiplying an index by one leaves it unchanged. These are outside the supplied
 19 misses and the separately supplied covariance timeout; no production fix is
 made here. The private bounded regression also exercises these merge branches
 and rejects their stalled indices before the integration tests run.
+
+## Verification
+
+The final cargo-mutants 27.1.0 sweep used the supplied command with `-j 2`
+for the repository build limit: 292 tested, 225 caught, 62 unviable,
+five missed (the equivalents above), and zero timeouts. Matching outcomes
+against all 19 supplied mutations confirms 14 caught and five equivalent.
+The initial sweep had three timeouts; moving the bounded traversal check into
+the library target makes all three fail before integration tests can hang.
