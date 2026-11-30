@@ -82,6 +82,15 @@ static const struct {
     {"gamma", rm_uncertain_gamma, tgamma, 0.5}
 };
 
+static double sum_count(const double *x, size_t n, void *user_data)
+{
+    double sum = 0.0;
+    size_t i;
+    ++*(unsigned long *)user_data;
+    for (i = 0; i < n; ++i) sum += x[i];
+    return sum;
+}
+
 int main(void)
 {
     rm_uncertain *x = NULL, *y = NULL, *clone = NULL, *exact = NULL;
@@ -102,6 +111,21 @@ int main(void)
 
     check(rm_uncertain_new(3.0, 0.4, &x) == 0, "new x", "status");
     check(rm_uncertain_new(2.0, 0.3, &y) == 0, "new y", "status");
+    {
+        rm_uncertain *inputs[] = {x, y};
+        rm_uncertain_mc_result first = {0}, second = {0};
+        unsigned long count = 0;
+        check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &first) == 0,
+              "monte carlo", "first status");
+        check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &second) == 0,
+              "monte carlo", "second status");
+        check(first.samples == 1000 && second.samples == 1000, "monte carlo", "samples");
+        check(count == 2000, "monte carlo", "callback count");
+        check(first.low <= first.mean && first.mean <= first.high, "monte carlo", "quantiles");
+        check(memcmp(&first, &second, sizeof first) == 0, "monte carlo", "same seed bits");
+        check(rm_uncertain_monte_carlo(inputs, 2, NULL, &count, 1000, 7, &second) == 5,
+              "monte carlo", "null callback");
+    }
     RESULT("add", rm_uncertain_add(x, y, &r), 5.0, hypot(0.4, 0.3));
     RESULT("mul", rm_uncertain_mul(x, y, &r), 6.0, hypot(2.0 * 0.4, 3.0 * 0.3));
     RESULT("sub self", rm_uncertain_sub(x, x, &r), 0.0, 0.0);

@@ -68,6 +68,26 @@ but retain the original handle so that it can still be freed.
 That function and `rm_uncertain_version` return immutable, NUL-terminated strings
 valid for the library's lifetime. Do not free these strings.
 
+## Monte Carlo mode
+
+`rm_uncertain_monte_carlo(inputs, n, f, user_data, samples, seed, out)` runs the
+core Monte Carlo method. `rm_uncertain_mc_fn` is a callback returning `double`,
+with arguments `const double *x`, `size_t n` and `void *user_data`.
+`rm_uncertain_mc_result` contains `double mean`, `std_dev`, `low` (2.5 % quantile),
+`high` (97.5 % quantile), then `size_t samples`.
+
+Null `inputs`, `f` or `out` gives status 5, even for `n == 0`, before checking
+whether `n` exceeds `isize::MAX / sizeof(rm_uncertain *)` (status 2).
+A null input element gives status 5. Errors leave `out` unchanged.
+Zero samples or a covariance matrix that cannot be factored gives NaN fields
+with status 0, without calling `f`. Otherwise `f` runs exactly `samples` times,
+on the calling thread, one call at a time. `x` points to `n` doubles and is valid
+only during the call. The callback must not unwind and may call other functions
+of this library. The library passes `user_data` unchanged and never reads it.
+
+The method, generator and seed rule are described in [Monte Carlo mode](monte-carlo.md):
+the same seed gives the same bits on every platform for the same inputs and callback.
+
 ## Pointer, panic and thread rules
 
 Null input or output pointers return `RM_UNCERTAIN_NULL_POINTER`, including for
@@ -111,4 +131,4 @@ status: 1 invalid_std_dev
 
 ## Not yet exposed
 
-The C library does not yet expose the Monte Carlo mode, the fixed-size type `UncertainN`, or a `no_std` build for microcontrollers.
+The C library does not yet expose the fixed-size type `UncertainN` or a `no_std` build for microcontrollers.
