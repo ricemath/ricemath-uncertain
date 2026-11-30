@@ -216,6 +216,169 @@ mod tests {
         rm_uncertain_div,
     ];
 
+
+    type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
+    type UnaryCase = (Unary, fn(&Uncertain) -> Uncertain, f64, f64);
+    const MATH: [UnaryCase; 25] = [
+        (rm_uncertain_exp, Uncertain::exp, 0.0, 1.0),
+        (rm_uncertain_exp2, Uncertain::exp2, 0.0, 1.0),
+        (rm_uncertain_exp_m1, Uncertain::exp_m1, 0.0, 0.0),
+        (rm_uncertain_ln, Uncertain::ln, 1.0, 0.0),
+        (rm_uncertain_ln_1p, Uncertain::ln_1p, 0.0, 0.0),
+        (rm_uncertain_log10, Uncertain::log10, 1.0, 0.0),
+        (rm_uncertain_log2, Uncertain::log2, 1.0, 0.0),
+        (rm_uncertain_sqrt, Uncertain::sqrt, 1.0, 1.0),
+        (rm_uncertain_cbrt, Uncertain::cbrt, 1.0, 1.0),
+        (rm_uncertain_sin, Uncertain::sin, 0.0, 0.0),
+        (rm_uncertain_cos, Uncertain::cos, 0.0, 1.0),
+        (rm_uncertain_tan, Uncertain::tan, 0.0, 0.0),
+        (rm_uncertain_asin, Uncertain::asin, 0.0, 0.0),
+        (rm_uncertain_acos, Uncertain::acos, 1.0, 0.0),
+        (rm_uncertain_atan, Uncertain::atan, 0.0, 0.0),
+        (rm_uncertain_sinh, Uncertain::sinh, 0.0, 0.0),
+        (rm_uncertain_cosh, Uncertain::cosh, 0.0, 1.0),
+        (rm_uncertain_tanh, Uncertain::tanh, 0.0, 0.0),
+        (rm_uncertain_asinh, Uncertain::asinh, 0.0, 0.0),
+        (rm_uncertain_acosh, Uncertain::acosh, 1.0, 0.0),
+        (rm_uncertain_atanh, Uncertain::atanh, 0.0, 0.0),
+        (rm_uncertain_abs, Uncertain::abs, -1.0, 1.0),
+        (rm_uncertain_erf, ricemath_uncertain::erf, 0.0, 0.0),
+        (rm_uncertain_erfc, ricemath_uncertain::erfc, 0.0, 1.0),
+        (rm_uncertain_gamma, ricemath_uncertain::gamma, 1.0, 1.0),
+    ];
+
+    fn matches_core(actual: &Handle, expected: Uncertain) {
+        assert_eq!(values(actual).map(f64::to_bits),
+            [expected.nominal(), expected.std_dev(), expected.variance()].map(f64::to_bits));
+    }
+
+    #[test]
+    fn unary_math_matches_core_identities_and_null_contract() {
+        for (op, core, point, expected) in MATH {
+            let input = if op as usize == rm_uncertain_acosh as *const () as usize { 1.5 } else { 0.5 };
+            let x = new(input, 0.1);
+            matches_core(&Handle(call!(op(x.0))), core(&Uncertain::new(input, 0.1).unwrap()));
+            let x = exact(point);
+            assert_eq!(values(&Handle(call!(op(x.0)))), [expected, 0.0, 0.0]);
+            let mut out = x.0;
+            // SAFETY: x is live and out is writable; nulls test rejection.
+            unsafe {
+                assert_eq!(op(null(), &mut out), 5);
+                assert_eq!(out, x.0);
+                assert_eq!(op(x.0, null_mut()), 5);
+            }
+        }
+        let zero = new(0.0, 0.1);
+        let result = Handle(call!(rm_uncertain_sqrt(zero.0)));
+        assert_eq!(call!(nominal(result.0)), 0.0);
+        assert!(call!(deviation(result.0)).is_nan());
+    }
+
+    #[test]
+    fn scalar_math_matches_core_identities_and_null_contract() {
+        let x = new(0.5, 0.1);
+        let core = Uncertain::new(0.5, 0.1).unwrap();
+        for (op, expected) in [
+            (rm_uncertain_log as unsafe extern "C" fn(_, f64, _) -> i32, core.log(2.0)),
+            (rm_uncertain_powf, core.powf(2.0)),
+        ] {
+            matches_core(&Handle(call!(op(x.0, 2.0))), expected);
+            let one = exact(1.0);
+            let expected = if op as usize == rm_uncertain_log as *const () as usize { 0.0 } else { 1.0 };
+            assert_eq!(values(&Handle(call!(op(one.0, 2.0)))), [expected, 0.0, 0.0]);
+            let mut out = x.0;
+            // SAFETY: x is live and out is writable; nulls test rejection.
+            unsafe {
+                assert_eq!(op(null(), 2.0, &mut out), 5);
+                assert_eq!(out, x.0);
+                assert_eq!(op(x.0, 2.0, null_mut()), 5);
+            }
+        }
+        matches_core(&Handle(call!(rm_uncertain_powi(x.0, -2))), core.powi(-2));
+        assert_eq!(values(&Handle(call!(rm_uncertain_powi(x.0, 0)))), [1.0, 0.0, 0.0]);
+        let mut out = x.0;
+        // SAFETY: x is live and out is writable; nulls test rejection.
+        unsafe {
+            assert_eq!(rm_uncertain_powi(null(), 2, &mut out), 5);
+            assert_eq!(out, x.0);
+            assert_eq!(rm_uncertain_powi(x.0, 2, null_mut()), 5);
+        }
+    }
+
+    #[test]
+    fn binary_math_matches_core_identities_and_null_contract() {
+        let (x, y) = (new(0.5, 0.1), new(2.0, 0.2));
+        let (a, b) = (Uncertain::new(0.5, 0.1).unwrap(), Uncertain::new(2.0, 0.2).unwrap());
+        for (op, core, point, expected) in [
+            (rm_uncertain_pow as Binary, Uncertain::pow as fn(&Uncertain, &Uncertain) -> Uncertain, 1.0, 1.0),
+            (rm_uncertain_atan2, Uncertain::atan2, 0.0, 0.0),
+            (rm_uncertain_hypot, Uncertain::hypot, 0.0, 1.0),
+        ] {
+            matches_core(&Handle(call!(op(x.0, y.0))), core(&a, &b));
+            matches_core(&Handle(call!(op(x.0, x.0))), core(&a, &a));
+            let (left, right) = (exact(point), exact(1.0));
+            assert_eq!(values(&Handle(call!(op(left.0, right.0)))), [expected, 0.0, 0.0]);
+            let mut out = x.0;
+            // SAFETY: handles are live and out writable; nulls test rejection.
+            unsafe {
+                assert_eq!(op(null(), y.0, &mut out), 5);
+                assert_eq!(out, x.0);
+                assert_eq!(op(x.0, null(), &mut out), 5);
+                assert_eq!(out, x.0);
+                assert_eq!(op(x.0, y.0, null_mut()), 5);
+            }
+        }
+    }
+
+    #[test]
+    fn correlated_inputs_match_core_and_analytic_covariance() {
+        let nominals = [1.0, 2.0];
+        let cov = [0.04, 0.01, 0.01, 0.09];
+        let mut out = [null_mut(); 2];
+        // SAFETY: inputs contain 2 and 4 entries; out has 2 writable slots.
+        assert_eq!(unsafe { rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr()) }, 0);
+        let handles = out.map(Handle);
+        let core = ricemath_uncertain::correlated_values(&nominals, &[cov[..2].to_vec(), cov[2..].to_vec()]).unwrap();
+        for i in 0..2 {
+            matches_core(&handles[i], core[i].clone());
+            for j in 0..2 {
+                assert_eq!(call!(rm_uncertain_covariance(handles[i].0, handles[j].0)).to_bits(), covariance(&core[i], &core[j]).to_bits());
+            }
+        }
+        let cov = [1.0, 0.5, 0.5, 1.25];
+        // SAFETY: the same valid array extents apply to this analytic case.
+        assert_eq!(unsafe { rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr()) }, 0);
+        let handles = out.map(Handle);
+        assert_eq!(call!(rm_uncertain_covariance(handles[0].0, handles[1].0)), 0.5);
+        assert_eq!(call!(variance(handles[1].0)), 1.25);
+    }
+
+    #[test]
+    fn correlated_errors_empty_and_overflow_preserve_outputs() {
+        let x = exact(7.0);
+        let nominals = [1.0, 2.0];
+        let mut out = [x.0; 2];
+        // SAFETY: arrays have the required extents for n=2; null and oversized
+        // dimensions must be rejected before reading; n=0 reads no entries.
+        unsafe {
+            for (cov, status) in [([1.0, 0.5, 0.0, 1.0], 4),
+                ([1.0, 2.0, 2.0, 1.0], 8), ([1.0, f64::NAN, f64::NAN, 1.0], 3)] {
+                assert_eq!(rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr()), status);
+                assert_eq!(out, [x.0; 2]);
+            }
+            for n in [0, 2] {
+                assert_eq!(rm_uncertain_correlated_values(null(), nominals.as_ptr(), n, out.as_mut_ptr()), 5);
+                assert_eq!(rm_uncertain_correlated_values(nominals.as_ptr(), null(), n, out.as_mut_ptr()), 5);
+                assert_eq!(rm_uncertain_correlated_values(nominals.as_ptr(), nominals.as_ptr(), n, null_mut()), 5);
+                assert_eq!(out, [x.0; 2]);
+            }
+            assert_eq!(rm_uncertain_correlated_values(nominals.as_ptr(), nominals.as_ptr(), usize::MAX, out.as_mut_ptr()), 2);
+            assert_eq!(out, [x.0; 2]);
+            assert_eq!(rm_uncertain_correlated_values(nominals.as_ptr(), nominals.as_ptr(), 0, out.as_mut_ptr()), 0);
+            assert_eq!(out, [x.0; 2]);
+        }
+    }
+
     #[test]
     fn arithmetic_matches_core_and_analytic_results() {
         let (x, y) = (new(3.0, 0.4), new(2.0, 0.3));
