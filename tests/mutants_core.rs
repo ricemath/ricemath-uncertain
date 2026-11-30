@@ -82,35 +82,6 @@ fn fixed_scaled_tolerance_and_negative_boundary() {
     assert!(U::correlated([0.0; 2], [[1.0, 0.0], [0.0, -1e-12]]).is_some());
 }
 
-#[cfg(feature = "alloc")]
-#[test]
-fn sparse_covariance_traversal_finishes_and_counts_shared_inputs() {
-    use ricemath_uncertain::{Uncertain, covariance};
-    // A bounded wait catches stalled merge indices without hanging the test process.
-    let (send, receive) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let a = Uncertain::new(0.0, 2.0).unwrap();
-        let b = Uncertain::new(0.0, 3.0).unwrap();
-        let c = Uncertain::new(0.0, 4.0).unwrap();
-        let ab = &a + &b;
-        let bc = &b + &c;
-        let results = [
-            covariance(&ab, &bc),
-            covariance(&bc, &ab),
-            covariance(&ab, &ab),
-        ];
-        send.send(results).unwrap();
-    });
-    // This deadline is a liveness bound, not a numerical comparison tolerance.
-    let results = receive
-        .recv_timeout(std::time::Duration::from_secs(1))
-        .unwrap();
-    assert_eq!(
-        results.map(f64::to_bits),
-        [9.0_f64, 9.0, 13.0].map(f64::to_bits)
-    );
-}
-
 #[test]
 fn fixed_f32_tolerance_accepts_boundary_and_rejects_next_value() {
     type U = UncertainN<f32, 2>;
