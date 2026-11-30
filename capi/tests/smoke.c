@@ -144,6 +144,14 @@ int main(void)
     check(near(cov, 0.01), "correlated covariance", "value");
     check(near(read_value(rm_uncertain_std_dev, pair[1], "correlated deviation"), 0.3),
           "correlated deviation", "value");
+    double m[4];
+    check(rm_uncertain_covariance_matrix(pair, 2, m) == 0, "covariance matrix", "status");
+    check(near(m[0], 0.04), "covariance matrix", "first variance");
+    check(near(m[1], 0.01), "covariance matrix", "covariance");
+    check(m[1] == m[2], "covariance matrix", "symmetry");
+    check(near(m[3], 0.09), "covariance matrix", "second variance");
+    check(rm_uncertain_covariance_matrix(pair, 2, NULL) == 5,
+          "covariance matrix", "null output");
     rm_uncertain_free(pair[0]);
     rm_uncertain_free(pair[1]);
     pair[0] = x;

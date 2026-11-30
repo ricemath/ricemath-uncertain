@@ -1,5 +1,5 @@
 //! Replay all oracle cases through the exported C boundary and the core.
-use ricemath_uncertain::{Uncertain, correlated_values};
+use ricemath_uncertain::{Uncertain, correlated_values, covariance_matrix};
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -207,6 +207,24 @@ fn replay_all_cases_matches_core_bits() {
                 call!(rm_uncertain_std_dev(actual.0)),
                 expected.std_dev(),
             );
+            let handles: Vec<_> = std::iter::once(actual.0)
+                .chain(c_inputs.iter().map(|input| input.0))
+                .collect();
+            let core_values: Vec<_> = std::iter::once(expected.clone())
+                .chain(inputs.iter().cloned())
+                .collect();
+            let n = handles.len();
+            let mut matrix = vec![0.0; n * n];
+            // SAFETY: handles are live; matrix contains n*n writable entries.
+            assert_eq!(
+                unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), n, matrix.as_mut_ptr()) },
+                RM_UNCERTAIN_OK
+            );
+            for (i, row) in covariance_matrix(&core_values).iter().enumerate() {
+                for (j, &entry) in row.iter().enumerate() {
+                    check(format!("matrix[{i}][{j}]"), matrix[i * n + j], entry);
+                }
+            }
             for (i, (c_input, input)) in c_inputs.iter().zip(&inputs).enumerate() {
                 check(
                     format!("covariance[{i}]"),

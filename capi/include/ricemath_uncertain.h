@@ -86,6 +86,8 @@ int32_t rm_uncertain_atan2(const rm_uncertain *a, const rm_uncertain *b, rm_unce
 int32_t rm_uncertain_hypot(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out); /* Hypotenuse. */
 /* Creates n handles from n nominals and a row-major n*n covariance matrix. */
 int32_t rm_uncertain_correlated_values(const double *nominals, const double *cov, size_t n, rm_uncertain **out);
+/* Writes the row-major n*n covariance matrix of n values to out. */
+int32_t rm_uncertain_covariance_matrix(rm_uncertain *const *values, size_t n, double *out);
 const char *rm_uncertain_version(void); /* Core version text. */
 
 #ifdef __cplusplus
