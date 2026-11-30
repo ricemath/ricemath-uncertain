@@ -468,6 +468,10 @@ mod mutants_math {
                 );
             }
         }
+        assert_eq!(
+            (table[0].0 + table[0].1).to_bits(),
+            (table[1].0 + table[1].1).to_bits()
+        );
         table[0].0 + table[0].1
     }
 
