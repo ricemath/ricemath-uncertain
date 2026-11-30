@@ -375,6 +375,75 @@ mod mutants_math {
         }
     }
 
+    // Compensated decimal arithmetic retains the oracle strings' extra digits;
+    // it contains no gamma or digamma algorithm.
+    fn add_wide(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+        let sum = a.0 + b.0;
+        let v = sum - a.0;
+        let error = (a.0 - (sum - v)) + (b.0 - v) + a.1 + b.1;
+        let high = sum + error;
+        (high, error - (high - sum))
+    }
+
+    fn decimal_wide(text: &str) -> (f64, f64) {
+        let negative = text.starts_with('-');
+        let mut value = (0.0, 0.0);
+        let mut scale = (1.0, 0.0);
+        let mut fractional = false;
+        let times_ten = |a: (f64, f64)| {
+            let high = a.0 * 10.0;
+            add_wide((high, libm::fma(a.0, 10.0, -high)), (a.1 * 10.0, 0.0))
+        };
+        for byte in text.bytes().filter(|b| *b != b'-') {
+            if byte == b'.' {
+                fractional = true;
+            } else {
+                assert!(byte.is_ascii_digit());
+                value = add_wide(times_ten(value), (f64::from(byte - b'0'), 0.0));
+                if fractional {
+                    scale = times_ten(scale);
+                }
+            }
+        }
+        let high = value.0 / scale.0;
+        let low = (libm::fma(-high, scale.0, value.0) + value.1 - high * scale.1) / scale.0;
+        let result = add_wide((high, 0.0), (low, 0.0));
+        if negative {
+            (-result.0, -result.1)
+        } else {
+            result
+        }
+    }
+
+    #[test]
+    fn digamma_rounding_against_oracle_quotients() {
+        let cases: serde_json::Value =
+            serde_json::from_str(include_str!("../tools/oracle/cases_math.json")).unwrap();
+        let mut checked = 0;
+        for line in include_str!("../tests/fixtures/math_o.jsonl")
+            .lines()
+            .skip(1)
+        {
+            let row: serde_json::Value = serde_json::from_str(line).unwrap();
+            let id = row["id"].as_u64().unwrap();
+            // These existing regular cases exercise correctly rounded results.
+            if ![2443, 2465].contains(&id) {
+                continue;
+            }
+            let numerator = decimal_wide(row["derivatives"][0].as_str().unwrap());
+            let denominator = decimal_wide(row["nominal"].as_str().unwrap());
+            let high = numerator.0 / denominator.0;
+            let low = (libm::fma(-high, denominator.0, numerator.0) + numerator.1
+                - high * denominator.1)
+                / denominator.0;
+            let expected = high + low;
+            let x = cases["cases"][id as usize]["nominals"][0].as_f64().unwrap();
+            assert_eq!(digamma(x).to_bits(), expected.to_bits(), "case {id}");
+            checked += 1;
+        }
+        assert_eq!(checked, 2);
+    }
+
     #[cfg(feature = "mc")]
     #[test]
     fn box_muller_radius_quadrants_and_endpoint() {
