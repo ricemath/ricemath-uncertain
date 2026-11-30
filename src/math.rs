@@ -304,20 +304,27 @@ mod mutants_math {
         assert_eq!(d_powf(0.0_f64, 1.0).1, 1.0);
         assert!(d_powf(0.0_f64, 0.5).1.is_nan());
     }
+    fn central(f: impl Fn(f64) -> f64, x: f64) -> f64 {
+        let h = 1.0 / 256.0;
+        let slope = |step| (f(x + step) - f(x - step)) / (2.0 * step);
+        (4.0 * slope(h / 2.0) - slope(h)) / 3.0
+    }
     #[test]
     fn smooth_partials_from_central_differences() {
-        // The step is an input, not a comparison tolerance.
-        let h = 1.0 / 256.0;
         for (y, x) in [(3.0, 4.0), (-3.0, -4.0), (0.0, 4.0)] {
             let (_, dy, dx) = d_atan2(y, x);
-            let numerical_y = (libm::atan2(y + h, x) - libm::atan2(y - h, x)) / (2.0 * h);
-            let numerical_x = (libm::atan2(y, x + h) - libm::atan2(y, x - h)) / (2.0 * h);
-            // Richardson cancellation removes the leading central-difference error.
-            let h2 = h / 2.0;
-            let refined_y = (libm::atan2(y + h2, x) - libm::atan2(y - h2, x)) / (2.0 * h2);
-            let refined_x = (libm::atan2(y, x + h2) - libm::atan2(y, x - h2)) / (2.0 * h2);
-            close(dy, (4.0 * refined_y - numerical_y) / 3.0);
-            close(dx, (4.0 * refined_x - numerical_x) / 3.0);
+            close(dy, central(|v| libm::atan2(v, x), y));
+            close(dx, central(|v| libm::atan2(y, v), x));
+        }
+        for x in [2.0, 4.0, 8.0] {
+            close(d_log10(x).1, central(libm::log10, x));
+            close(d_log2(x).1, central(libm::log2, x));
+            close(
+                d_log(x, 3.0).1,
+                central(|v| libm::log(v) / libm::log(3.0), x),
+            );
+            close(d_powf(x, 2.0).1, central(|v| v * v, x));
+            close(d_abs(-x).1, central(libm::fabs, -x));
         }
         // Saturation must retain a finite derivative even when exp(2*abs(x)) overflows.
         assert_eq!(d_tanh(400.0_f64).1.to_bits(), 0.0_f64.to_bits());
@@ -470,8 +477,8 @@ mod mutants_math {
         {
             let row: serde_json::Value = serde_json::from_str(line).unwrap();
             let id = row["id"].as_u64().unwrap();
-            // These existing regular cases exercise correctly rounded results.
-            if ![2443, 2465].contains(&id) {
+            let case = &cases["cases"][id as usize];
+            if case["function"] != "gamma" || case["composed"] == true {
                 continue;
             }
             let numerator = decimal_wide(row["derivatives"][0].as_str().unwrap());
@@ -481,7 +488,11 @@ mod mutants_math {
                 - high * denominator.1)
                 / denominator.0;
             let expected = high + low;
-            let x = cases["cases"][id as usize]["nominals"][0].as_f64().unwrap();
+            let x = case["nominals"][0].as_f64().unwrap();
+            close(digamma(x), expected);
+            if ![2443, 2465].contains(&id) {
+                continue;
+            }
             assert_eq!(
                 harmonic_reference(x).to_bits(),
                 expected.to_bits(),
