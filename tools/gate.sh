@@ -124,4 +124,10 @@ fi
 step "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)"
 if wasm_ready "JavaScript wrapper"; then node tools/wasm/check-dts.mjs "$WASM"; fi
 
+step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)"
+if wasm_ready "wasm replay"; then
+  cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |
+    node tools/wasm/replay.mjs "$WASM"
+fi
+
 printf '\ngate: green\n'
