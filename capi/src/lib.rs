@@ -320,33 +320,33 @@ mod tests {
     ];
 
     type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
-    type UnaryCase = (Unary, fn(&Uncertain) -> Uncertain, f64, f64);
+    type UnaryCase = (Unary, fn(&Uncertain) -> Uncertain, f64, f64, f64);
     const MATH: [UnaryCase; 25] = [
-        (rm_uncertain_exp, Uncertain::exp, 0.0, 1.0),
-        (rm_uncertain_exp2, Uncertain::exp2, 0.0, 1.0),
-        (rm_uncertain_exp_m1, Uncertain::exp_m1, 0.0, 0.0),
-        (rm_uncertain_ln, Uncertain::ln, 1.0, 0.0),
-        (rm_uncertain_ln_1p, Uncertain::ln_1p, 0.0, 0.0),
-        (rm_uncertain_log10, Uncertain::log10, 1.0, 0.0),
-        (rm_uncertain_log2, Uncertain::log2, 1.0, 0.0),
-        (rm_uncertain_sqrt, Uncertain::sqrt, 1.0, 1.0),
-        (rm_uncertain_cbrt, Uncertain::cbrt, 1.0, 1.0),
-        (rm_uncertain_sin, Uncertain::sin, 0.0, 0.0),
-        (rm_uncertain_cos, Uncertain::cos, 0.0, 1.0),
-        (rm_uncertain_tan, Uncertain::tan, 0.0, 0.0),
-        (rm_uncertain_asin, Uncertain::asin, 0.0, 0.0),
-        (rm_uncertain_acos, Uncertain::acos, 1.0, 0.0),
-        (rm_uncertain_atan, Uncertain::atan, 0.0, 0.0),
-        (rm_uncertain_sinh, Uncertain::sinh, 0.0, 0.0),
-        (rm_uncertain_cosh, Uncertain::cosh, 0.0, 1.0),
-        (rm_uncertain_tanh, Uncertain::tanh, 0.0, 0.0),
-        (rm_uncertain_asinh, Uncertain::asinh, 0.0, 0.0),
-        (rm_uncertain_acosh, Uncertain::acosh, 1.0, 0.0),
-        (rm_uncertain_atanh, Uncertain::atanh, 0.0, 0.0),
-        (rm_uncertain_abs, Uncertain::abs, -1.0, 1.0),
-        (rm_uncertain_erf, ricemath_uncertain::erf, 0.0, 0.0),
-        (rm_uncertain_erfc, ricemath_uncertain::erfc, 0.0, 1.0),
-        (rm_uncertain_gamma, ricemath_uncertain::gamma, 1.0, 1.0),
+        (rm_uncertain_exp, Uncertain::exp, 0.0, 1.0, 0.5),
+        (rm_uncertain_exp2, Uncertain::exp2, 0.0, 1.0, 0.5),
+        (rm_uncertain_exp_m1, Uncertain::exp_m1, 0.0, 0.0, 0.5),
+        (rm_uncertain_ln, Uncertain::ln, 1.0, 0.0, 0.5),
+        (rm_uncertain_ln_1p, Uncertain::ln_1p, 0.0, 0.0, 0.5),
+        (rm_uncertain_log10, Uncertain::log10, 1.0, 0.0, 0.5),
+        (rm_uncertain_log2, Uncertain::log2, 1.0, 0.0, 0.5),
+        (rm_uncertain_sqrt, Uncertain::sqrt, 1.0, 1.0, 0.5),
+        (rm_uncertain_cbrt, Uncertain::cbrt, 1.0, 1.0, 0.5),
+        (rm_uncertain_sin, Uncertain::sin, 0.0, 0.0, 0.5),
+        (rm_uncertain_cos, Uncertain::cos, 0.0, 1.0, 0.5),
+        (rm_uncertain_tan, Uncertain::tan, 0.0, 0.0, 0.5),
+        (rm_uncertain_asin, Uncertain::asin, 0.0, 0.0, 0.5),
+        (rm_uncertain_acos, Uncertain::acos, 1.0, 0.0, 0.5),
+        (rm_uncertain_atan, Uncertain::atan, 0.0, 0.0, 0.5),
+        (rm_uncertain_sinh, Uncertain::sinh, 0.0, 0.0, 0.5),
+        (rm_uncertain_cosh, Uncertain::cosh, 0.0, 1.0, 0.5),
+        (rm_uncertain_tanh, Uncertain::tanh, 0.0, 0.0, 0.5),
+        (rm_uncertain_asinh, Uncertain::asinh, 0.0, 0.0, 0.5),
+        (rm_uncertain_acosh, Uncertain::acosh, 1.0, 0.0, 1.5),
+        (rm_uncertain_atanh, Uncertain::atanh, 0.0, 0.0, 0.5),
+        (rm_uncertain_abs, Uncertain::abs, -1.0, 1.0, 0.5),
+        (rm_uncertain_erf, ricemath_uncertain::erf, 0.0, 0.0, 0.5),
+        (rm_uncertain_erfc, ricemath_uncertain::erfc, 0.0, 1.0, 0.5),
+        (rm_uncertain_gamma, ricemath_uncertain::gamma, 1.0, 1.0, 0.5),
     ];
 
     fn matches_core(actual: &Handle, expected: Uncertain) {
@@ -358,8 +358,7 @@ mod tests {
 
     #[test]
     fn unary_math_matches_core_identities_and_null_contract() {
-        for (index, (op, core, point, expected)) in MATH.into_iter().enumerate() {
-            let input = if index == 19 { 1.5 } else { 0.5 };
+        for (op, core, point, expected, input) in MATH {
             let x = new(input, 0.1);
             matches_core(
                 &Handle(call!(op(x.0))),
