@@ -356,7 +356,7 @@ mod tests {
             ..mc
         };
         assert!(!nan.agrees_with(&same, 0.5));
-        let undefined = Uncertain::new(0.0, 1.0).unwrap().sqrt();
+        let undefined = Uncertain::sqrt(&Uncertain::new(0.0, 1.0).unwrap());
         assert!(!mc.agrees_with(&undefined, 0.5));
     }
 
