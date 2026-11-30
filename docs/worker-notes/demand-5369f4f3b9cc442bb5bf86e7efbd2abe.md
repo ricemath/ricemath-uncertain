@@ -9,3 +9,4 @@ All five focused tests pass in 0.51 seconds; started a second exhaustive mutatio
 Gate and both mutation audits continue; investigating whether tiny Bernoulli-term changes alter rounded results before classifying them as equivalent.
 Unit-only mutation selection missed unrelated functions, so restarted the post-change audit with the complete test suite and mc; added NaN-payload and far-negative reflection probes.
 - 2026-11-30T06:31:28Z launcher: no commit for 60 s; 393 s elapsed. Files changed so far: docs/worker-notes/demand-5369f4f3b9cc442bb5bf86e7efbd2abe.md, src/math.rs.
+Documented five provable equivalent candidates and both unbounded timeout loops; tiny series sign mutations are distinguishable and will not be mislabeled equivalent.
