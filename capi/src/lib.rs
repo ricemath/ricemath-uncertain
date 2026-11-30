@@ -1,14 +1,11 @@
 //! C interface with opaque, caller-owned uncertainty handles.
 //!
-//! Output pointers are written only on success. Inputs are read before outputs
-//! are written, so an output may replace the pointer variable holding an input;
-//! the caller must retain and free the original handle separately. Cloning keeps
-//! correlations. Each successful handle output must be freed exactly once.
-//!
-//! Core calls are guarded against unwinding panics. Invalid deviations and input
-//! identity exhaustion return errors; floating-point domain errors may yield NaN
-//! or infinity. Failed allocations stop the process, as in the Rust default.
-//! Callers must synchronize freeing a handle with every use of that handle.
+//! Outputs are written only on success, after reading inputs. An output may
+//! replace an input pointer variable; retain the original handle to free it.
+//! Clones preserve correlations. Free each successful handle output exactly once
+//! and synchronize freeing with all uses. Core calls catch unwinding panics;
+//! invalid deviations and identity exhaustion return errors. Floating-point
+//! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
 use ricemath_uncertain::{Uncertain, UncertainError, correlation, covariance};
 use std::ffi::{CStr, c_char};
@@ -18,8 +15,14 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 pub struct RmUncertain(ricemath_uncertain::Uncertain);
 
 macro_rules! statuses {
-    ($($name:ident = $value:literal, $text:expr, $doc:literal;)*) => {
+    ($($name:ident = $value:literal, $text:expr, $doc:literal $(=> $error:ident)?;)*) => {
         $(#[doc = $doc] pub const $name: i32 = $value;)*
+        fn error_status(error: UncertainError) -> i32 {
+            match error {
+                $($(UncertainError::$error => $name,)?)*
+                _ => RM_UNCERTAIN_UNKNOWN_ERROR,
+            }
+        }
         /// Returns immutable, NUL-terminated status text valid for the library's lifetime.
         #[unsafe(no_mangle)]
         pub extern "C" fn rm_uncertain_status_name(status: i32) -> *const c_char {
@@ -29,27 +32,15 @@ macro_rules! statuses {
 }
 statuses! {
     RM_UNCERTAIN_OK = 0, c"ok", "The operation succeeded.";
-    RM_UNCERTAIN_INVALID_STD_DEV = 1, c"invalid_std_dev", "Negative or NaN standard deviation.";
-    RM_UNCERTAIN_DIMENSION_MISMATCH = 2, c"dimension_mismatch", "Covariance dimensions differ.";
-    RM_UNCERTAIN_NON_FINITE_COVARIANCE = 3, c"non_finite_covariance", "Nonfinite covariance entry.";
-    RM_UNCERTAIN_NOT_SYMMETRIC = 4, c"not_symmetric", "Asymmetric covariance matrix.";
+    RM_UNCERTAIN_INVALID_STD_DEV = 1, c"invalid_std_dev", "Negative or NaN standard deviation." => InvalidStdDev;
+    RM_UNCERTAIN_DIMENSION_MISMATCH = 2, c"dimension_mismatch", "Covariance dimensions differ." => DimensionMismatch;
+    RM_UNCERTAIN_NON_FINITE_COVARIANCE = 3, c"non_finite_covariance", "Nonfinite covariance entry." => NonFiniteCovariance;
+    RM_UNCERTAIN_NOT_SYMMETRIC = 4, c"not_symmetric", "Asymmetric covariance matrix." => NotSymmetric;
     RM_UNCERTAIN_NULL_POINTER = 5, c"null_pointer", "Null input or output pointer.";
     RM_UNCERTAIN_PANIC = 6, c"panic", "A Rust panic was caught.";
     RM_UNCERTAIN_UNKNOWN_ERROR = 7, c"unknown_error", "Unrecognized core error.";
-    RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE = 8, c"not_positive_semidefinite", "Indefinite covariance matrix.";
-    RM_UNCERTAIN_VAR_ID_EXHAUSTED = 9, c"var_id_exhausted", "Input identities exhausted.";
-}
-
-fn error_status(error: UncertainError) -> i32 {
-    match error {
-        UncertainError::InvalidStdDev => RM_UNCERTAIN_INVALID_STD_DEV,
-        UncertainError::DimensionMismatch => RM_UNCERTAIN_DIMENSION_MISMATCH,
-        UncertainError::NonFiniteCovariance => RM_UNCERTAIN_NON_FINITE_COVARIANCE,
-        UncertainError::NotSymmetric => RM_UNCERTAIN_NOT_SYMMETRIC,
-        UncertainError::NotPositiveSemidefinite => RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE,
-        UncertainError::VarIdExhausted => RM_UNCERTAIN_VAR_ID_EXHAUSTED,
-        _ => RM_UNCERTAIN_UNKNOWN_ERROR,
-    }
+    RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE = 8, c"not_positive_semidefinite", "Indefinite covariance matrix." => NotPositiveSemidefinite;
+    RM_UNCERTAIN_VAR_ID_EXHAUSTED = 9, c"var_id_exhausted", "Input identities exhausted." => VarIdExhausted;
 }
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
@@ -104,11 +95,8 @@ macro_rules! export {
     };
 }
 macro_rules! unary {
-    ($name:ident, $result:ty, $op:expr; $doc:literal) => {
-        export!($name, $result, [x], [], $op, $doc);
-    };
-    ($name:ident, $result:ty, $arg:ident: $ty:ty, $op:expr; $doc:literal) => {
-        export!($name, $result, [x], [$arg: $ty], $op, $doc);
+    ($name:ident, $result:ty, $op:expr $(, $arg:ident: $ty:ty)?; $doc:literal) => {
+        export!($name, $result, [x], [$($arg: $ty)?], $op, $doc);
     };
 }
 macro_rules! binary {
