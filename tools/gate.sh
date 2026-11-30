@@ -3,6 +3,7 @@
 # Offline on purpose: nothing here may reach the network.
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
+printf '%s; %s\n' "$(rustc --version)" "$(cargo clippy --version)"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
