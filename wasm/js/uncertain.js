@@ -85,14 +85,60 @@ for (const name of ['log', 'powf', 'powi']) {
     return call(this[stateKey], name, [this[handleKey], argument]);
   };
 }
-/** Instantiate an independent module with no imports.
+/** Instantiate an independent module with a host callback table.
  * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
  * @returns {Promise<UncertainModule>}
  */
 export async function load(source) {
-  const result = await WebAssembly.instantiate(source, {});
+  const callbacks = new Map(), errors = new Map();
+  let nextCallback = 1;
+  const rm_wasm_host_call = (id, ptr, n) => {
+    id >>>= 0;
+    if (errors.has(id)) return NaN;
+    try {
+      const values = new Float64Array(state.memory.buffer, ptr >>> 0, n >>> 0).slice();
+      return Number(callbacks.get(id)(values));
+    } catch (error) {
+      errors.set(id, error);
+      return NaN;
+    }
+  };
+  const result = await WebAssembly.instantiate(source, { env: { rm_wasm_host_call } });
   const state = (result instanceof WebAssembly.Instance ? result : result.instance).exports;
   return {
+    /** Portable scalar math for callbacks that need bit equality with Rust.
+     * @type {import('./uncertain.d.ts').LibmFunctions} */
+    libm: Object.freeze({
+      exp: (x) => state.rm_wasm_libm_exp(x), ln: (x) => state.rm_wasm_libm_ln(x),
+      sin: (x) => state.rm_wasm_libm_sin(x), cos: (x) => state.rm_wasm_libm_cos(x),
+    }),
+    /** Propagate normal inputs through a synchronous callback; rethrow its first error.
+     * @param {Uncertain[]} inputs @param {(x: Float64Array) => number} f
+     * @param {number} samples @param {number | bigint} seed
+     * @returns {import('./uncertain.d.ts').McResult} */
+    monteCarlo(inputs, f, samples, seed) {
+      if (!Number.isInteger(samples) || samples < 0 || samples > 0xffffffff) {
+        throw new RangeError('Samples must be a u32 integer');
+      }
+      if (typeof f !== 'function') throw new TypeError('Expected a callback function');
+      if (nextCallback > 0xffffffff) throw new RangeError('Callback ids exhausted');
+      const id = nextCallback++, handles = inputs.map((value) => handle(state, value));
+      callbacks.set(id, f);
+      try {
+        return area(state, handles.length * 4, (pointers) => area(state, 32, (out) => {
+          handles.forEach((value, i) => new DataView(state.memory.buffer).setUint32(pointers + i * 4, value, true));
+          const status = state.rm_wasm_monte_carlo(pointers, handles.length, id, samples,
+            BigInt.asUintN(64, BigInt(seed)), out);
+          if (errors.has(id)) throw errors.get(id);
+          check(state, status);
+          const values = new Float64Array(state.memory.buffer, out, 4);
+          return { samples, mean: values[0], stdDev: values[1], low: values[2], high: values[3] };
+        }));
+      } finally {
+        callbacks.delete(id);
+        errors.delete(id);
+      }
+    },
     /** @param {number} nominal @param {number} stdDev @returns {Uncertain} */
     create(nominal, stdDev) { return call(state, 'new', [nominal, stdDev]); },
     /** @param {number} value @returns {Uncertain} */
