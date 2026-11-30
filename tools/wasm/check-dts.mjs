@@ -50,11 +50,11 @@ async function main() {
     assert.equal(keep(api.exact(7)).stdDev(), 0);
     assert.deepEqual(api.correlatedValues([], []), []);
     assert.deepEqual(api.covarianceMatrix([]), []);
-    const correlated = api.correlatedValues([3, 2], [[4, 1], [1, 1]]);
+    const correlated = api.correlatedValues([3, 2], [[4, 2], [2, 1]]);
     correlated.forEach(keep);
-    assert.deepEqual(api.covarianceMatrix(correlated), [[4, 1], [1, 1]]);
-    assert.equal(api.covariance(...correlated), 1);
-    assert.equal(api.correlation(...correlated), 0.5);
+    assert.deepEqual(api.covarianceMatrix(correlated), [[4, 2], [2, 1]]);
+    assert.equal(api.covariance(...correlated), 2);
+    assert.equal(api.correlation(...correlated), 1);
     for (const matrix of [[], [[1]], [[1, 0], [0]]]) {
       assert.throws(() => api.correlatedValues([1, 2], matrix), error(2));
     }
