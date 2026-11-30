@@ -70,7 +70,7 @@ async function main() {
     const fromBuffer = await load(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     assert.equal(fromBuffer.version(), api.version());
     // Compare every numeric method with a call through the raw ABI, independent of the wrapper tables.
-    const { exports: raw } = await WebAssembly.instantiate(compiled, {});
+    const { exports: raw } = await WebAssembly.instantiate(compiled, { env: { rm_wasm_host_call: () => NaN } });
     const slot = raw.rm_wasm_alloc(8), handles = [];
     const direct = (name, args, ownedResult = true) => {
       assert.equal(raw[`rm_uncertain_${name}`](...args, slot), 0, name);
