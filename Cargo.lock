@@ -62,6 +62,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-uncertain-wasm"
+version = "0.0.0"
+dependencies = [
+ "ricemath-uncertain-capi",
+]
+
+[[package]]
 name = "serde"
 version = "1.0.229"
 source = "registry+https://github.com/rust-lang/crates.io-index"
