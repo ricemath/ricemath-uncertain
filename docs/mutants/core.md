@@ -40,9 +40,11 @@ The reported timeout at `src/uncertain.rs:370`, changing `i += 1` to
 `i` stays zero and the while condition never changes. The same problem occurs
 for `j *= 1` in the Greater branch at line 371; unlike an Equal branch,
 this branch advances no other index.
-The new sparse covariance test performs the calculation in a worker thread and
+The private sparse covariance test performs the calculation in a worker thread and
 requires a response within one second, so these stalled mutants fail promptly;
-the normal computation completes without waiting. Production code is unchanged.
+the normal computation completes without waiting. Running it in the library
+unit-test target catches stalled indices before integration tests can hang.
+Production code is unchanged.
 
 ## Regression map
 
@@ -67,4 +69,5 @@ The initial full sweep also reports timeouts in `Uncertain::combine` at lines
 335 and 342 for `+=` to `*=`. Its merge loop likewise has no iteration limit:
 multiplying an index by one leaves it unchanged. These are outside the supplied
 19 misses and the separately supplied covariance timeout; no production fix is
-made here.
+made here. The private bounded regression also exercises these merge branches
+and rejects their stalled indices before the integration tests run.
