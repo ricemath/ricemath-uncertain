@@ -9,3 +9,31 @@ Code sources an agent may read for this repository. Add a row here first, after 
 
 Do not read: any GPL, LGPL, AGPL or CeCILL library, or a library with no licence. The Rust crate `measurements`
 and other uncertainty crates may be used as comparison only after their licence is added here.
+
+Oracle and audit tools (licence checks recorded below):
+
+| Source | Version | Licence | May read | Use |
+|---|---|---|---|---|
+| mpmath | 1.3.0 | BSD-3-Clause | public API, metadata | route O, 50-digit differentiation and covariance quadratic form |
+| NumPy | 2.3.5 | BSD-3-Clause | public API, metadata | route X correlated_values backend |
+| EmbarkStudios/cargo-deny | 0.22.2 | MIT | release binary, licence | development-dependency licence audit only |
+
+Licence checks: source = installed mpmath distribution; locator =
+`/usr/share/doc/python3-mpmath/copyright`, `License: BSD-3-clause`; read = direct.
+Source = installed NumPy distribution metadata; locator = `License`; read = direct.
+Source = EmbarkStudios/cargo-deny; locator =
+`https://raw.githubusercontent.com/EmbarkStudios/cargo-deny/main/LICENSE-MIT`;
+read = direct (MIT permission grant checked before running the release binary).
+
+BDD oracle checks use pytest 9.2.0 and pytest-bdd 9.0.1 as development tools
+(MIT; public API and installed distribution metadata only). Licence checks:
+source = installed pytest 9.2.0 distribution; locator = METADATA,
+`License-Expression: MIT`; read = direct. Source = installed pytest-bdd 9.0.1
+distribution; locator = METADATA, `License-Expression: MIT`; read = direct.
+
+Implementation BDD checks also ran with cached pytest-bdd 8.1.0 (MIT).
+Licence check: source = installed pytest-bdd 8.1.0 distribution; locator =
+METADATA, `License: MIT`; read = direct. Only its public test-runner API is used.
+The cached compatibility run used pytest 9.1.1 (MIT); source = installed
+pytest 9.1.1 distribution; locator = METADATA, `License-Expression: MIT`;
+read = direct.

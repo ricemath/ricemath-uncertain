@@ -3,6 +3,7 @@
 # Offline on purpose: nothing here may reach the network.
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
+printf '%s; %s\n' "$(rustc --version)" "$(cargo clippy --version)"
 cd "$(dirname "$0")/.."
 export CARGO_NET_OFFLINE=true
 J="-j 2"
@@ -15,11 +16,29 @@ cargo fmt --all --check
 step "cargo clippy -D warnings"
 cargo clippy --offline $J --workspace --all-targets -- -D warnings
 
+step "oracle fixture headers and case counts (Rust only)"
+cargo test --offline $J --test replay_arith fixture_headers_and_counts
+
+step "math oracle fixture headers and case counts (Rust only)"
+cargo test --offline $J --test fixtures_math math_fixture_headers_and_counts
+
 step "cargo test"
 cargo test --offline $J --workspace
 
+step "validation report: regenerate into target/ and compare with validation-report.json"
+cargo run --offline $J --example validation_report -- target/validation-report.json
+cmp target/validation-report.json validation-report.json
+
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline $J --no-default-features
+
+step "no_std check crate, library without std and alloc (host)"
+cargo build --offline $J -p no-std-check
+cargo clippy --offline $J --no-default-features --all-targets -- -D warnings
+
+step "cargo clippy and test with alloc but no std"
+cargo clippy --offline $J --no-default-features --features alloc --all-targets -- -D warnings
+cargo test --offline $J --no-default-features --features alloc
 
 step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
@@ -27,8 +46,22 @@ RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
 if rustup target list --installed 2>/dev/null | grep -qx thumbv7em-none-eabihf; then
   cargo build --offline $J --no-default-features --target thumbv7em-none-eabihf
+  cargo build --offline $J -p no-std-check --target thumbv7em-none-eabihf
 else
   echo "SKIPPED: rust target thumbv7em-none-eabihf is not installed on this host"
+fi
+
+step "feature mc: clippy, doc, and tests in debug and release"
+cargo clippy --offline $J --features mc --all-targets -- -D warnings
+RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --features mc --no-deps
+cargo test --offline $J --features mc
+cargo test --offline $J --release --features mc --test mc
+
+step "no_std build for a target without an operating system (wasm32-unknown-unknown)"
+if rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+  cargo build --offline $J -p no-std-check --target wasm32-unknown-unknown
+else
+  echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
 
 printf '\ngate: green\n'
