@@ -1,9 +1,8 @@
 Previously missed: 64; killed: verification pending; equivalent: 5 (branch proofs below).
 
-All regression tests are in `src/math.rs::mutants_math`; production code and fixtures are unchanged.
-`derivative_domain_endpoints` checks domain contracts; `smooth_partials_from_central_differences`
-checks Richardson-extrapolated smooth partials and saturated tanh. Digamma uses poles,
-recurrence, reflection, committed gamma slopes/nominals, and an independent harmonic limit.
+All tests are in `src/math.rs::mutants_math`; production code and fixtures are unchanged.
+Domain endpoints, Richardson differences, saturated tanh, digamma identities and oracle quotients are checked.
+The independent harmonic limit resolves small series terms.
 `box_muller_radius_quadrants_and_endpoint` requires feature `mc`.
 Comparison bounds use the route O header (route X for finite differences), absolute below magnitude one.
 Exact-rounding checks use compensated arithmetic on existing 50-digit fixture quotients.
