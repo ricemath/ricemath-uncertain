@@ -4,3 +4,4 @@ Write boundary unit tests first, including null pointers, correlation preservati
 Run focused offline tests and tools/gate.sh; record validation and any limits here.
 Wrote unit tests first; focused cargo test failed as expected because capi is absent from the base workspace. Core validation returns errors; floating-point division does not explicitly panic. Next add guarded helpers and exports.
 Added manifest, guarded unary/binary boundary helpers and all requested exports. Offline build generated only the capi lockfile block; all six initial unit tests passed in under a second. Next exercise panic/error helpers and run the gate.
+All eight C API tests pass, including analytic checks, nonfinite inputs, no-write errors, and panic payload handling. Gate has passed workspace clippy/tests and report comparison; feature and target checks are still running.
