@@ -16,3 +16,4 @@ Added an exact-rounding check using compensated parsing of two existing oracle s
 Full gate completed with gate: green (uninstalled target checks skipped by the gate); all six focused tests pass in 0.79 seconds combined. Mutation audits remain running.
 A final targeted digamma audit is running against the newest tests; evaluating an independent harmonic-limit route for the smallest distinguishable series changes.
 Implemented a separate compensated harmonic-limit oracle with Richardson extrapolation; its bounds live in the mutation document and it is checked against existing high-precision fixture quotients.
+Targeted audit found the reflection-equality mutant still survives; tightened the identity to its constant cotangent difference and added a larger finite negative argument.
