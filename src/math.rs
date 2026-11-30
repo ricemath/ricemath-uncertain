@@ -334,6 +334,9 @@ mod mutants_math {
             assert!(digamma(x).is_nan(), "pole {x}");
         }
         assert_eq!(digamma(f64::INFINITY), f64::INFINITY);
+        for bits in [0x7ff8_0000_0000_0001, 0xfff8_0000_0000_0001] {
+            assert_eq!(digamma(f64::from_bits(bits)).to_bits(), f64::NAN.to_bits());
+        }
         for x in [-31.75, -0.25, 0.25, 15.5, 16.0, 16.5, 32.25] {
             close(digamma(x + 1.0) - digamma(x), 1.0 / x);
         }
@@ -342,7 +345,12 @@ mod mutants_math {
             close(digamma(x), digamma(1.0 - x));
         }
         // At quarter integers cot(pi*x) is exactly +/-1.
-        for (x, cot) in [(-32.25, -1.0), (-32.75, 1.0), (-100.25, -1.0)] {
+        for (x, cot) in [
+            (-32.25, -1.0),
+            (-32.75, 1.0),
+            (-100.25, -1.0),
+            (-16384.25, -1.0),
+        ] {
             close(digamma(x), digamma(1.0 - x) - PI * cot);
         }
     }

@@ -7,3 +7,4 @@ First focused run exposed a fixture-key mismatch and finite-difference cancellat
 All five focused tests pass in 0.51 seconds; started a second exhaustive mutation run with mc enabled and unit tests selected, plus the full gate.
 - 2026-11-30T06:29:26Z launcher: no commit for 60 s; 271 s elapsed. Files changed so far: docs/worker-notes/demand-5369f4f3b9cc442bb5bf86e7efbd2abe.md, src/math.rs.
 Gate and both mutation audits continue; investigating whether tiny Bernoulli-term changes alter rounded results before classifying them as equivalent.
+Unit-only mutation selection missed unrelated functions, so restarted the post-change audit with the complete test suite and mc; added NaN-payload and far-negative reflection probes.
