@@ -110,3 +110,31 @@ fn sparse_covariance_traversal_finishes_and_counts_shared_inputs() {
         [9.0_f64, 9.0, 13.0].map(f64::to_bits)
     );
 }
+
+#[test]
+fn fixed_f32_tolerance_accepts_boundary_and_rejects_next_value() {
+    type U = UncertainN<f32, 2>;
+    // At unit scale the constructor's documented tolerance is exactly 2^-17.
+    let boundary = 1.0_f32 / 131_072.0;
+    let outside = f32::from_bits(boundary.to_bits() + 1);
+    let values = U::correlated([0.0; 2], [[1.0, 0.0], [0.0, -boundary]]).unwrap();
+    assert_eq!(values[1].std_dev().to_bits(), 0.0_f32.to_bits());
+    assert!(U::correlated([0.0; 2], [[1.0, 0.0], [0.0, -outside]]).is_none());
+    // A zero first pivot makes the residual itself the symmetry tolerance.
+    assert!(U::correlated([0.0; 2], [[0.0, boundary], [boundary, 1.0]]).is_some());
+    assert!(U::correlated([0.0; 2], [[0.0, outside], [outside, 1.0]]).is_none());
+    assert!(U::correlated([0.0; 2], [[0.0, 0.0], [boundary, 1.0]]).is_some());
+    assert!(U::correlated([0.0; 2], [[0.0, 0.0], [outside, 1.0]]).is_none());
+}
+
+#[test]
+fn fixed_f64_tolerance_rejects_next_value_outside_boundary() {
+    type U = UncertainN<f64, 2>;
+    // Unit-scale tolerance is documented on the constructor.
+    let outside = f64::from_bits(1e-12_f64.to_bits() + 1);
+    assert!(U::correlated([0.0; 2], [[1.0, 0.0], [0.0, -outside]]).is_none());
+    assert!(U::correlated([0.0; 2], [[0.0, 1e-12], [1e-12, 1.0]]).is_some());
+    assert!(U::correlated([0.0; 2], [[0.0, outside], [outside, 1.0]]).is_none());
+    assert!(U::correlated([0.0; 2], [[0.0, 0.0], [1e-12, 1.0]]).is_some());
+    assert!(U::correlated([0.0; 2], [[0.0, 0.0], [outside, 1.0]]).is_none());
+}
