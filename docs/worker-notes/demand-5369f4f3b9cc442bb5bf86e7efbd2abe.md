@@ -51,3 +51,4 @@ The final iteration has reached the digamma section; all observed survivors have
 Final mc iteration has completed 140/198 additional cases; all 59 supplied killable mutations are already verified and the gate is green.
 Final review confirms all five equivalence proofs match the production branches; only the resumed broad mutation pass remains, with no new source edits needed.
 Final mc iteration has completed 163/198 additional cases; all 59 supplied killable mutations are already verified and the gate is green.
+Final audit is in its last minute; all three unbounded mutations timed out as documented, all observed survivors are equivalent, and the final gate remains green.
