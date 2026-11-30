@@ -102,4 +102,23 @@ else
   echo "SKIPPED: cc is not installed; C library example"
 fi
 
+wasm_ready() {
+  if ! command -v node >/dev/null 2>&1; then
+    echo "SKIPPED: node is not installed; $1"
+    return 1
+  fi
+  if ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+    echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; $1"
+    return 1
+  fi
+}
+WASM=target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
+
+step "wasm module: release build and clippy for wasm32-unknown-unknown, every function of the C header exported (Node)"
+if wasm_ready "wasm module"; then
+  cargo build --offline $J --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
+  cargo clippy --offline $J --target wasm32-unknown-unknown -p ricemath-uncertain-wasm -- -D warnings
+  node tools/wasm/exports.mjs "$WASM"
+fi
+
 printf '\ngate: green\n'
