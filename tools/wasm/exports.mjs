@@ -13,16 +13,17 @@ async function main() {
   const module = await WebAssembly.compile(await readFile(path));
   const exports = new Map(WebAssembly.Module.exports(module).map(({ name, kind }) => [name, kind]));
   const failures = [];
-  for (const name of [...names, 'rm_wasm_alloc', 'rm_wasm_free']) {
+  for (const name of [...names, 'rm_wasm_alloc', 'rm_wasm_free', 'rm_wasm_monte_carlo',
+    ...['exp', 'ln', 'sin', 'cos'].map((name) => `rm_wasm_libm_${name}`)]) {
     if (exports.get(name) !== 'function') failures.push(`missing function export: ${name}`);
   }
   if (exports.get('memory') !== 'memory') failures.push('missing memory export: memory');
-  for (const entry of WebAssembly.Module.imports(module)) {
-    failures.push(`unexpected import: ${entry.module}.${entry.name} (${entry.kind})`);
-  }
+  assert.deepEqual(WebAssembly.Module.imports(module), [
+    { module: 'env', name: 'rm_wasm_host_call', kind: 'function' },
+  ], 'exact host import');
   if (failures.length) throw new Error(failures.join('\n'));
 
-  const { exports: api } = await WebAssembly.instantiate(module, {});
+  const { exports: api } = await WebAssembly.instantiate(module, { env: { rm_wasm_host_call: () => NaN } });
   const slot = api.rm_wasm_alloc(16);
   assert.notEqual(slot, 0, 'rm_wasm_alloc(16) returned null');
   assert.equal(slot % 8, 0, 'rm_wasm_alloc(16) returned an unaligned pointer');

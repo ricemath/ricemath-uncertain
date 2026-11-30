@@ -60,7 +60,22 @@ export declare const STATUS: Readonly<{
   NOT_POSITIVE_SEMIDEFINITE: 8;
   VAR_ID_EXHAUSTED: 9;
 }>;
+export interface McResult {
+  samples: number;
+  mean: number;
+  stdDev: number;
+  low: number;
+  high: number;
+}
+export interface LibmFunctions {
+  exp(x: number): number;
+  ln(x: number): number;
+  sin(x: number): number;
+  cos(x: number): number;
+}
 export interface UncertainModule {
+  monteCarlo(inputs: Uncertain[], f: (x: Float64Array) => number, samples: number, seed: number | bigint): McResult;
+  libm: LibmFunctions;
   create(nominal: number, stdDev: number): Uncertain;
   exact(value: number): Uncertain;
   correlatedValues(nominals: number[], covariance: number[][]): Uncertain[];
