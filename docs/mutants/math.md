@@ -91,6 +91,7 @@ harmonic-probe: -33.25 0.5
 harmonic-probe: 4 0.5
 harmonic-probe: 8.010585100137638 0.5
 harmonic-probe: 1.698491301220048 11.5
+harmonic-probe: 1.498285240519736 25.5
 
 Validation: cargo-mutants 27.1.0, two workers (repository build limit), default and mc features;
 latest digamma locations also use unit tests after adding the harmonic reference.
