@@ -17,3 +17,5 @@ Full gate completed with gate: green (uninstalled target checks skipped by the g
 A final targeted digamma audit is running against the newest tests; evaluating an independent harmonic-limit route for the smallest distinguishable series changes.
 Implemented a separate compensated harmonic-limit oracle with Richardson extrapolation; its bounds live in the mutation document and it is checked against existing high-precision fixture quotients.
 Targeted audit found the reflection-equality mutant still survives; tightened the identity to its constant cotangent difference and added a larger finite negative argument.
+Seven tests pass in 1.60 seconds combined; harmonic extrapolation now cross-checks two convergence orders, and reflection is compared as a bounded difference to expose the branch replacement.
+Started the final gate and an audit restricted to the originally listed digamma locations using the final harmonic tests; earlier full audits continue unchanged.
