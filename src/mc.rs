@@ -134,3 +134,23 @@ impl Rng {
         z0
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_present_stream() {
+        for seed in [0, u64::MAX] {
+            let mut rng = Rng::new(seed);
+            std::println!("SEED {seed}");
+            std::println!("U64 {:?}", (0..16).map(|_| rng.next_u64()).collect::<Vec<_>>());
+            let mut rng = Rng::new(seed);
+            std::println!("UNIFORM {:?}", (0..16).map(|_| rng.uniform().to_bits()).collect::<Vec<_>>());
+            let mut rng = Rng::new(seed);
+            std::println!("NORMAL {:?}", (0..16).map(|_| rng.normal().to_bits()).collect::<Vec<_>>());
+            let r = monte_carlo(&[Uncertain::new(3.0, 2.0).unwrap()], |v| 2.0 * v[0] - 1.0, 16, seed);
+            std::println!("MC {:?}", [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits));
+        }
+    }
+}
