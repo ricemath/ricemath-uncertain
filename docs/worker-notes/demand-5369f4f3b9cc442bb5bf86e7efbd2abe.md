@@ -19,3 +19,4 @@ Implemented a separate compensated harmonic-limit oracle with Richardson extrapo
 Targeted audit found the reflection-equality mutant still survives; tightened the identity to its constant cotangent difference and added a larger finite negative argument.
 Seven tests pass in 1.60 seconds combined; harmonic extrapolation now cross-checks two convergence orders, and reflection is compared as a bounded difference to expose the branch replacement.
 Started the final gate and an audit restricted to the originally listed digamma locations using the final harmonic tests; earlier full audits continue unchanged.
+The mutation report now enumerates all 64 supplied mutants with five equivalence proofs; remaining classifications are explicitly pending tool verification.
