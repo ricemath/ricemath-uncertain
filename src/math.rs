@@ -415,6 +415,63 @@ mod mutants_math {
         }
     }
 
+    fn scale_wide(a: (f64, f64), factor: f64) -> (f64, f64) {
+        let high = a.0 * factor;
+        add_wide((high, libm::fma(a.0, factor, -high)), (a.1 * factor, 0.0))
+    }
+
+    fn divide_wide(a: (f64, f64), denominator: f64) -> (f64, f64) {
+        let high = a.0 / denominator;
+        add_wide((high, 0.0), ((libm::fma(-high, denominator, a.0) + a.1) / denominator, 0.0))
+    }
+
+    // Independent convergent harmonic limit, extrapolated in 1/N; no Bernoulli series.
+    fn harmonic_reference(x: f64) -> f64 {
+        let ln_two = include_str!("../tests/fixtures/math_o.jsonl").lines().skip(1)
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .find(|row| row["function"] == "exp2" && row["nominal"].as_str()
+                .and_then(|s| s.parse::<f64>().ok()) == Some(1.0)).unwrap();
+        let ln_two = decimal_wide(ln_two["derivatives"][0].as_str().unwrap());
+        let mut sum = (0.0, 0.0);
+        let mut table = [(0.0, 0.0); 12];
+        let mut next = 32;
+        let mut index = 0;
+        for k in 0..65536 {
+            // x+k is exact for these probes (checked using compensated addition).
+            let denominator = add_wide((x, 0.0), (f64::from(k), 0.0));
+            let high = 1.0 / denominator.0;
+            let low = (libm::fma(-high, denominator.0, 1.0) - high * denominator.1) / denominator.0;
+            sum = add_wide(sum, (high, low));
+            if k + 1 == next {
+                table[index] = add_wide(scale_wide(ln_two, (index + 5) as f64), (-sum.0, -sum.1));
+                next *= 2;
+                index += 1;
+            }
+        }
+        for order in 1..table.len() {
+            let factor = f64::from(1 << order);
+            for j in 0..table.len() - order {
+                table[j] = divide_wide(add_wide(scale_wide(table[j + 1], factor),
+                    (-table[j].0, -table[j].1)), factor - 1.0);
+            }
+        }
+        table[0].0 + table[0].1
+    }
+
+    #[test]
+    fn digamma_small_terms_against_harmonic_limit() {
+        for line in include_str!("../docs/mutants/math.md").lines() {
+            if let Some(probe) = line.strip_prefix("harmonic-probe: ") {
+                let (input, bound) = probe.split_once(' ').unwrap();
+                let x: f64 = input.parse().unwrap();
+                let bound: f64 = bound.parse().unwrap();
+                let expected = harmonic_reference(x);
+                let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
+                assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
+            }
+        }
+    }
+
     #[test]
     fn digamma_rounding_against_oracle_quotients() {
         let cases: serde_json::Value =
@@ -438,6 +495,7 @@ mod mutants_math {
                 / denominator.0;
             let expected = high + low;
             let x = cases["cases"][id as usize]["nominals"][0].as_f64().unwrap();
+            assert_eq!(harmonic_reference(x).to_bits(), expected.to_bits(), "reference {id}");
             assert_eq!(digamma(x).to_bits(), expected.to_bits(), "case {id}");
             checked += 1;
         }

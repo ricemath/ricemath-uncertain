@@ -37,3 +37,19 @@ The initial audit uses cargo-mutants 27.1.0 with the default features. The
 second audit enables `mc` so that Box–Muller is compiled and exercised. Both
 use two workers, following the repository build limit. An exploratory unit-only
 audit was stopped because it excluded existing integration coverage.
+
+## Independent harmonic-limit accuracy contract
+
+For positive x, digamma(x) is the limit of ln(N) minus the sum of
+1/(x+k), k=0..N-1. The test sums in compensated double precision at
+N=32,64,...,65536 and extrapolates in 1/N through order eleven.
+The logarithm is N's binary exponent times ln(2), read at 50 digits from
+the existing route O exp2 slope at zero. This route uses no digamma code,
+reflection, recurrence reduction, or Bernoulli coefficients. Two existing
+50-digit gamma slope/nominal quotients independently check its rounding.
+The bounds below are absolute error budgets in units of the reference ULP;
+0.5 requires correct rounding, and 11.5 allows eleven representable steps.
+
+harmonic-probe: 4 0.5
+harmonic-probe: 8.010585100137638 0.5
+harmonic-probe: 1.698491301220048 11.5
