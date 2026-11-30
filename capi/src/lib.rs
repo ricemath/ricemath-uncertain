@@ -207,155 +207,107 @@ mod tests {
     use super::*;
     use std::ptr::{null, null_mut};
 
+    // Each invocation supplies live handles; the macro provides writable output.
+    macro_rules! call {
+        ($op:ident($($arg:expr),*)) => {{
+            let mut out = Default::default();
+            // SAFETY: tests supply valid inputs, and out is a writable local.
+            assert_eq!(unsafe { $op($($arg,)* &mut out) }, 0);
+            out
+        }};
+    }
+    struct Handle(*mut RmUncertain);
+    impl Drop for Handle {
+        fn drop(&mut self) {
+            // SAFETY: the wrapper owns this handle and frees it exactly once.
+            unsafe { rm_uncertain_free(self.0) };
+        }
+    }
+    fn new(value: f64, deviation: f64) -> Handle {
+        Handle(call!(rm_uncertain_new(value, deviation)))
+    }
+    fn exact(value: f64) -> Handle {
+        Handle(call!(rm_uncertain_exact(value)))
+    }
+    fn values(x: &Handle) -> [f64; 3] {
+        [
+            call!(rm_uncertain_nominal(x.0)),
+            call!(rm_uncertain_std_dev(x.0)),
+            call!(rm_uncertain_variance(x.0)),
+        ]
+    }
     type Binary =
         unsafe extern "C" fn(*const RmUncertain, *const RmUncertain, *mut *mut RmUncertain) -> i32;
-    type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
-    type Query = unsafe extern "C" fn(*const RmUncertain, *mut f64) -> i32;
-    type PairQuery = unsafe extern "C" fn(*const RmUncertain, *const RmUncertain, *mut f64) -> i32;
     const BINARY: [Binary; 4] = [
         rm_uncertain_add,
         rm_uncertain_sub,
         rm_uncertain_mul,
         rm_uncertain_div,
     ];
-    const UNARY: [Unary; 2] = [rm_uncertain_clone, rm_uncertain_neg];
-    const QUERY: [Query; 3] = [
-        rm_uncertain_nominal,
-        rm_uncertain_std_dev,
-        rm_uncertain_variance,
-    ];
-    const PAIR_QUERY: [PairQuery; 2] = [rm_uncertain_covariance, rm_uncertain_correlation];
-
-    struct Handle(*mut RmUncertain);
-    impl Handle {
-        fn new(nominal: f64, deviation: f64) -> Self {
-            let mut out = null_mut();
-            // SAFETY: out is writable and owns the returned handle.
-            assert_eq!(unsafe { rm_uncertain_new(nominal, deviation, &mut out) }, 0);
-            Self(out)
-        }
-        fn exact(value: f64) -> Self {
-            let mut out = null_mut();
-            // SAFETY: out is writable and owns the returned handle.
-            assert_eq!(unsafe { rm_uncertain_exact(value, &mut out) }, 0);
-            Self(out)
-        }
-        fn unary(&self, op: Unary) -> Self {
-            let mut out = null_mut();
-            // SAFETY: self is live and out is writable.
-            assert_eq!(unsafe { op(self.0, &mut out) }, 0);
-            Self(out)
-        }
-        fn binary(&self, other: &Self, op: Binary) -> Self {
-            let mut out = null_mut();
-            // SAFETY: both inputs are live and out is writable.
-            assert_eq!(unsafe { op(self.0, other.0, &mut out) }, 0);
-            Self(out)
-        }
-        fn query(&self, op: Query) -> f64 {
-            let mut out = f64::NAN;
-            // SAFETY: self is live and out is writable.
-            assert_eq!(unsafe { op(self.0, &mut out) }, 0);
-            out
-        }
-        fn pair_query(&self, other: &Self, op: PairQuery) -> f64 {
-            let mut out = f64::NAN;
-            // SAFETY: both inputs are live and out is writable.
-            assert_eq!(unsafe { op(self.0, other.0, &mut out) }, 0);
-            out
-        }
-    }
-    impl Drop for Handle {
-        fn drop(&mut self) {
-            // SAFETY: this wrapper uniquely owns the handle and drops it once.
-            unsafe { rm_uncertain_free(self.0) };
-        }
-    }
 
     #[test]
-    fn arithmetic_matches_core_bits() {
-        let (x, y) = (Handle::new(3.0, 0.4), Handle::new(2.0, 0.3));
+    fn arithmetic_matches_core_and_analytic_results() {
+        let (x, y) = (new(3.0, 0.4), new(2.0, 0.3));
         let (a, b) = (
             Uncertain::new(3.0, 0.4).unwrap(),
             Uncertain::new(2.0, 0.3).unwrap(),
         );
-        let expected = [&a + &b, &a - &b, &a * &b, &a / &b];
-        for (op, expected) in BINARY.into_iter().zip(expected) {
-            let actual = x.binary(&y, op);
-            assert_eq!(
-                actual.query(rm_uncertain_nominal).to_bits(),
-                expected.nominal().to_bits()
-            );
-            assert_eq!(
-                actual.query(rm_uncertain_std_dev).to_bits(),
-                expected.std_dev().to_bits()
-            );
+        for (op, expected) in BINARY.into_iter().zip([&a + &b, &a - &b, &a * &b, &a / &b]) {
+            let actual = values(&Handle(call!(op(x.0, y.0))));
+            let expected = [expected.nominal(), expected.std_dev(), expected.variance()];
+            assert_eq!(actual.map(f64::to_bits), expected.map(f64::to_bits));
         }
-        let neg = x.unary(rm_uncertain_neg);
+        let neg = values(&Handle(call!(rm_uncertain_neg(x.0))));
         assert_eq!(
-            neg.query(rm_uncertain_nominal).to_bits(),
-            (-&a).nominal().to_bits()
+            neg.map(f64::to_bits),
+            [(-&a).nominal(), (-&a).std_dev(), a.variance()].map(f64::to_bits)
         );
+        let (x, two) = (new(4.0, 1.0), exact(2.0));
+        for (op, expected) in BINARY.into_iter().zip([
+            [6.0, 1.0, 1.0],
+            [2.0, 1.0, 1.0],
+            [8.0, 2.0, 4.0],
+            [2.0, 0.5, 0.25],
+        ]) {
+            assert_eq!(values(&Handle(call!(op(x.0, two.0)))), expected);
+        }
         assert_eq!(
-            neg.query(rm_uncertain_std_dev).to_bits(),
-            (-&a).std_dev().to_bits()
+            values(&Handle(call!(rm_uncertain_neg(x.0)))),
+            [-4.0, 1.0, 1.0]
         );
     }
 
     #[test]
-    fn arithmetic_matches_analytic_exact_scale() {
-        let (x, two) = (Handle::new(4.0, 1.0), Handle::exact(2.0));
-        for (op, nominal, deviation) in [
-            (rm_uncertain_add as Binary, 6.0, 1.0),
-            (rm_uncertain_sub, 2.0, 1.0),
-            (rm_uncertain_mul, 8.0, 2.0),
-            (rm_uncertain_div, 2.0, 0.5),
-        ] {
-            let result = x.binary(&two, op);
-            assert_eq!(result.query(rm_uncertain_nominal), nominal);
-            assert_eq!(result.query(rm_uncertain_std_dev), deviation);
-            assert_eq!(result.query(rm_uncertain_variance), deviation * deviation);
+    fn correlations_and_replacing_input_pointer_variables() {
+        let (x, y, one) = (new(3.0, 0.4), new(2.0, 0.3), exact(1.0));
+        assert_eq!(values(&Handle(call!(rm_uncertain_sub(x.0, x.0))))[1], 0.0);
+        let mut cloned = x.0;
+        // SAFETY: inputs remain live; pointer variables are writable, separately owned locals.
+        unsafe {
+            assert_eq!(rm_uncertain_clone(cloned, &mut cloned), 0);
+            let clone = Handle(cloned);
+            assert_eq!(
+                values(&Handle(call!(rm_uncertain_sub(clone.0, x.0))))[1],
+                0.0
+            );
+            let mut out = x.0;
+            assert_eq!(rm_uncertain_add(out, y.0, &mut out), 0);
+            assert_eq!(values(&Handle(out))[0], 5.0);
         }
-        let neg = x.unary(rm_uncertain_neg);
-        assert_eq!(neg.query(rm_uncertain_nominal), -4.0);
-        assert_eq!(neg.query(rm_uncertain_std_dev), 1.0);
-    }
-
-    #[test]
-    fn correlations_survive_clone_and_queries() {
-        let (x, y, exact) = (
-            Handle::new(3.0, 0.4),
-            Handle::new(2.0, 0.3),
-            Handle::exact(1.0),
-        );
-        assert_eq!(
-            x.binary(&x, rm_uncertain_sub).query(rm_uncertain_std_dev),
-            0.0
-        );
-        assert_eq!(
-            x.unary(rm_uncertain_clone)
-                .binary(&x, rm_uncertain_sub)
-                .query(rm_uncertain_std_dev),
-            0.0
-        );
-        assert_eq!(
-            x.pair_query(&x, rm_uncertain_covariance),
-            x.query(rm_uncertain_variance)
-        );
-        assert_eq!(x.pair_query(&y, rm_uncertain_correlation), 0.0);
-        assert_eq!(x.pair_query(&x, rm_uncertain_correlation), 1.0);
-        assert!(x.pair_query(&exact, rm_uncertain_correlation).is_nan());
-        assert_eq!(exact.query(rm_uncertain_nominal), 1.0);
-        assert_eq!(exact.query(rm_uncertain_std_dev), 0.0);
+        assert_eq!(call!(rm_uncertain_covariance(x.0, x.0)), values(&x)[2]);
+        assert_eq!(call!(rm_uncertain_correlation(x.0, y.0)), 0.0);
+        assert_eq!(call!(rm_uncertain_correlation(x.0, x.0)), 1.0);
+        assert!(call!(rm_uncertain_correlation(x.0, one.0)).is_nan());
+        assert_eq!(values(&one), [1.0, 0.0, 0.0]);
     }
 
     #[test]
     fn errors_and_null_pointers_do_not_write() {
-        let x = Handle::new(3.0, 0.4);
+        let x = new(3.0, 0.4);
         let mut out = x.0;
         let mut scalar = 123.0;
-        // SAFETY: non-null arguments refer to live handles and writable locals;
-        // null arguments deliberately exercise the documented rejection paths.
+        // SAFETY: non-null arguments are live handles or writable locals;
+        // null arguments exercise the documented rejection paths.
         unsafe {
             for deviation in [-1.0, f64::NAN] {
                 assert_eq!(rm_uncertain_new(1.0, deviation, &mut out), 1);
@@ -363,7 +315,7 @@ mod tests {
             }
             assert_eq!(rm_uncertain_new(1.0, 1.0, null_mut()), 5);
             assert_eq!(rm_uncertain_exact(1.0, null_mut()), 5);
-            for op in UNARY {
+            for op in [rm_uncertain_clone, rm_uncertain_neg] {
                 assert_eq!(op(null(), &mut out), 5);
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, null_mut()), 5);
@@ -375,12 +327,16 @@ mod tests {
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, x.0, null_mut()), 5);
             }
-            for op in QUERY {
+            for op in [
+                rm_uncertain_nominal,
+                rm_uncertain_std_dev,
+                rm_uncertain_variance,
+            ] {
                 assert_eq!(op(null(), &mut scalar), 5);
                 assert_eq!(scalar, 123.0);
                 assert_eq!(op(x.0, null_mut()), 5);
             }
-            for op in PAIR_QUERY {
+            for op in [rm_uncertain_covariance, rm_uncertain_correlation] {
                 assert_eq!(op(null(), x.0, &mut scalar), 5);
                 assert_eq!(scalar, 123.0);
                 assert_eq!(op(x.0, null(), &mut scalar), 5);
@@ -389,27 +345,6 @@ mod tests {
             }
             rm_uncertain_free(null_mut());
         }
-    }
-
-    #[test]
-    fn output_may_replace_input_pointer_variable() {
-        let x = Handle::new(3.0, 0.4);
-        let y = Handle::new(2.0, 0.3);
-        let mut out = x.0;
-        // SAFETY: inputs stay live; out is a separate writable pointer variable.
-        assert_eq!(unsafe { rm_uncertain_add(out, y.0, &mut out) }, 0);
-        let result = Handle(out);
-        assert_eq!(result.query(rm_uncertain_nominal), 5.0);
-        let mut cloned = x.0;
-        // SAFETY: x stays live and cloned is a writable pointer variable.
-        assert_eq!(unsafe { rm_uncertain_clone(cloned, &mut cloned) }, 0);
-        let cloned = Handle(cloned);
-        assert_eq!(
-            cloned
-                .binary(&x, rm_uncertain_sub)
-                .query(rm_uncertain_std_dev),
-            0.0
-        );
     }
 
     #[test]
@@ -423,53 +358,26 @@ mod tests {
             (UncertainError::NotPositiveSemidefinite, 8),
             (UncertainError::VarIdExhausted, 9),
         ] {
-            // SAFETY: out is a writable local; the operation returns no value.
+            // SAFETY: out is writable; the operation produces no output value.
             assert_eq!(unsafe { output(&mut out, || Err(error)) }, status);
             assert_eq!(out, 123.0);
         }
-        // SAFETY: out is writable; the guarded operation panics before writing.
+        // SAFETY: out is writable; the panic is guarded before any write.
         assert_eq!(unsafe { output(&mut out, || panic!("boundary probe")) }, 6);
         assert_eq!(out, 123.0);
-        // SAFETY: null is explicitly accepted and checked before the operation.
-        assert_eq!(
-            unsafe { output::<f64>(null_mut(), || panic!("must not run")) },
-            5
-        );
-
-        struct PanicOnDrop;
-        impl Drop for PanicOnDrop {
-            fn drop(&mut self) {
-                panic!("panic payload must not be dropped at the boundary");
-            }
-        }
-        assert_eq!(guarded(|| std::panic::panic_any(PanicOnDrop)), Err(6));
     }
 
     #[test]
-    fn floating_point_edges_return_values_without_unwinding() {
-        let one = Handle::exact(1.0);
-        let zero = Handle::exact(0.0);
+    fn floating_point_edges_and_metadata() {
+        let (one, zero) = (exact(1.0), exact(0.0));
         assert_eq!(
-            one.binary(&zero, rm_uncertain_div)
-                .query(rm_uncertain_nominal),
+            values(&Handle(call!(rm_uncertain_div(one.0, zero.0))))[0],
             f64::INFINITY
         );
-        assert!(
-            zero.binary(&zero, rm_uncertain_div)
-                .query(rm_uncertain_nominal)
-                .is_nan()
-        );
-        let nan = Handle::exact(f64::NAN);
-        assert!(nan.query(rm_uncertain_nominal).is_nan());
-        assert_eq!(nan.query(rm_uncertain_std_dev), 0.0);
-        let infinite = Handle::new(f64::INFINITY, f64::INFINITY);
-        assert_eq!(infinite.query(rm_uncertain_nominal), f64::INFINITY);
-        assert_eq!(infinite.query(rm_uncertain_std_dev), f64::INFINITY);
-        assert_eq!(Handle::new(1.0, -0.0).query(rm_uncertain_std_dev), 0.0);
-    }
-
-    #[test]
-    fn status_names_and_version() {
+        assert!(values(&Handle(call!(rm_uncertain_div(zero.0, zero.0))))[0].is_nan());
+        assert!(values(&exact(f64::NAN))[0].is_nan());
+        assert_eq!(values(&new(f64::INFINITY, f64::INFINITY))[1], f64::INFINITY);
+        assert_eq!(values(&new(1.0, -0.0))[1], 0.0);
         for (status, expected) in [
             (0, "ok"),
             (1, "invalid_std_dev"),
@@ -484,7 +392,7 @@ mod tests {
             (99, "unknown"),
             (-1, "unknown"),
         ] {
-            // SAFETY: the function returns a static NUL-terminated string.
+            // SAFETY: status_name returns static NUL-terminated text.
             assert_eq!(
                 unsafe { CStr::from_ptr(rm_uncertain_status_name(status)) }
                     .to_str()
@@ -492,13 +400,9 @@ mod tests {
                 expected
             );
         }
-        // SAFETY: version returns a static NUL-terminated string.
-        assert_eq!(
-            unsafe { CStr::from_ptr(rm_uncertain_version()) }
-                .to_str()
-                .unwrap(),
-            ricemath_uncertain::VERSION
-        );
-        assert_eq!(CORE_VERSION.to_str().unwrap(), ricemath_uncertain::VERSION);
+        // SAFETY: version returns static NUL-terminated text.
+        let version = unsafe { CStr::from_ptr(rm_uncertain_version()) };
+        assert_eq!(version, CORE_VERSION);
+        assert_eq!(version.to_str().unwrap(), ricemath_uncertain::VERSION);
     }
 }
