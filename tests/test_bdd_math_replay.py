@@ -22,12 +22,12 @@ def rust_targets():
 bdd.given('the Rust math acceptance targets')(rust_targets)
 
 
-def run_rust(target):
+def run_rust(target, timeout=60):
     env = os.environ | {'CARGO_NET_OFFLINE': 'true'}
     return subprocess.run(
         ['nice', '-n', '10', 'cargo', 'test', '--offline', '-j', '2',
          '--test', target, '--', '--nocapture'],
-        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=False,
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout, check=False,
     )
 
 
@@ -68,7 +68,7 @@ bdd.then('the scalar boundary check passes')(boundary_passes)
 
 # Core regression orchestration reuses the Rust runner and existing repository setup.
 def core_regressions():
-    integration = run_rust('mutants_core')
+    integration = run_rust('mutants_core', timeout=25)
     private = subprocess.run(
         ['nice', '-n', '10', 'cargo', 'test', '--offline', '-j', '2',
          '--lib', 'mutants_core_tests'], cwd=ROOT,
