@@ -27,53 +27,29 @@ Exact-rounding checks use compensated arithmetic on existing 50-digit fixture qu
 | `224:48 digamma` | `|| → &&` | Pending: nonpositive integer poles exercise the early return. |
 | `227:10 digamma` | `< → <=` | Equivalent: −32 is a pole handled before this branch. |
 | `227:10 digamma` | `< → ==` | Pending: a large negative quarter integer exercises reflection. |
-| `228:19 digamma` | `− → +` | Pending: negative half/quarter integers obey reflection. |
-| `228:19 digamma` | `− → /` | Pending: negative half/quarter integers obey reflection. |
-| `229:36 digamma` | `− → +` | Pending: negative half/quarter integers obey reflection. |
-| `229:36 digamma` | `− → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:13 digamma` | `− → +` | Pending: negative half/quarter integers obey reflection. |
-| `230:13 digamma` | `− → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:26 digamma` | `* → +` | Pending: negative half/quarter integers obey reflection. |
-| `230:26 digamma` | `* → /` | Pending: negative half/quarter integers obey reflection. |
-| `230:46 digamma` | `* → +` | Pending: negative half/quarter integers obey reflection. |
-| `230:46 digamma` | `* → /` | Pending: negative half/quarter integers obey reflection. |
+| `228:19 digamma` | `− → +`; `− → /` | Pending: negative half/quarter integers obey reflection. |
+| `229:36 digamma` | `− → +`; `− → /` | Pending: negative half/quarter integers obey reflection. |
+| `230:13 digamma` | `− → +`; `− → /` | Pending: negative half/quarter integers obey reflection. |
+| `230:26 digamma` | `* → +`; `* → /` | Pending: negative half/quarter integers obey reflection. |
+| `230:46 digamma` | `* → +`; `* → /` | Pending: negative half/quarter integers obey reflection. |
 | `230:51 digamma` | `/ → *` | Pending: negative half/quarter integers obey reflection. |
-| `230:71 digamma` | `* → +` | Pending: negative half/quarter integers obey reflection. |
-| `230:71 digamma` | `* → /` | Pending: negative half/quarter integers obey reflection. |
+| `230:71 digamma` | `* → +`; `* → /` | Pending: negative half/quarter integers obey reflection. |
 | `233:13 digamma` | `< → <=` | Pending: the harmonic limit checks correct rounding at x=4. |
 | `245:29 digamma` | `− → +` | Pending: the existing oracle quotient checks the rounded result. |
-| `246:33 digamma` | `− → +` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:33 digamma` | `− → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:37 digamma` | `* → +` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:37 digamma` | `* → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:46 digamma` | `/ → %` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:46 digamma` | `/ → *` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:54 digamma` | `− → +` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:54 digamma` | `− → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:58 digamma` | `* → +` | Pending: independent harmonic extrapolation bounds the small series terms. |
-| `246:58 digamma` | `* → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
+| `246:33 digamma` | `− → +`; `− → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
+| `246:37 digamma` | `* → +`; `* → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
+| `246:46 digamma` | `/ → %`; `/ → *` | Pending: independent harmonic extrapolation bounds the small series terms. |
+| `246:54 digamma` | `− → +`; `− → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
+| `246:58 digamma` | `* → +`; `* → /` | Pending: independent harmonic extrapolation bounds the small series terms. |
 | `246:69 digamma` | `/ → %` | Pending: independent harmonic extrapolation bounds the small series terms. |
 | `254:35 d_gamma` | `< → <=` | Equivalent: copysign(1,y) is ±1 and cannot equal zero. |
-| `265:5 box_muller` | `return (-1,-1)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (-1,0)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (-1,1)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (0,-1)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (0,0)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (0,1)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (1,-1)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (1,0)` | Pending: varying input radii exclude a constant output pair. |
-| `265:5 box_muller` | `return (1,1)` | Pending: varying input radii exclude a constant output pair. |
+| `265:5 box_muller` | `return (-1,-1)`; `return (-1,0)`; `return (-1,1)`; `return (0,-1)`; `return (0,0)`; `return (0,1)`; `return (1,-1)`; `return (1,0)`; `return (1,1)` | Pending: varying input radii exclude a constant output pair. |
 | `265:18 box_muller` | `delete −` | Pending: every interior uniform must produce finite normals. |
-| `265:23 box_muller` | `* → +` | Pending: radius and eighth-turn quadrants determine both components. |
-| `265:23 box_muller` | `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `266:17 box_muller` | `* → +` | Pending: radius and eighth-turn quadrants determine both components. |
-| `266:17 box_muller` | `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `266:22 box_muller` | `* → +` | Pending: radius and eighth-turn quadrants determine both components. |
-| `266:22 box_muller` | `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `267:8 box_muller` | `* → +` | Pending: radius and eighth-turn quadrants determine both components. |
-| `267:8 box_muller` | `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
-| `267:26 box_muller` | `* → +` | Pending: radius and eighth-turn quadrants determine both components. |
-| `267:26 box_muller` | `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
+| `265:23 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
+| `266:17 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
+| `266:22 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
+| `267:8 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
+| `267:26 box_muller` | `* → +`; `* → /` | Pending: radius and eighth-turn quadrants determine both components. |
 
 Timeouts: `235:15 + → *` has no iteration limit and leaves x unchanged below 16.
 `235:15 + → −` has no iteration limit and moves x away from the stopping threshold.

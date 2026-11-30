@@ -35,3 +35,4 @@ Corrected a failed edit script and completed the central-difference consolidatio
 The last-coefficient multiplication-to-division mutation changes a coefficient rather than the power of x; checking a separate independent-oracle probe for that direction of error.
 Focused checks exposed exponent-form fixture strings and finite-difference roundoff; retained ordinary float parsing for broad replays and used the existing route X bound for numerical derivatives.
 Added an independent harmonic probe for the last coefficient-division survivor (25 ULP baseline error versus 26 in the mutant); starting its dedicated audit and final gate.
+Grouped report mutations that share a location and outcome, retaining every mutation explicitly while preserving room for the required progress notes under the line limit.
