@@ -1,0 +1,10 @@
+{
+  "name": "@ricemath/uncertain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "JavaScript objects for the ricemath uncertainty WebAssembly module",
+  "type": "module",
+  "main": "uncertain.js",
+  "types": "uncertain.d.ts",
+  "license": "MIT OR Apache-2.0"
+}

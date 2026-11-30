@@ -121,4 +121,7 @@ if wasm_ready "wasm module"; then
   node tools/wasm/exports.mjs "$WASM"
 fi
 
+step "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)"
+if wasm_ready "JavaScript wrapper"; then node tools/wasm/check-dts.mjs "$WASM"; fi
+
 printf '\ngate: green\n'
