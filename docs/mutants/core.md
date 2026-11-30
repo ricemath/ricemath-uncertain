@@ -17,7 +17,8 @@ failure under resource exhaustion.
 
 `tests/mutants_core.rs` checks signed-zero deviations, finite covariance input,
 zero and negative tolerance boundaries, an invalid zero pivot, NaN preservation
-with infinity, disjoint inputs, normalization, and sparse shared-input covariance.
+with infinity, disjoint inputs, and normalization. The private bounded test
+checks sparse shared-input covariance.
 Its exact expectations follow from independent inputs of deviations 2, 3 and 4
 (shared variance 9, two-input variance 13), and zero or diagonal matrices.
 For both float types, a singular 3 by 3 covariance matrix also reconstructs the
