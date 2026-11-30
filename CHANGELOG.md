@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- C library `capi/`: static and shared library, header `capi/include/ricemath_uncertain.h`, not published.
+
 ## 0.1.0 (not published yet; the owner publishes)
 
 - Repository seeded from the ricemath-psychro template (gate, rules, licences).
