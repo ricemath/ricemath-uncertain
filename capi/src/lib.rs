@@ -362,6 +362,85 @@ mod tests {
             call!(variance(x.0)),
         ]
     }
+    unsafe extern "C" fn linear(x: *const f64, n: usize, user_data: *mut std::ffi::c_void) -> f64 {
+        assert_eq!(n, 3);
+        // SAFETY: tests pass three doubles and a writable, exclusively used counter.
+        unsafe {
+            *user_data.cast::<usize>() += 1;
+            let x = std::slice::from_raw_parts(x, n);
+            3.0 * x[0] - 2.0 * x[1] + 0.5 * x[2] + 1.0
+        }
+    }
+
+    fn mc_sentinel() -> RmUncertainMcResult {
+        RmUncertainMcResult { mean: 1.0, std_dev: 2.0, low: 3.0, high: 4.0, samples: 5 }
+    }
+
+    #[test]
+    fn monte_carlo_matches_core_bits_and_counts_calls() {
+        let a = new(2.0, 0.3);
+        let nominals = [1.0, -0.5];
+        let cov = [0.04, 0.012, 0.012, 0.09];
+        let mut bc = [null_mut(); 2];
+        // SAFETY: input arrays and output slots have the required extents.
+        assert_eq!(unsafe {
+            rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, bc.as_mut_ptr())
+        }, 0);
+        let bc = bc.map(Handle);
+        let inputs = [a.0, bc[0].0, bc[1].0];
+        let core_bc = ricemath_uncertain::correlated_values(
+            &nominals, &[cov[..2].to_vec(), cov[2..].to_vec()],
+        ).unwrap();
+        let core_inputs = [Uncertain::new(2.0, 0.3).unwrap(), core_bc[0].clone(), core_bc[1].clone()];
+        let expected = ricemath_uncertain::monte_carlo(&core_inputs,
+            |v| 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0, 2000, 20261129);
+        let mut count = 0usize;
+        let mut out = mc_sentinel();
+        // SAFETY: handles remain live, and callback data and result are writable locals.
+        unsafe {
+            assert_eq!(rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear),
+                (&mut count as *mut usize).cast(), 2000, 20261129, &mut out), 0);
+        }
+        assert_eq!([out.mean, out.std_dev, out.low, out.high].map(f64::to_bits),
+            [expected.mean, expected.std_dev, expected.low, expected.high].map(f64::to_bits));
+        assert_eq!(out.samples, expected.samples);
+        assert_eq!(count, 2000);
+        count = 0;
+        // SAFETY: same valid arguments; zero samples must skip the callback.
+        unsafe {
+            assert_eq!(rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear),
+                (&mut count as *mut usize).cast(), 0, 20261129, &mut out), 0);
+        }
+        assert_eq!(out.samples, 0);
+        assert!([out.mean, out.std_dev, out.low, out.high].iter().all(|x| x.is_nan()));
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn monte_carlo_nulls_and_oversized_input_preserve_output() {
+        let a = new(2.0, 0.3);
+        let inputs = [a.0, null_mut(), a.0];
+        let mut out = mc_sentinel();
+        let mut count = 0usize;
+        let data = (&mut count as *mut usize).cast();
+        // SAFETY: nulls and oversized dimensions must be rejected before use;
+        // the null element prevents invoking the callback for n=3.
+        unsafe {
+            for n in [0, 3, usize::MAX] {
+                assert_eq!(rm_uncertain_monte_carlo(null(), n, Some(linear), data, 1, 7, &mut out), 5);
+                assert_eq!(rm_uncertain_monte_carlo(inputs.as_ptr(), n, None, data, 1, 7, &mut out), 5);
+                assert_eq!(rm_uncertain_monte_carlo(inputs.as_ptr(), n, Some(linear), data, 1, 7, null_mut()), 5);
+                assert_eq!(out, mc_sentinel());
+            }
+            assert_eq!(rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear), data, 1, 7, &mut out), 5);
+            assert_eq!(out, mc_sentinel());
+            let oversized = isize::MAX as usize / size_of::<*mut RmUncertain>() + 1;
+            assert_eq!(rm_uncertain_monte_carlo(inputs.as_ptr(), oversized, Some(linear), data, 1, 7, &mut out), 2);
+        }
+        assert_eq!(out, mc_sentinel());
+        assert_eq!(count, 0);
+    }
+
     type Binary =
         unsafe extern "C" fn(*const RmUncertain, *const RmUncertain, *mut *mut RmUncertain) -> i32;
     const BINARY: [Binary; 4] = [
