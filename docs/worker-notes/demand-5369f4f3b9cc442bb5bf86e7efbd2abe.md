@@ -36,3 +36,4 @@ The last-coefficient multiplication-to-division mutation changes a coefficient r
 Focused checks exposed exponent-form fixture strings and finite-difference roundoff; retained ordinary float parsing for broad replays and used the existing route X bound for numerical derivatives.
 Added an independent harmonic probe for the last coefficient-division survivor (25 ULP baseline error versus 26 in the mutant); starting its dedicated audit and final gate.
 Grouped report mutations that share a location and outcome, retaining every mutation explicitly while preserving room for the required progress notes under the line limit.
+Dedicated audit caught the final coefficient-division survivor; started all 20 Box-Muller mutations with mc enabled to verify the final inverse-transform test.
