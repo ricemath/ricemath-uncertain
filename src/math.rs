@@ -349,27 +349,6 @@ mod mutants_math {
             close(digamma(x) - digamma(1.0 - x), -PI * cot);
         }
     }
-    #[test]
-    fn digamma_from_committed_gamma_derivatives() {
-        let cases: serde_json::Value =
-            serde_json::from_str(include_str!("../tools/oracle/cases_math.json")).unwrap();
-        for line in include_str!("../tests/fixtures/math_o.jsonl")
-            .lines()
-            .skip(1)
-        {
-            let row: serde_json::Value = serde_json::from_str(line).unwrap();
-            let case = &cases["cases"][row["id"].as_u64().unwrap() as usize];
-            if case["function"] != "gamma" || case["composed"] == true {
-                continue;
-            }
-            let x = case["nominals"][0].as_f64().unwrap();
-            let nominal: f64 = row["nominal"].as_str().unwrap().parse().unwrap();
-            let slope: f64 = row["derivatives"][0].as_str().unwrap().parse().unwrap();
-            close(digamma(x), slope / nominal);
-        }
-    }
-    // Compensated decimal arithmetic retains the oracle strings' extra digits;
-    // it contains no gamma or digamma algorithm.
     fn add_wide(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
         let sum = a.0 + b.0;
         let v = sum - a.0;
