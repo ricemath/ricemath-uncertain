@@ -26,3 +26,4 @@ Scope review confirms the source diff only appends a cfg(test) module; productio
 Audits are progressing; no unexpected surviving location has appeared, and the current gate has passed default, no_std, and alloc test stages.
 The reflection-to-equality mutation survives broad identities; extending the independent harmonic limit to negative noninteger probes to test this branch at a tighter documented accuracy bound.
 The reflection-to-equality mutant survived loose identity bounds; added a correctly rounded negative-quarter probe against the independent harmonic limit, and compacted the test module to keep the total under 400 lines.
+Resuming the mc audit with cargo-mutants --iterate, retaining caught results and selecting unit plus both math replay suites to avoid repeatedly running unrelated fixture validators and arithmetic checks; the full gate is green.
