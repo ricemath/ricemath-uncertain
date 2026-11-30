@@ -130,4 +130,27 @@ if wasm_ready "wasm replay"; then
     node tools/wasm/replay.mjs "$WASM"
 fi
 
+step "wasm module: example of docs/wasm.md under Node, output as in the document and as the C example"
+if wasm_ready "wasm example"; then
+  mkdir -p target/wasm
+  awk '
+    $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/wasm.md > target/wasm/example.expected
+  awk '
+    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/c-api.md > target/wasm/c-example.expected
+  test -s target/wasm/example.expected
+  test -s target/wasm/c-example.expected
+  node wasm/js/example.mjs "$WASM" > target/wasm/example.actual
+  diff -u target/wasm/example.expected target/wasm/example.actual
+  head -n 6 target/wasm/example.actual > target/wasm/example.c-part
+  diff -u target/wasm/c-example.expected target/wasm/example.c-part
+fi
+
 printf '\ngate: green\n'
