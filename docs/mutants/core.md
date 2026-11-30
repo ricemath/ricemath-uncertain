@@ -8,7 +8,6 @@ not change. Counts exclude the separately reported timeout mutant.
 | `src/fixed.rs:198` (`terms`) | `/` to `*` | Its only caller is `std_dev`, which always passes positive one as `scale`, so multiplication and division give the same bits. |
 | `src/uncertain.rs:321` (`combine`) | `+` to `*` | This expression only reserves derivative vector capacity; the subsequent merge pushes the same entries regardless of initial capacity, assuming successful allocation. |
 | `src/uncertain.rs:323` (`combine`) | `+` to `*` | This expression only reserves standard-deviation vector capacity; the subsequent merge pushes the same entries regardless of initial capacity, assuming successful allocation. |
-
 | `src/uncertain.rs:375` (`scaled_covariance`) | `+=` to `*=` | After an equal identity the right index advances, so the next comparison is Less and advances the unchanged left index without adding another term, or the loop exits with the same sum. |
 | `src/uncertain.rs:376` (`scaled_covariance`) | `+=` to `*=` | After an equal identity the left index advances, so the next comparison is Greater and advances the unchanged right index without adding another term, or the loop exits with the same sum. |
 
