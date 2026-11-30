@@ -20,6 +20,8 @@ zero and negative tolerance boundaries, an invalid zero pivot, NaN preservation
 with infinity, disjoint inputs, normalization, and sparse shared-input covariance.
 Its exact expectations follow from independent inputs of deviations 2, 3 and 4
 (shared variance 9, two-input variance 13), and zero or diagonal matrices.
+For both float types, a singular 3 by 3 covariance matrix also reconstructs the
+exact factors of the vectors (2, 0), (1, 3), (0, 4) and all nine covariance entries.
 The private `uncertain::mutants_core_tests` module checks Cholesky zero pivots,
 nonunit scale, exact tolerance boundaries, and a singular 3 by 3 Gram matrix.
 All numerical comparisons in these new tests are exact; matrix tolerances are

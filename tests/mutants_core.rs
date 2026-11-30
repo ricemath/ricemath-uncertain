@@ -41,6 +41,36 @@ macro_rules! fixed_boundaries {
 fixed_boundaries!(fixed_f64_boundaries, f64);
 fixed_boundaries!(fixed_f32_boundaries, f32);
 
+macro_rules! fixed_singular {
+    ($name:ident, $t:ty) => {
+        #[test]
+        fn $name() {
+            type U = UncertainN<$t, 3>;
+            // Gram matrix of (2, 0), (1, 3), (0, 4): rank two, exact factors.
+            let matrix = [[4.0, 2.0, 0.0], [2.0, 10.0, 12.0], [0.0, 12.0, 16.0]];
+            let values = U::correlated([1.0, 2.0, 3.0], matrix).unwrap();
+            for (value, expected) in
+                values
+                    .iter()
+                    .zip([[2.0, 0.0, 0.0], [1.0, 3.0, 0.0], [0.0, 4.0, 0.0]])
+            {
+                assert_eq!(value.derivatives(), &expected);
+            }
+            for i in 0..3 {
+                assert_eq!(values[i].nominal(), (i + 1) as $t);
+                for j in 0..3 {
+                    assert_eq!(
+                        values[i].covariance(&values[j]).to_bits(),
+                        matrix[i][j].to_bits()
+                    );
+                }
+            }
+        }
+    };
+}
+fixed_singular!(fixed_f64_singular_covariance, f64);
+fixed_singular!(fixed_f32_singular_covariance, f32);
+
 #[test]
 fn fixed_scaled_tolerance_and_negative_boundary() {
     type U = UncertainN<f64, 2>;
