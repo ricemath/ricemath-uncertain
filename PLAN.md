@@ -42,3 +42,4 @@ accepts uncertain inputs; a Python package in its own repository.
 | UNC-4 | Monte Carlo mode (feature `mc`, in-crate deterministic generator, no dependency) | UNC-3 |
 | UNC-5 | `no_std` without alloc: `UncertainN<T, N>` for `f32` and `f64`; thumbv7em build in the gate | UNC-3 |
 | UNC-6 | README, docs, validation report, release 0.1 dry run (the owner publishes) | UNC-4, UNC-5 |
+| UNCERTAIN-C-LIBRARY-1 to -5 | C library `capi/`: handle type, arithmetic, math functions, correlated inputs, header, C test, case replay through C, thread test, docs/c-api.md | UNC-6 |
