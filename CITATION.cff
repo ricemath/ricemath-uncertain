@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it with these metadata."
+type: software
+title: "ricemath-uncertain"
+abstract: "Numbers with uncertainty in Rust: first-order (linear) propagation with full correlation tracking, as the Python package uncertainties does, and a Monte Carlo mode."
+authors:
+  - family-names: "Rice"
+    given-names: "Kevin J."
+version: "0.1.0"
+license:
+  - MIT
+  - Apache-2.0
+repository-code: "https://github.com/ricemath/ricemath-uncertain-rust"
+keywords:
+  - uncertainty
+  - error-propagation
+  - measurement
+  - gum
+  - metrology
