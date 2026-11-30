@@ -2,6 +2,7 @@ Previously uncaught: 19; killed by this row: 14; equivalent: 5.
 
 The original locations below refer to the production code, which this row does
 not change. Counts exclude the separately reported timeout mutant.
+Source: repository code; locators: the file and line columns below; read: direct.
 
 | Location | Mutation | Reason it is equivalent |
 |---|---|---|
