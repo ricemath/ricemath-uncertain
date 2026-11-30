@@ -22,6 +22,14 @@
  * Returned strings are static, NUL-terminated, and must not be freed.
  */
 typedef struct rm_uncertain rm_uncertain;
+typedef double (*rm_uncertain_mc_fn)(const double *x, size_t n, void *user_data);
+typedef struct rm_uncertain_mc_result {
+    double mean;
+    double std_dev;
+    double low;
+    double high;
+    size_t samples;
+} rm_uncertain_mc_result;
 
 #define RM_UNCERTAIN_OK 0
 #define RM_UNCERTAIN_INVALID_STD_DEV 1
@@ -88,6 +96,13 @@ int32_t rm_uncertain_hypot(const rm_uncertain *a, const rm_uncertain *b, rm_unce
 int32_t rm_uncertain_correlated_values(const double *nominals, const double *cov, size_t n, rm_uncertain **out);
 /* Writes the row-major n*n covariance matrix of n values to out. */
 int32_t rm_uncertain_covariance_matrix(rm_uncertain *const *values, size_t n, double *out);
+/* Monte Carlo mode: null inputs, f, out or elements give 5 (even for n=0);
+ * oversized n gives 2 after checking top-level nulls. Errors leave out unchanged.
+ * Zero samples or an unfactorable covariance gives NaN fields with status 0.
+ * Otherwise f runs exactly samples times, on the calling thread, sequentially.
+ * x has n doubles, valid only during the callback. f must not unwind and may call
+ * this library. user_data passes unchanged; the library never reads it. */
+int32_t rm_uncertain_monte_carlo(rm_uncertain *const *inputs, size_t n, rm_uncertain_mc_fn f, void *user_data, size_t samples, uint64_t seed, rm_uncertain_mc_result *out);
 const char *rm_uncertain_version(void); /* Core version text. */
 
 #ifdef __cplusplus

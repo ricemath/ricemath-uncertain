@@ -7,12 +7,34 @@
 //! invalid deviations and identity exhaustion return errors. Floating-point
 //! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
-use ricemath_uncertain::{Uncertain, UncertainError, correlation, covariance, covariance_matrix};
-use std::ffi::{CStr, c_char};
+use ricemath_uncertain::{
+    Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
+};
+use std::ffi::{CStr, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// Opaque C handle owning a value and its correlation information.
 pub struct RmUncertain(ricemath_uncertain::Uncertain);
+
+/// Callback evaluating one draw; `x` is valid only during the call.
+pub type RmUncertainMcFn =
+    unsafe extern "C" fn(x: *const f64, n: usize, user_data: *mut c_void) -> f64;
+
+/// Summary of Monte Carlo propagation through a C callback.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainMcResult {
+    /// Sample mean of the output.
+    pub mean: f64,
+    /// Sample standard deviation (divisor `samples - 1`).
+    pub std_dev: f64,
+    /// The 2.5 % quantile of the output.
+    pub low: f64,
+    /// The 97.5 % quantile of the output.
+    pub high: f64,
+    /// Number of output samples.
+    pub samples: usize,
+}
 
 macro_rules! statuses {
     ($($name:ident = $value:literal, $text:expr, $doc:literal $(=> $error:ident)?;)*) => {
@@ -316,6 +338,77 @@ pub unsafe extern "C" fn rm_uncertain_covariance_matrix(
     }
 }
 
+/// Propagates inputs through a C callback using the core Monte Carlo mode.
+/// Null `inputs`, `f` or `out` returns status 5, even for `n == 0`, before
+/// oversized `n` returns status 2. A null element returns status 5.
+/// Errors and caught panics leave `out` unchanged. Zero samples or a covariance
+/// matrix that cannot be factored gives NaN fields with status 0.
+/// Otherwise `f` is called exactly `samples` times on the calling thread, one
+/// call at a time. `user_data` is passed unchanged and is never read by the library.
+/// The callback may call other functions of this library.
+///
+/// # Safety
+/// Non-null `inputs` must be aligned and readable for `n` pointers to live handles.
+/// Non-null `out` must be aligned and writable for one result.
+/// `f` must not unwind and must accept `x` pointing to `n` doubles, valid only
+/// during that callback call. The caller must supply any data required by `f`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_monte_carlo(
+    inputs: *const *mut RmUncertain,
+    n: usize,
+    f: Option<RmUncertainMcFn>,
+    user_data: *mut c_void,
+    samples: usize,
+    seed: u64,
+    out: *mut RmUncertainMcResult,
+) -> i32 {
+    if inputs.is_null() || f.is_none() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    if n > isize::MAX as usize / size_of::<*mut RmUncertain>() {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    }
+    let result = guarded(|| {
+        // SAFETY: caller supplies a readable array; its byte size was checked.
+        let pointers = unsafe { std::slice::from_raw_parts(inputs, n) };
+        if pointers.iter().any(|value| value.is_null()) {
+            return Err(RM_UNCERTAIN_NULL_POINTER);
+        }
+        let values: Vec<Uncertain> = pointers
+            .iter()
+            .map(|&value| {
+                // SAFETY: null elements were rejected; caller keeps handles live.
+                unsafe { (*value).0.clone() }
+            })
+            .collect();
+        let f = f.unwrap();
+        let result = monte_carlo(
+            &values,
+            |x| {
+                // SAFETY: x lives for this call; caller supplies a valid callback and data.
+                unsafe { f(x.as_ptr(), x.len(), user_data) }
+            },
+            samples,
+            seed,
+        );
+        Ok(RmUncertainMcResult {
+            mean: result.mean,
+            std_dev: result.std_dev,
+            low: result.low,
+            high: result.high,
+            samples: result.samples,
+        })
+    });
+    match result {
+        Ok(Ok(value)) => {
+            // SAFETY: out is writable; all input reads and callback calls have ended.
+            unsafe { out.write(value) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(status)) | Err(status) => status,
+    }
+}
+
 const CORE_VERSION: &CStr = c"0.1.0";
 
 /// Returns immutable, NUL-terminated core version text valid for the library's lifetime.
@@ -362,6 +455,161 @@ mod tests {
             call!(variance(x.0)),
         ]
     }
+    unsafe extern "C" fn linear(x: *const f64, n: usize, user_data: *mut std::ffi::c_void) -> f64 {
+        assert_eq!(n, 3);
+        // SAFETY: tests pass three doubles and a writable, exclusively used counter.
+        unsafe {
+            *user_data.cast::<usize>() += 1;
+            let x = std::slice::from_raw_parts(x, n);
+            3.0 * x[0] - 2.0 * x[1] + 0.5 * x[2] + 1.0
+        }
+    }
+
+    fn mc_sentinel() -> RmUncertainMcResult {
+        RmUncertainMcResult {
+            mean: 1.0,
+            std_dev: 2.0,
+            low: 3.0,
+            high: 4.0,
+            samples: 5,
+        }
+    }
+
+    #[test]
+    fn monte_carlo_matches_core_bits_and_counts_calls() {
+        let a = new(2.0, 0.3);
+        let nominals = [1.0, -0.5];
+        let cov = [0.04, 0.012, 0.012, 0.09];
+        let mut bc = [null_mut(); 2];
+        // SAFETY: input arrays and output slots have the required extents.
+        assert_eq!(
+            unsafe {
+                rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, bc.as_mut_ptr())
+            },
+            0
+        );
+        let bc = bc.map(Handle);
+        let inputs = [a.0, bc[0].0, bc[1].0];
+        let core_bc = ricemath_uncertain::correlated_values(
+            &nominals,
+            &[cov[..2].to_vec(), cov[2..].to_vec()],
+        )
+        .unwrap();
+        let core_inputs = [
+            Uncertain::new(2.0, 0.3).unwrap(),
+            core_bc[0].clone(),
+            core_bc[1].clone(),
+        ];
+        let expected = ricemath_uncertain::monte_carlo(
+            &core_inputs,
+            |v| 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0,
+            2000,
+            20261129,
+        );
+        let mut count = 0usize;
+        let mut out = mc_sentinel();
+        // SAFETY: handles remain live, and callback data and result are writable locals.
+        unsafe {
+            assert_eq!(
+                rm_uncertain_monte_carlo(
+                    inputs.as_ptr(),
+                    3,
+                    Some(linear),
+                    (&mut count as *mut usize).cast(),
+                    2000,
+                    20261129,
+                    &mut out
+                ),
+                0
+            );
+        }
+        assert_eq!(
+            [out.mean, out.std_dev, out.low, out.high].map(f64::to_bits),
+            [expected.mean, expected.std_dev, expected.low, expected.high].map(f64::to_bits)
+        );
+        assert_eq!(out.samples, expected.samples);
+        assert_eq!(count, 2000);
+        count = 0;
+        // SAFETY: same valid arguments; zero samples must skip the callback.
+        unsafe {
+            assert_eq!(
+                rm_uncertain_monte_carlo(
+                    inputs.as_ptr(),
+                    3,
+                    Some(linear),
+                    (&mut count as *mut usize).cast(),
+                    0,
+                    20261129,
+                    &mut out
+                ),
+                0
+            );
+        }
+        assert_eq!(out.samples, 0);
+        assert!(
+            [out.mean, out.std_dev, out.low, out.high]
+                .iter()
+                .all(|x| x.is_nan())
+        );
+        assert_eq!(count, 0);
+    }
+
+    #[test]
+    fn monte_carlo_nulls_and_oversized_input_preserve_output() {
+        let a = new(2.0, 0.3);
+        let inputs = [a.0, null_mut(), a.0];
+        let mut out = mc_sentinel();
+        let mut count = 0usize;
+        let data = (&mut count as *mut usize).cast();
+        // SAFETY: nulls and oversized dimensions must be rejected before use;
+        // the null element prevents invoking the callback for n=3.
+        unsafe {
+            for n in [0, 3, usize::MAX] {
+                assert_eq!(
+                    rm_uncertain_monte_carlo(null(), n, Some(linear), data, 1, 7, &mut out),
+                    5
+                );
+                assert_eq!(
+                    rm_uncertain_monte_carlo(inputs.as_ptr(), n, None, data, 1, 7, &mut out),
+                    5
+                );
+                assert_eq!(
+                    rm_uncertain_monte_carlo(
+                        inputs.as_ptr(),
+                        n,
+                        Some(linear),
+                        data,
+                        1,
+                        7,
+                        null_mut()
+                    ),
+                    5
+                );
+                assert_eq!(out, mc_sentinel());
+            }
+            assert_eq!(
+                rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear), data, 1, 7, &mut out),
+                5
+            );
+            assert_eq!(out, mc_sentinel());
+            let oversized = isize::MAX as usize / size_of::<*mut RmUncertain>() + 1;
+            assert_eq!(
+                rm_uncertain_monte_carlo(
+                    inputs.as_ptr(),
+                    oversized,
+                    Some(linear),
+                    data,
+                    1,
+                    7,
+                    &mut out
+                ),
+                2
+            );
+        }
+        assert_eq!(out, mc_sentinel());
+        assert_eq!(count, 0);
+    }
+
     type Binary =
         unsafe extern "C" fn(*const RmUncertain, *const RmUncertain, *mut *mut RmUncertain) -> i32;
     const BINARY: [Binary; 4] = [
