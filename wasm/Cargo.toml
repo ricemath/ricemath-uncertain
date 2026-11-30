@@ -1,0 +1,21 @@
+[package]
+name = "ricemath-uncertain-wasm"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "WebAssembly build of ricemath-uncertain with a plain C ABI. Not published."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ricemath-uncertain-capi = { path = "../capi" }
+
+[lints.rust]
+missing_docs = "warn"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
