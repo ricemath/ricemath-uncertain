@@ -13,18 +13,18 @@ Exact-rounding checks use compensated arithmetic on existing 50-digit fixture qu
 | `99:19 d_log10` | `> → >=` | Killed: zero has an undefined slope. |
 | `103:28 d_log2` | `> → >=` | Killed: zero has an undefined slope. |
 | `110:15 d_log` | `> → >=` | Killed: invalid x or base must yield a NaN slope. |
-| `110:24 d_log` | `&& → ||` | Killed: invalid x or base must yield a NaN slope. |
+| `110:24 d_log` | `&& → \|\|` | Killed: invalid x or base must yield a NaN slope. |
 | `110:32 d_log` | `> → >=` | Killed: invalid x or base must yield a NaN slope. |
-| `110:41 d_log` | `&& → ||` | Killed: invalid x or base must yield a NaN slope. |
+| `110:41 d_log` | `&& → \|\|` | Killed: invalid x or base must yield a NaN slope. |
 | `129:34 d_powf` | `> → >=` | Equivalent: exponent one returns from the preceding branch. |
 | `138:23 d_pow` | `> → >=` | Killed: zero base and exponent −1 must have a NaN exponent partial. |
-| `168:29 d_atan2` | `&& → ||` | Killed: the negative-axis cut must have NaN partials. |
+| `168:29 d_atan2` | `&& → \|\|` | Killed: the negative-axis cut must have NaN partials. |
 | `168:51 d_atan2` | `< → <=` | Equivalent: the added origin case already fails the nonzero-radius guard. |
 | `168:51 d_atan2` | `< → ==` | Killed: the negative-axis cut must have NaN partials. |
 | `182:27 d_tanh` | `delete −` | Killed: saturation must retain a finite zero slope. |
 | `210:21 d_abs` | `> → >=` | Equivalent: the only changed case is zero, whose sign is discarded by defined. |
-| `224:19 digamma` | `|| → &&` | Killed: canonical NaN payloads exercise the early return. |
-| `224:48 digamma` | `|| → &&` | Killed: nonpositive integer poles exercise the early return. |
+| `224:19 digamma` | `\|\| → &&` | Killed: canonical NaN payloads exercise the early return. |
+| `224:48 digamma` | `\|\| → &&` | Killed: nonpositive integer poles exercise the early return. |
 | `227:10 digamma` | `< → <=` | Equivalent: −32 is a pole handled before this branch. |
 | `227:10 digamma` | `< → ==` | Killed: a large negative quarter integer exercises reflection. |
 | `228:19 digamma` | `− → +`; `− → /` | Killed: negative half/quarter integers obey reflection. |
