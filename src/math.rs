@@ -266,3 +266,112 @@ pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
     let t = 2.0 * PI * u2;
     (r * libm::cos(t), r * libm::sin(t))
 }
+
+#[cfg(test)]
+mod mutants_math {
+    use super::*;
+
+    // Bounds and independent routes are specified in docs/mutants/math.md.
+    fn close(actual: f64, expected: f64) {
+        let header: serde_json::Value = serde_json::from_str(
+            include_str!("../tests/fixtures/math_o.jsonl").lines().next().unwrap(),
+        ).unwrap();
+        let tolerance = header["tolerance_rel"].as_f64().unwrap();
+        assert!(actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0),
+            "{actual:.17e} != {expected:.17e}");
+    }
+
+    #[test]
+    fn derivative_domain_endpoints() {
+        for zero in [0.0_f64, -0.0] {
+            assert!(d_log10(zero).1.is_nan());
+            assert!(d_log2(zero).1.is_nan());
+            assert!(d_log(zero, 2.0).1.is_nan());
+            assert!(d_log(2.0, zero).1.is_nan());
+            assert!(d_abs(zero).1.is_nan());
+            assert!(d_pow(zero, -1.0).2.is_nan());
+            assert!(d_atan2(zero, zero).1.is_nan());
+            assert!(d_atan2(zero, -2.0).1.is_nan());
+            assert!(d_atan2(zero, -2.0).2.is_nan());
+            assert_eq!(d_atan2(zero, 2.0).1, 0.5);
+        }
+        for (x, base) in [(-2.0, 2.0), (2.0, 1.0), (2.0, -2.0)] {
+            assert!(d_log(x, base).1.is_nan());
+        }
+        assert_eq!(d_powf(0.0_f64, 1.0).1, 1.0);
+        assert!(d_powf(0.0_f64, 0.5).1.is_nan());
+    }
+
+    #[test]
+    fn smooth_partials_from_central_differences() {
+        // The step is an input, not a comparison tolerance.
+        let h = 1.0 / 1024.0;
+        for (y, x) in [(3.0, 4.0), (-3.0, -4.0), (0.0, 4.0)] {
+            let (_, dy, dx) = d_atan2(y, x);
+            let numerical_y = (libm::atan2(y + h, x) - libm::atan2(y - h, x)) / (2.0 * h);
+            let numerical_x = (libm::atan2(y, x + h) - libm::atan2(y, x - h)) / (2.0 * h);
+            // Richardson cancellation removes the leading central-difference error.
+            let h2 = h / 2.0;
+            let refined_y = (libm::atan2(y + h2, x) - libm::atan2(y - h2, x)) / (2.0 * h2);
+            let refined_x = (libm::atan2(y, x + h2) - libm::atan2(y, x - h2)) / (2.0 * h2);
+            close(dy, (4.0 * refined_y - numerical_y) / 3.0);
+            close(dx, (4.0 * refined_x - numerical_x) / 3.0);
+        }
+        // Saturation must retain a finite derivative even when exp(2*abs(x)) overflows.
+        assert_eq!(d_tanh(400.0_f64).1.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(d_tanh(-400.0_f32).1.to_bits(), 0.0_f32.to_bits());
+    }
+
+    #[test]
+    fn digamma_poles_recurrence_and_reflection() {
+        for x in [f64::NAN, f64::NEG_INFINITY, -33.0, -32.0, -1.0, -0.0, 0.0] {
+            assert!(digamma(x).is_nan(), "pole {x}");
+        }
+        assert_eq!(digamma(f64::INFINITY), f64::INFINITY);
+        for x in [-31.75, -0.25, 0.25, 15.5, 16.0, 16.5, 32.25] {
+            close(digamma(x + 1.0) - digamma(x), 1.0 / x);
+        }
+        // At negative half integers the cotangent term is exactly zero.
+        for x in [-32.5, -33.5, -100.5] {
+            close(digamma(x), digamma(1.0 - x));
+        }
+        // At quarter integers cot(pi*x) is exactly +/-1.
+        for (x, cot) in [(-32.25, -1.0), (-32.75, 1.0), (-100.25, -1.0)] {
+            close(digamma(x), digamma(1.0 - x) - PI * cot);
+        }
+    }
+
+    #[test]
+    fn digamma_from_committed_gamma_derivatives() {
+        let cases: serde_json::Value = serde_json::from_str(include_str!("../tools/oracle/cases_math.json")).unwrap();
+        for line in include_str!("../tests/fixtures/math_o.jsonl").lines().skip(1) {
+            let row: serde_json::Value = serde_json::from_str(line).unwrap();
+            let case = &cases["cases"][row["id"].as_u64().unwrap() as usize];
+            if case["function"] != "gamma" || case["composed"] == true { continue; }
+            let x = case["nominals"][0].as_f64().unwrap();
+            let nominal: f64 = row["nominal"].as_str().unwrap().parse().unwrap();
+            let slope: f64 = row["partials"][0].as_str().unwrap().parse().unwrap();
+            close(digamma(x), slope / nominal);
+        }
+    }
+
+    #[cfg(feature = "mc")]
+    #[test]
+    fn box_muller_radius_quadrants_and_endpoint() {
+        for u in [0.25, 0.5, 0.75, 1.0] {
+            let radius_squared = -2.0 * libm::log(u);
+            for (angle, sx, sy) in [(0.125, 1.0, 1.0), (0.375, -1.0, 1.0), (0.625, -1.0, -1.0), (0.875, 1.0, -1.0)] {
+                let (x, y) = box_muller(u, angle);
+                close(x * x + y * y, radius_squared);
+                close(x.abs(), y.abs());
+                if u < 1.0 {
+                    assert_eq!(x.signum(), sx);
+                    assert_eq!(y.signum(), sy);
+                } else {
+                    assert_eq!(x.abs().to_bits(), 0.0_f64.to_bits());
+                    assert_eq!(y.abs().to_bits(), 0.0_f64.to_bits());
+                }
+            }
+        }
+    }
+}
