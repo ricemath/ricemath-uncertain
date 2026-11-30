@@ -33,6 +33,9 @@ Arithmetic uses `add`, `sub`, `mul`, `div` and `neg`; the header lists every cal
 `new` creates an independent input from a nominal value and standard deviation;
 `exact` creates a value with zero uncertainty. `correlated_values` takes `n`
 nominals and a row-major `n * n` covariance matrix, then writes `n` handles.
+`covariance_matrix` takes `n` handles (`rm_uncertain *const *`) and writes the
+row-major `n * n` covariance matrix; null `values`, null `out` or a null element
+give status 5.
 
 A handle is an opaque `rm_uncertain *`, owned by the caller. Free every returned
 handle exactly once with `rm_uncertain_free`. Do not use a freed handle. A clone
@@ -108,5 +111,4 @@ status: 1 invalid_std_dev
 
 ## Not yet exposed
 
-The C library does not yet expose the Monte Carlo mode, `covariance_matrix`, the
-fixed-size type `UncertainN`, or a `no_std` build for microcontrollers.
+The C library does not yet expose the Monte Carlo mode, the fixed-size type `UncertainN`, or a `no_std` build for microcontrollers.
