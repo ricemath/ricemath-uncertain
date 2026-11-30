@@ -30,7 +30,7 @@ accepts uncertain inputs; a Python package in its own repository.
 | U3 | Standard deviation = sqrt of sum over inputs of (derivative * input std dev)^2, with input covariances added when the inputs were made correlated. |
 | U4 | A derivative that is not defined (for example `sqrt` at 0) gives NaN for the uncertainty, as `uncertainties` does; the nominal value stays as `f64` gives it. |
 | U5 | All transcendental math through `libm` (bit-identical on every platform). |
-| U6 | No global state other than the VarId counter. No unsafe code. |
+| U6 | No global state other than the VarId counter. No unsafe code in the core crate; the C library crate `capi/` uses `unsafe` only at the C boundary. |
 
 ## Rows
 
