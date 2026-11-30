@@ -274,11 +274,17 @@ mod mutants_math {
     // Bounds and independent routes are specified in docs/mutants/math.md.
     fn close(actual: f64, expected: f64) {
         let header: serde_json::Value = serde_json::from_str(
-            include_str!("../tests/fixtures/math_o.jsonl").lines().next().unwrap(),
-        ).unwrap();
+            include_str!("../tests/fixtures/math_o.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
         let tolerance = header["tolerance_rel"].as_f64().unwrap();
-        assert!(actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0),
-            "{actual:.17e} != {expected:.17e}");
+        assert!(
+            actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0),
+            "{actual:.17e} != {expected:.17e}"
+        );
     }
 
     #[test]
@@ -305,7 +311,7 @@ mod mutants_math {
     #[test]
     fn smooth_partials_from_central_differences() {
         // The step is an input, not a comparison tolerance.
-        let h = 1.0 / 1024.0;
+        let h = 1.0 / 128.0;
         for (y, x) in [(3.0, 4.0), (-3.0, -4.0), (0.0, 4.0)] {
             let (_, dy, dx) = d_atan2(y, x);
             let numerical_y = (libm::atan2(y + h, x) - libm::atan2(y - h, x)) / (2.0 * h);
@@ -343,14 +349,20 @@ mod mutants_math {
 
     #[test]
     fn digamma_from_committed_gamma_derivatives() {
-        let cases: serde_json::Value = serde_json::from_str(include_str!("../tools/oracle/cases_math.json")).unwrap();
-        for line in include_str!("../tests/fixtures/math_o.jsonl").lines().skip(1) {
+        let cases: serde_json::Value =
+            serde_json::from_str(include_str!("../tools/oracle/cases_math.json")).unwrap();
+        for line in include_str!("../tests/fixtures/math_o.jsonl")
+            .lines()
+            .skip(1)
+        {
             let row: serde_json::Value = serde_json::from_str(line).unwrap();
             let case = &cases["cases"][row["id"].as_u64().unwrap() as usize];
-            if case["function"] != "gamma" || case["composed"] == true { continue; }
+            if case["function"] != "gamma" || case["composed"] == true {
+                continue;
+            }
             let x = case["nominals"][0].as_f64().unwrap();
             let nominal: f64 = row["nominal"].as_str().unwrap().parse().unwrap();
-            let slope: f64 = row["partials"][0].as_str().unwrap().parse().unwrap();
+            let slope: f64 = row["derivatives"][0].as_str().unwrap().parse().unwrap();
             close(digamma(x), slope / nominal);
         }
     }
@@ -360,7 +372,12 @@ mod mutants_math {
     fn box_muller_radius_quadrants_and_endpoint() {
         for u in [0.25, 0.5, 0.75, 1.0] {
             let radius_squared = -2.0 * libm::log(u);
-            for (angle, sx, sy) in [(0.125, 1.0, 1.0), (0.375, -1.0, 1.0), (0.625, -1.0, -1.0), (0.875, 1.0, -1.0)] {
+            for (angle, sx, sy) in [
+                (0.125, 1.0, 1.0),
+                (0.375, -1.0, 1.0),
+                (0.625, -1.0, -1.0),
+                (0.875, 1.0, -1.0),
+            ] {
                 let (x, y) = box_muller(u, angle);
                 close(x * x + y * y, radius_squared);
                 close(x.abs(), y.abs());
