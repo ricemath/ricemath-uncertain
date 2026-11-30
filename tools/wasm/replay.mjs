@@ -47,10 +47,12 @@ async function main() {
   const suites = files.map((file) => JSON.parse(readFileSync(new URL(`../oracle/${file}`, import.meta.url), 'utf8')).cases);
   const text = readFileSync(0, 'utf8').trim();
   const lines = text ? text.split(/\r?\n/).map((line) => JSON.parse(line)) : [];
-  assert.equal(lines.length, suites.reduce((sum, cases) => sum + cases.length, 0), 'core line count');
+  const mcLines = lines.filter((line) => 'mc' in line);
+  const caseLines = lines.filter((line) => !('mc' in line));
+  assert.equal(caseLines.length, suites.reduce((sum, cases) => sum + cases.length, 0), 'core line count');
   const key = (file, id) => JSON.stringify([file, id]);
   const expected = new Map();
-  for (const line of lines) {
+  for (const line of caseLines) {
     assert.ok(files.includes(line.file), `unknown core file: ${line.file}`);
     const id = key(line.file, line.id);
     assert.ok(!expected.has(id), `duplicate core case: ${id}`);
@@ -91,6 +93,33 @@ async function main() {
       }
     }
   }
+  const mcNames = new Set(['linear', 'exp', 'sin_times', 'no_samples']);
+  const linearInputs = () => [api.create(2, 0.3),
+    ...api.correlatedValues([1, -0.5], [[0.04, 0.012], [0.012, 0.09]])];
+  const linear = (v) => 3 * v[0] - 2 * v[1] + 0.5 * v[2] + 1;
+  for (const core of mcLines) {
+    assert.ok(mcNames.delete(core.mc), `unknown or duplicate Monte Carlo case: ${core.mc}`);
+    const inputs = core.mc === 'exp' ? [api.create(1, 0.5)]
+      : core.mc === 'sin_times' ? [api.create(1, 0.2), api.create(-3, 1.5)] : linearInputs();
+    const f = core.mc === 'exp' ? (v) => api.libm.exp(v[0])
+      : core.mc === 'sin_times' ? (v) => api.libm.sin(v[0]) * v[1] : linear;
+    try {
+      const result = api.monteCarlo(inputs, f, core.samples, core.seed);
+      assert.equal(result.samples, core.samples, `${core.mc}: samples`);
+      for (const [js, rust] of [['mean', 'mean'], ['stdDev', 'std_dev'], ['low', 'low'], ['high', 'high']]) {
+        assert.match(core[rust], /^(?:[0-9a-f]{16}|nan)$/, `invalid MC bits: ${core.mc}, ${rust}`);
+        compared++;
+        if (bits(result[js]) !== core[rust]) differences.push(`${core.mc}, ${rust}: ${bits(result[js])} != ${core[rust]}`);
+      }
+    } finally { inputs.forEach((input) => input.free()); }
+  }
+  assert.equal(mcNames.size, 0, `missing Monte Carlo cases: ${[...mcNames]}`);
+  const probe = new Error('probe');
+  let calls = 0;
+  assert.throws(() => api.monteCarlo([], () => { calls++; throw probe; }, 10, 1), (error) => error === probe);
+  assert.equal(calls, 1, 'failed callback must not run again');
+  assert.deepEqual(api.monteCarlo([], () => 4, 10, 1n), { samples: 10, mean: 4, stdDev: 0, low: 4, high: 4 });
+  assert.ok(Object.isFrozen(api.libm), 'libm is frozen');
   assert.equal(expected.size, 0, 'unexpected core cases');
   for (const op of operations) assert.ok(seen.has(op), `operation has no replay case: ${op}`);
   if (differences.length) {
@@ -98,7 +127,7 @@ async function main() {
     console.error(`wasm replay: ${differences.length} differences`);
     process.exitCode = 1;
   } else {
-    console.log(`wasm replay: cases_arith.json ${suites[0].length} cases, cases_math.json ${suites[1].length} cases, ${compared} values compared, 0 differences`);
+    console.log(`wasm replay: cases_arith.json ${suites[0].length} cases, cases_math.json ${suites[1].length} cases, ${mcLines.length} Monte Carlo cases, ${compared} values compared, 0 differences`);
   }
 }
 main().catch((error) => { console.error(error.message); process.exitCode = 1; });
