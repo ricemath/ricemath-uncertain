@@ -77,8 +77,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
                 } else {
                     k::<T>(0.5) * cov[i][j] + k::<T>(0.5) * cov[j][i]
                 };
-                for m in 0..j {
-                    residual = residual - lower[i][m] * lower[j][m];
+                for (&left, &right) in lower[i].iter().zip(&lower[j]).take(j) {
+                    residual = residual - left * right;
                 }
                 if !finite(residual) || (i == j && residual < -tolerance) {
                     return None;
