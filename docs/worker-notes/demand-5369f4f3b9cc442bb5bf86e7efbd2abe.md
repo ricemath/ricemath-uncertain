@@ -38,3 +38,4 @@ Added an independent harmonic probe for the last coefficient-division survivor (
 Grouped report mutations that share a location and outcome, retaining every mutation explicitly while preserving room for the required progress notes under the line limit.
 Dedicated audit caught the final coefficient-division survivor; started all 20 Box-Muller mutations with mc enabled to verify the final inverse-transform test.
 All focused tests pass in 0.81 seconds combined; the last coefficient audit caught its mutant, and only the Monte Carlo audit and exhaustive run remain outstanding.
+Final gate exits zero with gate: green; reconciling each supplied mutation against caught summaries before publishing the report counts.
