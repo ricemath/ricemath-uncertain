@@ -478,6 +478,62 @@ mod tests {
     }
 
     #[test]
+    fn guarded_errors_and_panics_preserve_output() {
+        let mut out = 123.0;
+        for (error, status) in [
+            (UncertainError::InvalidStdDev, 1),
+            (UncertainError::DimensionMismatch, 2),
+            (UncertainError::NonFiniteCovariance, 3),
+            (UncertainError::NotSymmetric, 4),
+            (UncertainError::NotPositiveSemidefinite, 8),
+            (UncertainError::VarIdExhausted, 9),
+        ] {
+            // SAFETY: out is a writable local; the operation returns no value.
+            assert_eq!(unsafe { output(&mut out, || Err(error)) }, status);
+            assert_eq!(out, 123.0);
+        }
+        // SAFETY: out is writable; the guarded operation panics before writing.
+        assert_eq!(unsafe { output(&mut out, || panic!("boundary probe")) }, 6);
+        assert_eq!(out, 123.0);
+        // SAFETY: null is explicitly accepted and checked before the operation.
+        assert_eq!(
+            unsafe { output::<f64>(null_mut(), || panic!("must not run")) },
+            5
+        );
+
+        struct PanicOnDrop;
+        impl Drop for PanicOnDrop {
+            fn drop(&mut self) {
+                panic!("panic payload must not be dropped at the boundary");
+            }
+        }
+        assert_eq!(guarded(|| std::panic::panic_any(PanicOnDrop)), Err(6));
+    }
+
+    #[test]
+    fn floating_point_edges_return_values_without_unwinding() {
+        let one = Handle::exact(1.0);
+        let zero = Handle::exact(0.0);
+        assert_eq!(
+            one.binary(&zero, rm_uncertain_div)
+                .query(rm_uncertain_nominal),
+            f64::INFINITY
+        );
+        assert!(
+            zero.binary(&zero, rm_uncertain_div)
+                .query(rm_uncertain_nominal)
+                .is_nan()
+        );
+        let nan = Handle::exact(f64::NAN);
+        assert!(nan.query(rm_uncertain_nominal).is_nan());
+        assert_eq!(nan.query(rm_uncertain_std_dev), 0.0);
+        let infinite = Handle::new(f64::INFINITY, f64::INFINITY);
+        assert_eq!(infinite.query(rm_uncertain_nominal), f64::INFINITY);
+        assert_eq!(infinite.query(rm_uncertain_std_dev), f64::INFINITY);
+        assert_eq!(Handle::new(1.0, -0.0).query(rm_uncertain_std_dev), 0.0);
+    }
+
+    #[test]
     fn status_names_and_version() {
         for (status, expected) in [
             (0, "ok"),
