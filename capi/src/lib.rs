@@ -2,8 +2,8 @@
 //!
 //! Outputs are written only on success, after reading inputs. An output may
 //! replace an input pointer variable; retain the original handle to free it.
-//! Clones preserve correlations. Free each successful handle output exactly once
-//! and synchronize freeing with all uses. Core calls catch unwinding panics;
+//! Clones preserve correlations. Free handles once, synchronized with all uses.
+//! Core calls catch unwinding panics;
 //! invalid deviations and identity exhaustion return errors. Floating-point
 //! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
@@ -45,8 +45,7 @@ statuses! {
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
     catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| {
-        // A user panic payload can itself panic on drop. Retain it rather than
-        // risking a second unwind across the C boundary.
+        // Panic payloads can panic on drop; forget them to prevent a second unwind.
         std::mem::forget(payload);
         RM_UNCERTAIN_PANIC
     })
@@ -56,16 +55,14 @@ fn handle(value: Uncertain) -> *mut RmUncertain {
     Box::into_raw(Box::new(RmUncertain(value)))
 }
 
-// Caller guarantees out is null or valid for a write, and operation reads all
-// inputs before returning. All core calls and handle allocations occur in it.
+// Caller provides writable output; operation finishes input reads, core calls and allocations.
 unsafe fn output<T>(out: *mut T, operation: impl FnOnce() -> Result<T, UncertainError>) -> i32 {
     if out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
     match guarded(operation) {
         Ok(Ok(value)) => {
-            // SAFETY: the caller guarantees writable, aligned output storage;
-            // the operation has finished borrowing all input handles.
+            // SAFETY: out is aligned and writable; all input borrows have ended.
             unsafe { out.write(value) };
             RM_UNCERTAIN_OK
         }
@@ -88,8 +85,7 @@ macro_rules! export {
             if $( $input.is_null() || )+ out.is_null() {
                 return RM_UNCERTAIN_NULL_POINTER;
             }
-            // SAFETY: callers guarantee live inputs and writable output;
-            // output writes only after all input borrows have ended.
+            // SAFETY: inputs are live; output delays its write until input borrows end.
             unsafe { output(out, || Ok(($op)($(&(*$input).0,)+ $($arg),*))) }
         }
     };
@@ -223,20 +219,17 @@ mod tests {
     #[test]
     fn arithmetic_matches_core_and_analytic_results() {
         let (x, y) = (new(3.0, 0.4), new(2.0, 0.3));
-        let (a, b) = (
-            Uncertain::new(3.0, 0.4).unwrap(),
-            Uncertain::new(2.0, 0.3).unwrap(),
-        );
+        let a = Uncertain::new(3.0, 0.4).unwrap();
+        let b = Uncertain::new(2.0, 0.3).unwrap();
         for (op, expected) in BINARY.into_iter().zip([&a + &b, &a - &b, &a * &b, &a / &b]) {
             let actual = values(&Handle(call!(op(x.0, y.0))));
             let expected = [expected.nominal(), expected.std_dev(), expected.variance()];
             assert_eq!(actual.map(f64::to_bits), expected.map(f64::to_bits));
         }
-        let neg = values(&Handle(call!(rm_uncertain_neg(x.0))));
-        assert_eq!(
-            neg.map(f64::to_bits),
-            [(-&a).nominal(), (-&a).std_dev(), a.variance()].map(f64::to_bits)
-        );
+        let neg = Handle(call!(rm_uncertain_neg(x.0)));
+        let expected = -&a;
+        let expected = [expected.nominal(), expected.std_dev(), expected.variance()];
+        assert_eq!(values(&neg).map(f64::to_bits), expected.map(f64::to_bits));
         let (x, two) = (new(4.0, 1.0), exact(2.0));
         for (op, expected) in BINARY.into_iter().zip([
             [6.0, 1.0, 1.0],
@@ -246,10 +239,8 @@ mod tests {
         ]) {
             assert_eq!(values(&Handle(call!(op(x.0, two.0)))), expected);
         }
-        assert_eq!(
-            values(&Handle(call!(rm_uncertain_neg(x.0)))),
-            [-4.0, 1.0, 1.0]
-        );
+        let neg = Handle(call!(rm_uncertain_neg(x.0)));
+        assert_eq!(values(&neg), [-4.0, 1.0, 1.0]);
     }
 
     #[test]
@@ -338,10 +329,8 @@ mod tests {
     #[test]
     fn floating_point_edges_and_metadata() {
         let (one, zero) = (exact(1.0), exact(0.0));
-        assert_eq!(
-            values(&Handle(call!(rm_uncertain_div(one.0, zero.0))))[0],
-            f64::INFINITY
-        );
+        let quotient = Handle(call!(rm_uncertain_div(one.0, zero.0)));
+        assert_eq!(values(&quotient)[0], f64::INFINITY);
         assert!(values(&Handle(call!(rm_uncertain_div(zero.0, zero.0))))[0].is_nan());
         assert!(values(&exact(f64::NAN))[0].is_nan());
         assert_eq!(values(&new(f64::INFINITY, f64::INFINITY))[1], f64::INFINITY);
