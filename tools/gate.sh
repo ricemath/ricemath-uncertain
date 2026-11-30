@@ -64,4 +64,23 @@ else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
 
+step "C library: release build"
+cargo build --offline $J --release -p ricemath-uncertain-capi
+mkdir -p target/capi
+
+step "C library: C99 smoke test"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/smoke
+  target/capi/smoke
+else
+  echo "SKIPPED: cc is not installed; C library smoke test"
+fi
+
+step "C library: header is valid C++11"
+if command -v c++ >/dev/null 2>&1; then
+  printf '#include "ricemath_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+else
+  echo "SKIPPED: c++ is not installed; C library header check"
+fi
+
 printf '\ngate: green\n'
