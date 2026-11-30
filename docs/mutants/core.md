@@ -35,3 +35,30 @@ for `j *= 1` at lines 371/376 and `i *= 1` at line 375 when their branches run.
 The new sparse covariance test performs the calculation in a worker thread and
 requires a response within one second, so these stalled mutants fail promptly;
 the normal computation completes without waiting. Production code is unchanged.
+
+## Regression map
+
+| Original location | Mutation | Regression observation |
+|---|---|---|
+| `src/fixed.rs:35` | `<` to `<=` | Zero-deviation inputs remain valid for both float types. |
+| `src/fixed.rs:60` | `<` to `<=` | Infinite covariance is rejected. |
+| `src/fixed.rs:68` | `*` to `/` | A scale-four matrix accepts and clamps a small negative pivot. |
+| `src/fixed.rs:72` | `>` to `>=` | The zero matrix is accepted at zero tolerance. |
+| `src/fixed.rs:83` | `<` to `<=` | The negative pivot exactly at tolerance is accepted. |
+| `src/fixed.rs:89` | `>` to `==` | The zero matrix is accepted and an invalid zero pivot is rejected. |
+| `src/fixed.rs:89` | `>` to `>=` | A singular zero matrix is accepted. |
+| `src/fixed.rs:123` | `\|\|` to `&&` | NaN uncertainty survives an infinite component in either order. |
+| `src/fixed.rs:207` | `\|\|` to `&&` | Disjoint inputs have zero covariance despite an infinite derivative. |
+| `src/uncertain.rs:371` | `+=` to `*=` | Sparse covariance must finish within the bounded wait. |
+| `src/uncertain.rs:371` | `+=` to `-=` | Reversing the operands preserves the exact shared variance. |
+| `src/uncertain.rs:375` | `+=` to `*=` | Traversal advances after the shared identity. |
+| `src/uncertain.rs:376` | `+=` to `*=` | Traversal advances both sides after the shared identity. |
+| `src/uncertain.rs:454` | `*` to `/` | A scale-four matrix accepts and clamps a small negative pivot. |
+| `src/uncertain.rs:457` | `>` to `>=` | Zero and exact-tolerance asymmetry are accepted. |
+| `src/uncertain.rs:482` | `>` to `>=` | Zero and exact-tolerance residuals at a zero pivot are accepted. |
+
+The initial full sweep also reports timeouts in `Uncertain::combine` at lines
+335 and 342 for `+=` to `*=`. Its merge loop likewise has no iteration limit:
+multiplying an index by one leaves it unchanged. These are outside the supplied
+19 misses and the separately supplied covariance timeout; no production fix is
+made here.
