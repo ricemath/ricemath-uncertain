@@ -49,4 +49,4 @@ name = "validation_report"
 required-features = ["alloc"]
 
 [workspace]
-members = ["examples/no_std_check"]
+members = ["examples/no_std_check", "capi"]
