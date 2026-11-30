@@ -17,26 +17,28 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 /// Opaque C handle owning a value and its correlation information.
 pub struct RmUncertain(ricemath_uncertain::Uncertain);
 
-/// The operation succeeded.
-pub const RM_UNCERTAIN_OK: i32 = 0;
-/// The standard deviation is negative or NaN.
-pub const RM_UNCERTAIN_INVALID_STD_DEV: i32 = 1;
-/// Covariance dimensions do not match the nominal values.
-pub const RM_UNCERTAIN_DIMENSION_MISMATCH: i32 = 2;
-/// A covariance entry is not finite.
-pub const RM_UNCERTAIN_NON_FINITE_COVARIANCE: i32 = 3;
-/// The covariance matrix is not symmetric.
-pub const RM_UNCERTAIN_NOT_SYMMETRIC: i32 = 4;
-/// An input or output pointer is null.
-pub const RM_UNCERTAIN_NULL_POINTER: i32 = 5;
-/// A Rust panic was caught.
-pub const RM_UNCERTAIN_PANIC: i32 = 6;
-/// An unrecognized core error occurred.
-pub const RM_UNCERTAIN_UNKNOWN_ERROR: i32 = 7;
-/// The covariance matrix is not positive semidefinite.
-pub const RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE: i32 = 8;
-/// All independent input identities have been used.
-pub const RM_UNCERTAIN_VAR_ID_EXHAUSTED: i32 = 9;
+macro_rules! statuses {
+    ($($name:ident = $value:literal, $text:expr, $doc:literal;)*) => {
+        $(#[doc = $doc] pub const $name: i32 = $value;)*
+        /// Returns immutable, NUL-terminated status text valid for the library's lifetime.
+        #[unsafe(no_mangle)]
+        pub extern "C" fn rm_uncertain_status_name(status: i32) -> *const c_char {
+            match status { $($name => $text,)* _ => c"unknown" }.as_ptr()
+        }
+    };
+}
+statuses! {
+    RM_UNCERTAIN_OK = 0, c"ok", "The operation succeeded.";
+    RM_UNCERTAIN_INVALID_STD_DEV = 1, c"invalid_std_dev", "Negative or NaN standard deviation.";
+    RM_UNCERTAIN_DIMENSION_MISMATCH = 2, c"dimension_mismatch", "Covariance dimensions differ.";
+    RM_UNCERTAIN_NON_FINITE_COVARIANCE = 3, c"non_finite_covariance", "Nonfinite covariance entry.";
+    RM_UNCERTAIN_NOT_SYMMETRIC = 4, c"not_symmetric", "Asymmetric covariance matrix.";
+    RM_UNCERTAIN_NULL_POINTER = 5, c"null_pointer", "Null input or output pointer.";
+    RM_UNCERTAIN_PANIC = 6, c"panic", "A Rust panic was caught.";
+    RM_UNCERTAIN_UNKNOWN_ERROR = 7, c"unknown_error", "Unrecognized core error.";
+    RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE = 8, c"not_positive_semidefinite", "Indefinite covariance matrix.";
+    RM_UNCERTAIN_VAR_ID_EXHAUSTED = 9, c"var_id_exhausted", "Input identities exhausted.";
+}
 
 fn error_status(error: UncertainError) -> i32 {
     match error {
@@ -175,25 +177,6 @@ binary!(rm_uncertain_covariance, f64, covariance; "Returns the covariance of two
 binary!(rm_uncertain_correlation, f64, correlation;
     "Returns correlation, or NaN if either deviation is zero.");
 
-/// Returns immutable, NUL-terminated status text valid for the library's lifetime.
-#[unsafe(no_mangle)]
-pub extern "C" fn rm_uncertain_status_name(status: i32) -> *const c_char {
-    match status {
-        RM_UNCERTAIN_OK => c"ok",
-        RM_UNCERTAIN_INVALID_STD_DEV => c"invalid_std_dev",
-        RM_UNCERTAIN_DIMENSION_MISMATCH => c"dimension_mismatch",
-        RM_UNCERTAIN_NON_FINITE_COVARIANCE => c"non_finite_covariance",
-        RM_UNCERTAIN_NOT_SYMMETRIC => c"not_symmetric",
-        RM_UNCERTAIN_NULL_POINTER => c"null_pointer",
-        RM_UNCERTAIN_PANIC => c"panic",
-        RM_UNCERTAIN_UNKNOWN_ERROR => c"unknown_error",
-        RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE => c"not_positive_semidefinite",
-        RM_UNCERTAIN_VAR_ID_EXHAUSTED => c"var_id_exhausted",
-        _ => c"unknown",
-    }
-    .as_ptr()
-}
-
 const CORE_VERSION: &CStr = c"0.1.0";
 
 /// Returns immutable, NUL-terminated core version text valid for the library's lifetime.
@@ -205,6 +188,10 @@ pub extern "C" fn rm_uncertain_version() -> *const c_char {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::{
+        rm_uncertain_nominal as nominal, rm_uncertain_std_dev as deviation,
+        rm_uncertain_variance as variance,
+    };
     use std::ptr::{null, null_mut};
 
     // Each invocation supplies live handles; the macro provides writable output.
@@ -231,9 +218,9 @@ mod tests {
     }
     fn values(x: &Handle) -> [f64; 3] {
         [
-            call!(rm_uncertain_nominal(x.0)),
-            call!(rm_uncertain_std_dev(x.0)),
-            call!(rm_uncertain_variance(x.0)),
+            call!(nominal(x.0)),
+            call!(deviation(x.0)),
+            call!(variance(x.0)),
         ]
     }
     type Binary =
@@ -282,18 +269,15 @@ mod tests {
         let (x, y, one) = (new(3.0, 0.4), new(2.0, 0.3), exact(1.0));
         assert_eq!(values(&Handle(call!(rm_uncertain_sub(x.0, x.0))))[1], 0.0);
         let mut cloned = x.0;
-        // SAFETY: inputs remain live; pointer variables are writable, separately owned locals.
-        unsafe {
-            assert_eq!(rm_uncertain_clone(cloned, &mut cloned), 0);
-            let clone = Handle(cloned);
-            assert_eq!(
-                values(&Handle(call!(rm_uncertain_sub(clone.0, x.0))))[1],
-                0.0
-            );
-            let mut out = x.0;
-            assert_eq!(rm_uncertain_add(out, y.0, &mut out), 0);
-            assert_eq!(values(&Handle(out))[0], 5.0);
-        }
+        // SAFETY: x stays live and cloned is a writable pointer variable.
+        assert_eq!(unsafe { rm_uncertain_clone(cloned, &mut cloned) }, 0);
+        let clone = Handle(cloned);
+        let difference = Handle(call!(rm_uncertain_sub(clone.0, x.0)));
+        assert_eq!(values(&difference)[1], 0.0);
+        let mut out = x.0;
+        // SAFETY: inputs stay live and out is a writable pointer variable.
+        assert_eq!(unsafe { rm_uncertain_add(out, y.0, &mut out) }, 0);
+        assert_eq!(values(&Handle(out))[0], 5.0);
         assert_eq!(call!(rm_uncertain_covariance(x.0, x.0)), values(&x)[2]);
         assert_eq!(call!(rm_uncertain_correlation(x.0, y.0)), 0.0);
         assert_eq!(call!(rm_uncertain_correlation(x.0, x.0)), 1.0);
@@ -327,11 +311,7 @@ mod tests {
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, x.0, null_mut()), 5);
             }
-            for op in [
-                rm_uncertain_nominal,
-                rm_uncertain_std_dev,
-                rm_uncertain_variance,
-            ] {
+            for op in [nominal, deviation, variance] {
                 assert_eq!(op(null(), &mut scalar), 5);
                 assert_eq!(scalar, 123.0);
                 assert_eq!(op(x.0, null_mut()), 5);
@@ -393,12 +373,8 @@ mod tests {
             (-1, "unknown"),
         ] {
             // SAFETY: status_name returns static NUL-terminated text.
-            assert_eq!(
-                unsafe { CStr::from_ptr(rm_uncertain_status_name(status)) }
-                    .to_str()
-                    .unwrap(),
-                expected
-            );
+            let name = unsafe { CStr::from_ptr(rm_uncertain_status_name(status)) };
+            assert_eq!(name.to_bytes(), expected.as_bytes());
         }
         // SAFETY: version returns static NUL-terminated text.
         let version = unsafe { CStr::from_ptr(rm_uncertain_version()) };
