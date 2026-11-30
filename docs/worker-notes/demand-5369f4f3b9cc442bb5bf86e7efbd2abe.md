@@ -24,3 +24,4 @@ Changed the Box-Muller check to invert the radial transform instead of repeating
 Final report lists all 64 supplied cases; waiting for exhaustive audits and distinguishing resource-related initial timeouts from the two genuinely unbounded recurrence mutations.
 Scope review confirms the source diff only appends a cfg(test) module; production and fixture files remain unchanged. Seven focused tests still pass after using the inverse radial identity.
 Audits are progressing; no unexpected surviving location has appeared, and the current gate has passed default, no_std, and alloc test stages.
+The reflection-to-equality mutation survives broad identities; extending the independent harmonic limit to negative noninteger probes to test this branch at a tighter documented accuracy bound.
