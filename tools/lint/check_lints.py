@@ -166,12 +166,13 @@ class Checker:
             )
             if not match or significant(match.group()) != significant(table):
                 self.fault("Cargo.toml", f"{heading} text differs from standard v1")
-        workspace = manifest.get("workspace", {})
-        members = workspace.get("members", [])
+        members = manifest.get("workspace", {}).get("members", [])
         manifests = {"Cargo.toml"}
         for member in members:
-            for path in self.root.glob(member):
-                manifests.add((path / "Cargo.toml").relative_to(self.root).as_posix())
+            manifests.update(
+                (path / "Cargo.toml").relative_to(self.root).as_posix()
+                for path in self.root.glob(member)
+            )
         for name in sorted(manifests):
             if self.toml(name).get("lints") != {"workspace": True}:
                 self.fault(name, "must inherit workspace lints with no local lint tables")
