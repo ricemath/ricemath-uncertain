@@ -338,7 +338,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// ```
     /// use ricemath_uncertain::UncertainN;
     /// let ratio = UncertainN::<f64, 1>::input(0, 1.0, 0.5).unwrap();
-    /// let result = ratio.log(2.0);
+    /// let result = UncertainN::log(ratio, 2.0);
     /// assert_eq!(result.nominal(), 0.0);
     /// assert!(result.std_dev() > 0.0);
     /// ```
@@ -366,7 +366,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// ```
     /// use ricemath_uncertain::UncertainN;
     /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
-    /// let area = length.powi(2);
+    /// let area = UncertainN::powi(length, 2);
     /// assert_eq!(area.nominal(), 9.0);
     /// assert_eq!(area.std_dev(), 3.0);
     /// ```
@@ -394,7 +394,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// ```
     /// use ricemath_uncertain::UncertainN;
     /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
-    /// let area = length.powf(2.0);
+    /// let area = UncertainN::powf(length, 2.0);
     /// assert_eq!(area.nominal(), 9.0);
     /// assert_eq!(area.std_dev(), 3.0);
     /// ```
@@ -423,7 +423,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// use ricemath_uncertain::UncertainN;
     /// let base = UncertainN::<f64, 2>::input(0, 1.0, 0.5).unwrap();
     /// let exponent = UncertainN::<f64, 2>::input(1, 2.0, 0.5).unwrap();
-    /// let result = base.pow(exponent);
+    /// let result = UncertainN::pow(base, exponent);
     /// assert_eq!(result.nominal(), 1.0);
     /// assert_eq!(result.std_dev(), 1.0);
     /// ```
@@ -439,7 +439,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// Returns `atan2(self, rhs)`, retaining correlations between both operands.
     ///
     /// # Usage
-    /// Use `y.atan2(x)` for a quadrant-aware angle in radians; use [`Self::atan`]
+    /// Use `UncertainN::atan2(y, x)` for a quadrant-aware angle in radians; use [`Self::atan`]
     /// when a dimensionless ratio alone suffices. Coordinates must have the same units
     /// and share an indexed input basis with consistent deviations.
     /// The origin and branch cut `y == 0` with `x < 0` have undefined partials;
@@ -452,7 +452,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// use ricemath_uncertain::UncertainN;
     /// let y = UncertainN::<f64, 1>::input(0, 0.0, 0.5).unwrap();
     /// let x = UncertainN::<f64, 1>::exact(2.0);
-    /// let angle = y.atan2(x);
+    /// let angle = UncertainN::atan2(y, x);
     /// assert_eq!(angle.nominal(), 0.0);
     /// assert_eq!(angle.std_dev(), 0.25);
     /// ```
@@ -480,7 +480,7 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// use ricemath_uncertain::UncertainN;
     /// let x = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
     /// let y = UncertainN::<f64, 1>::exact(0.0);
-    /// let radius = x.hypot(y);
+    /// let radius = UncertainN::hypot(x, y);
     /// assert_eq!(radius.nominal(), 3.0);
     /// assert_eq!(radius.std_dev(), 0.5);
     /// ```
