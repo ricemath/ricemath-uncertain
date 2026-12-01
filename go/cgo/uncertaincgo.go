@@ -31,7 +31,6 @@ import (
 )
 
 // Value owns a C handle. Copies share ownership; Clone creates a separate owner.
-// Its promoted methods match the pure Go arithmetic and math API and return separately owned results.
 // The zero value is closed. Synchronize Close with all uses of any copy.
 type (
 	Value struct{ *value }
@@ -41,21 +40,22 @@ type (
 	}
 )
 
-var statusErrors = [...]error{nil, uncertain.ErrInvalidStdDev, uncertain.ErrDimensionMismatch, uncertain.ErrNonFiniteCovariance, uncertain.ErrNotSymmetric, nil, nil, nil, uncertain.ErrNotPositiveSemidefinite, uncertain.ErrVarIDExhausted}
+var statusErrors = map[C.int32_t]error{0: nil, 1: uncertain.ErrInvalidStdDev, 2: uncertain.ErrDimensionMismatch, 3: uncertain.ErrNonFiniteCovariance, 4: uncertain.ErrNotSymmetric, 8: uncertain.ErrNotPositiveSemidefinite, 9: uncertain.ErrVarIDExhausted}
 
 func statusError(code C.int32_t) error {
-	if code >= 0 && int(code) < len(statusErrors) {
-		if code == C.RM_UNCERTAIN_OK || statusErrors[code] != nil {
-			return statusErrors[code]
-		}
+	if err, ok := statusErrors[code]; ok {
+		return err
 	}
 	return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
 }
 func check(code C.int32_t) { must(0, statusError(code)) }
-func adopt(p *C.rm_uncertain) Value {
+func adopt(p *C.rm_uncertain, status C.int32_t) (Value, error) {
+	if err := statusError(status); err != nil {
+		return Value{}, err
+	}
 	o := &value{p: p}
 	o.cleanup = runtime.AddCleanup(o, func(p *C.rm_uncertain) { C.rm_uncertain_free(p) }, p)
-	return Value{o}
+	return Value{o}, nil
 }
 
 func (v *value) pointer() *C.rm_uncertain {
@@ -91,10 +91,7 @@ func (v *value) call(op C.int, b Value, x, y float64) (Value, error) {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
 	r := C.apply(op, v.pointer(), b.pointer(), C.double(x), C.double(y))
-	if err := statusError(r.status); err != nil {
-		return Value{}, err
-	}
-	return adopt(r.p), nil
+	return adopt(r.p, r.status)
 }
 func (v *value) operation(op C.int, b Value, x float64) Value { return must(v.call(op, b, x, 0)) }
 func inspect(op C.int, v, b Value) float64 {
@@ -179,7 +176,7 @@ func CorrelatedValues(nominals []float64, covariance [][]float64) ([]Value, erro
 	}
 	out := make([]Value, n)
 	for i := range out {
-		out[i] = adopt(handles[i])
+		out[i] = must(adopt(handles[i], C.RM_UNCERTAIN_OK))
 	}
 	return out, nil
 }
@@ -206,7 +203,6 @@ func CovarianceMatrix(values []Value) [][]float64 {
 }
 
 // MonteCarlo samples through a Go callback. The callback must not retain its slice.
-// Callback panics are rethrown after C returns; subsequent samples skip the callback.
 func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uint64) uncertain.McResult {
 	if samples <= 0 {
 		return uncertain.McResult{Samples: samples, Mean: math.NaN(), StdDev: math.NaN(), Low: math.NaN(), High: math.NaN()}
