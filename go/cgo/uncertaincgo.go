@@ -111,12 +111,14 @@ func New(nominal, stdDev float64) (Value, error) { return Value{}.call(300, Valu
 
 // Exact constructs a value without uncertain inputs.
 func Exact(x float64) Value { return must(Value{}.call(301, Value{}, x, 0)) }
+
 func must(v Value, err error) Value {
 	if err != nil {
 		panic(err)
 	}
 	return v
 }
+
 func (v Value) call(op C.int, b Value, x, y float64) (Value, error) {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -347,7 +349,7 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 	token := C.uintptr_t(handle)
 	values := pointers(inputs)
 	var result C.rm_uncertain_mc_result
-	check(C.monte_carlo(&values[0], C.size_t(len(inputs)), unsafe.Pointer(&token), C.size_t(samples), C.uint64_t(seed), &result))
+	check(C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), unsafe.Pointer(&token), C.size_t(samples), C.uint64_t(seed), &result))
 	if state.panicked {
 		panic(state.panicValue)
 	}
