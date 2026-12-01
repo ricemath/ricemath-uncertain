@@ -9,7 +9,6 @@ import pytest
 import ricemath_uncertain as u
 from ricemath_uncertain._native import lib
 
-
 _METHODS = (
     "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
     "sinh cosh tanh asinh acosh atanh abs erf erfc gamma log powf powi pow atan2 hypot"
