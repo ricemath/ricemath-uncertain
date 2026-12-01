@@ -238,8 +238,8 @@ impl Uncertain {
     /// Use to inspect sensitivity to the original independent inputs of any value.
     /// Each derivative has units of this quantity divided by that input's units;
     /// it is not an uncertainty contribution until multiplied by the input deviation.
-    /// Identities are sorted, exact values have no entries, and zero derivatives
-    /// are discarded by propagation. Clones share identities; separate calls to
+    /// Identities are sorted, exact values have no entries, and arithmetic can
+    /// discard zero derivatives. Clones share identities; separate calls to
     /// [`Self::new`] do not. Undefined derivatives may be NaN.
     ///
     /// # Examples
