@@ -1,10 +1,10 @@
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
-#![expect(
+#![cfg_attr(feature = "alloc", expect(
     clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     trivial_numeric_casts,
     reason = "lint standard v1 baseline: refactory clears it"
-)]
+))]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{

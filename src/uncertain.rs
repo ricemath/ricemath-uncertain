@@ -719,6 +719,8 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
 
 #[cfg(test)]
 mod mutants_core_tests {
+    #[cfg(not(feature = "std"))]
+    extern crate std;
 
     use super::{UncertainError, cholesky};
     use alloc::vec;

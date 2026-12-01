@@ -1,10 +1,10 @@
 //! Replay both committed math routes, including singular endpoint contracts.
-#![expect(
+#![cfg_attr(feature = "alloc", expect(
     clippy::cast_possible_truncation,
     clippy::float_cmp,
     clippy::too_many_lines,
     reason = "lint standard v1 baseline: refactory clears it"
-)]
+))]
 #![cfg(feature = "alloc")]
 use serde_json::Value;
 const CASES: &str = include_str!("../tools/oracle/cases_math.json");
