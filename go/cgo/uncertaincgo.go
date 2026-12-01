@@ -15,23 +15,8 @@ typedef int32_t (*binary_fn)(const rm_uncertain *, const rm_uncertain *, rm_unce
 static const unary_fn unary_ops[] = {rm_uncertain_clone,rm_uncertain_neg,rm_uncertain_exp,rm_uncertain_exp2,rm_uncertain_exp_m1,rm_uncertain_ln,rm_uncertain_ln_1p,rm_uncertain_log10,rm_uncertain_log2,rm_uncertain_sqrt,rm_uncertain_cbrt,rm_uncertain_sin,rm_uncertain_cos,rm_uncertain_tan,rm_uncertain_asin,rm_uncertain_acos,rm_uncertain_atan,rm_uncertain_sinh,rm_uncertain_cosh,rm_uncertain_tanh,rm_uncertain_asinh,rm_uncertain_acosh,rm_uncertain_atanh,rm_uncertain_abs,rm_uncertain_erf,rm_uncertain_erfc,rm_uncertain_gamma};
 static const binary_fn binary_ops[] = {rm_uncertain_add,rm_uncertain_sub,rm_uncertain_mul,rm_uncertain_div,rm_uncertain_pow,rm_uncertain_atan2,rm_uncertain_hypot};
 typedef struct { rm_uncertain *p; int32_t status; } value_result;
-static value_result apply(int op, const rm_uncertain *a, const rm_uncertain *b, double x, double y) {
- value_result r = {NULL, RM_UNCERTAIN_UNKNOWN_ERROR};
- if (op >= 0 && op < 27) r.status = unary_ops[op](a, &r.p);
- else if (op >= 100 && op < 107) r.status = binary_ops[op-100](a, b, &r.p);
- else if (op == 200) r.status = rm_uncertain_log(a, x, &r.p);
- else if (op == 201) r.status = rm_uncertain_powf(a, x, &r.p);
- else if (op == 202) r.status = rm_uncertain_powi(a, (int32_t)x, &r.p);
- else if (op == 300) r.status = rm_uncertain_new(x, y, &r.p);
- else if (op == 301) r.status = rm_uncertain_exact(x, &r.p);
- return r;
-}
-static int32_t inspect(int op, const rm_uncertain *x, const rm_uncertain *y, double *out) {
- if (op == 0) return rm_uncertain_nominal(x, out);
- if (op == 1) return rm_uncertain_std_dev(x, out);
- if (op == 2) return rm_uncertain_variance(x, out);
- return op == 3 ? rm_uncertain_covariance(x,y,out) : rm_uncertain_correlation(x,y,out);
-}
+static value_result apply(int op, const rm_uncertain *a, const rm_uncertain *b, double x, double y) { value_result r = {NULL, RM_UNCERTAIN_UNKNOWN_ERROR}; if (op >= 0 && op < 27) r.status = unary_ops[op](a, &r.p); else if (op >= 100 && op < 107) r.status = binary_ops[op-100](a, b, &r.p); else if (op == 200) r.status = rm_uncertain_log(a, x, &r.p); else if (op == 201) r.status = rm_uncertain_powf(a, x, &r.p); else if (op == 202) r.status = rm_uncertain_powi(a, (int32_t)x, &r.p); else if (op == 300) r.status = rm_uncertain_new(x, y, &r.p); else if (op == 301) r.status = rm_uncertain_exact(x, &r.p); return r; }
+static int32_t inspect(int op, const rm_uncertain *x, const rm_uncertain *y, double *out) { if (op == 0) return rm_uncertain_nominal(x, out); if (op == 1) return rm_uncertain_std_dev(x, out); if (op == 2) return rm_uncertain_variance(x, out); return op == 3 ? rm_uncertain_covariance(x,y,out) : rm_uncertain_correlation(x,y,out); }
 */
 import "C"
 
@@ -66,12 +51,7 @@ func statusError(code C.int32_t) error {
 	return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
 }
 
-func check(code C.int32_t) {
-	if err := statusError(code); err != nil {
-		panic(err)
-	}
-}
-
+func check(code C.int32_t) { must(0, statusError(code)) }
 func adopt(p *C.rm_uncertain) Value {
 	o := &value{p: p}
 	o.cleanup = runtime.AddCleanup(o, func(p *C.rm_uncertain) { C.rm_uncertain_free(p) }, p)
