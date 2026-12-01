@@ -35,7 +35,26 @@ macro_rules! unary {
 impl<T: Float, const N: usize> UncertainN<T, N> {
     /// Declares input `index` with its nominal value and standard deviation.
     ///
-    /// Returns `None` if `index >= N` or the deviation is negative or NaN.
+    /// # Usage
+    /// Use for an independent measured input; use [`Self::exact`] for a constant.
+    /// `index` must be in `0..N`; the nominal and standard deviation have the same units.
+    /// The deviation must be nonnegative and not NaN; infinity is accepted.
+    /// Nominals are not restricted. Reuse an index only for the same input with the same
+    /// standard deviation: equal indices share identity, rather than being independent.
+    ///
+    /// # Errors
+    /// Returns `None` if `index >= N`, or `std_dev` is negative or NaN.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// assert_eq!(length.nominal(), 3.0);
+    /// assert_eq!(length.std_dev(), 0.5);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::exact`] creates a constant; [`Self::correlated`] accepts a covariance matrix.
     pub fn input(index: usize, nominal: T, std_dev: T) -> Option<Self> {
         if index >= N || std_dev.is_nan() || std_dev < k(0.0) {
             return None;
@@ -47,6 +66,23 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     }
 
     /// Creates a value with no uncertain inputs.
+    ///
+    /// # Usage
+    /// Use for a constant with zero uncertainty; use [`Self::input`] for a measurement.
+    /// `value` may be any `T`, including infinity or NaN, in the quantity's units.
+    /// No input index is occupied. An exact value keeps zero uncertainty even when
+    /// its nominal value or a subsequent derivative is NaN.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let conversion = UncertainN::<f64, 1>::exact(2.0);
+    /// assert_eq!(conversion.nominal(), 2.0);
+    /// assert_eq!(conversion.std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::input`] declares uncertainty; [`Self::nominal`] reads the stored value.
     pub fn exact(value: T) -> Self {
         Self {
             nominal: value,
@@ -57,10 +93,32 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
 
     /// Creates `N` correlated inputs from nominal values and a covariance matrix.
     ///
-    /// The Cholesky factorization and its checks are those of `correlated_values`, with
-    /// the absolute tolerance `max(1e-12, 64 * T::EPSILON) * max(abs(cov[i][j]))`. Returns
-    /// `None` for a non-finite entry, an asymmetric or a not positive semidefinite matrix.
-    /// The derivatives of the results are with respect to `N` independent unit inputs.
+    /// # Usage
+    /// Use for measurements whose covariance is known; use [`Self::input`] for
+    /// independent inputs. Nominals have each quantity's units; `cov[i][j]` has the
+    /// product of units of quantities `i` and `j`. Nominals are not restricted.
+    /// The finite matrix must be symmetric and positive semidefinite within absolute
+    /// tolerance `max(1e-12, 64 * T::EPSILON) * max(abs(cov[i][j]))`.
+    /// Empty and singular matrices are valid. Prefer `f64` for tighter checks:
+    /// `f32` uses about `7.63e-6` times the matrix scale instead of `1e-12`.
+    /// Treat the returned values as one input basis; do not mix unrelated index bases.
+    ///
+    /// # Errors
+    /// Returns `None` for a nonfinite covariance entry, asymmetry beyond tolerance,
+    /// or a matrix that fails the positive semidefinite check. Nonfinite Cholesky
+    /// residuals or factors also return `None`. Nominals are not validated.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let [a, b] = UncertainN::<f64, 2>::correlated(
+    ///     [3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]],
+    /// ).unwrap();
+    /// assert_eq!(a.covariance(&b), 0.5);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::input`] declares an indexed input; [`Self::covariance`] checks a pair's covariance.
     pub fn correlated(nominals: [T; N], cov: [[T; N]; N]) -> Option<[Self; N]> {
         let finite = |value: T| T::fabs(value) < k(f64::INFINITY);
         let mut scale = k(0.0);
@@ -112,16 +170,66 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     }
 
     /// Returns the nominal value.
+    ///
+    /// # Usage
+    /// Use to read the central value in the quantity's units, including NaN or infinity.
+    /// This does not include uncertainty; read [`Self::std_dev`] alongside it when
+    /// reporting a measurement. No range check or unit conversion is performed.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// assert_eq!(length.nominal(), 3.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::std_dev`] gives uncertainty in the same units; [`Self::derivatives`] gives sensitivities.
     pub fn nominal(&self) -> T {
         self.nominal
     }
 
     /// Returns the derivatives with respect to the inputs `0..N`.
+    ///
+    /// # Usage
+    /// Use to inspect sensitivities in index order `0..N`; use [`Self::std_dev`] for
+    /// total uncertainty. Each derivative has output units divided by its input units.
+    /// Unused inputs have zero derivative; undefined active derivatives may be NaN.
+    /// After [`Self::correlated`], indices refer to independent unit inputs, not the
+    /// original correlated measurements. These are derivatives, not uncertainty contributions.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// let doubled = length + length;
+    /// assert_eq!(doubled.derivatives(), &[2.0]);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::std_dev`] combines sensitivities with deviations; [`Self::correlated`] changes the input basis.
     pub fn derivatives(&self) -> &[T; N] {
         &self.derivatives
     }
 
     /// Returns the standard deviation, using a scaled norm to avoid overflow.
+    ///
+    /// # Usage
+    /// Use for the first-order standard uncertainty in the nominal value's units.
+    /// A scaled norm avoids intermediate squaring overflow; [`Self::variance`] gives
+    /// squared units and can overflow sooner. Undefined active derivatives yield NaN,
+    /// including when an input deviation is zero. Exact values give zero.
+    /// Use `f64` when `f32` rounding, overflow, or underflow would affect the result.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// assert_eq!(length.std_dev(), 0.5);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::variance`] gives squared uncertainty; [`Self::nominal`] gives the central value.
     pub fn std_dev(&self) -> T {
         self.terms(k(1.0)).fold(k(0.0), |norm, term| {
             // Preserve undefined derivatives even if another term is infinite.
@@ -134,16 +242,73 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     }
 
     /// Returns the variance of the linear approximation.
+    ///
+    /// # Usage
+    /// Use for first-order uncertainty in squared nominal units; use [`Self::std_dev`]
+    /// for reporting in the original units. This is self-covariance, so products can
+    /// overflow or underflow even when the standard deviation is representable.
+    /// Undefined active derivatives yield NaN; exact values give zero.
+    /// Prefer `f64` if the squared result is outside the normal `f32` range.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// assert_eq!(length.variance(), 0.25);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::std_dev`] uses a scaled norm; [`Self::covariance`] compares two values;
+    /// [`crate::variance_batch`] processes slices.
     pub fn variance(&self) -> T {
         self.covariance(self)
     }
 
     /// Returns the covariance contributed by the inputs both values depend on.
+    ///
+    /// # Usage
+    /// Use for shared-input covariance, in the product of the two quantities' units;
+    /// use [`Self::correlation`] for a dimensionless measure. Both values must use the
+    /// same indexed input basis and consistent input deviations. Separate measurements
+    /// need separate indices; equal indices are treated as the same input.
+    /// Unused inputs contribute zero; undefined shared derivatives can yield NaN.
+    /// Products can overflow or underflow; prefer `f64` when `f32` range is insufficient.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// let doubled = length + length;
+    /// assert_eq!(length.covariance(&doubled), 0.5);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::correlation`] normalizes covariance; [`Self::variance`] gives self-covariance;
+    /// [`crate::covariance_batch`] processes corresponding slice elements.
     pub fn covariance(&self, other: &Self) -> T {
         self.scaled_covariance(other, k(1.0), k(1.0))
     }
 
     /// Returns the correlation coefficient, or NaN if either deviation is zero.
+    ///
+    /// # Usage
+    /// Use for a dimensionless correlation coefficient; use [`Self::covariance`] when
+    /// units matter. Both values must share an indexed input basis with consistent
+    /// deviations. For finite, defined inputs with nonzero deviations the mathematical
+    /// coefficient lies in `[-1, 1]`; floating-point results are not clamped.
+    /// Zero deviation on either side returns NaN, not zero correlation.
+    /// Undefined derivatives and nonfinite arithmetic can also yield NaN.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// let doubled = length + length;
+    /// assert_eq!(length.correlation(&doubled), 1.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::covariance`] retains units; [`Self::std_dev`] supplies the normalization.
     pub fn correlation(&self, other: &Self) -> T {
         let (sa, sb) = (self.std_dev(), other.std_dev());
         if sa == k(0.0) || sb == k(0.0) {
@@ -160,36 +325,169 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
         atanh => d_atanh, abs => d_abs, erf => d_erf, erfc => d_erfc, gamma => d_gamma);
 
     /// Returns `log(self, base)` with first-order propagation.
+    ///
+    /// # Usage
+    /// Use for a dimensionless positive value with an exact, dimensionless base;
+    /// use [`Self::ln`] or [`Self::log10`] for those common bases.
+    /// The base must be positive and different from one. Invalid domains propagate
+    /// NaN derivatives for active inputs, rather than returning an error.
+    /// Do not pass a dimensional quantity or treat an uncertain base as exact.
+    /// Prefer `f64` if `f32` rounding would move the value or base across a domain edge.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let ratio = UncertainN::<f64, 1>::input(0, 1.0, 0.5).unwrap();
+    /// let result = UncertainN::log(ratio, 2.0);
+    /// assert_eq!(result.nominal(), 0.0);
+    /// assert!(result.std_dev() > 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::ln`] uses the natural base; [`Self::log10`] uses base ten;
+    /// [`Self::log2`] uses base two.
     pub fn log(self, base: T) -> Self {
         let (value, derivative) = math::d_log(self.nominal, base);
         self.unary(value, derivative)
     }
 
     /// Returns `powi(self, exponent)` with first-order propagation.
+    ///
+    /// # Usage
+    /// Use for an exact integer exponent; use [`Self::powf`] for a fractional exponent
+    /// or [`Self::pow`] for an uncertain one. The exponent is dimensionless `i32`;
+    /// output units are the base units raised to that power. Negative bases are valid.
+    /// At zero base, a negative exponent has an undefined derivative; exponents zero
+    /// and one have derivatives zero and one. Overflow follows the scalar arithmetic.
+    /// With `f32`, large `i32` exponents can round when converted to the scalar type;
+    /// use `f64` when that loss of integer precision matters.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// let area = UncertainN::powi(length, 2);
+    /// assert_eq!(area.nominal(), 9.0);
+    /// assert_eq!(area.std_dev(), 3.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::powf`] accepts a scalar exponent; [`Self::pow`] propagates exponent uncertainty;
+    /// [`Self::sqrt`] computes a square root.
     pub fn powi(self, exponent: i32) -> Self {
         let (value, derivative) = math::d_powi(self.nominal, exponent);
         self.unary(value, derivative)
     }
 
     /// Returns `powf(self, exponent)` with first-order propagation.
+    ///
+    /// # Usage
+    /// Use for an exact, dimensionless scalar exponent; use [`Self::powi`] for an
+    /// integer or [`Self::pow`] for an uncertain exponent. Output units are base units
+    /// raised to the exponent. Negative bases require an integer exponent.
+    /// At zero base, exponents below one except zero have undefined derivatives;
+    /// exponents zero and one have derivatives zero and one. Invalid real derivatives
+    /// propagate NaN for active inputs. Prefer `f64` when `f32` rounding changes the
+    /// domain or the result is outside the normal `f32` range.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let length = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// let area = UncertainN::powf(length, 2.0);
+    /// assert_eq!(area.nominal(), 9.0);
+    /// assert_eq!(area.std_dev(), 3.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::powi`] accepts an integer exponent; [`Self::pow`] includes exponent uncertainty;
+    /// [`Self::sqrt`] computes a square root.
     pub fn powf(self, exponent: T) -> Self {
         let (value, derivative) = math::d_powf(self.nominal, exponent);
         self.unary(value, derivative)
     }
 
     /// Returns `pow(self, rhs)`, retaining correlations between both operands.
+    ///
+    /// # Usage
+    /// Use when the dimensionless exponent is uncertain; use [`Self::powf`] for an
+    /// exact scalar exponent. Use a dimensionless, positive base for both partials
+    /// to be defined. The exponent partial is undefined for a nonpositive base;
+    /// the base partial follows [`Self::powf`], including its zero-base exceptions.
+    /// Both operands must share an indexed input basis with consistent deviations.
+    /// Undefined active partials propagate NaN. Prefer `f64` when `f32` rounding
+    /// would cross a domain edge or cause overflow or underflow.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let base = UncertainN::<f64, 2>::input(0, 1.0, 0.5).unwrap();
+    /// let exponent = UncertainN::<f64, 2>::input(1, 2.0, 0.5).unwrap();
+    /// let result = UncertainN::pow(base, exponent);
+    /// assert_eq!(result.nominal(), 1.0);
+    /// assert_eq!(result.std_dev(), 1.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::powf`] holds the exponent exact; [`Self::powi`] accepts an integer exponent;
+    /// [`Self::log`] computes a logarithm with an exact base.
     pub fn pow(self, rhs: Self) -> Self {
         let (value, left, right) = math::d_pow(self.nominal, rhs.nominal);
         self.combine(&rhs, value, left, right)
     }
 
     /// Returns `atan2(self, rhs)`, retaining correlations between both operands.
+    ///
+    /// # Usage
+    /// Use `UncertainN::atan2(y, x)` for a quadrant-aware angle in radians; use [`Self::atan`]
+    /// when a dimensionless ratio alone suffices. Coordinates must have the same units
+    /// and share an indexed input basis with consistent deviations.
+    /// The origin and branch cut `y == 0` with `x < 0` have undefined partials;
+    /// active dependencies then propagate NaN. Do not swap the coordinate order
+    /// or interpret the result as degrees. Prefer `f64` if `f32` rounding would
+    /// move a coordinate onto the origin or branch cut.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let y = UncertainN::<f64, 1>::input(0, 0.0, 0.5).unwrap();
+    /// let x = UncertainN::<f64, 1>::exact(2.0);
+    /// let angle = UncertainN::atan2(y, x);
+    /// assert_eq!(angle.nominal(), 0.0);
+    /// assert_eq!(angle.std_dev(), 0.25);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::atan`] accepts a ratio; [`Self::hypot`] gives the radial magnitude;
+    /// [`Self::sin`] takes an angle in radians.
     pub fn atan2(self, rhs: Self) -> Self {
         let (value, left, right) = math::d_atan2(self.nominal, rhs.nominal);
         self.combine(&rhs, value, left, right)
     }
 
     /// Returns `hypot(self, rhs)`, retaining correlations between both operands.
+    ///
+    /// # Usage
+    /// Use for the magnitude of two components with the same units; the result has
+    /// those units. The scalar norm is scaled to avoid intermediate squaring overflow.
+    /// Both operands must share an indexed input basis with consistent deviations.
+    /// At the origin both partials are undefined and active inputs propagate NaN,
+    /// even if their deviations are zero. Use [`Self::std_dev`] to combine a value's
+    /// uncertainty contributions. Prefer `f64` when `f32` range is insufficient.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let x = UncertainN::<f64, 1>::input(0, 3.0, 0.5).unwrap();
+    /// let y = UncertainN::<f64, 1>::exact(0.0);
+    /// let radius = UncertainN::hypot(x, y);
+    /// assert_eq!(radius.nominal(), 3.0);
+    /// assert_eq!(radius.std_dev(), 0.5);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::atan2`] gives the direction; [`Self::sqrt`] takes a square root;
+    /// [`Self::std_dev`] computes standard uncertainty.
     pub fn hypot(self, rhs: Self) -> Self {
         let (value, left, right) = math::d_hypot(self.nominal, rhs.nominal);
         self.combine(&rhs, value, left, right)
