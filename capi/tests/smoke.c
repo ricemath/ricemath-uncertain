@@ -93,70 +93,41 @@ static double sum_count(const double *x, size_t n, void *user_data)
     return sum;
 }
 
-int main(void)
+/* Compare floating-point object bytes without including struct padding. */
+static int same_double_bits(double first, double second)
 {
-    rm_uncertain *x = NULL;
-    rm_uncertain *y = NULL;
-    rm_uncertain *clone = NULL;
-    rm_uncertain *exact = NULL;
-    rm_uncertain *out;
-    rm_uncertain *pair[2] = {NULL, NULL};
-    double cov = NAN;
-    double corr = NAN;
-    const double nominals[] = {1.0, 2.0};
-    const double matrix[] = {0.04, 0.01, 0.01, 0.09};
-    const double asymmetric[] = {1.0, 0.5, 0.0, 1.0};
-    const char *names[] = {"ok", "invalid_std_dev", "dimension_mismatch",
-        "non_finite_covariance", "not_symmetric", "null_pointer", "panic",
-        "unknown_error", "not_positive_semidefinite", "var_id_exhausted"};
-    const int32_t codes[] = {RM_UNCERTAIN_OK, RM_UNCERTAIN_INVALID_STD_DEV,
-        RM_UNCERTAIN_DIMENSION_MISMATCH, RM_UNCERTAIN_NON_FINITE_COVARIANCE,
-        RM_UNCERTAIN_NOT_SYMMETRIC, RM_UNCERTAIN_NULL_POINTER, RM_UNCERTAIN_PANIC,
-        RM_UNCERTAIN_UNKNOWN_ERROR, RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE,
-        RM_UNCERTAIN_VAR_ID_EXHAUSTED};
-    size_t i;
+    unsigned char first_bytes[sizeof first];
+    unsigned char second_bytes[sizeof second];
+    memcpy(first_bytes, &first, sizeof first);
+    memcpy(second_bytes, &second, sizeof second);
+    return memcmp(first_bytes, second_bytes, sizeof first_bytes) == 0;
+}
 
-    check(rm_uncertain_new(3.0, 0.4, &x) == 0, "new x", "status");
-    check(rm_uncertain_new(2.0, 0.3, &y) == 0, "new y", "status");
-    {
-        rm_uncertain *inputs[] = {x, y};
-        rm_uncertain_mc_result first = {0};
-        rm_uncertain_mc_result second = {0};
-        unsigned long count = 0;
-        check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &first) == 0,
-              "monte carlo", "first status");
-        check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &second) == 0,
-              "monte carlo", "second status");
-        check(first.samples == 1000 && second.samples == 1000, "monte carlo", "samples");
-        check(count == 2000, "monte carlo", "callback count");
-        check(first.low <= first.mean && first.mean <= first.high, "monte carlo", "quantiles");
-        check(memcmp(&first, &second, sizeof first) == 0, "monte carlo", "same seed bits");
-        check(rm_uncertain_monte_carlo(inputs, 2, NULL, &count, 1000, 7, &second) == 5,
-              "monte carlo", "null callback");
-    }
-    RESULT("add", rm_uncertain_add(x, y, &r), 5.0, hypot(0.4, 0.3));
-    RESULT("mul", rm_uncertain_mul(x, y, &r), 6.0, hypot(2.0 * 0.4, 3.0 * 0.3));
-    RESULT("sub self", rm_uncertain_sub(x, x, &r), 0.0, 0.0);
-    RESULT("div", rm_uncertain_div(x, y, &r), 1.5, -1.0);
-    RESULT("neg", rm_uncertain_neg(x, &r), -3.0, 0.4);
-    check(rm_uncertain_covariance(x, x, &cov) == 0, "covariance self", "status");
-    check(near(cov, read_value(rm_uncertain_variance, x, "variance")),
-          "covariance self", "equals variance");
-    check(rm_uncertain_correlation(x, x, &corr) == 0, "correlation self", "status");
-    check(near(corr, 1.0), "correlation self", "value");
-    check(rm_uncertain_correlation(x, y, &corr) == 0, "correlation independent", "status");
-    check(near(corr, 0.0), "correlation independent", "value");
-    clone = x;
-    check(rm_uncertain_clone(clone, &clone) == 0, "clone aliased output", "status");
-    /* On error clone still aliases x and must not be freed twice. */
-    if (clone == x) {
-        clone = NULL;
-    }
-    RESULT("clone difference", rm_uncertain_sub(clone, x, &r), 0.0, 0.0);
-    check(rm_uncertain_exact(7.0, &exact) == 0, "exact", "status");
-    inspect(exact, "exact", 7.0, 0.0);
+static void check_monte_carlo(rm_uncertain *x, rm_uncertain *y)
+{
+    rm_uncertain *inputs[] = {x, y};
+    rm_uncertain_mc_result first = {0};
+    rm_uncertain_mc_result second = {0};
+    unsigned long count = 0;
+    check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &first) == 0,
+          "monte carlo", "first status");
+    check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &second) == 0,
+          "monte carlo", "second status");
+    check(first.samples == 1000 && second.samples == 1000, "monte carlo", "samples");
+    check(count == 2000, "monte carlo", "callback count");
+    check(first.low <= first.mean && first.mean <= first.high, "monte carlo", "quantiles");
+    check(same_double_bits(first.mean, second.mean) &&
+          same_double_bits(first.std_dev, second.std_dev) &&
+          same_double_bits(first.low, second.low) &&
+          same_double_bits(first.high, second.high) &&
+          first.samples == second.samples, "monte carlo", "same seed bits");
+    check(rm_uncertain_monte_carlo(inputs, 2, NULL, &count, 1000, 7, &second) == 5,
+          "monte carlo", "null callback");
+}
 
-    for (i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
+static void check_unary_math(void)
+{
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
         rm_uncertain *input = NULL;
         check(rm_uncertain_new(cases[i].input, 0.1, &input) == 0,
               cases[i].name, "input status");
@@ -164,13 +135,15 @@ int main(void)
                cases[i].reference(cases[i].input), -1.0);
         rm_uncertain_free(input);
     }
-    RESULT("log", rm_uncertain_log(x, 2.0, &r), log(3.0) / log(2.0), -1.0);
-    RESULT("powf", rm_uncertain_powf(x, 2.5, &r), pow(3.0, 2.5), -1.0);
-    RESULT("powi", rm_uncertain_powi(x, 3, &r), pow(3.0, 3.0), -1.0);
-    RESULT("pow", rm_uncertain_pow(x, y, &r), pow(3.0, 2.0), -1.0);
-    RESULT("atan2", rm_uncertain_atan2(x, y, &r), atan2(3.0, 2.0), -1.0);
-    RESULT("hypot", rm_uncertain_hypot(x, y, &r), hypot(3.0, 2.0), -1.0);
+}
 
+static void check_correlated(rm_uncertain *x, rm_uncertain *y)
+{
+    rm_uncertain *pair[2] = {NULL, NULL};
+    double cov = NAN;
+    const double nominals[] = {1.0, 2.0};
+    const double matrix[] = {0.04, 0.01, 0.01, 0.09};
+    const double asymmetric[] = {1.0, 0.5, 0.0, 1.0};
     check(rm_uncertain_correlated_values(nominals, matrix, 2, pair) == 0,
           "correlated", "status");
     check(rm_uncertain_covariance(pair[0], pair[1], &cov) == 0,
@@ -193,6 +166,71 @@ int main(void)
     check(rm_uncertain_correlated_values(nominals, asymmetric, 2, pair) == 4,
           "asymmetric", "status");
     check(pair[0] == x && pair[1] == y, "asymmetric", "outputs unchanged");
+}
+
+static void check_status_names(void)
+{
+    const char *names[] = {"ok", "invalid_std_dev", "dimension_mismatch",
+        "non_finite_covariance", "not_symmetric", "null_pointer", "panic",
+        "unknown_error", "not_positive_semidefinite", "var_id_exhausted"};
+    const int32_t codes[] = {RM_UNCERTAIN_OK, RM_UNCERTAIN_INVALID_STD_DEV,
+        RM_UNCERTAIN_DIMENSION_MISMATCH, RM_UNCERTAIN_NON_FINITE_COVARIANCE,
+        RM_UNCERTAIN_NOT_SYMMETRIC, RM_UNCERTAIN_NULL_POINTER, RM_UNCERTAIN_PANIC,
+        RM_UNCERTAIN_UNKNOWN_ERROR, RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE,
+        RM_UNCERTAIN_VAR_ID_EXHAUSTED};
+
+    for (size_t i = 0; i < sizeof names / sizeof names[0]; ++i) {
+        check(codes[i] == (int32_t)i, names[i], "status code");
+        check(strcmp(rm_uncertain_status_name((int32_t)i), names[i]) == 0,
+              names[i], "status text");
+    }
+    check(strcmp(rm_uncertain_status_name(99), "unknown") == 0, "unknown", "status text");
+    check(rm_uncertain_version()[0] != '\0', "version", "not empty");
+}
+
+int main(void)
+{
+    rm_uncertain *x = NULL;
+    rm_uncertain *y = NULL;
+    rm_uncertain *clone = NULL;
+    rm_uncertain *exact = NULL;
+    rm_uncertain *out;
+    double cov = NAN;
+    double corr = NAN;
+    check(rm_uncertain_new(3.0, 0.4, &x) == 0, "new x", "status");
+    check(rm_uncertain_new(2.0, 0.3, &y) == 0, "new y", "status");
+    check_monte_carlo(x, y);
+    RESULT("add", rm_uncertain_add(x, y, &r), 5.0, hypot(0.4, 0.3));
+    RESULT("mul", rm_uncertain_mul(x, y, &r), 6.0, hypot(2.0 * 0.4, 3.0 * 0.3));
+    RESULT("sub self", rm_uncertain_sub(x, x, &r), 0.0, 0.0);
+    RESULT("div", rm_uncertain_div(x, y, &r), 1.5, -1.0);
+    RESULT("neg", rm_uncertain_neg(x, &r), -3.0, 0.4);
+    check(rm_uncertain_covariance(x, x, &cov) == 0, "covariance self", "status");
+    check(near(cov, read_value(rm_uncertain_variance, x, "variance")),
+          "covariance self", "equals variance");
+    check(rm_uncertain_correlation(x, x, &corr) == 0, "correlation self", "status");
+    check(near(corr, 1.0), "correlation self", "value");
+    check(rm_uncertain_correlation(x, y, &corr) == 0, "correlation independent", "status");
+    check(near(corr, 0.0), "correlation independent", "value");
+    clone = x;
+    check(rm_uncertain_clone(clone, &clone) == 0, "clone aliased output", "status");
+    /* On error clone still aliases x and must not be freed twice. */
+    if (clone == x) {
+        clone = NULL;
+    }
+    RESULT("clone difference", rm_uncertain_sub(clone, x, &r), 0.0, 0.0);
+    check(rm_uncertain_exact(7.0, &exact) == 0, "exact", "status");
+    inspect(exact, "exact", 7.0, 0.0);
+
+    check_unary_math();
+    RESULT("log", rm_uncertain_log(x, 2.0, &r), log(3.0) / log(2.0), -1.0);
+    RESULT("powf", rm_uncertain_powf(x, 2.5, &r), pow(3.0, 2.5), -1.0);
+    RESULT("powi", rm_uncertain_powi(x, 3, &r), pow(3.0, 3.0), -1.0);
+    RESULT("pow", rm_uncertain_pow(x, y, &r), pow(3.0, 2.0), -1.0);
+    RESULT("atan2", rm_uncertain_atan2(x, y, &r), atan2(3.0, 2.0), -1.0);
+    RESULT("hypot", rm_uncertain_hypot(x, y, &r), hypot(3.0, 2.0), -1.0);
+
+    check_correlated(x, y);
     out = x;
     check(rm_uncertain_new(1.0, -1.0, &out) == 1, "invalid deviation", "status");
     check(out == x, "invalid deviation", "output unchanged");
@@ -200,13 +238,7 @@ int main(void)
     check(rm_uncertain_neg(NULL, &out) == 5, "null input", "status");
     check(out == x, "null input", "output unchanged");
     rm_uncertain_free(NULL);
-    for (i = 0; i < sizeof names / sizeof names[0]; ++i) {
-        check(codes[i] == (int32_t)i, names[i], "status code");
-        check(strcmp(rm_uncertain_status_name((int32_t)i), names[i]) == 0,
-              names[i], "status text");
-    }
-    check(strcmp(rm_uncertain_status_name(99), "unknown") == 0, "unknown", "status text");
-    check(rm_uncertain_version()[0] != '\0', "version", "not empty");
+    check_status_names();
     rm_uncertain_free(exact);
     rm_uncertain_free(clone);
     rm_uncertain_free(x);
