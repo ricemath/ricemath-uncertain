@@ -1,8 +1,4 @@
 //! Batch API: every lane equals the scalar operator bit for bit. Needs no `alloc` feature.
-#![expect(
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_uncertain::{
     BatchError, UncertainN, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
     sub_batch, variance_batch,
@@ -89,7 +85,7 @@ macro_rules! suite {
                 for n in [0_usize, 1, 63, 64, 65, 200] {
                     let pairs: Vec<(U, U)> = (0..n)
                         .map(|k| {
-                            let s = <$t>::from((k % 7) as u8);
+                            let s = <$t>::from(u8::try_from(k % 7).unwrap());
                             (x * s + y, y - U::exact(s))
                         })
                         .collect();
@@ -130,8 +126,9 @@ macro_rules! suite {
     };
 }
 suite!(f64_lanes, cases_lanes_equal_scalar_f64, f64, u64, |v| v);
-suite!(f32_lanes, cases_lanes_equal_scalar_f32, f32, u32, |v| v
-    as f32);
+suite!(f32_lanes, cases_lanes_equal_scalar_f32, f32, u32, |v| {
+    serde_json::from_value(Value::from(v)).unwrap()
+});
 
 type Op = fn(
     &[UncertainN<f64, 2>],
