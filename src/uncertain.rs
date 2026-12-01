@@ -276,7 +276,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let log_ratio = Uncertain::new(0.0, 0.125).unwrap();
-    /// let ratio = log_ratio.exp();
+    /// let ratio = Uncertain::exp(&log_ratio);
     /// assert_eq!(ratio.nominal(), 1.0);
     /// assert_eq!(ratio.std_dev(), 0.125);
     /// ```
@@ -305,7 +305,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let doublings = Uncertain::new(3.0, 0.125).unwrap();
-    /// let ratio = doublings.exp2();
+    /// let ratio = Uncertain::exp2(&doublings);
     /// assert_eq!(ratio.nominal(), 8.0);
     /// assert!(ratio.std_dev() > 0.0);
     /// ```
@@ -335,7 +335,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let log_growth = Uncertain::new(0.001, 0.0001).unwrap();
-    /// let fractional_growth = log_growth.exp_m1();
+    /// let fractional_growth = Uncertain::exp_m1(&log_growth);
     /// assert!(fractional_growth.nominal() > 0.001);
     /// assert!(fractional_growth.nominal() < 0.002);
     /// assert!(fractional_growth.std_dev() > 0.0);
@@ -366,9 +366,9 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let ratio = Uncertain::new(2.0, 0.125).unwrap();
-    /// let log_ratio = ratio.ln();
+    /// let log_ratio = Uncertain::ln(&ratio);
     /// assert_eq!(log_ratio.std_dev(), 0.0625);
-    /// assert!((log_ratio.exp().nominal() - ratio.nominal()).abs() < 1e-12);
+    /// assert!((Uncertain::exp(&log_ratio).nominal() - ratio.nominal()).abs() < 1e-12);
     /// ```
     ///
     /// # See also
@@ -396,9 +396,9 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let fractional_growth = Uncertain::new(0.25, 0.125).unwrap();
-    /// let log_growth = fractional_growth.ln_1p();
+    /// let log_growth = Uncertain::ln_1p(&fractional_growth);
     /// assert!((log_growth.std_dev() - 0.1).abs() < 1e-12);
-    /// assert!((log_growth.exp_m1().nominal() - 0.25).abs() < 1e-12);
+    /// assert!((Uncertain::exp_m1(&log_growth).nominal() - 0.25).abs() < 1e-12);
     /// ```
     ///
     /// # See also
@@ -426,7 +426,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let intensity_ratio = Uncertain::new(100.0, 1.0).unwrap();
-    /// let decades = intensity_ratio.log10();
+    /// let decades = Uncertain::log10(&intensity_ratio);
     /// assert!((decades.nominal() - 2.0).abs() < 1e-12);
     /// assert!(decades.std_dev() > 0.0);
     /// ```
@@ -456,7 +456,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let ratio = Uncertain::new(8.0, 0.125).unwrap();
-    /// let doublings = ratio.log2();
+    /// let doublings = Uncertain::log2(&ratio);
     /// assert_eq!(doublings.nominal(), 3.0);
     /// assert!(doublings.std_dev() > 0.0);
     /// ```
@@ -487,7 +487,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let area = Uncertain::new(4.0, 0.5).unwrap(); // square metres
-    /// let side = area.sqrt();
+    /// let side = Uncertain::sqrt(&area);
     /// assert_eq!(side.nominal(), 2.0); // metres
     /// assert_eq!(side.std_dev(), 0.125);
     /// ```
