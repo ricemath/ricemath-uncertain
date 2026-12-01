@@ -15,15 +15,14 @@ import "math"
 // Float is the set of scalar types of the math functions.
 type Float interface{ ~float32 | ~float64 }
 
-func k[T Float](v float64) T { return T(v) }
+func k[T Float](v float64) T  { return T(v) }
+func isNaN[T Float](x T) bool { return math.IsNaN(float64(x)) }
 
 // lift and lift2 are the libm boundary: a math function in float64, rounded to T.
 func lift[T Float](f func(float64) float64, x T) T { return T(f(float64(x))) }
 func lift2[T Float](f func(float64, float64) float64, x, y T) T {
 	return T(f(float64(x), float64(y)))
 }
-
-func isNaN[T Float](x T) bool { return math.IsNaN(float64(x)) }
 
 // fmax returns the other argument when one is NaN, as libm does.
 func fmax[T Float](x, y T) T {
@@ -32,8 +31,6 @@ func fmax[T Float](x, y T) T {
 	}
 	return x
 }
-
-func second[T Float](_, derivative T) T { return derivative }
 
 // hypotT selects hypotf for a 32-bit T, found by rounding a value that needs more bits.
 func hypotT[T Float](x, y T) T {
@@ -95,6 +92,7 @@ func dCos[T Float](x T) (T, T) { return lift(math.Cos, x), -lift(math.Sin, x) }
 func dTan[T Float](x T) (T, T) {
 	return lift(math.Tan, x), 1 / lift(math.Cos, x) / lift(math.Cos, x)
 }
+func second[T Float](_, derivative T) T { return derivative }
 func dAsin[T Float](x T) (T, T) {
 	return lift(math.Asin, x), defined(lift(math.Abs, x) < 1, 1/lift(math.Sqrt, T((1-x)*(1+x))))
 }
