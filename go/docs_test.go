@@ -23,7 +23,9 @@ func fencedBlocks(t *testing.T, document, language string) []docBlock {
 			continue
 		}
 		start := i + 1
-		for i++; i < len(lines) && lines[i] != "```"; i++ {
+		i++
+		for i < len(lines) && lines[i] != "```" {
+			i++
 		}
 		if i == len(lines) {
 			t.Fatalf("docs/go.md:%d: unclosed %s block", start, language)
@@ -117,11 +119,12 @@ func compareDocOutput(t *testing.T, want, got string, firstLine int) {
 	t.Helper()
 	wanted, actual := strings.Split(want, "\n"), strings.Split(got, "\n")
 	for i := 0; i < max(len(wanted), len(actual)); i++ {
-		if i >= len(actual) {
+		switch {
+		case i >= len(actual):
 			t.Errorf("docs/go.md:%d: missing output line %q", firstLine+i, wanted[i])
-		} else if i >= len(wanted) {
+		case i >= len(wanted):
 			t.Errorf("docs/go.md:%d: unexpected output line %q", firstLine+i, actual[i])
-		} else if wanted[i] != actual[i] {
+		case wanted[i] != actual[i]:
 			t.Errorf("docs/go.md:%d: output line got %q; want %q", firstLine+i, actual[i], wanted[i])
 		}
 	}
