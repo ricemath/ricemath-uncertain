@@ -123,3 +123,44 @@ func TestCholeskyZeroAndToleranceBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestCorrelatedAveragingAndIsolation(t *testing.T) {
+	tol := specNumber(t, "relative tolerance ")
+	cov := [][]float64{{1, 0.5}, {0.5 + tol, 4}}
+	values, err := CorrelatedValues([]float64{2, 3}, cov)
+	if err != nil {
+		t.Fatal(err)
+	}
+	average := float64(0.5*cov[0][1]) + float64(0.5*cov[1][0])
+	if Covariance(values[0], values[1]) != average || cov[0][1] != 0.5 || cov[1][0] != 0.5+tol {
+		t.Fatal("accepted asymmetry was not averaged without mutation")
+	}
+	other, err := CorrelatedValues([]float64{2, 3}, cov)
+	if err != nil || Covariance(values[0], other[0]) != 0 {
+		t.Fatalf("separate calls share inputs: %v", err)
+	}
+	cov[0][0] = 0
+	if values[0].StdDev() != 1 {
+		t.Fatal("result aliases covariance storage")
+	}
+	empty, err := CorrelatedValues(nil, nil)
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Fatalf("empty construction: %v, %v", empty, err)
+	}
+}
+
+func TestCholeskyValidationOrder(t *testing.T) {
+	for _, c := range []struct {
+		cov [][]float64
+		err error
+	}{
+		{[][]float64{{math.Inf(1)}, {0, 1}}, ErrDimensionMismatch},
+		{[][]float64{{-1, 1}, {0, math.Inf(-1)}}, ErrNonFiniteCovariance},
+		{[][]float64{{-1, 1}, {0, 1}}, ErrNotSymmetric},
+		{[][]float64{{math.SmallestNonzeroFloat64, 1e100}, {1e100, 1}}, ErrNotPositiveSemidefinite},
+	} {
+		if _, err := cholesky(c.cov); !errors.Is(err, c.err) {
+			t.Fatalf("validation order: got %v, want %v", err, c.err)
+		}
+	}
+}

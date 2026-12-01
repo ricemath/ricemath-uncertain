@@ -25,3 +25,12 @@ func evaluate(node fixture.Node, inputs []Uncertain) Uncertain {
 		panic("unknown fixture operation: " + node.Op)
 	}
 }
+
+func TestEvaluateUnknownOperation(t *testing.T) {
+	defer func() {
+		if recover() != "unknown fixture operation: unknown" {
+			t.Fatal("unknown operation did not fail explicitly")
+		}
+	}()
+	evaluate(fixture.Node{Op: "unknown"}, nil)
+}
