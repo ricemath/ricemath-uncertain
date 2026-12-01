@@ -140,141 +140,51 @@ func inspect(op C.int, v, b Value) float64 {
 	check(C.inspect(op, v.pointer(), other, &out))
 	return float64(out)
 }
-
-// Clone returns the C library clone result with separate ownership.
-func (v Value) Clone() Value { return v.unary(0) }
-
-// Neg returns the C library neg result with separate ownership.
-func (v Value) Neg() Value { return v.unary(1) }
-
-// Exp returns the C library exp result with separate ownership.
-func (v Value) Exp() Value { return v.unary(2) }
-
-// Exp2 returns the C library exp2 result with separate ownership.
-func (v Value) Exp2() Value { return v.unary(3) }
-
-// ExpM1 returns the C library exp_m1 result with separate ownership.
-func (v Value) ExpM1() Value { return v.unary(4) }
-
-// Ln returns the C library ln result with separate ownership.
-func (v Value) Ln() Value { return v.unary(5) }
-
-// Ln1p returns the C library ln_1p result with separate ownership.
-func (v Value) Ln1p() Value { return v.unary(6) }
-
-// Log10 returns the C library log10 result with separate ownership.
-func (v Value) Log10() Value { return v.unary(7) }
-
-// Log2 returns the C library log2 result with separate ownership.
-func (v Value) Log2() Value { return v.unary(8) }
-
-// Sqrt returns the C library sqrt result with separate ownership.
-func (v Value) Sqrt() Value { return v.unary(9) }
-
-// Cbrt returns the C library cbrt result with separate ownership.
-func (v Value) Cbrt() Value { return v.unary(10) }
-
-// Sin returns the C library sin result with separate ownership.
-func (v Value) Sin() Value { return v.unary(11) }
-
-// Cos returns the C library cos result with separate ownership.
-func (v Value) Cos() Value { return v.unary(12) }
-
-// Tan returns the C library tan result with separate ownership.
-func (v Value) Tan() Value { return v.unary(13) }
-
-// Asin returns the C library asin result with separate ownership.
-func (v Value) Asin() Value { return v.unary(14) }
-
-// Acos returns the C library acos result with separate ownership.
-func (v Value) Acos() Value { return v.unary(15) }
-
-// Atan returns the C library atan result with separate ownership.
-func (v Value) Atan() Value { return v.unary(16) }
-
-// Sinh returns the C library sinh result with separate ownership.
-func (v Value) Sinh() Value { return v.unary(17) }
-
-// Cosh returns the C library cosh result with separate ownership.
-func (v Value) Cosh() Value { return v.unary(18) }
-
-// Tanh returns the C library tanh result with separate ownership.
-func (v Value) Tanh() Value { return v.unary(19) }
-
-// Asinh returns the C library asinh result with separate ownership.
-func (v Value) Asinh() Value { return v.unary(20) }
-
-// Acosh returns the C library acosh result with separate ownership.
-func (v Value) Acosh() Value { return v.unary(21) }
-
-// Atanh returns the C library atanh result with separate ownership.
-func (v Value) Atanh() Value { return v.unary(22) }
-
-// Abs returns the C library abs result with separate ownership.
-func (v Value) Abs() Value { return v.unary(23) }
-
-// Erf returns the C library erf result with separate ownership.
-func (v Value) Erf() Value { return v.unary(24) }
-
-// Erfc returns the C library erfc result with separate ownership.
-func (v Value) Erfc() Value { return v.unary(25) }
-
-// Gamma returns the C library gamma result with separate ownership.
-func (v Value) Gamma() Value { return v.unary(26) }
-
-// Add returns the C library add result with separate ownership.
-func (v Value) Add(b Value) Value { return v.binary(0, b) }
-
-// Sub returns the C library sub result with separate ownership.
-func (v Value) Sub(b Value) Value { return v.binary(1, b) }
-
-// Mul returns the C library mul result with separate ownership.
-func (v Value) Mul(b Value) Value { return v.binary(2, b) }
-
-// Div returns the C library div result with separate ownership.
-func (v Value) Div(b Value) Value { return v.binary(3, b) }
-
-// Pow returns the C library pow result with separate ownership.
-func (v Value) Pow(b Value) Value { return v.binary(4, b) }
-
-// Atan2 returns the C library atan2 result with separate ownership.
-func (v Value) Atan2(b Value) Value { return v.binary(5, b) }
-
-// Hypot returns the C library hypot result with separate ownership.
-func (v Value) Hypot(b Value) Value { return v.binary(6, b) }
-
-// Log returns the corresponding C library result.
-func (v Value) Log(base float64) Value { return v.scalar(0, base) }
-
-// Powf returns the corresponding C library result.
+func (v Value) Clone() Value                { return v.unary(0) }
+func (v Value) Neg() Value                  { return v.unary(1) }
+func (v Value) Exp() Value                  { return v.unary(2) }
+func (v Value) Exp2() Value                 { return v.unary(3) }
+func (v Value) ExpM1() Value                { return v.unary(4) }
+func (v Value) Ln() Value                   { return v.unary(5) }
+func (v Value) Ln1p() Value                 { return v.unary(6) }
+func (v Value) Log10() Value                { return v.unary(7) }
+func (v Value) Log2() Value                 { return v.unary(8) }
+func (v Value) Sqrt() Value                 { return v.unary(9) }
+func (v Value) Cbrt() Value                 { return v.unary(10) }
+func (v Value) Sin() Value                  { return v.unary(11) }
+func (v Value) Cos() Value                  { return v.unary(12) }
+func (v Value) Tan() Value                  { return v.unary(13) }
+func (v Value) Asin() Value                 { return v.unary(14) }
+func (v Value) Acos() Value                 { return v.unary(15) }
+func (v Value) Atan() Value                 { return v.unary(16) }
+func (v Value) Sinh() Value                 { return v.unary(17) }
+func (v Value) Cosh() Value                 { return v.unary(18) }
+func (v Value) Tanh() Value                 { return v.unary(19) }
+func (v Value) Asinh() Value                { return v.unary(20) }
+func (v Value) Acosh() Value                { return v.unary(21) }
+func (v Value) Atanh() Value                { return v.unary(22) }
+func (v Value) Abs() Value                  { return v.unary(23) }
+func (v Value) Erf() Value                  { return v.unary(24) }
+func (v Value) Erfc() Value                 { return v.unary(25) }
+func (v Value) Gamma() Value                { return v.unary(26) }
+func (v Value) Add(b Value) Value           { return v.binary(0, b) }
+func (v Value) Sub(b Value) Value           { return v.binary(1, b) }
+func (v Value) Mul(b Value) Value           { return v.binary(2, b) }
+func (v Value) Div(b Value) Value           { return v.binary(3, b) }
+func (v Value) Pow(b Value) Value           { return v.binary(4, b) }
+func (v Value) Atan2(b Value) Value         { return v.binary(5, b) }
+func (v Value) Hypot(b Value) Value         { return v.binary(6, b) }
+func (v Value) Log(base float64) Value      { return v.scalar(0, base) }
 func (v Value) Powf(exponent float64) Value { return v.scalar(1, exponent) }
-
-// Powi returns the corresponding C library result.
-func (v Value) Powi(exponent int32) Value { return v.scalar(2, float64(exponent)) }
-
-// Nominal inspects the C value.
-func (v Value) Nominal() float64 { return inspect(0, v, Value{}) }
-
-// StdDev inspects the C value.
-func (v Value) StdDev() float64 { return inspect(1, v, Value{}) }
-
-// Variance inspects the C value.
-func (v Value) Variance() float64 { return inspect(2, v, Value{}) }
-
-// Covariance returns the shared-input covariance.
-func Covariance(a, b Value) float64 { return inspect(3, a, b) }
-
-// Correlation returns the shared-input correlation.
-func Correlation(a, b Value) float64 { return inspect(4, a, b) }
-
-// Erf applies the C special function.
-func Erf(v Value) Value { return v.Erf() }
-
-// Erfc applies the C special function.
-func Erfc(v Value) Value { return v.Erfc() }
-
-// Gamma applies the C special function.
-func Gamma(v Value) Value { return v.Gamma() }
+func (v Value) Powi(exponent int32) Value   { return v.scalar(2, float64(exponent)) }
+func (v Value) Nominal() float64            { return inspect(0, v, Value{}) }
+func (v Value) StdDev() float64             { return inspect(1, v, Value{}) }
+func (v Value) Variance() float64           { return inspect(2, v, Value{}) }
+func Covariance(a, b Value) float64         { return inspect(3, a, b) }
+func Correlation(a, b Value) float64        { return inspect(4, a, b) }
+func Erf(v Value) Value                     { return v.Erf() }
+func Erfc(v Value) Value                    { return v.Erfc() }
+func Gamma(v Value) Value                   { return v.Gamma() }
 
 // CorrelatedValues constructs separately owned values from a nested covariance matrix.
 func CorrelatedValues(nominals []float64, covariance [][]float64) ([]Value, error) {
