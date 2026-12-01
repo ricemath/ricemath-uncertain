@@ -21,9 +21,11 @@ func require(t testing.TB, ok bool, detail any) {
 	}
 }
 
-func closeValue(v any) {
-	if x, ok := v.(interface{ Close() }); ok {
-		x.Close()
+func closeValues[T any](values ...T) {
+	for _, v := range values {
+		if x, ok := any(v).(interface{ Close() }); ok {
+			x.Close()
+		}
 	}
 }
 
@@ -34,7 +36,7 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 	}
 	if node.Constant != nil {
 		out := exact(*node.Constant)
-		t.Cleanup(func() { closeValue(out) })
+		t.Cleanup(func() { closeValues(out) })
 		return out
 	}
 	a := eval(t, node.Args[0], inputs, exact)
@@ -58,16 +60,15 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 		method := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(node.Op[:1]) + node.Op[1:])
 		out = reflect.ValueOf(a).MethodByName(method).Call(args)[0].Interface().(T)
 	}
-	t.Cleanup(func() { closeValue(out) })
+	t.Cleanup(func() { closeValues(out) })
 	return out
 }
 
 func closeEnough(t *testing.T, got, want, tolerance float64) {
 	t.Helper()
-	if got != want && !(math.IsNaN(got) && math.IsNaN(want)) &&
-		(math.IsNaN(got) || math.IsNaN(want) || math.IsInf(got, 0) || math.IsInf(want, 0) || math.Abs(got-want) > tolerance*math.Abs(want)) {
-		t.Fatalf("got %.17g, want %.17g (tolerance %g)", got, want, tolerance)
-	}
+	require(t, got == want || (math.IsNaN(got) && math.IsNaN(want)) ||
+		(!math.IsInf(got, 0) && !math.IsInf(want, 0) && math.Abs(got-want) <= tolerance*math.Abs(want)),
+		[]float64{got, want, tolerance})
 }
 
 // Given every oracle case, when both packages evaluate it, then header tolerances hold.
@@ -82,9 +83,7 @@ func TestOracleAgreement(t *testing.T) {
 			t.Run(kind+"/"+strconv.Itoa(c.ID), func(t *testing.T) {
 				cv := must(CorrelatedValues(c.Nominals, c.Covariance))
 				gv := must(uncertain.CorrelatedValues(c.Nominals, c.Covariance))
-				for _, x := range cv {
-					defer x.Close()
-				}
+				defer closeValues(cv...)
 				g := eval(t, c.Expression, gv, uncertain.Exact)
 				v := eval(t, c.Expression, cv, Exact)
 				tol := fixture.Tolerance(header, c.Function)
@@ -111,9 +110,7 @@ func TestOracleAgreement(t *testing.T) {
 func TestCovarianceAndMonteCarlo(t *testing.T) {
 	cv := must(CorrelatedValues(sharedCase.Nominals, sharedCase.Covariance))
 	gv := must(uncertain.CorrelatedValues(sharedCase.Nominals, sharedCase.Covariance))
-	for _, v := range cv {
-		defer v.Close()
-	}
+	defer closeValues(cv...)
 	cm, gm := CovarianceMatrix(cv), uncertain.CovarianceMatrix(gv)
 	for i := range cm {
 		for j := range cm[i] {
@@ -164,9 +161,7 @@ type expression[T any] interface {
 func benchmark[T expression[T]](b *testing.B, mc bool, makeValues func([]float64, [][]float64) ([]T, error), monte func([]T, func([]float64) float64, int, uint64) uncertain.McResult) {
 	b.Helper()
 	v := must(makeValues(sharedCase.Nominals, sharedCase.Covariance))
-	for _, x := range v {
-		defer closeValue(x)
-	}
+	defer closeValues(v...)
 	b.ResetTimer()
 	for range b.N {
 		if mc {
@@ -175,9 +170,7 @@ func benchmark[T expression[T]](b *testing.B, mc bool, makeValues func([]float64
 			a, s := v[0].Mul(v[1]), v[2].Sin()
 			r := a.Add(s)
 			r.StdDev()
-			closeValue(a)
-			closeValue(s)
-			closeValue(r)
+			closeValues(a, s, r)
 		}
 	}
 }
