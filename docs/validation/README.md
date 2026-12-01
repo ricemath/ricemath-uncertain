@@ -9,3 +9,4 @@ One page per group of public functions. Each page lists its functions, its sourc
 - [hyperbolic](hyperbolic.md)
 - [special](special.md)
 - [correlation](correlation.md)
+

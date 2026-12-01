@@ -2,28 +2,16 @@
 
 Functions:
 
-- `exp`: e^x.
-- `exp2`: 2^x.
-- `exp_m1`: e^x - 1, accurate near zero.
-- `ln`: Natural logarithm.
-- `ln_1p`: ln(1 + x), accurate near zero.
-- `log10`: Base-10 logarithm.
-- `log2`: Base-2 logarithm.
-- `log`: Logarithm with a constant base argument.
-
-## What each function computes
-
-- e^x. Derivative rule: exp(x).
-- 2^x. Derivative rule: 2^x ln 2.
-- e^x - 1, accurate near zero. Derivative rule: exp(x).
-- Natural logarithm. Derivative rule: 1/x.
-- ln(1 + x), accurate near zero. Derivative rule: 1/(1 + x).
-- Base-10 logarithm. Derivative rule: 1/(x ln 10).
-- Base-2 logarithm. Derivative rule: 1/(x ln 2).
-- Logarithm with a constant base argument. Derivative rule: 1/(x ln base).
+- `exp`: e^x. Derivative rule: exp(x).
+- `exp2`: 2^x. Derivative rule: 2^x ln 2.
+- `exp_m1`: e^x - 1, accurate near zero. Derivative rule: exp(x).
+- `ln`: Natural logarithm. Derivative rule: 1/x.
+- `ln_1p`: ln(1 + x), accurate near zero. Derivative rule: 1/(1 + x).
+- `log10`: Base-10 logarithm. Derivative rule: 1/(x ln 10).
+- `log2`: Base-2 logarithm. Derivative rule: 1/(x ln 2).
+- `log`: Logarithm with a constant base argument. Derivative rule: 1/(x ln base).
 
 Operations with an undefined real derivative return NaN for it (U4), as `docs/derivatives.md` says. Rows of its table for this group:
-
 | ln, log2, log10 | x <= 0 |
 | log(base) | x <= 0, base <= 0, or base == 1 |
 | ln_1p | x <= -1 |
@@ -36,14 +24,7 @@ Operations with an undefined real derivative return NaN for it (U4), as `docs/de
 - Source = committed independent oracle report; locator = docs/oracle-math.md,
 - Cause citations: source = uncertainties 3.2.4; locator = core.py AffineScalarFunc.error_components and AffineScalarFunc.std_dev (lines 467-528); read = direct. Error components multiply a derivative by its input deviation; std_dev evaluates sqrt(sum(delta**2 for delta in self.error_components().values())). Squaring explains tiny_value and overflow_inf. Source = uncertainties 3.2.4; locator = umath_core.py fixed_derivatives, tanh (line 214); read = direct. The expression 1 - math.tanh(x) ** 2 explains saturated_zero and derivative_cancellation. Source = uncertainties 3.2.4; locator = umath_core.py num_deriv_funcs and dispatch (lines 61, 250-253), ops.py partial_derivative (lines 596-653); read = direct. Gamma is dispatched to a numerical central difference (shifted_f_plus - shifted_f_minus) / 2 / step, with step sqrt(epsilon)*abs(input), or sqrt(epsilon) at zero. This explains numerical_derivative and numerical_derivative_near_pole.
 - Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct (API execution). mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct (API execution). Python math public API; locator = compare_math_routes.py function binary64; read = direct (API execution). Licence provenance is recorded in PROVENANCE.md.
-- `exp`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `exp2`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `exp_m1`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `ln`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `ln_1p`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `log10`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `log2`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `log`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
+- `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, `log2`, `log`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
 
 ## How we know it is right
 
