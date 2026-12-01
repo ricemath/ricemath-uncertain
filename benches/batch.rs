@@ -34,12 +34,11 @@ fn measure(lanes: u32, quick: bool, mut operation: impl FnMut() -> Result<()>) -
         .ok_or_else(|| "no samples".into())
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "Lane indices and counts are at most 300000, exactly representable in f32."
-)]
+// Split into exactly representable pieces; all benchmark indices are below 300001.
 fn lane_f32(value: u32) -> f32 {
-    value as f32
+    let low = u16::try_from(value & 0xffff).unwrap_or_default();
+    let high = u16::try_from(value >> 16).unwrap_or_default();
+    f32::from(high) * 65536.0 + f32::from(low)
 }
 
 macro_rules! suite {
