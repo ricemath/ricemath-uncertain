@@ -318,5 +318,5 @@ def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
     """Return the covariance matrix in input order."""
     n = len(values)
     output = (c.c_double * (n * n))()
-    check(lib.rm_uncertain_covariance_matrix((c.c_void_p * n)(*values), n, output))
+    check(lib.rm_uncertain_covariance_matrix((c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values)), n, output))
     return [list(output[i * n : (i + 1) * n]) for i in range(n)]
