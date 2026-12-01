@@ -126,7 +126,6 @@ func sample(x []float64) float64 { return float64(x[0]*x[1]) + math.Sin(x[2]) }
 var sharedCase = fixture.Case{Nominals: []float64{2, 3, 4}, Covariance: [][]float64{{1, .2, .1}, {.2, 2, .3}, {.1, .3, 3}}}
 
 func benchmark[T any](b *testing.B, makeValues func([]float64, [][]float64) ([]T, error), run func([]T)) {
-	b.Helper()
 	v := must(makeValues(sharedCase.Nominals, sharedCase.Covariance))
 	defer closeValues(v...)
 	b.ResetTimer()
