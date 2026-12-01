@@ -8,13 +8,11 @@ import (
 	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
 )
 
-// closeHeader compares at the tolerance of a committed math fixture header.
 func closeHeader(t *testing.T, route string, actual, expected float64) {
 	t.Helper()
 	header, _, err := fixture.ReadJSONL("../tests/fixtures/math_" + route + ".jsonl")
 	check(t, err == nil, err)
-	tolerance := fixture.Tolerance(header, "")
-	check(t, isFinite(actual) && math.Abs(actual-expected) <= tolerance*math.Max(math.Abs(expected), 1), []float64{actual, expected})
+	check(t, isFinite(actual) && math.Abs(actual-expected) <= fixture.Tolerance(header, "")*math.Max(math.Abs(expected), 1), []float64{actual, expected})
 }
 
 func central(f func(float64) float64, x float64) float64 {
@@ -32,16 +30,16 @@ func TestDerivativeDomainEndpoints(t *testing.T) {
 			second(dLog10(zero)), second(dLog2(zero)), second(dLog(zero, 2)), second(dLog(2, zero)),
 			second(dAbs(zero)), last(dPow(zero, -1)), middle(dAtan2(zero, zero)),
 			middle(dAtan2(zero, -2)), last(dAtan2(zero, -2)),
+			second(dLog(-2.0, 2)), second(dLog(2.0, 1)), second(dLog(2.0, -2)),
 		} {
 			check(t, math.IsNaN(d), i)
 		}
 		check(t, middle(dAtan2(zero, 2)) == 0.5, "atan2")
 	}
-	for _, c := range [][2]float64{{-2, 2}, {2, 1}, {2, -2}} {
-		check(t, math.IsNaN(second(dLog(c[0], c[1]))), c)
-	}
 	check(t, second(dPowf(0.0, 1)) == 1 && math.IsNaN(second(dPowf(0.0, 0.5))), "powf")
 	check(t, math.IsNaN(mustNew(t, 1, 0.1).Asin().StdDev()), "asin")
+	nan := math.NaN() // fmax ignores one NaN argument, as in libm
+	check(t, fmax(nan, 2) == 2 && fmax(2, nan) == 2 && fmax(1.0, 2) == 2 && math.IsNaN(fmax(nan, nan)), "fmax")
 }
 
 func TestSmoothPartialsFromCentralDifferences(t *testing.T) {
@@ -73,7 +71,6 @@ func TestDigammaPolesRecurrenceAndReflection(t *testing.T) {
 	for _, x := range []float64{-31.75, -0.25, 0.25, 15.5, 16, 16.5, 32.25} {
 		closeHeader(t, "o", digamma(x+1)-digamma(x), 1/x)
 	}
-	// The cotangent term is exactly zero at negative half integers, +/-1 at quarters.
 	for _, x := range []float64{-32.5, -33.5, -100.5} {
 		closeHeader(t, "o", digamma(x), digamma(1-x))
 	}
@@ -82,12 +79,6 @@ func TestDigammaPolesRecurrenceAndReflection(t *testing.T) {
 	}
 }
 
-func TestFmaxNaN(t *testing.T) {
-	nan := math.NaN() // one NaN argument is ignored, as in libm
-	check(t, fmax(nan, 2) == 2 && fmax(2, nan) == 2 && fmax(1.0, 2) == 2 && math.IsNaN(fmax(nan, nan)), "fmax")
-}
-
-// TestNumericalRouteFunctions compares all 31 functions with plain central differences.
 func TestNumericalRouteFunctions(t *testing.T) {
 	step, tol := specNumber(t, "use a step of "), specNumber(t, "and relative tolerance ")
 	near := func(name string, actual, expected float64) {
@@ -111,10 +102,9 @@ func TestNumericalRouteFunctions(t *testing.T) {
 		near(name, value.Variance(), math.Pow(da*0.2, 2)+math.Pow(db*0.4, 2))
 	}
 	reference := map[string]func(float64) float64{
-		"exp": math.Exp, "exp2": math.Exp2, "exp_m1": math.Expm1, "ln": math.Log, "ln_1p": math.Log1p,
-		"log10": math.Log10, "log2": math.Log2, "sqrt": math.Sqrt, "cbrt": math.Cbrt, "sin": math.Sin,
-		"cos": math.Cos, "tan": math.Tan, "asin": math.Asin, "acos": math.Acos, "atan": math.Atan,
-		"sinh": math.Sinh, "cosh": math.Cosh, "tanh": math.Tanh, "asinh": math.Asinh, "acosh": math.Acosh,
+		"exp": math.Exp, "exp2": math.Exp2, "exp_m1": math.Expm1, "ln": math.Log, "ln_1p": math.Log1p, "log10": math.Log10, "log2": math.Log2,
+		"sqrt": math.Sqrt, "cbrt": math.Cbrt, "sin": math.Sin, "cos": math.Cos, "tan": math.Tan, "asin": math.Asin, "acos": math.Acos,
+		"atan": math.Atan, "sinh": math.Sinh, "cosh": math.Cosh, "tanh": math.Tanh, "asinh": math.Asinh, "acosh": math.Acosh,
 		"atanh": math.Atanh, "abs": math.Abs, "erf": math.Erf, "erfc": math.Erfc, "gamma": math.Gamma,
 	}
 	check(t, len(reference) == len(unaryOps)-1, "every unary operation but neg")

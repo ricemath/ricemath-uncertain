@@ -23,21 +23,21 @@ func lift2[T Float](f func(float64, float64) float64, x, y T) T {
 	return T(f(float64(x), float64(y)))
 }
 
+func isNaN[T Float](x T) bool { return math.IsNaN(float64(x)) }
+
 // fmax returns the other argument when one is NaN, as libm does.
 func fmax[T Float](x, y T) T {
-	if x != x || y > x {
+	if isNaN(x) || y > x {
 		return y
 	}
 	return x
 }
 
-// second selects the derivative of a unary d function.
 func second[T Float](_, derivative T) T { return derivative }
 
 // hypotT selects hypotf for a 32-bit T, found by rounding a value that needs more bits.
 func hypotT[T Float](x, y T) T {
-	probe := 1 + 0x1p-30
-	if float64(T(probe)) != probe {
+	if k[T](1+0x1p-30) == 1 {
 		return T(hypotf(float32(x), float32(y)))
 	}
 	return T(hypot(float64(x), float64(y)))
@@ -136,11 +136,10 @@ func dErf[T Float](x T) (T, T) {
 }
 func dErfc[T Float](x T) (T, T) { return lift(math.Erfc, x), -second(dErf(x)) }
 
-// digamma is the logarithmic derivative of gamma: recurrence to a positive
-// asymptotic region, then the Bernoulli series through x^-16. Reflection bounds
-// work for large negative arguments; reduction before sin/cos keeps pole distance.
+// digamma: recurrence to 16, then the Bernoulli series through x^-16. Reflection bounds work
+// for large negative arguments; reduction before sin/cos keeps pole distance.
 func digamma[T Float](x T) T {
-	if x != x || x == k[T](math.Inf(-1)) || (x <= 0 && x == lift(math.Floor, x)) {
+	if isNaN(x) ||x == k[T](math.Inf(-1)) || (x <= 0 && x == lift(math.Floor, x)) {
 		return k[T](math.NaN())
 	}
 	if x < -32 {
@@ -160,7 +159,6 @@ func digamma[T Float](x T) T {
 	return correction + lift(math.Log, x) - k[T](0.5)/x - T(z*s)
 }
 
-// dGamma takes the magnitude from lgamma (math.Lgamma) and the sign from tgamma.
 func dGamma[T Float](x T) (T, T) {
 	y := lift(math.Gamma, x)
 	logMagnitude, _ := math.Lgamma(float64(x))
