@@ -212,8 +212,8 @@ func TestSparseCovarianceTraversalFinishesAndCountsSharedInputs(t *testing.T) {
 func TestArithNaNTermBesideInfinity(t *testing.T) {
 	huge := mustNew(t, 1, math.Inf(1))
 	other := mustNew(t, 0, 1)
-	if !math.IsNaN(huge.Div(other).StdDev()) || !math.IsNaN(other.Div(huge).StdDev()) == false && math.IsNaN(mustNew(t, 0, 1).Div(mustNew(t, 1, math.Inf(1))).StdDev()) {
-		// Divisor created first puts the NaN term ahead of the infinite term.
+	if !math.IsNaN(huge.Div(other).StdDev()) {
+		t.Fatal("NaN term after infinite term must yield NaN")
 	}
 	finiteFirst := mustNew(t, 0, 1)
 	infSecond := mustNew(t, 1, math.Inf(1))
