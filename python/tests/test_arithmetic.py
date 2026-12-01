@@ -46,9 +46,10 @@ def test_c_example() -> None:
 
 @pytest.mark.parametrize("operation", [operator.add, operator.sub, operator.mul, operator.truediv])
 @pytest.mark.parametrize("reverse", [False, True])
-def test_scalar_exact_route(operation: Callable, *, reverse: bool) -> None:
+@pytest.mark.parametrize("scalar", [2.0, 3, 1])
+def test_scalar_exact_route(operation: Callable, scalar: float, *, reverse: bool) -> None:
     """Given scalar operands, both orders have the exact route's bits and identities."""
-    x, scalar = u.Uncertain(3, 0.5), 2.0
+    x = u.Uncertain(3, 0.5)
     a, b = (scalar, x) if reverse else (x, scalar)
     expected = (
         operation(u.Uncertain.exact(scalar), x)
