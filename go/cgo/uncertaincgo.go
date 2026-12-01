@@ -215,8 +215,7 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 		return result
 	})
 	defer handle.Delete()
-	values := pointers(inputs)
-	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), C.uintptr_t(handle), C.size_t(samples), C.uint64_t(seed))
+	r := C.monte_carlo(unsafe.SliceData(pointers(inputs)), C.size_t(len(inputs)), C.uintptr_t(handle), C.size_t(samples), C.uint64_t(seed))
 	must(0, statusError(r.status))
 	if panicValue != nil {
 		panic(panicValue)

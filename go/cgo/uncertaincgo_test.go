@@ -31,14 +31,15 @@ func closeValues[T any](values ...T) {
 
 func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64) T) T {
 	var out T
-	if node.Input != nil {
+	switch {
+	case node.Input != nil:
 		out = inputs[*node.Input]
 		if v, ok := any(out).(Value); ok {
 			out = any(v.Clone()).(T)
 		}
-	} else if node.Constant != nil {
+	case node.Constant != nil:
 		out = exact(*node.Constant)
-	} else {
+	default:
 		args := make([]reflect.Value, len(node.Args))
 		for i, n := range node.Args {
 			args[i] = reflect.ValueOf(eval(t, n, inputs, exact))
