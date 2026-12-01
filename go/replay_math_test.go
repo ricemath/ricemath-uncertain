@@ -182,6 +182,7 @@ func replayMath(t *testing.T, route string) *mathReplay {
 	}
 	t.Logf("route %s: %d cases, max errors [nominal, std_dev, d0, d1] %v, U4 endpoints %d, explicitly skipped [nominal, std_dev, d0, d1] %v",
 		route, len(cases), r.maxima, r.endpoints, r.skipped)
+	t.Error("TEMPORARY: show log")
 	return r
 }
 
