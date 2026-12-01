@@ -137,7 +137,7 @@ func dErfc[T Float](x T) (T, T) { return lift(math.Erfc, x), -second(dErf(x)) }
 // digamma: recurrence to 16, then the Bernoulli series through x^-16. Reflection bounds work
 // for large negative arguments; reduction before sin/cos keeps pole distance.
 func digamma[T Float](x T) T {
-	if isNaN(x) ||x == k[T](math.Inf(-1)) || (x <= 0 && x == lift(math.Floor, x)) {
+	if isNaN(x) || x == k[T](math.Inf(-1)) || (x <= 0 && x == lift(math.Floor, x)) {
 		return k[T](math.NaN())
 	}
 	if x < -32 {
