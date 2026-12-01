@@ -4,8 +4,7 @@ package uncertain
 import "math"
 
 // UncertainN holds dense derivatives over a fixed number of declared inputs.
-// Equal indices identify the same input and must use consistent deviations.
-// Methods allocate independent storage; copies can safely share immutable storage.
+// Equal indices share an input with consistent deviations; methods allocate independent storage.
 // Math methods use first-order propagation; undefined active derivatives yield NaN.
 // The zero value is exact zero with no inputs. Do not mix unrelated input bases.
 type UncertainN[T Float] struct {
@@ -57,10 +56,6 @@ func CorrelatedN[T Float](nominals []T, cov [][]T) ([]UncertainN[T], bool) {
 	out := make([]UncertainN[T], n)
 	for i, nominal := range nominals {
 		out[i] = ExactN[T](n, nominal)
-		for j := range out[i].stdDevs {
-			out[i].stdDevs[j] = 1
-		}
-		row := out[i].derivatives
 		for j := 0; j <= i; j++ {
 			if lift(math.Abs, cov[i][j]-cov[j][i]) > tolerance {
 				return nil, false
@@ -69,23 +64,23 @@ func CorrelatedN[T Float](nominals []T, cov [][]T) ([]UncertainN[T], bool) {
 			if i != j {
 				residual = T(T(0.5*cov[i][j]) + T(0.5*cov[j][i]))
 			}
-			other := out[j].derivatives
+			out[i].stdDevs[j] = 1
 			for k := 0; k < j; k++ {
-				residual -= T(row[k] * other[k])
+				residual -= T(out[i].derivatives[k] * out[j].derivatives[k])
 			}
 			if !isFinite(float64(residual)) || (i == j && residual < -tolerance) {
 				return nil, false
 			}
 			switch {
 			case i == j:
-				row[j] = lift(math.Sqrt, fmax(residual, 0))
-			case other[j] == 0:
+				out[i].derivatives[j] = lift(math.Sqrt, fmax(residual, 0))
+			case out[j].derivatives[j] == 0:
 				if lift(math.Abs, residual) > tolerance {
 					return nil, false
 				}
 			default:
-				row[j] = residual / other[j]
-				if !isFinite(float64(row[j])) {
+				out[i].derivatives[j] = residual / out[j].derivatives[j]
+				if !isFinite(float64(out[i].derivatives[j])) {
 					return nil, false
 				}
 			}
@@ -160,7 +155,8 @@ func (u UncertainN[T]) scaledCovariance(o UncertainN[T], sa, sb T) T {
 }
 
 func (u UncertainN[T]) unary(nominal, derivative T) UncertainN[T] {
-	out := UncertainN[T]{nominal, append([]T(nil), u.derivatives...), append([]T(nil), u.stdDevs...)}
+	out := ExactN[T](len(u.derivatives), nominal)
+	copy(out.stdDevs, u.stdDevs)
 	for i, d := range u.derivatives {
 		if d != 0 {
 			out.derivatives[i] = T(d * derivative)
@@ -173,9 +169,11 @@ func (u UncertainN[T]) combine(o UncertainN[T], nominal, left, right T) Uncertai
 	u.sameDimension(o)
 	out := u.unary(nominal, left)
 	for i, a := range u.derivatives {
+		var r T
 		if b := o.derivatives[i]; b != 0 {
-			out.derivatives[i] += T(right * b)
+			r = T(right * b)
 		}
+		out.derivatives[i] += r
 		if a == 0 {
 			out.stdDevs[i] = o.stdDevs[i]
 		}

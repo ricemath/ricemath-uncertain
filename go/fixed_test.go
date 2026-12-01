@@ -34,6 +34,7 @@ func testFixedInputs[T Float](t *testing.T) {
 	inf, _ := InputN[T](2, 1, 1, T(math.Inf(1)))
 	check(t, isNaN(z.Sqrt().Add(inf).StdDev()), "NaN beats infinity")
 }
+
 func TestUncertainNInputs(t *testing.T) {
 	testFixedInputs[float32](t)
 	testFixedInputs[float64](t)
@@ -44,7 +45,7 @@ func TestUncertainNInputs(t *testing.T) {
 	_, err = fmt.Sscanf(after, "%f", &factor)
 	check(t, err == nil, err)
 	x, _ := InputN[float32](2, 0, 1.5, 0.25)
-	var got float32 = x.Sin().StdDev()
+	got := x.Sin().StdDev()
 	want := math.Abs(math.Cos(1.5)) * 0.25
 	check(t, math.Abs(float64(got)-want)/want <= factor*0x1p-23, "f32 rule")
 }
@@ -101,6 +102,7 @@ func TestFixedFunctions(t *testing.T) {
 		})
 	}
 }
+
 func TestFixedDimensionMismatch(t *testing.T) {
 	defer func() { check(t, recover() == "UncertainN: dimension mismatch", "panic") }()
 	ExactN[float64](2, 1).Add(ExactN[float64](3, 1))
