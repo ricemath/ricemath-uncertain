@@ -15,7 +15,7 @@ import (
 func TestVersionAndInputs(t *testing.T) {
 	cargo, err := os.ReadFile("../Cargo.toml")
 	check(t, err == nil, err)
-	check(t, !(!strings.Contains(string(cargo), "\nversion = \""+Version+"\"\n")), "version differs from Cargo.toml")
+	check(t, strings.Contains(string(cargo), "\nversion = \""+Version+"\"\n"), "version differs from Cargo.toml")
 	for _, deviation := range []float64{math.NaN(), -1} {
 		_, err = New(1, deviation)
 		wrapped := fmt.Errorf("input: %w", err)
@@ -44,7 +44,7 @@ func TestIdentityLimitAndConcurrency(t *testing.T) {
 	check(t, err == nil, err)
 	_, err = New(0, 0)
 	nextID.Store(previous)
-	check(t, !(!errors.Is(err, ErrVarIDExhausted)), err)
+	check(t, errors.Is(err, ErrVarIDExhausted), err)
 	var group sync.WaitGroup
 	ids := make(chan VarID, 32)
 	for range 32 {
@@ -75,7 +75,7 @@ func TestErrorTexts(t *testing.T) {
 			t.Fatalf("error %d: %s", i+1, got)
 		}
 	}
-	check(t, !(UncertainError(0).Error() == ""), "unknown error has no text")
+	check(t, UncertainError(0).Error() != "", "unknown error has no text")
 }
 
 func TestFixtureReaders(t *testing.T) {
@@ -88,8 +88,8 @@ func TestFixtureReaders(t *testing.T) {
 		}
 		for _, route := range []string{"o", "x"} {
 			header, rows, readErr := fixture.ReadJSONL("../tests/fixtures/" + family + "_" + route + ".jsonl")
-			check(t, !(readErr != nil), readErr)
-			check(t, !(len(rows) != want || len(cases) != want || header["generator"] == nil), "fixture counts or header")
+			check(t, readErr == nil, readErr)
+			check(t, len(rows) == want && len(cases) == want && header["generator"] != nil, "fixture counts or header")
 			check(t, !(fixture.Tolerance(header, "other") != header["tolerance_rel"]), "default tolerance")
 			if family == "math" && route == "x" {
 				perFunction, ok := header["tolerance_rel_by_function"].(map[string]any)
