@@ -9,32 +9,6 @@ import (
 	"testing"
 )
 
-type docBlock struct {
-	text string
-	line int
-}
-
-func fencedBlocks(t *testing.T, document, language string) []docBlock {
-	t.Helper()
-	var blocks []docBlock
-	lines := strings.Split(document, "\n")
-	for i := 0; i < len(lines); i++ {
-		if lines[i] != "```"+language {
-			continue
-		}
-		start := i + 1
-		i++
-		for i < len(lines) && lines[i] != "```" {
-			i++
-		}
-		if i == len(lines) {
-			t.Fatalf("docs/go.md:%d: unclosed %s block", start, language)
-		}
-		blocks = append(blocks, docBlock{strings.Join(lines[start:i], "\n"), start + 1})
-	}
-	return blocks
-}
-
 func readGoDocument(t *testing.T) string {
 	t.Helper()
 	data, err := os.ReadFile("../docs/go.md")
@@ -72,7 +46,6 @@ func markedExample(t *testing.T, body string) (string, string) {
 // TestDocsGoHoldsTheExample proves that marked executable code and its output stay in the guide.
 func TestDocsGoHoldsTheExample(t *testing.T) {
 	document := readGoDocument(t)
-	blocks := fencedBlocks(t, document, "go")
 	source, err := os.ReadFile("example_test.go")
 	if err != nil {
 		t.Fatal(err)
@@ -90,11 +63,7 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 		}
 		body := string(source[positions.Position(function.Body.Lbrace).Offset+1 : positions.Position(function.Body.Rbrace).Offset])
 		code, output := markedExample(t, body)
-		found := false
-		for _, block := range blocks {
-			found = found || block.text == code
-		}
-		if !found {
+		if !strings.Contains(document, "```go\n"+code+"\n```") {
 			t.Errorf("docs/go.md: missing exact Go block for %s:\n%s", function.Name.Name, code)
 		}
 		outputs = append(outputs, output)
@@ -107,12 +76,12 @@ func TestDocsGoHoldsTheExample(t *testing.T) {
 	if !found || !strings.HasPrefix(after, "```text\n") {
 		t.Fatal("docs/go.md: missing output marker followed by text block")
 	}
-	textBlocks := fencedBlocks(t, after, "text")
-	if len(textBlocks) != 1 {
-		t.Fatal("docs/go.md: expected one output block after marker")
+	output, _, closed := strings.Cut(strings.TrimPrefix(after, "```text\n"), "\n```")
+	if !closed {
+		t.Fatal("docs/go.md: unclosed output block")
 	}
-	line := strings.Count(document[:len(document)-len(after)], "\n") + textBlocks[0].line
-	compareDocOutput(t, strings.Join(outputs, "\n"), textBlocks[0].text, line)
+	line := strings.Count(document[:len(document)-len(after)], "\n") + 2
+	compareDocOutput(t, strings.Join(outputs, "\n"), output, line)
 }
 
 func compareDocOutput(t *testing.T, want, got string, firstLine int) {
