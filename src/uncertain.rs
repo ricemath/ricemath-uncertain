@@ -305,6 +305,28 @@ impl Uncertain {
     }
 
     /// Returns `log(self, argument)` with first-order uncertainty propagation.
+    ///
+    /// # Usage
+    /// Use for a logarithm to an exact base `argument`; for base e, 2 or 10 use
+    /// [`Uncertain::ln`], [`Uncertain::log2`] or [`Uncertain::log10`].
+    /// `self` is dimensionless (a ratio to a reference unit), `self > 0`; `argument > 0`, not 1.
+    /// Outside these ranges the derivative is NaN, so an uncertain result has a NaN deviation.
+    /// For `f32` use [`UncertainN`](crate::UncertainN); rounding to `f32` can move an input over a domain edge.
+    /// Mistake: the argument is the base, not the number whose logarithm you want.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// let y = Uncertain::new(100.0, 1.0).unwrap().log(10.0);
+    /// assert!((y.nominal() - 2.0).abs() < 1e-12);
+    /// assert!((y.std_dev() - 1.0 / (100.0 * 10.0_f64.ln())).abs() < 1e-12);
+    /// ```
+    ///
+    /// # See also
+    /// - [`Uncertain::ln`]: natural logarithm.
+    /// - [`Uncertain::log10`]: fixed base 10.
+    /// - [`Uncertain::powf`]: the inverse direction, raising to a power.
+    /// - [`UncertainN::log`](crate::UncertainN::log): fixed-size form, also `f32`.
     #[must_use]
     pub fn log(&self, argument: f64) -> Self {
         let (value, derivative) = crate::math::d_log(self.nominal, argument);
@@ -312,6 +334,28 @@ impl Uncertain {
     }
 
     /// Returns `powi(self, argument)` with first-order uncertainty propagation.
+    ///
+    /// # Usage
+    /// Use for an exact integer exponent; use [`Uncertain::powf`] for a real exponent
+    /// and [`Uncertain::pow`] for an uncertain one. `self` may have any unit (the result
+    /// has that unit to the power `argument`) and any sign.
+    /// A zero base with a negative exponent gives a NaN derivative; exponent 0 gives slope 0.
+    /// For `f32` use [`UncertainN`](crate::UncertainN).
+    /// Mistake: `&x * &x` and `x.powi(2)` keep correlation, two separate inputs do not.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// let area = Uncertain::new(3.0, 0.1).unwrap().powi(2);
+    /// assert!((area.nominal() - 9.0).abs() < 1e-12);
+    /// assert!((area.std_dev() - 0.6).abs() < 1e-12);
+    /// ```
+    ///
+    /// # See also
+    /// - [`Uncertain::powf`]: real exponent.
+    /// - [`Uncertain::pow`]: uncertain exponent.
+    /// - [`Uncertain::sqrt`]: square root.
+    /// - [`UncertainN::powi`](crate::UncertainN::powi): fixed-size form, also `f32`.
     #[must_use]
     pub fn powi(&self, argument: i32) -> Self {
         let (value, derivative) = crate::math::d_powi(self.nominal, argument);
@@ -319,6 +363,28 @@ impl Uncertain {
     }
 
     /// Returns `powf(self, argument)` with first-order uncertainty propagation.
+    ///
+    /// # Usage
+    /// Use for an exact real exponent; prefer [`Uncertain::powi`] for integers,
+    /// [`Uncertain::sqrt`] or [`Uncertain::cbrt`] for roots, [`Uncertain::pow`] if the exponent is uncertain.
+    /// `argument` is dimensionless. The derivative is NaN for a zero base with `argument < 1`
+    /// (except 0) and for a negative base with a noninteger `argument`.
+    /// For `f32` use [`UncertainN`](crate::UncertainN); rounding to `f32` can move an input over a domain edge.
+    /// Mistake: `powf(1.0 / 3.0)` of a negative value is NaN; use [`Uncertain::cbrt`].
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// let side = Uncertain::new(4.0, 0.1).unwrap().powf(0.5);
+    /// assert!((side.nominal() - 2.0).abs() < 1e-12);
+    /// assert!((side.std_dev() - 0.025).abs() < 1e-12);
+    /// ```
+    ///
+    /// # See also
+    /// - [`Uncertain::powi`]: integer exponent.
+    /// - [`Uncertain::pow`]: uncertain exponent.
+    /// - [`Uncertain::exp`]: base e with an uncertain exponent.
+    /// - [`UncertainN::powf`](crate::UncertainN::powf): fixed-size form, also `f32`.
     #[must_use]
     pub fn powf(&self, argument: f64) -> Self {
         let (value, derivative) = crate::math::d_powf(self.nominal, argument);
