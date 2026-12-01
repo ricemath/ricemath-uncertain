@@ -13,3 +13,5 @@ Go build, vet, and formatters passed with the writable build cache. Staticcheck 
 With all caches redirected, staticcheck and golangci-lint passed (0 issues). The full gate is now running Go race tests, benchmarks, and cross builds; all earlier checks passed again.
 - 2026-12-01T11:23:35Z launcher: no commit for 60 s; 300 s elapsed. Files changed so far: docs/worker-notes/demand-dda1c017b3174d02baf80ebbcceca6c9.md, tests/edge_inputs.rs, tools/lint/baseline.txt.
 Go race tests and benchmark invocation passed. Cross builds are in progress; no further implementation changes are needed.
+Cross-platform Go builds continue without errors; waiting for the gate result. Final source scope is the edge_inputs expectation and its matching five-name inventory entry.
+Finished: full tools/gate.sh exited 0 with gate: green, using writable GOCACHE, GOLANGCI_LINT_CACHE, and XDG_CACHE_HOME under target/. Baseline total: 74 exceptions. clang-tidy and cppcheck skipped because unavailable; all remaining checks, including cross builds, passed.
