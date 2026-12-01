@@ -6,3 +6,4 @@ Run Python lint/tests and the complete offline gate; leave git writes to the lau
 Read the C ABI and core Display texts; implemented loading, all prototypes, owned arithmetic, error mapping, and the two gate steps. Resolving strict ruff rules and adding tests/stubs next.
 The first focused run passed 25/26 tests; corrected the stub test to inspect property getters. All requested source and test files are now written; running clean lint, focused tests, then the full gate.
 Strict ruff check and format now pass. Focused arithmetic, error, ownership, loader, stub, and version tests pass; the complete gate is running with two build jobs.
+Expanded scalar comparisons to integer and float operands in both orders; all 42 Python tests pass and strict lint/format pass. The full gate reported existing lint-baseline mismatches in untouched Go/Rust files and continued into workspace tests; no out-of-scope edits made.
