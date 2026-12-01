@@ -9,3 +9,4 @@ All five new lint gate steps passed; clang-tidy and cppcheck reported not instal
 Workspace tests, fixture replays, and byte-for-byte validation report comparison passed. no_std and alloc-without-std checks also passed; the gate is checking mc and platform bindings next.
 Release mc tests, wasm no_std build, C smoke (272 checks), C/C++ headers, documented C examples, and wasm release/Clippy passed. Waiting for the remaining wasm replay and Go gate steps.
 Wasm replay passed: 67,254 values, zero differences. Gate stopped at Go because the default build cache is read-only; rerunning with GOCACHE and GOLANGCI_LINT_CACHE under target/ (no source workaround).
+Go build, vet, and formatters passed with the writable build cache. Staticcheck then hit its own read-only default cache; setting XDG_CACHE_HOME as well and repeating the gate.
