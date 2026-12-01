@@ -9,7 +9,7 @@ package uncertaincgo
 extern double goMonteCarlo(double *, size_t, void *);
 static double callback(const double *x, size_t n, void *data) { return goMonteCarlo((double *)x, n, data); }
 typedef struct { rm_uncertain_mc_result result; int32_t status; } mc_result;
-static mc_result monte_carlo(rm_uncertain *const *inputs, size_t n, uintptr_t token, size_t samples, uint64_t seed) { mc_result r; r.status = rm_uncertain_monte_carlo(inputs, n, callback, &token, samples, seed, &r.result); return r; }
+static mc_result monte_carlo(rm_uncertain *const *inputs, size_t n, uintptr_t token, size_t samples, uint64_t seed) { mc_result r = {0}; r.status = rm_uncertain_monte_carlo(inputs, n, callback, &token, samples, seed, &r.result); return r; }
 typedef int32_t (*unary_fn)(const rm_uncertain *, rm_uncertain **);
 typedef int32_t (*binary_fn)(const rm_uncertain *, const rm_uncertain *, rm_uncertain **);
 static const unary_fn unary_ops[] = {rm_uncertain_clone,rm_uncertain_neg,rm_uncertain_exp,rm_uncertain_exp2,rm_uncertain_exp_m1,rm_uncertain_ln,rm_uncertain_ln_1p,rm_uncertain_log10,rm_uncertain_log2,rm_uncertain_sqrt,rm_uncertain_cbrt,rm_uncertain_sin,rm_uncertain_cos,rm_uncertain_tan,rm_uncertain_asin,rm_uncertain_acos,rm_uncertain_atan,rm_uncertain_sinh,rm_uncertain_cosh,rm_uncertain_tanh,rm_uncertain_asinh,rm_uncertain_acosh,rm_uncertain_atanh,rm_uncertain_abs,rm_uncertain_erf,rm_uncertain_erfc,rm_uncertain_gamma};
