@@ -3,16 +3,28 @@
 
 #define CHECK(call) do { if ((call) != RM_UNCERTAIN_OK) goto cleanup; } while (0)
 
+static int32_t print_results(rm_uncertain *const r[4])
+{
+    const char *names[] = {"x * y", "x / y", "x - x", "sin(x)"};
+    double nominal;
+    double deviation;
+    for (size_t i = 0; i < 4; ++i) {
+        CHECK(rm_uncertain_nominal(r[i], &nominal));
+        CHECK(rm_uncertain_std_dev(r[i], &deviation));
+        printf("%s: %.15g %.15g\n", names[i], nominal, deviation);
+    }
+    return RM_UNCERTAIN_OK;
+cleanup:
+    return RM_UNCERTAIN_UNKNOWN_ERROR;
+}
+
 int main(void)
 {
     const double nominals[] = {3.0, 2.0};
     const double matrix[] = {0.16, 0.06, 0.06, 0.09};
-    const char *names[] = {"x * y", "x / y", "x - x", "sin(x)"};
     rm_uncertain *xy[2] = {NULL, NULL};
     rm_uncertain *r[4] = {NULL, NULL, NULL, NULL};
     rm_uncertain *h = NULL;
-    double nominal;
-    double deviation;
     double correlation;
     int32_t status;
     int result = 1;
@@ -21,11 +33,7 @@ int main(void)
     CHECK(rm_uncertain_div(xy[0], xy[1], &r[1]));
     CHECK(rm_uncertain_sub(xy[0], xy[0], &r[2]));
     CHECK(rm_uncertain_sin(xy[0], &r[3]));
-    for (size_t i = 0; i < 4; ++i) {
-        CHECK(rm_uncertain_nominal(r[i], &nominal));
-        CHECK(rm_uncertain_std_dev(r[i], &deviation));
-        printf("%s: %.15g %.15g\n", names[i], nominal, deviation);
-    }
+    CHECK(print_results(r));
     CHECK(rm_uncertain_correlation(r[0], r[1], &correlation));
     printf("correlation: %.15g\n", correlation);
     status = rm_uncertain_new(1.0, -1.0, &h);
