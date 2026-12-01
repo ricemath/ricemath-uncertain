@@ -18,7 +18,8 @@ const GROUPS: [&str; 7] = [
 ];
 
 fn read(path: &str) -> String {
-    fs::read_to_string(format!("{ROOT}/{path}")).unwrap_or_else(|e| panic!("cannot read {path}: {e}"))
+    fs::read_to_string(format!("{ROOT}/{path}"))
+        .unwrap_or_else(|e| panic!("cannot read {path}: {e}"))
 }
 
 fn page(group: &str) -> String {
@@ -36,7 +37,11 @@ fn entries(report: &Value) -> &Vec<Value> {
 /// Names in backticks inside the function list (the text before the first `## `).
 fn listed(text: &str) -> Vec<String> {
     let head = text.split("\n## ").next().unwrap_or("");
-    head.split('`').skip(1).step_by(2).map(str::to_string).collect()
+    head.split('`')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_string)
+        .collect()
 }
 
 fn pub_fns() -> Vec<String> {
@@ -104,7 +109,9 @@ fn report_lines_match() {
         let group = group_of(function).unwrap_or_else(|| panic!("no page lists `{function}`"));
         let max = e["max_rel_error"].as_f64().unwrap();
         let tol = e["tolerance"].as_f64().unwrap();
-        let case = e["case"].as_u64().map_or("-".to_string(), |c| c.to_string());
+        let case = e["case"]
+            .as_u64()
+            .map_or("-".to_string(), |c| c.to_string());
         let line = format!(
             "| {function} | {} | {} | {} | {} | {max:.3e} | {tol:.3e} | {:.3} | {case} |",
             e["route"].as_str().unwrap(),
