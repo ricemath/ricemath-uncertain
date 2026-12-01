@@ -1,4 +1,5 @@
 #![cfg(feature = "alloc")]
+//! Seeded propagation laws, checked against algebraic identities and analytic formulas.
 
 use ricemath_uncertain::{
     Uncertain, UncertainN, correlated_values, correlation, covariance, covariance_matrix, erf, erfc,
@@ -333,7 +334,7 @@ fn matches_uncertain() {
             (a * b, &x * &y),
             (a.exp(), x.exp()),
             (a.ln(), x.ln()),
-            (a.hypot(&b), x.hypot(&y)),
+            (a.hypot(b), x.hypot(&y)),
             // Repeated shared inputs also exercise correlation across compositions.
             ((a + b) * a, (&x + &y) * &x),
         ] {
