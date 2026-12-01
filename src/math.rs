@@ -27,6 +27,7 @@ macro_rules! float {
             + Sub<Output = Self>
             + Mul<Output = Self>
             + Div<Output = Self>
+            + crate::simd::Kernels
         {
             /// The machine epsilon of the type.
             const EPSILON: Self;

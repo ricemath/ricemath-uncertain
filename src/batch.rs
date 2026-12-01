@@ -5,7 +5,7 @@ use crate::math::{Float, k};
 use core::fmt;
 use kernel::{Lane, Op};
 
-mod kernel;
+pub(crate) mod kernel;
 
 /// The most lanes processed together on the stack.
 pub const BATCH_CHUNK: usize = 64;
@@ -34,10 +34,10 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-/// Name of the kernel in use: `"scalar"`.
+/// Name of the kernel in use: `"x86-64-v3 avx2"` or `"scalar"`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    "scalar"
+    crate::simd::kernel_name()
 }
 
 type Lanes<T> = [T; BATCH_CHUNK];
@@ -80,7 +80,7 @@ fn binary<T: Float, const N: usize>(
         let [mut an, mut bn, mut nom, mut left, mut right] = [[z; BATCH_CHUNK]; 5];
         gather(a, &mut an, |v| v.nominal);
         gather(b, &mut bn, |v| v.nominal);
-        kernel::nominal_and_factors(
+        T::batch_nominal_and_factors(
             op,
             head(&an, n),
             head(&bn, n),
@@ -105,7 +105,7 @@ fn binary<T: Float, const N: usize>(
                 a_s: head(&asd, n),
                 b_s: head(&bsd, n),
             };
-            kernel::combine(&lane, head_mut(&mut od, n), head_mut(&mut os, n));
+            T::batch_combine(&lane, head_mut(&mut od, n), head_mut(&mut os, n));
             for ((o, &d), &s) in out.iter_mut().zip(&od).zip(&os) {
                 if let (Some(dd), Some(ss)) = (o.derivatives.get_mut(i), o.std_devs.get_mut(i)) {
                     (*dd, *ss) = (d, s);
@@ -179,7 +179,7 @@ pub fn covariance_batch<T: Float, const N: usize>(
             gather(b, &mut db, |v| v.derivatives.get(i).copied().unwrap_or(z));
             gather(a, &mut ia, |v| v.std_devs.get(i).copied().unwrap_or(z));
             gather(b, &mut ib, |v| v.std_devs.get(i).copied().unwrap_or(z));
-            kernel::covariance_step(
+            T::batch_covariance_step(
                 head(&da, n),
                 head(&db, n),
                 head(&ia, n),
