@@ -137,6 +137,18 @@ Largest recorded relative errors are arithmetic X `2.12e-15`, arithmetic O `3.16
 The metric takes the largest error over nominal values, standard deviations, and derivatives, using absolute error when the reference is zero; these are fixture results, not bounds for every input.
 The gate regenerates the report and checks fixture-header tolerances; [route exclusions](docs/oracle-math.md#replay-contract), [function validation](docs/validation/README.md), [fixed-size replay](docs/f32.md), and [Monte Carlo checks](docs/monte-carlo.md) explain the separate contracts.
 
+## Batch API and SIMD
+
+`add_batch`, `sub_batch`, `mul_batch`, `div_batch`, `covariance_batch`, and
+`variance_batch` work on slices of `UncertainN` without allocation, including
+without `std`. Mismatched slice lengths return `BatchError::LengthMismatch`.
+Results have the same bits as the scalar operators.
+
+The x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
+use the scalar kernel, as does `no_std` without the required target feature.
+The libm functions stay scalar. Set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`
+to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
+
 ## Use other languages
 
 - C: [C library and C99 header](docs/c-api.md) in [capi/](capi/).
