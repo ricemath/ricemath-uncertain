@@ -83,11 +83,13 @@ import (
 
 // Value owns a C handle. Copies share ownership; Clone creates a separate owner.
 // The zero value is closed. Synchronize Close with all uses of any copy.
-type Value struct{ owner *owned }
-type owned struct {
-	p       *C.rm_uncertain
-	cleanup runtime.Cleanup
-}
+type (
+	Value struct{ owner *owned }
+	owned struct {
+		p       *C.rm_uncertain
+		cleanup runtime.Cleanup
+	}
+)
 
 func statusError(code C.int32_t) error {
 	switch code {
@@ -109,16 +111,19 @@ func statusError(code C.int32_t) error {
 		return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
 	}
 }
+
 func check(code C.int32_t) {
 	if err := statusError(code); err != nil {
 		panic(err)
 	}
 }
+
 func adopt(p *C.rm_uncertain) Value {
 	o := &owned{p: p}
 	o.cleanup = runtime.AddCleanup(o, func(p *C.rm_uncertain) { C.rm_uncertain_free(p) }, p)
 	return Value{o}
 }
+
 func (v Value) pointer() *C.rm_uncertain {
 	if v.owner == nil || v.owner.p == nil {
 		panic("rm_uncertain: closed Value")
@@ -150,12 +155,14 @@ func Exact(x float64) Value {
 	check(C.rm_uncertain_exact(C.double(x), &p))
 	return adopt(p)
 }
+
 func (v Value) unary(op C.int) Value {
 	defer runtime.KeepAlive(v)
 	var p *C.rm_uncertain
 	check(C.unary(op, v.pointer(), &p))
 	return adopt(p)
 }
+
 func (v Value) binary(op C.int, b Value) Value {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -163,12 +170,14 @@ func (v Value) binary(op C.int, b Value) Value {
 	check(C.binary(op, v.pointer(), b.pointer(), &p))
 	return adopt(p)
 }
+
 func (v Value) scalar(op C.int, x float64) Value {
 	defer runtime.KeepAlive(v)
 	var p *C.rm_uncertain
 	check(C.scalar(op, v.pointer(), C.double(x), &p))
 	return adopt(p)
 }
+
 func inspect(op C.int, v, b Value) float64 {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -342,6 +351,7 @@ func CorrelatedValues(nominals []float64, covariance [][]float64) ([]Value, erro
 	}
 	return out, nil
 }
+
 func pointers(values []Value) []*C.rm_uncertain {
 	out := make([]*C.rm_uncertain, max(1, len(values)))
 	for i, v := range values {
