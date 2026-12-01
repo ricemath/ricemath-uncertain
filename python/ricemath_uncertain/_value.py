@@ -125,29 +125,6 @@ class Uncertain:
     def __neg__(self) -> Uncertain:
         return self._call("neg", self._handle)
 
-    exp = _unary("exp")
-    exp2 = _unary("exp2")
-    exp_m1 = _unary("exp_m1")
-    ln = _unary("ln")
-    ln_1p = _unary("ln_1p")
-    log10 = _unary("log10")
-    log2 = _unary("log2")
-    sqrt = _unary("sqrt")
-    cbrt = _unary("cbrt")
-    sin = _unary("sin")
-    cos = _unary("cos")
-    tan = _unary("tan")
-    asin = _unary("asin")
-    acos = _unary("acos")
-    atan = _unary("atan")
-    sinh = _unary("sinh")
-    cosh = _unary("cosh")
-    tanh = _unary("tanh")
-    asinh = _unary("asinh")
-    acosh = _unary("acosh")
-    atanh = _unary("atanh")
-    abs = _unary("abs")
-
     def __abs__(self) -> Uncertain:
         return self.abs()
 
@@ -200,6 +177,14 @@ class Uncertain:
         return result.value
 
 
+_UNARY_METHODS = (
+    "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
+    "sinh cosh tanh asinh acosh atanh abs"
+)
+for _name in _UNARY_METHODS.split():
+    setattr(Uncertain, _name, _unary(_name))
+
+
 def covariance(a: Uncertain, b: Uncertain) -> float:
     """Return the covariance of two values."""
     return a.covariance(b)
@@ -228,42 +213,29 @@ class _Functions(Uncertain):
         if len(cov) != n or any(len(row) != n for row in cov):
             raise DimensionMismatchError(2)
         handles = (c.c_void_p * n)()
-        check(
-            lib.rm_uncertain_correlated_values(
-                (c.c_double * n)(*nominals),
-                (c.c_double * (n * n))(*(entry for row in cov for entry in row)),
-                n,
-                handles,
-            )
-        )
+        flat = (c.c_double * (n * n))(*(entry for row in cov for entry in row))
+        check(lib.rm_uncertain_correlated_values((c.c_double * n)(*nominals), flat, n, handles))
         return [cls._owned(c.c_void_p(handle)) for handle in handles]
 
 
 correlated_values = _Functions.correlated_values
 
 
-def erf(x: Uncertain) -> Uncertain:
-    """Apply the native error function, retaining correlations."""
-    return _Functions.apply("erf", x)
+def _function(name: str) -> Callable[[Uncertain], Uncertain]:
+    def function(x: Uncertain) -> Uncertain:
+        return _Functions.apply(name, x)
+
+    function.__doc__ = f"Apply native {name}, retaining correlations."
+    return function
 
 
-def erfc(x: Uncertain) -> Uncertain:
-    """Apply the native complementary error function, retaining correlations."""
-    return _Functions.apply("erfc", x)
-
-
-def gamma(x: Uncertain) -> Uncertain:
-    """Apply the native gamma function, retaining correlations."""
-    return _Functions.apply("gamma", x)
+erf, erfc, gamma = (_function(name) for name in ("erf", "erfc", "gamma"))
 
 
 def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
     """Return the covariance matrix in input order."""
     n = len(values)
     output = (c.c_double * (n * n))()
-    check(
-        lib.rm_uncertain_covariance_matrix(
-            (c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values)), n, output
-        )
-    )
+    handles = (c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values))
+    check(lib.rm_uncertain_covariance_matrix(handles, n, output))
     return [list(output[i * n : (i + 1) * n]) for i in range(n)]

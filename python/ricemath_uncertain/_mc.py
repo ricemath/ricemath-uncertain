@@ -13,7 +13,6 @@ from ._native import MonteCarloResult, lib, rm_uncertain_mc_fn
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
-    from types import TracebackType
 
     from ._value import Uncertain
 
@@ -39,21 +38,9 @@ class _CallbackFailure:
     def __enter__(self) -> None:
         pass
 
-    def __exit__(
-        self,
-        _kind: type[BaseException] | None,
-        error: BaseException | None,
-        _traceback: TracebackType | None,
-    ) -> bool:
+    def __exit__(self, _kind: object, error: BaseException | None, _tb: object) -> bool:
         self.error = error
         return True
-
-
-def _real(result: object) -> float:
-    if not isinstance(result, Real):
-        message = "Monte Carlo callback must return a real number"
-        raise TypeError(message)
-    return float(result)
 
 
 def monte_carlo(
@@ -74,7 +61,9 @@ def monte_carlo(
         if failure.error is None:
             with failure:
                 result = f(tuple(values[i] for i in range(n)))
-                return _real(result)
+                if isinstance(result, Real):
+                    return float(result)
+                failure.error = TypeError("Monte Carlo callback must return a real number")
         return float("nan")
 
     output = MonteCarloResult()

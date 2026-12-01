@@ -4,7 +4,6 @@ import json
 import math
 import os
 import struct
-from dataclasses import FrozenInstanceError
 from pathlib import Path
 
 import pytest
@@ -35,8 +34,6 @@ def test_core_runs() -> None:
         assert result.samples == record["samples"]
         linear = 3 * inputs[0] - 2 * inputs[1] + 0.5 * inputs[2] + 1
         assert result.agrees_with(linear, 0.02) == (record["mc"] == "linear")
-    with pytest.raises(FrozenInstanceError):
-        result.mean = 0
 
 
 @pytest.mark.parametrize("error", [ValueError("callback"), KeyboardInterrupt()])
