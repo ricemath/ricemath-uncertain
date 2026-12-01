@@ -64,18 +64,24 @@ func MonteCarlo(inputs []Uncertain, f func(x []float64) float64, samples int, se
 // mcOrder maps IEEE bit patterns to total_cmp order, including signed zeros and NaNs.
 func mcOrder(x float64) uint64 {
 	b := math.Float64bits(x)
-	if b>>63 != 0 { return ^b }
+	if b>>63 != 0 {
+		return ^b
+	}
 	return b | 1<<63
 }
 
 func mcRank(samples int, perMille uint64) int {
-	if samples <= 0 || perMille > 1000 { return 0 }
+	if samples <= 0 || perMille > 1000 {
+		return 0
+	}
 	hi, lo := bits.Mul64(uint64(samples), perMille)
 	q, remainder := bits.Div64(hi, lo, 1000)
 	if remainder != 0 {
 		q++
 	}
-	if q > math.MaxInt { return samples-1 }
+	if q > math.MaxInt {
+		return samples - 1
+	}
 	return max(1, min(int(q), samples)) - 1
 }
 

@@ -10,19 +10,19 @@ import (
 	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
 )
 
-func evalFixed[T Float](node fixture.Node, inputs []Fixed[T]) Fixed[T] {
+func evalFixed[T Float](node fixture.Node, inputs []Fixed[T], convert func(float64) T) Fixed[T] {
 	if node.Input != nil {
 		return inputs[*node.Input]
 	}
 	if node.Constant != nil {
-		return ExactN[T](4, T(*node.Constant))
+		return ExactN[T](4, convert(*node.Constant))
 	}
-	a := evalFixed(node.Args[0], inputs)
+	a := evalFixed(node.Args[0], inputs, convert)
 	name := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(node.Op[:1]) + node.Op[1:])
 	method := reflect.ValueOf(a).MethodByName(name)
 	args := []reflect.Value{}
 	if len(node.Args) == 2 {
-		b := evalFixed(node.Args[1], inputs)
+		b := evalFixed(node.Args[1], inputs, convert)
 		arg := reflect.ValueOf(b)
 		if target := method.Type().In(0); target != arg.Type() {
 			arg = reflect.ValueOf(b.Nominal()).Convert(target)
@@ -49,10 +49,10 @@ func fixedComponents[T Float](t *testing.T, c fixture.Case, convert func(float64
 	}
 	inputs, ok := CorrelatedN(nom, cov)
 	check(t, ok, c.ID)
-	value := evalFixed(c.Expression, inputs)
+	value := evalFixed(c.Expression, inputs, convert)
 	out := make([]float64, 2, 2+len(units))
 	out[0], out[1] = float64(value.Nominal()), float64(value.StdDev())
-	for _, d := range evalFixed(c.Expression, units).Derivatives()[:len(units)] {
+	for _, d := range evalFixed(c.Expression, units, convert).Derivatives()[:len(units)] {
 		out = append(out, float64(d))
 	}
 	return out
@@ -139,8 +139,7 @@ func TestReplayFixedF32(t *testing.T) {
 	for _, kind := range []string{"arith", "math"} {
 		cases, _, rows := fixedCases(t, kind, "o")
 		replayed, outOfScope, endpoints := 0, 0, 0
-		maximum, excess := 0.0, 0.0
-		maximumID, excessID := 0, 0
+		maximum, excess, maximumID, excessID := 0.0, 0.0, 0, 0
 		for i, c := range cases {
 			if len(c.Nominals) > 4 {
 				continue

@@ -12,7 +12,9 @@ import (
 func mcSpec(t *testing.T, path, marker string) float64 {
 	t.Helper()
 	data, err := os.ReadFile("../docs/monte-carlo.md")
-	if path == "../docs/f32.md" { data, err = os.ReadFile("../docs/f32.md") }
+	if path == "../docs/f32.md" {
+		data, err = os.ReadFile("../docs/f32.md")
+	}
 	check(t, err == nil, err)
 	_, tail, found := strings.Cut(string(data), marker)
 	check(t, found, marker)
