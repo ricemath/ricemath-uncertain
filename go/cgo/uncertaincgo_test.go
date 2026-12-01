@@ -33,7 +33,9 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 		return inputs[*node.Input]
 	}
 	if node.Constant != nil {
-		return exact(*node.Constant)
+		out := exact(*node.Constant)
+		t.Cleanup(func() { closeValue(out) })
+		return out
 	}
 	a := eval(t, node.Args[0], inputs, exact)
 	var args []reflect.Value
@@ -63,7 +65,7 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 func closeEnough(t *testing.T, got, want, tolerance float64) {
 	t.Helper()
 	if got != want && !(math.IsNaN(got) && math.IsNaN(want)) &&
-		(math.IsNaN(got) || math.IsInf(got, 0) || math.Abs(got-want) > tolerance*math.Abs(want)) {
+		(math.IsNaN(got) || math.IsNaN(want) || math.IsInf(got, 0) || math.Abs(got-want) > tolerance*math.Abs(want)) {
 		t.Fatalf("got %.17g, want %.17g (tolerance %g)", got, want, tolerance)
 	}
 }
@@ -76,7 +78,7 @@ func TestOracleAgreement(t *testing.T) {
 		must(rows, err)
 		require(t, len(rows) == len(cases), "oracle count mismatch")
 		equal := 0
-		for _, c := range cases {
+		for index, c := range cases {
 			t.Run(kind+"/"+strconv.Itoa(c.ID), func(t *testing.T) {
 				cv := must(CorrelatedValues(c.Nominals, c.Covariance))
 				gv := must(uncertain.CorrelatedValues(c.Nominals, c.Covariance))
@@ -88,6 +90,11 @@ func TestOracleAgreement(t *testing.T) {
 				tol := fixture.Tolerance(header, c.Function)
 				closeEnough(t, v.Nominal(), g.Nominal(), tol)
 				closeEnough(t, v.StdDev(), g.StdDev(), tol)
+				for component, actual := range map[string]float64{"nominal": v.Nominal(), "std_dev": v.StdDev()} {
+					if raw, exists := rows[index][component]; exists {
+						closeEnough(t, actual, must(fixture.Number(raw)), tol)
+					}
+				}
 				bits := math.Float64bits(v.Nominal()) == math.Float64bits(g.Nominal()) && math.Float64bits(v.StdDev()) == math.Float64bits(g.StdDev())
 				if bits {
 					equal++
@@ -113,6 +120,8 @@ func TestCovarianceAndMonteCarlo(t *testing.T) {
 			closeEnough(t, cm[i][j], gm[i][j], 1e-15)
 		}
 	}
+	closeEnough(t, Covariance(cv[0], cv[1]), uncertain.Covariance(gv[0], gv[1]), 1e-15)
+	closeEnough(t, Correlation(cv[0], cv[1]), uncertain.Correlation(gv[0], gv[1]), 1e-15)
 	for _, n := range []int{0, 1, 1000} {
 		c, g := MonteCarlo(cv, sample, n, 42), uncertain.MonteCarlo(gv, sample, n, 42)
 		require(t, c.Samples == g.Samples, "samples differ")
@@ -129,11 +138,17 @@ func TestErrorsAndLifetime(t *testing.T) {
 	_, err = CorrelatedValues([]float64{0, 0}, [][]float64{{1, 2}, {2, 1}})
 	require(t, errors.Is(err, uncertain.ErrNotPositiveSemidefinite), err)
 	v := must(New(2, .5))
-	defer v.Close()
+	clone, copyValue := v.Clone(), v
+	defer clone.Close()
+	v.Close()
+	copyValue.Close()
+	v.Close()
+	closeEnough(t, clone.Variance(), .25, 0)
+	require(t, Version() == uncertain.Version, "version mismatch")
 	defer func() {
 		require(t, recover() == "callback panic", "callback panic lost")
 	}()
-	MonteCarlo([]Value{v}, func([]float64) float64 { panic("callback panic") }, 3, 0)
+	MonteCarlo([]Value{clone}, func([]float64) float64 { panic("callback panic") }, 3, 0)
 }
 func sample(x []float64) float64 { return float64(x[0]*x[1]) + math.Sin(x[2]) }
 
