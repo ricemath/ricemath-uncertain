@@ -45,13 +45,12 @@ var statusErrors = [...]error{nil, uncertain.ErrInvalidStdDev, uncertain.ErrDime
 
 func statusError(code C.int32_t) error {
 	if code >= 0 && int(code) < len(statusErrors) {
-		if err := statusErrors[code]; err != nil || code == C.RM_UNCERTAIN_OK {
-			return err
+		if code == C.RM_UNCERTAIN_OK || statusErrors[code] != nil {
+			return statusErrors[code]
 		}
 	}
 	return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
 }
-
 func check(code C.int32_t) { must(0, statusError(code)) }
 func adopt(p *C.rm_uncertain) Value {
 	o := &value{p: p}
@@ -97,9 +96,7 @@ func (v *value) call(op C.int, b Value, x, y float64) (Value, error) {
 	}
 	return adopt(r.p), nil
 }
-func (v *value) unary(op C.int) Value             { return must(v.call(op, Value{}, 0, 0)) }
-func (v *value) binary(op C.int, b Value) Value   { return must(v.call(100+op, b, 0, 0)) }
-func (v *value) scalar(op C.int, x float64) Value { return must(v.call(200+op, Value{}, x, 0)) }
+func (v *value) operation(op C.int, b Value, x float64) Value { return must(v.call(op, b, x, 0)) }
 func inspect(op C.int, v, b Value) float64 {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -107,43 +104,43 @@ func inspect(op C.int, v, b Value) float64 {
 	check(C.inspect(op, v.pointer(), b.pointer(), &out))
 	return float64(out)
 }
-func (v *value) Clone() Value                { return v.unary(0) }
-func (v *value) Neg() Value                  { return v.unary(1) }
-func (v *value) Exp() Value                  { return v.unary(2) }
-func (v *value) Exp2() Value                 { return v.unary(3) }
-func (v *value) ExpM1() Value                { return v.unary(4) }
-func (v *value) Ln() Value                   { return v.unary(5) }
-func (v *value) Ln1p() Value                 { return v.unary(6) }
-func (v *value) Log10() Value                { return v.unary(7) }
-func (v *value) Log2() Value                 { return v.unary(8) }
-func (v *value) Sqrt() Value                 { return v.unary(9) }
-func (v *value) Cbrt() Value                 { return v.unary(10) }
-func (v *value) Sin() Value                  { return v.unary(11) }
-func (v *value) Cos() Value                  { return v.unary(12) }
-func (v *value) Tan() Value                  { return v.unary(13) }
-func (v *value) Asin() Value                 { return v.unary(14) }
-func (v *value) Acos() Value                 { return v.unary(15) }
-func (v *value) Atan() Value                 { return v.unary(16) }
-func (v *value) Sinh() Value                 { return v.unary(17) }
-func (v *value) Cosh() Value                 { return v.unary(18) }
-func (v *value) Tanh() Value                 { return v.unary(19) }
-func (v *value) Asinh() Value                { return v.unary(20) }
-func (v *value) Acosh() Value                { return v.unary(21) }
-func (v *value) Atanh() Value                { return v.unary(22) }
-func (v *value) Abs() Value                  { return v.unary(23) }
-func (v *value) Erf() Value                  { return v.unary(24) }
-func (v *value) Erfc() Value                 { return v.unary(25) }
-func (v *value) Gamma() Value                { return v.unary(26) }
-func (v *value) Add(b Value) Value           { return v.binary(0, b) }
-func (v *value) Sub(b Value) Value           { return v.binary(1, b) }
-func (v *value) Mul(b Value) Value           { return v.binary(2, b) }
-func (v *value) Div(b Value) Value           { return v.binary(3, b) }
-func (v *value) Pow(b Value) Value           { return v.binary(4, b) }
-func (v *value) Atan2(b Value) Value         { return v.binary(5, b) }
-func (v *value) Hypot(b Value) Value         { return v.binary(6, b) }
-func (v *value) Log(base float64) Value      { return v.scalar(0, base) }
-func (v *value) Powf(exponent float64) Value { return v.scalar(1, exponent) }
-func (v *value) Powi(exponent int32) Value   { return v.scalar(2, float64(exponent)) }
+func (v *value) Clone() Value                { return v.operation(0, Value{}, 0) }
+func (v *value) Neg() Value                  { return v.operation(1, Value{}, 0) }
+func (v *value) Exp() Value                  { return v.operation(2, Value{}, 0) }
+func (v *value) Exp2() Value                 { return v.operation(3, Value{}, 0) }
+func (v *value) ExpM1() Value                { return v.operation(4, Value{}, 0) }
+func (v *value) Ln() Value                   { return v.operation(5, Value{}, 0) }
+func (v *value) Ln1p() Value                 { return v.operation(6, Value{}, 0) }
+func (v *value) Log10() Value                { return v.operation(7, Value{}, 0) }
+func (v *value) Log2() Value                 { return v.operation(8, Value{}, 0) }
+func (v *value) Sqrt() Value                 { return v.operation(9, Value{}, 0) }
+func (v *value) Cbrt() Value                 { return v.operation(10, Value{}, 0) }
+func (v *value) Sin() Value                  { return v.operation(11, Value{}, 0) }
+func (v *value) Cos() Value                  { return v.operation(12, Value{}, 0) }
+func (v *value) Tan() Value                  { return v.operation(13, Value{}, 0) }
+func (v *value) Asin() Value                 { return v.operation(14, Value{}, 0) }
+func (v *value) Acos() Value                 { return v.operation(15, Value{}, 0) }
+func (v *value) Atan() Value                 { return v.operation(16, Value{}, 0) }
+func (v *value) Sinh() Value                 { return v.operation(17, Value{}, 0) }
+func (v *value) Cosh() Value                 { return v.operation(18, Value{}, 0) }
+func (v *value) Tanh() Value                 { return v.operation(19, Value{}, 0) }
+func (v *value) Asinh() Value                { return v.operation(20, Value{}, 0) }
+func (v *value) Acosh() Value                { return v.operation(21, Value{}, 0) }
+func (v *value) Atanh() Value                { return v.operation(22, Value{}, 0) }
+func (v *value) Abs() Value                  { return v.operation(23, Value{}, 0) }
+func (v *value) Erf() Value                  { return v.operation(24, Value{}, 0) }
+func (v *value) Erfc() Value                 { return v.operation(25, Value{}, 0) }
+func (v *value) Gamma() Value                { return v.operation(26, Value{}, 0) }
+func (v *value) Add(b Value) Value           { return v.operation(100, b, 0) }
+func (v *value) Sub(b Value) Value           { return v.operation(101, b, 0) }
+func (v *value) Mul(b Value) Value           { return v.operation(102, b, 0) }
+func (v *value) Div(b Value) Value           { return v.operation(103, b, 0) }
+func (v *value) Pow(b Value) Value           { return v.operation(104, b, 0) }
+func (v *value) Atan2(b Value) Value         { return v.operation(105, b, 0) }
+func (v *value) Hypot(b Value) Value         { return v.operation(106, b, 0) }
+func (v *value) Log(base float64) Value      { return v.operation(200, Value{}, base) }
+func (v *value) Powf(exponent float64) Value { return v.operation(201, Value{}, exponent) }
+func (v *value) Powi(exponent int32) Value   { return v.operation(202, Value{}, float64(exponent)) }
 func (v *value) Nominal() float64            { return inspect(0, Value{v}, Value{}) }
 func (v *value) StdDev() float64             { return inspect(1, Value{v}, Value{}) }
 func (v *value) Variance() float64           { return inspect(2, Value{v}, Value{}) }
@@ -155,13 +152,13 @@ func Covariance(a, b Value) float64 { return inspect(3, a, b) }
 func Correlation(a, b Value) float64 { return inspect(4, a, b) }
 
 // Erf returns the corresponding C library result.
-func Erf(v *value) Value { return v.Erf() }
+func Erf(v Value) Value { return v.Erf() }
 
 // Erfc returns the corresponding C library result.
-func Erfc(v *value) Value { return v.Erfc() }
+func Erfc(v Value) Value { return v.Erfc() }
 
 // Gamma returns the corresponding C library result.
-func Gamma(v *value) Value { return v.Gamma() }
+func Gamma(v Value) Value { return v.Gamma() }
 
 // CorrelatedValues constructs separately owned values from a nested covariance matrix.
 func CorrelatedValues(nominals []float64, covariance [][]float64) ([]Value, error) {
