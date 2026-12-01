@@ -14,6 +14,13 @@ import (
 	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
 )
 
+func require(t testing.TB, ok bool, detail any) {
+	t.Helper()
+	if !ok {
+		t.Fatal(detail)
+	}
+}
+
 func closeValue(v any) {
 	if x, ok := v.(interface{ Close() }); ok {
 		x.Close()
@@ -67,9 +74,7 @@ func TestOracleAgreement(t *testing.T) {
 		cases := must(fixture.ReadCases("../../tools/oracle/cases_" + kind + ".json"))
 		header, rows, err := fixture.ReadJSONL("../../tests/fixtures/" + kind + "_o.jsonl")
 		must(rows, err)
-		if len(rows) != len(cases) {
-			t.Fatal("oracle count mismatch")
-		}
+		require(t, len(rows) == len(cases), "oracle count mismatch")
 		equal := 0
 		for _, c := range cases {
 			t.Run(kind+"/"+strconv.Itoa(c.ID), func(t *testing.T) {
@@ -110,9 +115,7 @@ func TestCovarianceAndMonteCarlo(t *testing.T) {
 	}
 	for _, n := range []int{0, 1, 1000} {
 		c, g := MonteCarlo(cv, sample, n, 42), uncertain.MonteCarlo(gv, sample, n, 42)
-		if c.Samples != g.Samples {
-			t.Fatal("samples differ")
-		}
+		require(t, c.Samples == g.Samples, "samples differ")
 		for i, x := range []float64{c.Mean, c.StdDev, c.Low, c.High} {
 			closeEnough(t, x, []float64{g.Mean, g.StdDev, g.Low, g.High}[i], 1e-12)
 		}
@@ -121,18 +124,14 @@ func TestCovarianceAndMonteCarlo(t *testing.T) {
 
 // Given invalid inputs or a callback panic, when called, then errors and panic reach the caller.
 func TestErrorsAndLifetime(t *testing.T) {
-	if _, err := New(1, -1); !errors.Is(err, uncertain.ErrInvalidStdDev) {
-		t.Fatal(err)
-	}
-	if _, err := CorrelatedValues([]float64{0, 0}, [][]float64{{1, 2}, {2, 1}}); !errors.Is(err, uncertain.ErrNotPositiveSemidefinite) {
-		t.Fatal(err)
-	}
+	_, err := New(1, -1)
+	require(t, errors.Is(err, uncertain.ErrInvalidStdDev), err)
+	_, err = CorrelatedValues([]float64{0, 0}, [][]float64{{1, 2}, {2, 1}})
+	require(t, errors.Is(err, uncertain.ErrNotPositiveSemidefinite), err)
 	v := must(New(2, .5))
 	defer v.Close()
 	defer func() {
-		if recover() != "callback panic" {
-			t.Error("callback panic lost")
-		}
+		require(t, recover() == "callback panic", "callback panic lost")
 	}()
 	MonteCarlo([]Value{v}, func([]float64) float64 { panic("callback panic") }, 3, 0)
 }
@@ -168,11 +167,9 @@ func benchmark[T expression[T]](b *testing.B, mc bool, makeValues func([]float64
 	}
 }
 
-func BenchmarkExpressionGo(b *testing.B) {
-	benchmark(b, false, uncertain.CorrelatedValues, uncertain.MonteCarlo)
-}
+var goValues, goMonte = uncertain.CorrelatedValues, uncertain.MonteCarlo
+
+func BenchmarkExpressionGo(b *testing.B)  { benchmark(b, false, goValues, goMonte) }
 func BenchmarkExpressionCgo(b *testing.B) { benchmark(b, false, CorrelatedValues, MonteCarlo) }
-func BenchmarkMonteCarloGo(b *testing.B) {
-	benchmark(b, true, uncertain.CorrelatedValues, uncertain.MonteCarlo)
-}
+func BenchmarkMonteCarloGo(b *testing.B)  { benchmark(b, true, goValues, goMonte) }
 func BenchmarkMonteCarloCgo(b *testing.B) { benchmark(b, true, CorrelatedValues, MonteCarlo) }
