@@ -4,14 +4,24 @@ from __future__ import annotations
 
 import ctypes as c
 import weakref
+from functools import partial
 from numbers import Real
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
     from types import NotImplementedType
 
-from ._errors import check
+from ._errors import DimensionMismatchError, check
 from ._native import lib
+
+
+def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
+    def method(self: Uncertain) -> Uncertain:
+        return self._call(name, self._handle)
+
+    method.__doc__ = f"Apply native {name}, retaining correlations."
+    return method
 
 
 class Uncertain:
@@ -22,6 +32,10 @@ class Uncertain:
         handle = c.c_void_p()
         check(lib.rm_uncertain_new(nominal, std_dev, c.byref(handle)))
         self._attach(handle)
+
+    @property
+    def _as_parameter_(self) -> c.c_void_p:
+        return self._handle
 
     def _attach(self, handle: c.c_void_p) -> None:
         self._handle = handle
@@ -112,6 +126,36 @@ class Uncertain:
     def __neg__(self) -> Uncertain:
         return self._call("neg", self._handle)
 
+    def __abs__(self) -> Uncertain:
+        return self.abs()
+
+    def log(self, base: float) -> Uncertain:
+        """Take the logarithm with a constant base."""
+        return self._call("log", self._handle, base)
+
+    def powf(self, exponent: float) -> Uncertain:
+        """Raise to a constant real exponent."""
+        return self._call("powf", self._handle, exponent)
+
+    def powi(self, exponent: int) -> Uncertain:
+        """Raise to a signed 32-bit integer exponent."""
+        if not -(2**31) <= exponent < 2**31:
+            message = "exponent must fit int32_t"
+            raise OverflowError(message)
+        return self._call("powi", self._handle, exponent)
+
+    def pow(self, other: Uncertain) -> Uncertain:
+        """Apply native pow with a correlated operand."""
+        return self._combine(other, "pow", reverse=False)
+
+    def atan2(self, other: Uncertain) -> Uncertain:
+        """Apply native atan2 with a correlated operand."""
+        return self._combine(other, "atan2", reverse=False)
+
+    def hypot(self, other: Uncertain) -> Uncertain:
+        """Apply native hypot with a correlated operand."""
+        return self._combine(other, "hypot", reverse=False)
+
     def __repr__(self) -> str:
         return f"Uncertain(nominal={self.nominal!r}, std_dev={self.std_dev!r})"
 
@@ -134,6 +178,14 @@ class Uncertain:
         return result.value
 
 
+_UNARY_METHODS = (
+    "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
+    "sinh cosh tanh asinh acosh atanh abs"
+)
+for _name in _UNARY_METHODS.split():
+    setattr(Uncertain, _name, _unary(_name))
+
+
 def covariance(a: Uncertain, b: Uncertain) -> float:
     """Return the covariance of two values."""
     return a.covariance(b)
@@ -142,3 +194,42 @@ def covariance(a: Uncertain, b: Uncertain) -> float:
 def correlation(a: Uncertain, b: Uncertain) -> float:
     """Return correlation, or NaN if either deviation is zero."""
     return a.correlation(b)
+
+
+class _Functions(Uncertain):
+    @classmethod
+    def apply(cls, name: str, x: Uncertain) -> Uncertain:
+        return cls._call(name, x)
+
+    @classmethod
+    def correlated_values(
+        cls, nominals: Sequence[float], cov: Sequence[Sequence[float]]
+    ) -> list[Uncertain]:
+        """Create correlated inputs from a square covariance matrix.
+
+        Check Rust row lengths here because C receives flat row-major n*n data.
+        """
+        n = len(nominals)
+        if len(cov) != n or any(len(row) != n for row in cov):
+            raise DimensionMismatchError(2)
+        handles = (c.c_void_p * n)()
+        flat = (c.c_double * (n * n))(*(entry for row in cov for entry in row))
+        check(lib.rm_uncertain_correlated_values((c.c_double * n)(*nominals), flat, n, handles))
+        return [cls._owned(c.c_void_p(handle)) for handle in handles]
+
+
+correlated_values = _Functions.correlated_values
+
+
+erf = partial(_Functions.apply, "erf")
+erfc = partial(_Functions.apply, "erfc")
+gamma = partial(_Functions.apply, "gamma")
+
+
+def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
+    """Return the covariance matrix in input order."""
+    n = len(values)
+    output = (c.c_double * (n * n))()
+    handles = (c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values))
+    check(lib.rm_uncertain_covariance_matrix(handles, n, output))
+    return [list(output[i * n : (i + 1) * n]) for i in range(n)]
