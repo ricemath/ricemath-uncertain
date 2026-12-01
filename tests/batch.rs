@@ -1,7 +1,6 @@
 //! Batch API: every lane equals the scalar operator bit for bit. Needs no `alloc` feature.
 #![expect(
     clippy::cast_possible_truncation,
-    clippy::indexing_slicing,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 use ricemath_uncertain::{
@@ -89,7 +88,7 @@ macro_rules! suite {
                 for n in [0_usize, 1, 63, 64, 65, 200] {
                     let pairs: Vec<(U, U)> = (0..n)
                         .map(|k| {
-                            let s = (k % 7) as $t;
+                            let s = <$t>::from((k % 7) as u8);
                             (x * s + y, y - U::exact(s))
                         })
                         .collect();
@@ -153,12 +152,17 @@ fn edge_lanes() {
     f32_lanes::edge_lanes();
 }
 
+type Op = fn(
+    &[UncertainN<f64, 2>],
+    &[UncertainN<f64, 2>],
+    &mut [UncertainN<f64, 2>],
+) -> Result<(), BatchError>;
+
 #[test]
 fn length_mismatch() {
     type U = UncertainN<f64, 2>;
     let lanes = |n: usize| vec![U::input(0, 1.0, 1.0).unwrap(); n];
-    let ops: [fn(&[U], &[U], &mut [U]) -> Result<(), BatchError>; 4] =
-        [add_batch, sub_batch, mul_batch, div_batch];
+    let ops: [Op; 4] = [add_batch, sub_batch, mul_batch, div_batch];
     for (la, lb, lo) in [(3, 2, 3), (3, 3, 2), (2, 3, 4)] {
         let want = Err(BatchError::LengthMismatch {
             a: la,
@@ -172,13 +176,14 @@ fn length_mismatch() {
         }
         let mut out = vec![5.0; lo];
         assert_eq!(covariance_batch(&lanes(la), &lanes(lb), &mut out), want);
-        assert!(out.iter().all(|v| *v == 5.0));
+        assert!(out.iter().all(|v| v.to_bits() == 5.0_f64.to_bits()));
     }
     let mut out = [5.0; 2];
-    let want = Err(BatchError::LengthMismatch { a: 3, b: 3, out: 2 });
+    let err = BatchError::LengthMismatch { a: 3, b: 3, out: 2 };
+    let want = Err(err);
     assert_eq!(variance_batch(&lanes(3), &mut out), want);
     assert_eq!(out, [5.0; 2]);
-    assert!(want.unwrap_err().to_string().contains("mismatch"));
+    assert!(err.to_string().contains("mismatch"));
 }
 
 #[test]
