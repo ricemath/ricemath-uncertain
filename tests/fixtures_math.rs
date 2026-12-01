@@ -128,7 +128,9 @@ fn math_fixture_headers_and_counts() {
                         .contains(&reason.as_str().unwrap())
                     );
                 }
-                if case["undefined_derivative"] != true {
+                if case["undefined_derivative"] == true {
+                    assert!(skips.is_empty());
+                } else {
                     let function = case["function"].as_str().unwrap();
                     *regular.entry(function).or_insert(0) += 1;
                     if skips.values().any(|reason| {
@@ -142,8 +144,6 @@ fn math_fixture_headers_and_counts() {
                     }) {
                         *limited.entry(function).or_insert(0) += 1;
                     }
-                } else {
-                    assert!(skips.is_empty());
                 }
             }
             let outcome = row[format!("{route}_outcome")].as_str().unwrap();

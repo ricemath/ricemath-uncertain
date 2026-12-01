@@ -23,6 +23,7 @@ impl McResult {
     /// Returns whether the linear standard deviation of `linear` agrees with the
     /// Monte Carlo standard deviation: `|linear - mc| <= rel_tol * mc`.
     /// A NaN on either side gives `false`.
+    #[must_use]
     pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool {
         (linear.std_dev() - self.std_dev).abs() <= rel_tol * self.std_dev
     }

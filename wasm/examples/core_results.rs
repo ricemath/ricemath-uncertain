@@ -83,7 +83,7 @@ fn main() {
                 serde_json::from_value(case["covariance"].clone()).unwrap();
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let result = evaluate_core(&case["expression"], &inputs);
-            let values: Vec<_> = std::iter::once(result.clone()).chain(inputs).collect();
+            let values: Vec<_> = core::iter::once(result.clone()).chain(inputs).collect();
             let matrix: Vec<_> = covariance_matrix(&values)
                 .into_iter()
                 .flatten()

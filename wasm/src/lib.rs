@@ -15,10 +15,10 @@ use std::alloc::{Layout, alloc, dealloc};
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_wasm_alloc(size: usize) -> *mut u8 {
     if size == 0 {
-        return std::ptr::null_mut();
+        return core::ptr::null_mut();
     }
     let Ok(layout) = Layout::from_size_align(size, 8) else {
-        return std::ptr::null_mut();
+        return core::ptr::null_mut();
     };
     // SAFETY: layout has nonzero size and valid alignment.
     unsafe { alloc(layout) }
@@ -168,6 +168,6 @@ mod tests {
     #[test]
     fn freeing_null_does_nothing() {
         // SAFETY: a null pointer is accepted for any size.
-        unsafe { rm_wasm_free(std::ptr::null_mut(), 0) };
+        unsafe { rm_wasm_free(core::ptr::null_mut(), 0) };
     }
 }

@@ -12,6 +12,7 @@ use ricemath_uncertain::UncertainN;
 pub type Report<T> = (T, T, T);
 
 /// Propagates two measured inputs through math and arithmetic in `f32`.
+#[must_use]
 pub fn propagate_f32(x: f32, ux: f32, y: f32, uy: f32) -> Option<Report<f32>> {
     let x = UncertainN::<f32, 2>::input(0, x, ux)?;
     let y = UncertainN::<f32, 2>::input(1, y, uy)?;
@@ -20,6 +21,7 @@ pub fn propagate_f32(x: f32, ux: f32, y: f32, uy: f32) -> Option<Report<f32>> {
 }
 
 /// Propagates two correlated inputs in `f64`.
+#[must_use]
 pub fn propagate_f64(nominals: [f64; 2], cov: [[f64; 2]; 2]) -> Option<Report<f64>> {
     let [x, y] = UncertainN::correlated(nominals, cov)?;
     let z = x.ln().hypot(y.cosh()) * y.powf(1.5).tanh();

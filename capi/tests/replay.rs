@@ -28,7 +28,7 @@ fn parameters(case: &Value) -> (Vec<f64>, Vec<Vec<f64>>) {
 
 fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
     let matrix: Vec<_> = covariance.iter().flatten().copied().collect();
-    let mut out = vec![std::ptr::null_mut(); nominals.len()];
+    let mut out = vec![core::ptr::null_mut(); nominals.len()];
     // SAFETY: input arrays have n and n*n entries; out has n writable slots.
     assert_eq!(
         unsafe {
@@ -207,10 +207,10 @@ fn replay_all_cases_matches_core_bits() {
                 call!(rm_uncertain_std_dev(actual.0)),
                 expected.std_dev(),
             );
-            let handles: Vec<_> = std::iter::once(actual.0)
+            let handles: Vec<_> = core::iter::once(actual.0)
                 .chain(c_inputs.iter().map(|input| input.0))
                 .collect();
-            let core_values: Vec<_> = std::iter::once(expected.clone())
+            let core_values: Vec<_> = core::iter::once(expected.clone())
                 .chain(inputs.iter().cloned())
                 .collect();
             let n = handles.len();
