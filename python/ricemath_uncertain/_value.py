@@ -8,11 +8,19 @@ from numbers import Real
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
     from types import NotImplementedType
 
 from ._errors import DimensionMismatchError, check
 from ._native import lib
+
+
+def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
+    def method(self: Uncertain) -> Uncertain:
+        return self._call(name, self._handle)
+
+    method.__doc__ = f"Apply native {name}, retaining correlations."
+    return method
 
 
 class Uncertain:
@@ -117,93 +125,28 @@ class Uncertain:
     def __neg__(self) -> Uncertain:
         return self._call("neg", self._handle)
 
-    def exp(self) -> Uncertain:
-        """Apply the native exp function, retaining correlations."""
-        return self._call("exp", self._handle)
-
-    def exp2(self) -> Uncertain:
-        """Apply the native exp2 function, retaining correlations."""
-        return self._call("exp2", self._handle)
-
-    def exp_m1(self) -> Uncertain:
-        """Apply the native exp_m1 function, retaining correlations."""
-        return self._call("exp_m1", self._handle)
-
-    def ln(self) -> Uncertain:
-        """Apply the native ln function, retaining correlations."""
-        return self._call("ln", self._handle)
-
-    def ln_1p(self) -> Uncertain:
-        """Apply the native ln_1p function, retaining correlations."""
-        return self._call("ln_1p", self._handle)
-
-    def log10(self) -> Uncertain:
-        """Apply the native log10 function, retaining correlations."""
-        return self._call("log10", self._handle)
-
-    def log2(self) -> Uncertain:
-        """Apply the native log2 function, retaining correlations."""
-        return self._call("log2", self._handle)
-
-    def sqrt(self) -> Uncertain:
-        """Apply the native sqrt function, retaining correlations."""
-        return self._call("sqrt", self._handle)
-
-    def cbrt(self) -> Uncertain:
-        """Apply the native cbrt function, retaining correlations."""
-        return self._call("cbrt", self._handle)
-
-    def sin(self) -> Uncertain:
-        """Apply the native sin function, retaining correlations."""
-        return self._call("sin", self._handle)
-
-    def cos(self) -> Uncertain:
-        """Apply the native cos function, retaining correlations."""
-        return self._call("cos", self._handle)
-
-    def tan(self) -> Uncertain:
-        """Apply the native tan function, retaining correlations."""
-        return self._call("tan", self._handle)
-
-    def asin(self) -> Uncertain:
-        """Apply the native asin function, retaining correlations."""
-        return self._call("asin", self._handle)
-
-    def acos(self) -> Uncertain:
-        """Apply the native acos function, retaining correlations."""
-        return self._call("acos", self._handle)
-
-    def atan(self) -> Uncertain:
-        """Apply the native atan function, retaining correlations."""
-        return self._call("atan", self._handle)
-
-    def sinh(self) -> Uncertain:
-        """Apply the native sinh function, retaining correlations."""
-        return self._call("sinh", self._handle)
-
-    def cosh(self) -> Uncertain:
-        """Apply the native cosh function, retaining correlations."""
-        return self._call("cosh", self._handle)
-
-    def tanh(self) -> Uncertain:
-        """Apply the native tanh function, retaining correlations."""
-        return self._call("tanh", self._handle)
-
-    def asinh(self) -> Uncertain:
-        """Apply the native asinh function, retaining correlations."""
-        return self._call("asinh", self._handle)
-
-    def acosh(self) -> Uncertain:
-        """Apply the native acosh function, retaining correlations."""
-        return self._call("acosh", self._handle)
-
-    def atanh(self) -> Uncertain:
-        """Apply the native atanh function, retaining correlations."""
-        return self._call("atanh", self._handle)
-
-    def abs(self) -> Uncertain:
-        """Apply the native abs function, retaining correlations."""
-        return self._call("abs", self._handle)
+    exp = _unary("exp")
+    exp2 = _unary("exp2")
+    exp_m1 = _unary("exp_m1")
+    ln = _unary("ln")
+    ln_1p = _unary("ln_1p")
+    log10 = _unary("log10")
+    log2 = _unary("log2")
+    sqrt = _unary("sqrt")
+    cbrt = _unary("cbrt")
+    sin = _unary("sin")
+    cos = _unary("cos")
+    tan = _unary("tan")
+    asin = _unary("asin")
+    acos = _unary("acos")
+    atan = _unary("atan")
+    sinh = _unary("sinh")
+    cosh = _unary("cosh")
+    tanh = _unary("tanh")
+    asinh = _unary("asinh")
+    acosh = _unary("acosh")
+    atanh = _unary("atanh")
+    abs = _unary("abs")
 
     def __abs__(self) -> Uncertain:
         return self.abs()
@@ -318,5 +261,9 @@ def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
     """Return the covariance matrix in input order."""
     n = len(values)
     output = (c.c_double * (n * n))()
-    check(lib.rm_uncertain_covariance_matrix((c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values)), n, output))
+    check(
+        lib.rm_uncertain_covariance_matrix(
+            (c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values)), n, output
+        )
+    )
     return [list(output[i * n : (i + 1) * n]) for i in range(n)]
