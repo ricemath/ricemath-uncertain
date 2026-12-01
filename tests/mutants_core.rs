@@ -1,4 +1,9 @@
 //! Exact boundary regressions for fixed-size and allocated uncertainty values.
+#![expect(
+    clippy::cast_precision_loss,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_uncertain::UncertainN;
 
 macro_rules! fixed_boundaries {

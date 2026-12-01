@@ -1,4 +1,15 @@
 //! Scalar libm boundary and analytic first derivatives, for `f32` and `f64`.
+#![expect(
+    clippy::cast_possible_truncation,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    test,
+    expect(
+        clippy::cast_precision_loss,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 #[cfg(feature = "alloc")]
@@ -364,7 +375,7 @@ mod mutants_math {
             (-32.25, -1.0),
             (-32.75, 1.0),
             (-100.25, -1.0),
-            (-1048576.25, -1.0),
+            (-1_048_576.25, -1.0),
         ] {
             close(digamma(x) - digamma(1.0 - x), -PI * cot);
         }

@@ -13,8 +13,19 @@
 //! |actual - expected| / |expected|, or |actual - expected| when expected is 0. Route X
 //! components named in `x_skip` are excluded and counted. U4 endpoints must give a NaN
 //! deviation; route O compares their nominal value.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::expect_used,
+    clippy::float_cmp,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::print_stderr,
+    clippy::print_stdout,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+use core::fmt::Write as _;
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 
 use ricemath_uncertain::{Uncertain, correlated_values, erf, erfc, gamma};
 use serde_json::Value;

@@ -1,4 +1,12 @@
 //! Print host core results as hexadecimal bits for the Node WebAssembly replay.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::print_stdout,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_uncertain::{Uncertain, correlated_values, covariance_matrix, monte_carlo};
 use serde_json::{Value, json};
 
@@ -83,7 +91,7 @@ fn main() {
                 serde_json::from_value(case["covariance"].clone()).unwrap();
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let result = evaluate_core(&case["expression"], &inputs);
-            let values: Vec<_> = std::iter::once(result.clone()).chain(inputs).collect();
+            let values: Vec<_> = core::iter::once(result.clone()).chain(inputs).collect();
             let matrix: Vec<_> = covariance_matrix(&values)
                 .into_iter()
                 .flatten()
@@ -107,7 +115,7 @@ fn main() {
         Uncertain::new(1.0, 0.2).unwrap(),
         Uncertain::new(-3.0, 1.5).unwrap(),
     ];
-    let seed = 20261129;
+    let seed = 20_261_129;
     for (name, result) in [
         ("linear", monte_carlo(&linear, linear_fn, 20_000, seed)),
         ("exp", monte_carlo(&exp, |v| libm::exp(v[0]), 20_000, seed)),

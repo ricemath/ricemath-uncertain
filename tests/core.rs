@@ -1,4 +1,14 @@
 //! Analytic, numerical, and structural validation of the allocated core.
+#![cfg_attr(
+    feature = "alloc",
+    expect(
+        clippy::cast_precision_loss,
+        clippy::cognitive_complexity,
+        clippy::items_after_statements,
+        clippy::needless_pass_by_value,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
@@ -70,7 +80,6 @@ fn identities_and_input_derivatives() {
 }
 
 #[test]
-#[allow(clippy::op_ref)]
 fn operator_forms() {
     let x = input(6.0, 0.2);
     let y = input(2.0, 0.3);
@@ -260,10 +269,10 @@ fn invalid_inputs() {
     ];
     for (matrix, error) in cases {
         assert_eq!(correlated_values(&[0.0, 0.0], &matrix).unwrap_err(), error);
-        assert!(!error.to_string().is_empty());
+        assert_ne!(error.to_string(), "");
     }
-    assert!(!UncertainError::InvalidStdDev.to_string().is_empty());
-    assert!(!UncertainError::VarIdExhausted.to_string().is_empty());
+    assert_ne!(UncertainError::InvalidStdDev.to_string(), "");
+    assert_ne!(UncertainError::VarIdExhausted.to_string(), "");
     let undefined = &input(0.0, 1.0) / &input(0.0, 1.0);
     assert!(undefined.nominal().is_nan());
     assert!(undefined.std_dev().is_nan());

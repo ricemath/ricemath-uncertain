@@ -4,10 +4,24 @@
 //! the exported `memory`. A Rust panic stops the call with a WebAssembly trap,
 //! so status 6 does not return to the caller.
 
+#![expect(
+    clippy::expect_used,
+    clippy::missing_panics_doc,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    test,
+    expect(
+        clippy::cast_ptr_alignment,
+        clippy::multiple_unsafe_ops_per_block,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 // The re-export links capi, so this cdylib exports its C functions.
 pub use ricemath_uncertain_capi as capi;
 
-use std::alloc::{Layout, alloc, dealloc};
+use core::alloc::Layout;
+use std::alloc::{alloc, dealloc};
 
 /// Allocates `size` bytes aligned to 8, returning null for zero size, an invalid
 /// layout, or a failed allocation. Free a successful allocation with
@@ -15,10 +29,10 @@ use std::alloc::{Layout, alloc, dealloc};
 #[unsafe(no_mangle)]
 pub extern "C" fn rm_wasm_alloc(size: usize) -> *mut u8 {
     if size == 0 {
-        return std::ptr::null_mut();
+        return core::ptr::null_mut();
     }
     let Ok(layout) = Layout::from_size_align(size, 8) else {
-        return std::ptr::null_mut();
+        return core::ptr::null_mut();
     };
     // SAFETY: layout has nonzero size and valid alignment.
     unsafe { alloc(layout) }
@@ -47,7 +61,11 @@ unsafe extern "C" {
 }
 
 #[cfg(target_arch = "wasm32")]
-unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut std::ffi::c_void) -> f64 {
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut core::ffi::c_void) -> f64 {
     // SAFETY: the host accepts the registered callback id and the live sample slice.
     unsafe { rm_wasm_host_call(user_data.addr() as u32, x, n) }
 }
@@ -62,6 +80,10 @@ unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut std::ff
 /// `callback` and copy the sample slice during each call without unwinding.
 #[cfg(target_arch = "wasm32")]
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 pub unsafe extern "C" fn rm_wasm_monte_carlo(
     inputs: *const *mut capi::RmUncertain,
     n: usize,
@@ -87,10 +109,10 @@ pub unsafe extern "C" fn rm_wasm_monte_carlo(
             inputs,
             n,
             Some(trampoline),
-            std::ptr::without_provenance_mut(callback as usize),
+            core::ptr::without_provenance_mut(callback as usize),
             samples,
             seed,
-            &mut result,
+            &raw mut result,
         )
     };
     if status == capi::RM_UNCERTAIN_OK {
@@ -168,6 +190,6 @@ mod tests {
     #[test]
     fn freeing_null_does_nothing() {
         // SAFETY: a null pointer is accepted for any size.
-        unsafe { rm_wasm_free(std::ptr::null_mut(), 0) };
+        unsafe { rm_wasm_free(core::ptr::null_mut(), 0) };
     }
 }

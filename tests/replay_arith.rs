@@ -1,4 +1,11 @@
 //! Replays independently generated arithmetic answers; metadata checks need no alloc feature.
+#![cfg_attr(
+    feature = "alloc",
+    expect(
+        clippy::cast_possible_truncation,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 use serde_json::Value;
 
 const CASES: &str = include_str!("../tools/oracle/cases_arith.json");
@@ -62,8 +69,8 @@ fn fixture_headers_and_counts() {
                 row["derivatives"].as_array().unwrap().len(),
                 case["nominals"].as_array().unwrap().len()
             );
-            for number in std::iter::once(&row["nominal"])
-                .chain(std::iter::once(&row["std_dev"]))
+            for number in core::iter::once(&row["nominal"])
+                .chain(core::iter::once(&row["std_dev"]))
                 .chain(row["derivatives"].as_array().unwrap())
             {
                 assert!(number.as_str().unwrap().parse::<f64>().unwrap().is_finite());
