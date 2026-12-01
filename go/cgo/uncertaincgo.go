@@ -93,7 +93,7 @@ func (v *value) call(op C.int, b Value, x, y float64) (Value, error) {
 	r := C.apply(op, v.pointer(), b.pointer(), C.double(x), C.double(y))
 	return adopt(r.p, r.status)
 }
-func (v *value) operation(op C.int, b Value, x float64) Value { return must(v.call(op, b, x, 0)) }
+
 func inspect(op C.int, v, b Value) float64 {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -101,43 +101,43 @@ func inspect(op C.int, v, b Value) float64 {
 	check(C.inspect(op, v.pointer(), b.pointer(), &out))
 	return float64(out)
 }
-func (v *value) Clone() Value                { return v.operation(0, Value{}, 0) }
-func (v *value) Neg() Value                  { return v.operation(1, Value{}, 0) }
-func (v *value) Exp() Value                  { return v.operation(2, Value{}, 0) }
-func (v *value) Exp2() Value                 { return v.operation(3, Value{}, 0) }
-func (v *value) ExpM1() Value                { return v.operation(4, Value{}, 0) }
-func (v *value) Ln() Value                   { return v.operation(5, Value{}, 0) }
-func (v *value) Ln1p() Value                 { return v.operation(6, Value{}, 0) }
-func (v *value) Log10() Value                { return v.operation(7, Value{}, 0) }
-func (v *value) Log2() Value                 { return v.operation(8, Value{}, 0) }
-func (v *value) Sqrt() Value                 { return v.operation(9, Value{}, 0) }
-func (v *value) Cbrt() Value                 { return v.operation(10, Value{}, 0) }
-func (v *value) Sin() Value                  { return v.operation(11, Value{}, 0) }
-func (v *value) Cos() Value                  { return v.operation(12, Value{}, 0) }
-func (v *value) Tan() Value                  { return v.operation(13, Value{}, 0) }
-func (v *value) Asin() Value                 { return v.operation(14, Value{}, 0) }
-func (v *value) Acos() Value                 { return v.operation(15, Value{}, 0) }
-func (v *value) Atan() Value                 { return v.operation(16, Value{}, 0) }
-func (v *value) Sinh() Value                 { return v.operation(17, Value{}, 0) }
-func (v *value) Cosh() Value                 { return v.operation(18, Value{}, 0) }
-func (v *value) Tanh() Value                 { return v.operation(19, Value{}, 0) }
-func (v *value) Asinh() Value                { return v.operation(20, Value{}, 0) }
-func (v *value) Acosh() Value                { return v.operation(21, Value{}, 0) }
-func (v *value) Atanh() Value                { return v.operation(22, Value{}, 0) }
-func (v *value) Abs() Value                  { return v.operation(23, Value{}, 0) }
-func (v *value) Erf() Value                  { return v.operation(24, Value{}, 0) }
-func (v *value) Erfc() Value                 { return v.operation(25, Value{}, 0) }
-func (v *value) Gamma() Value                { return v.operation(26, Value{}, 0) }
-func (v *value) Add(b Value) Value           { return v.operation(100, b, 0) }
-func (v *value) Sub(b Value) Value           { return v.operation(101, b, 0) }
-func (v *value) Mul(b Value) Value           { return v.operation(102, b, 0) }
-func (v *value) Div(b Value) Value           { return v.operation(103, b, 0) }
-func (v *value) Pow(b Value) Value           { return v.operation(104, b, 0) }
-func (v *value) Atan2(b Value) Value         { return v.operation(105, b, 0) }
-func (v *value) Hypot(b Value) Value         { return v.operation(106, b, 0) }
-func (v *value) Log(base float64) Value      { return v.operation(200, Value{}, base) }
-func (v *value) Powf(exponent float64) Value { return v.operation(201, Value{}, exponent) }
-func (v *value) Powi(exponent int32) Value   { return v.operation(202, Value{}, float64(exponent)) }
+func (v *value) Clone() Value                { return must(v.call(0, Value{}, 0, 0)) }
+func (v *value) Neg() Value                  { return must(v.call(1, Value{}, 0, 0)) }
+func (v *value) Exp() Value                  { return must(v.call(2, Value{}, 0, 0)) }
+func (v *value) Exp2() Value                 { return must(v.call(3, Value{}, 0, 0)) }
+func (v *value) ExpM1() Value                { return must(v.call(4, Value{}, 0, 0)) }
+func (v *value) Ln() Value                   { return must(v.call(5, Value{}, 0, 0)) }
+func (v *value) Ln1p() Value                 { return must(v.call(6, Value{}, 0, 0)) }
+func (v *value) Log10() Value                { return must(v.call(7, Value{}, 0, 0)) }
+func (v *value) Log2() Value                 { return must(v.call(8, Value{}, 0, 0)) }
+func (v *value) Sqrt() Value                 { return must(v.call(9, Value{}, 0, 0)) }
+func (v *value) Cbrt() Value                 { return must(v.call(10, Value{}, 0, 0)) }
+func (v *value) Sin() Value                  { return must(v.call(11, Value{}, 0, 0)) }
+func (v *value) Cos() Value                  { return must(v.call(12, Value{}, 0, 0)) }
+func (v *value) Tan() Value                  { return must(v.call(13, Value{}, 0, 0)) }
+func (v *value) Asin() Value                 { return must(v.call(14, Value{}, 0, 0)) }
+func (v *value) Acos() Value                 { return must(v.call(15, Value{}, 0, 0)) }
+func (v *value) Atan() Value                 { return must(v.call(16, Value{}, 0, 0)) }
+func (v *value) Sinh() Value                 { return must(v.call(17, Value{}, 0, 0)) }
+func (v *value) Cosh() Value                 { return must(v.call(18, Value{}, 0, 0)) }
+func (v *value) Tanh() Value                 { return must(v.call(19, Value{}, 0, 0)) }
+func (v *value) Asinh() Value                { return must(v.call(20, Value{}, 0, 0)) }
+func (v *value) Acosh() Value                { return must(v.call(21, Value{}, 0, 0)) }
+func (v *value) Atanh() Value                { return must(v.call(22, Value{}, 0, 0)) }
+func (v *value) Abs() Value                  { return must(v.call(23, Value{}, 0, 0)) }
+func (v *value) Erf() Value                  { return must(v.call(24, Value{}, 0, 0)) }
+func (v *value) Erfc() Value                 { return must(v.call(25, Value{}, 0, 0)) }
+func (v *value) Gamma() Value                { return must(v.call(26, Value{}, 0, 0)) }
+func (v *value) Add(b Value) Value           { return must(v.call(100, b, 0, 0)) }
+func (v *value) Sub(b Value) Value           { return must(v.call(101, b, 0, 0)) }
+func (v *value) Mul(b Value) Value           { return must(v.call(102, b, 0, 0)) }
+func (v *value) Div(b Value) Value           { return must(v.call(103, b, 0, 0)) }
+func (v *value) Pow(b Value) Value           { return must(v.call(104, b, 0, 0)) }
+func (v *value) Atan2(b Value) Value         { return must(v.call(105, b, 0, 0)) }
+func (v *value) Hypot(b Value) Value         { return must(v.call(106, b, 0, 0)) }
+func (v *value) Log(base float64) Value      { return must(v.call(200, Value{}, base, 0)) }
+func (v *value) Powf(exponent float64) Value { return must(v.call(201, Value{}, exponent, 0)) }
+func (v *value) Powi(exponent int32) Value   { return must(v.call(202, Value{}, float64(exponent), 0)) }
 func (v *value) Nominal() float64            { return inspect(0, Value{v}, Value{}) }
 func (v *value) StdDev() float64             { return inspect(1, Value{v}, Value{}) }
 func (v *value) Variance() float64           { return inspect(2, Value{v}, Value{}) }
@@ -208,16 +208,23 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 		return uncertain.McResult{Samples: samples, Mean: math.NaN(), StdDev: math.NaN(), Low: math.NaN(), High: math.NaN()}
 	}
 	defer runtime.KeepAlive(inputs)
-	state := &callbackState{f: f}
-	handle := cgo.NewHandle(state)
+	var panicValue any
+	handle := cgo.NewHandle(func(x []float64) (result float64) {
+		result = math.NaN()
+		if panicValue == nil {
+			defer func() { panicValue = recover() }()
+			result = f(x)
+		}
+		return result
+	})
 	defer handle.Delete()
 	token := C.uintptr_t(handle)
 	values := pointers(inputs)
 	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), token, C.size_t(samples), C.uint64_t(seed))
 	check(r.status)
 	result := r.result
-	if state.panicValue != nil {
-		panic(state.panicValue)
+	if panicValue != nil {
+		panic(panicValue)
 	}
 	return uncertain.McResult{Samples: int(result.samples), Mean: float64(result.mean), StdDev: float64(result.std_dev), Low: float64(result.low), High: float64(result.high)}
 }
