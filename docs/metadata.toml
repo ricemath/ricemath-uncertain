@@ -1,0 +1,19 @@
+description = "Measurement uncertainty and error propagation in Rust for engineers and scientists: GUM first-order propagation with full correlation tracking, covariance matrices, Cholesky correlated inputs, and JCGM 101 Monte Carlo checks. Supports f32, f64, no_std, and allocation-free fixed-size values."
+topics = ["measurement-uncertainty", "error-propagation", "uncertainty-propagation", "metrology", "gum", "jcgm-100", "jcgm-101", "monte-carlo", "covariance", "correlation", "cholesky", "automatic-differentiation", "rust", "no-std", "embedded", "f32", "f64", "scientific-computing"]
+search_phrases = [
+    "measurement uncertainty Rust",
+    "error propagation Rust crate",
+    "GUM first order uncertainty propagation",
+    "linear uncertainty propagation with correlations",
+    "Python uncertainties equivalent Rust",
+    "covariance matrix uncertain values Rust",
+    "Cholesky correlated measurement inputs",
+    "JCGM 101 Monte Carlo uncertainty",
+    "standard deviation uncertainty propagation",
+    "uncertainty propagation math functions",
+    "no_std uncertainty propagation",
+    "allocation free measurement uncertainty",
+    "f32 f64 uncertainty Rust",
+    "batch uncertainty arithmetic Rust",
+    "correlation tracking shared inputs",
+]
