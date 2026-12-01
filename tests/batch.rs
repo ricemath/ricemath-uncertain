@@ -169,7 +169,9 @@ fn length_mismatch() {
 
 #[test]
 fn kernel_name() {
-    let mut expected = "scalar";
+    let expected = "scalar";
+    #[cfg(feature = "std")]
+    let mut expected = expected;
     #[cfg(feature = "std")]
     if !std::env::var("RICEMATH_UNCERTAIN_BATCH_KERNEL").is_ok_and(|v| v == "scalar") {
         #[cfg(target_arch = "x86_64")]
