@@ -3,3 +3,4 @@ Read the repository plan, provenance, header, errors, and lint configuration bef
 Add arithmetic, ownership, typed errors, stubs, and focused tests in the assigned Python paths.
 Run Python lint/tests and the complete offline gate; leave git writes to the launcher.
 - 2026-12-01T16:50:38Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-0bccde33c649443f9e79edeb07f2f9fb.md.
+Read the C ABI and core Display texts; implemented loading, all prototypes, owned arithmetic, error mapping, and the two gate steps. Resolving strict ruff rules and adding tests/stubs next.
