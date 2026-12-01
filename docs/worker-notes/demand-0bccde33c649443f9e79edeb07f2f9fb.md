@@ -2,3 +2,4 @@ Implement the requested standard-library ctypes package over the existing C API.
 Read the repository plan, provenance, header, errors, and lint configuration before implementation.
 Add arithmetic, ownership, typed errors, stubs, and focused tests in the assigned Python paths.
 Run Python lint/tests and the complete offline gate; leave git writes to the launcher.
+- 2026-12-01T16:50:38Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-0bccde33c649443f9e79edeb07f2f9fb.md.
