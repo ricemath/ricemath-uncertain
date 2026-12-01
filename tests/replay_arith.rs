@@ -1,8 +1,8 @@
 //! Replays independently generated arithmetic answers; metadata checks need no alloc feature.
-#![expect(
+#![cfg_attr(feature = "alloc", expect(
     clippy::cast_possible_truncation,
     reason = "lint standard v1 baseline: refactory clears it"
-)]
+))]
 use serde_json::Value;
 
 const CASES: &str = include_str!("../tools/oracle/cases_arith.json");
