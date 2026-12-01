@@ -108,6 +108,31 @@ fn check_uncertainty_with_monte_carlo_block_1() -> Result<(), ricemath_uncertain
 }
 
 #[test]
+fn propagate_uncertainty_over_slices_with_batch_functions_block_1() -> Result<(), &'static str> {
+    use ricemath_uncertain::{BatchError, UncertainN, mul_batch, variance_batch};
+    let a = [
+        UncertainN::<f64, 2>::input(0, 10.0, 0.5).ok_or("invalid length")?,
+        UncertainN::<f64, 2>::input(0, 12.0, 0.5).ok_or("invalid length")?,
+    ];
+    let b = [
+        UncertainN::<f64, 2>::input(1, 3.0, 0.2).ok_or("invalid width")?,
+        UncertainN::<f64, 2>::input(1, 4.0, 0.2).ok_or("invalid width")?,
+    ];
+    let mut area = [UncertainN::<f64, 2>::exact(0.0); 2];
+    mul_batch(&a, &b, &mut area).map_err(|_| "length mismatch")?;
+    assert_eq!(area[0], a[0] * b[0]);
+    let mut variance = [0.0; 2];
+    variance_batch(&area, &mut variance).map_err(|_| "length mismatch")?;
+    assert_eq!(variance[1], area[1].variance());
+    let mut short = [UncertainN::<f64, 2>::exact(0.0); 1];
+    assert!(matches!(
+        mul_batch(&a, &b, &mut short),
+        Err(BatchError::LengthMismatch { a: 2, b: 2, out: 1 })
+    ));
+    Ok::<(), &str>(())
+}
+
+#[test]
 fn propagate_uncertainty_without_alloc_block_1() -> Result<(), &'static str> {
     use ricemath_uncertain::UncertainN;
     let length = UncertainN::<f64, 2>::input(0, 10.0, 0.5).ok_or("invalid length")?; // m
