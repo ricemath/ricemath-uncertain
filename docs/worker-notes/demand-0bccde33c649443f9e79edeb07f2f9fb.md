@@ -4,3 +4,4 @@ Add arithmetic, ownership, typed errors, stubs, and focused tests in the assigne
 Run Python lint/tests and the complete offline gate; leave git writes to the launcher.
 - 2026-12-01T16:50:38Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-0bccde33c649443f9e79edeb07f2f9fb.md.
 Read the C ABI and core Display texts; implemented loading, all prototypes, owned arithmetic, error mapping, and the two gate steps. Resolving strict ruff rules and adding tests/stubs next.
+The first focused run passed 25/26 tests; corrected the stub test to inspect property getters. All requested source and test files are now written; running clean lint, focused tests, then the full gate.
