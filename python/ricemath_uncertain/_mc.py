@@ -39,7 +39,8 @@ class _CallbackFailure:
         pass
 
     def __exit__(self, _kind: object, error: BaseException | None, _tb: object) -> bool:
-        self.error = error
+        if error is not None:
+            self.error = error
         return True
 
 
