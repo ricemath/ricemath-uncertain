@@ -13,12 +13,15 @@ class LibraryNotFoundError(OSError):
 rm_uncertain_mc_fn = c.CFUNCTYPE(c.c_double, c.POINTER(c.c_double), c.c_size_t, c.c_void_p)
 
 
-class rm_uncertain_mc_result(c.Structure):
+class MonteCarloResult(c.Structure):
     """Monte Carlo output in header field order."""
 
     _fields_ = [(name, c.c_double) for name in ("mean", "std_dev", "low", "high")] + [
         ("samples", c.c_size_t)
     ]
+
+
+rm_uncertain_mc_result = MonteCarloResult
 
 
 def load() -> c.CDLL:
@@ -39,8 +42,13 @@ def load() -> c.CDLL:
     groups = [
         ("new", [double, double, output]),
         ("exact", [double, output]),
-        ("clone neg exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
-         "sinh cosh tanh asinh acosh atanh abs erf erfc gamma", [handle, output]),
+        (
+            (
+                "clone neg exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
+                "sinh cosh tanh asinh acosh atanh abs erf erfc gamma"
+            ),
+            [handle, output],
+        ),
         ("add sub mul div pow atan2 hypot", [handle, handle, output]),
         ("nominal std_dev variance", [handle, doubles]),
         ("covariance correlation", [handle, handle, doubles]),
@@ -48,8 +56,18 @@ def load() -> c.CDLL:
         ("powi", [handle, c.c_int32, output]),
         ("correlated_values", [doubles, doubles, size, handles]),
         ("covariance_matrix", [handles, size, doubles]),
-        ("monte_carlo", [handles, size, rm_uncertain_mc_fn, handle, size, c.c_uint64,
-                         c.POINTER(rm_uncertain_mc_result)]),
+        (
+            "monte_carlo",
+            [
+                handles,
+                size,
+                rm_uncertain_mc_fn,
+                handle,
+                size,
+                c.c_uint64,
+                c.POINTER(MonteCarloResult),
+            ],
+        ),
     ]
     for names, arguments in groups:
         for name in names.split():

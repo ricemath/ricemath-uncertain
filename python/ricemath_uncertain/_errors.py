@@ -49,9 +49,20 @@ _MESSAGES = {
     8: "covariance matrix is not positive semidefinite",
     9: "independent input identities exhausted",
 }
-_ERRORS = dict(zip(_MESSAGES, (InvalidStdDevError, DimensionMismatchError,
-    NonFiniteCovarianceError, NotSymmetricError, NotPositiveSemidefiniteError,
-    VarIdExhaustedError), strict=True))
+_ERRORS = dict(
+    zip(
+        _MESSAGES,
+        (
+            InvalidStdDevError,
+            DimensionMismatchError,
+            NonFiniteCovarianceError,
+            NotSymmetricError,
+            NotPositiveSemidefiniteError,
+            VarIdExhaustedError,
+        ),
+        strict=True,
+    )
+)
 
 
 def check(status: int) -> None:
