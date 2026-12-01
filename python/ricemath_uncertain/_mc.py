@@ -4,16 +4,18 @@ from __future__ import annotations
 
 import ctypes as c
 import operator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from numbers import Real
 from typing import TYPE_CHECKING
 
 from ._errors import check
 from ._native import MonteCarloResult, lib, rm_uncertain_mc_fn
-from ._value import Uncertain
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterator, Sequence
+
+    from ._value import Uncertain
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,13 @@ class McResult:
         return abs(linear.std_dev - self.std_dev) <= rel_tol * self.std_dev
 
 
+def _real(result: object) -> float:
+    if not isinstance(result, Real):
+        message = "Monte Carlo callback must return a real number"
+        raise TypeError(message)
+    return float(result)
+
+
 def monte_carlo(
     inputs: Sequence[Uncertain],
     f: Callable[[tuple[float, ...]], float],
@@ -44,22 +53,24 @@ def monte_carlo(
         raise OverflowError(message)
     failure: BaseException | None = None
 
+    @contextmanager
+    def capture() -> Iterator[None]:
+        nonlocal failure
+        try:
+            yield
+        except BaseException as error:
+            failure = error
+
     @rm_uncertain_mc_fn
     def callback(values: c.POINTER(c.c_double), n: int, _data: c.c_void_p) -> float:
-        nonlocal failure
         if failure is None:
-            try:
+            with capture():
                 result = f(tuple(values[i] for i in range(n)))
-                if not isinstance(result, Real):
-                    message = "Monte Carlo callback must return a real number"
-                    raise TypeError(message)
-                return float(result)
-            except BaseException as error:
-                failure = error
+                return _real(result)
         return float("nan")
 
     output = MonteCarloResult()
-    handles = (c.c_void_p * len(inputs))(*(value._handle for value in inputs))
+    handles = (c.c_void_p * len(inputs))(*inputs)
     status = lib.rm_uncertain_monte_carlo(
         handles, len(inputs), callback, None, samples, seed, c.byref(output)
     )

@@ -24,6 +24,10 @@ class Uncertain:
         check(lib.rm_uncertain_new(nominal, std_dev, c.byref(handle)))
         self._attach(handle)
 
+    @property
+    def _as_parameter_(self) -> c.c_void_p:
+        return self._handle
+
     def _attach(self, handle: c.c_void_p) -> None:
         self._handle = handle
         self._finalizer = weakref.finalize(self, lib.rm_uncertain_free, handle)
@@ -263,49 +267,56 @@ def correlation(a: Uncertain, b: Uncertain) -> float:
     return a.correlation(b)
 
 
+class _Functions(Uncertain):
+    @classmethod
+    def apply(cls, name: str, x: Uncertain) -> Uncertain:
+        return cls._call(name, x)
+
+    @classmethod
+    def correlated_values(
+        cls, nominals: Sequence[float], cov: Sequence[Sequence[float]]
+    ) -> list[Uncertain]:
+        """Create correlated inputs from a square covariance matrix.
+
+        Check row lengths here: C receives a flat row-major n*n array and cannot
+        perform the Rust API's row-length validation.
+        """
+        n = len(nominals)
+        if len(cov) != n or any(len(row) != n for row in cov):
+            raise DimensionMismatchError(2)
+        handles = (c.c_void_p * n)()
+        check(
+            lib.rm_uncertain_correlated_values(
+                (c.c_double * n)(*nominals),
+                (c.c_double * (n * n))(*(entry for row in cov for entry in row)),
+                n,
+                handles,
+            )
+        )
+        return [cls._owned(c.c_void_p(handle)) for handle in handles]
+
+
+correlated_values = _Functions.correlated_values
+
+
 def erf(x: Uncertain) -> Uncertain:
-    """Apply the native erf function, retaining correlations."""
-    return Uncertain._call("erf", x._handle)
+    """Apply the native error function, retaining correlations."""
+    return _Functions.apply("erf", x)
 
 
 def erfc(x: Uncertain) -> Uncertain:
-    """Apply the native erfc function, retaining correlations."""
-    return Uncertain._call("erfc", x._handle)
+    """Apply the native complementary error function, retaining correlations."""
+    return _Functions.apply("erfc", x)
 
 
 def gamma(x: Uncertain) -> Uncertain:
     """Apply the native gamma function, retaining correlations."""
-    return Uncertain._call("gamma", x._handle)
-
-
-def correlated_values(nominals: Sequence[float], cov: Sequence[Sequence[float]]) -> list[Uncertain]:
-    """Create correlated inputs from a square covariance matrix.
-
-    Check row lengths here: C receives a flat row-major n*n array and cannot
-    perform the Rust API's row-length validation.
-    """
-    n = len(nominals)
-    if len(cov) != n or any(len(row) != n for row in cov):
-        raise DimensionMismatchError(2)
-    handles = (c.c_void_p * n)()
-    check(
-        lib.rm_uncertain_correlated_values(
-            (c.c_double * n)(*nominals),
-            (c.c_double * (n * n))(*(entry for row in cov for entry in row)),
-            n,
-            handles,
-        )
-    )
-    return [Uncertain._owned(c.c_void_p(handle)) for handle in handles]
+    return _Functions.apply("gamma", x)
 
 
 def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
     """Return the covariance matrix in input order."""
     n = len(values)
     output = (c.c_double * (n * n))()
-    check(
-        lib.rm_uncertain_covariance_matrix(
-            (c.c_void_p * n)(*(value._handle for value in values)), n, output
-        )
-    )
+    check(lib.rm_uncertain_covariance_matrix((c.c_void_p * n)(*values), n, output))
     return [list(output[i * n : (i + 1) * n]) for i in range(n)]
