@@ -1,0 +1,33 @@
+package uncertain
+
+// UncertainError describes an invalid input or covariance specification.
+type UncertainError uint8
+
+// Error values match the Rust UncertainError variants in declaration order.
+const (
+	ErrInvalidStdDev UncertainError = iota + 1
+	ErrDimensionMismatch
+	ErrNonFiniteCovariance
+	ErrNotSymmetric
+	ErrNotPositiveSemidefinite
+	ErrVarIDExhausted
+)
+
+func (e UncertainError) Error() string {
+	switch e {
+	case ErrInvalidStdDev:
+		return "standard deviation must be nonnegative and not NaN"
+	case ErrDimensionMismatch:
+		return "covariance dimensions do not match nominal values"
+	case ErrNonFiniteCovariance:
+		return "covariance entries must be finite"
+	case ErrNotSymmetric:
+		return "covariance matrix is not symmetric"
+	case ErrNotPositiveSemidefinite:
+		return "covariance matrix is not positive semidefinite"
+	case ErrVarIDExhausted:
+		return "independent input identities exhausted"
+	default:
+		return "unknown uncertainty error"
+	}
+}
