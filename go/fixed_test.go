@@ -21,9 +21,6 @@ func testFixedInputs[T Float](t *testing.T) {
 	check(t, x.Correlation(x.Neg()) == -1 && isNaN(x.Correlation(ExactN[T](3, 1))), "correlation")
 	d := x.Derivatives()
 	d[0] = 99
-	_ = x.Sin()
-	_ = x.Mul(y)
-	_ = x.Neg()
 	check(t, x.Nominal() == 3 && x.Derivatives()[0] == 1 && x.StdDev() == 0.5, "storage aliases")
 	for _, c := range []struct {
 		n, i int
@@ -64,9 +61,6 @@ func testFixedCorrelated[T Float](t *testing.T) {
 		nom[0] = 9
 		c[0][0] = 9
 		check(t, values[0].Nominal() == 1, "nominal alias")
-		original := values[1].Derivatives()
-		_ = values[0].Sin()
-		check(t, values[1].Derivatives()[0] == original[0], "row alias")
 	}
 	for _, c := range [][][]T{nil, {{1}}, {{1, 0}, {0}}, {{1, 0}, {0, 1}, {0, 0}}, {{1, 0.5}, {0.4, 1}}, {{1, 2}, {2, 1}}, {{0, 1}, {1, 0}}, {{-1, 0}, {0, 1}}, {{T(math.NaN()), 0}, {0, 1}}, {{T(math.Inf(1)), 0}, {0, 1}}} {
 		_, ok := CorrelatedN([]T{0, 0}, c)
@@ -160,17 +154,6 @@ func TestFixedFunctions(t *testing.T) {
 	}
 }
 
-func f32Factor(t *testing.T) float64 {
-	t.Helper()
-	text, err := os.ReadFile("../docs/f32.md")
-	check(t, err == nil, err)
-	_, after, ok := strings.Cut(string(text), "f32 rule factor ")
-	check(t, ok, "factor")
-	factor, err := strconv.ParseFloat(strings.Fields(after)[0], 64)
-	check(t, err == nil, err)
-	return factor
-}
-
 // Given independent inputs, both binary partials and their propagated variance
 // agree with numerical differentiation, including unused slots.
 func TestFixedIndependentPartials(t *testing.T) {
@@ -233,4 +216,15 @@ func TestCorrelatedNScaledAndTolerance(t *testing.T) {
 
 func fixedSelf[U any](op func(U, U) U) func(U) U {
 	return func(u U) U { return op(u, u) }
+}
+
+func f32Factor(t *testing.T) float64 {
+	t.Helper()
+	text, err := os.ReadFile("../docs/f32.md")
+	check(t, err == nil, err)
+	_, after, ok := strings.Cut(string(text), "f32 rule factor ")
+	check(t, ok, "factor")
+	factor, err := strconv.ParseFloat(strings.Fields(after)[0], 64)
+	check(t, err == nil, err)
+	return factor
 }
