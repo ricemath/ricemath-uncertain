@@ -188,7 +188,7 @@ mod tests {
                     let mut rng = Rng(seed);
                     let specials: [T; 12] = $specials;
                     let from: fn(u64) -> T = $from;
-                    let mut draw = |r: &mut Rng| {
+                    let draw = |r: &mut Rng| {
                         let x = r.next();
                         if x % 5 == 0 {
                             specials[(x >> 8) as usize % specials.len()]
