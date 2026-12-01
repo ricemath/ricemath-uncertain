@@ -71,16 +71,18 @@ macro_rules! suite {
             #[test]
             fn special_values() {
                 let (nan, inf, tiny) = (<$t>::NAN, <$t>::INFINITY, <$t>::from_bits(1));
-                let u = |n: usize, v: $t, s: $t| U::input(n, v, s).unwrap();
+                let (e, u) = (U::exact, |n: usize, v: $t, s: $t| {
+                    U::input(n, v, s).unwrap()
+                });
                 let x = u(0, 2.0, 0.5);
                 let values = [
-                    U::exact(nan),
-                    U::exact(inf),
-                    U::exact(-inf),
-                    U::exact(0.0),
-                    U::exact(-0.0),
-                    U::exact(<$t>::MAX),
-                    U::exact(tiny),
+                    e(nan),
+                    e(inf),
+                    e(-inf),
+                    e(0.0),
+                    e(-0.0),
+                    e(<$t>::MAX),
+                    e(tiny),
                     u(0, nan, 1.0),
                     u(1, inf, 1.0),
                     u(2, 3.0, tiny),
@@ -88,7 +90,7 @@ macro_rules! suite {
                     u(0, 1.0, 0.0),
                     x,
                     x - x,
-                    x * U::exact(-0.0) + u(1, 1.0, 1.0),
+                    x * e(-0.0) + u(1, 1.0, 1.0),
                 ];
                 let mut pairs = Vec::new();
                 for p in &values {
