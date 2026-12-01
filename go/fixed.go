@@ -6,9 +6,10 @@ import "math"
 // Equal indices identify the same input and must use consistent deviations.
 // Methods allocate independent storage; copies can safely share immutable storage.
 // The zero value is exact zero with no inputs. Do not mix unrelated input bases.
-//
-//nolint:revive // The public name matches the Rust UncertainN API.
-type UncertainN[T Float] struct {
+type UncertainN[T Float] = fixedN[T]
+
+// fixedN stores the dense input basis behind the public alias.
+type fixedN[T Float] struct {
 	nominal              T
 	derivatives, stdDevs []T
 }
@@ -108,13 +109,13 @@ func choleskyN[T Float](cov [][]T) ([][]T, bool) {
 }
 
 // Nominal returns the central value.
-func (u UncertainN[T]) Nominal() T { return u.nominal }
+func (u fixedN[T]) Nominal() T { return u.nominal }
 
 // Derivatives returns a copy of sensitivities in input index order.
-func (u UncertainN[T]) Derivatives() []T { return append([]T(nil), u.derivatives...) }
+func (u fixedN[T]) Derivatives() []T { return append([]T(nil), u.derivatives...) }
 
 // terms returns active uncertainty contributions, normalized by scale.
-func (u UncertainN[T]) terms(scale T) []T {
+func (u fixedN[T]) terms(scale T) []T {
 	out := make([]T, 0, len(u.derivatives))
 	for i, d := range u.derivatives {
 		if d != 0 {
@@ -125,7 +126,7 @@ func (u UncertainN[T]) terms(scale T) []T {
 }
 
 // StdDev returns a scaled norm. Undefined active derivatives propagate NaN.
-func (u UncertainN[T]) StdDev() T {
+func (u fixedN[T]) StdDev() T {
 	var norm T
 	for _, term := range u.terms(1) {
 		if isNaN(norm) || isNaN(term) {
@@ -137,14 +138,14 @@ func (u UncertainN[T]) StdDev() T {
 }
 
 // Variance returns self-covariance, which can overflow before StdDev.
-func (u UncertainN[T]) Variance() T { return u.Covariance(u) }
+func (u fixedN[T]) Variance() T { return u.Covariance(u) }
 
 // Covariance returns the covariance of values using the same input basis.
 // All operations on different dimensions panic with a dimension mismatch.
-func (u UncertainN[T]) Covariance(o UncertainN[T]) T { return u.scaledCovariance(o, 1, 1) }
+func (u fixedN[T]) Covariance(o UncertainN[T]) T { return u.scaledCovariance(o, 1, 1) }
 
 // Correlation returns normalized covariance, or NaN for zero deviation.
-func (u UncertainN[T]) Correlation(o UncertainN[T]) T {
+func (u fixedN[T]) Correlation(o UncertainN[T]) T {
 	u.sameDimension(o)
 	sa, sb := u.StdDev(), o.StdDev()
 	if sa == 0 || sb == 0 {
@@ -153,13 +154,13 @@ func (u UncertainN[T]) Correlation(o UncertainN[T]) T {
 	return u.scaledCovariance(o, sa, sb)
 }
 
-func (u UncertainN[T]) sameDimension(o UncertainN[T]) {
+func (u fixedN[T]) sameDimension(o UncertainN[T]) {
 	if len(u.derivatives) != len(o.derivatives) {
 		panic("UncertainN: dimension mismatch")
 	}
 }
 
-func (u UncertainN[T]) scaledCovariance(o UncertainN[T], sa, sb T) T {
+func (u fixedN[T]) scaledCovariance(o UncertainN[T], sa, sb T) T {
 	u.sameDimension(o)
 	var sum T
 	for i, a := range u.derivatives {
@@ -173,7 +174,7 @@ func (u UncertainN[T]) scaledCovariance(o UncertainN[T], sa, sb T) T {
 	return sum
 }
 
-func (u UncertainN[T]) unary(nominal, derivative T) UncertainN[T] {
+func (u fixedN[T]) unary(nominal, derivative T) UncertainN[T] {
 	out := ExactN[T](len(u.derivatives), nominal)
 	copy(out.stdDevs, u.stdDevs)
 	for i, d := range u.derivatives {
@@ -184,7 +185,7 @@ func (u UncertainN[T]) unary(nominal, derivative T) UncertainN[T] {
 	return out
 }
 
-func (u UncertainN[T]) combine(o UncertainN[T], nominal, left, right T) UncertainN[T] {
+func (u fixedN[T]) combine(o UncertainN[T], nominal, left, right T) UncertainN[T] {
 	u.sameDimension(o)
 	out := ExactN[T](len(u.derivatives), nominal)
 	for i, a := range u.derivatives {
@@ -206,141 +207,141 @@ func (u UncertainN[T]) combine(o UncertainN[T], nominal, left, right T) Uncertai
 }
 
 // Add returns u+o with correlations retained.
-func (u UncertainN[T]) Add(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Add(o UncertainN[T]) UncertainN[T] {
 	return u.combine(o, u.nominal+o.nominal, 1, 1)
 }
 
 // Sub returns u-o with correlations retained.
-func (u UncertainN[T]) Sub(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Sub(o UncertainN[T]) UncertainN[T] {
 	return u.combine(o, u.nominal-o.nominal, 1, -1)
 }
 
 // Mul returns u*o with correlations retained.
-func (u UncertainN[T]) Mul(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Mul(o UncertainN[T]) UncertainN[T] {
 	return u.combine(o, u.nominal*o.nominal, o.nominal, u.nominal)
 }
 
 // Div returns u/o with correlations retained.
-func (u UncertainN[T]) Div(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Div(o UncertainN[T]) UncertainN[T] {
 	q := u.nominal / o.nominal
 	return u.combine(o, q, 1/o.nominal, -(q / o.nominal))
 }
 
 // Neg returns -u.
-func (u UncertainN[T]) Neg() UncertainN[T] {
+func (u fixedN[T]) Neg() UncertainN[T] {
 	return u.combine(ExactN[T](len(u.derivatives), 0), -u.nominal, -1, 0)
 }
 
 // AddFloat returns u+v with v exact.
-func (u UncertainN[T]) AddFloat(v T) UncertainN[T] { return u.Add(ExactN[T](len(u.derivatives), v)) }
+func (u fixedN[T]) AddFloat(v T) UncertainN[T] { return u.Add(ExactN[T](len(u.derivatives), v)) }
 
 // SubFloat returns u-v with v exact.
-func (u UncertainN[T]) SubFloat(v T) UncertainN[T] { return u.Sub(ExactN[T](len(u.derivatives), v)) }
+func (u fixedN[T]) SubFloat(v T) UncertainN[T] { return u.Sub(ExactN[T](len(u.derivatives), v)) }
 
 // MulFloat returns u*v with v exact.
-func (u UncertainN[T]) MulFloat(v T) UncertainN[T] { return u.Mul(ExactN[T](len(u.derivatives), v)) }
+func (u fixedN[T]) MulFloat(v T) UncertainN[T] { return u.Mul(ExactN[T](len(u.derivatives), v)) }
 
 // DivFloat returns u/v with v exact.
-func (u UncertainN[T]) DivFloat(v T) UncertainN[T] { return u.Div(ExactN[T](len(u.derivatives), v)) }
+func (u fixedN[T]) DivFloat(v T) UncertainN[T] { return u.Div(ExactN[T](len(u.derivatives), v)) }
 
 // Exp applies Exp with first-order propagation.
-func (u UncertainN[T]) Exp() UncertainN[T] { return u.unary(dExp(u.nominal)) }
+func (u fixedN[T]) Exp() UncertainN[T] { return u.unary(dExp(u.nominal)) }
 
 // Exp2 applies Exp2 with first-order propagation.
-func (u UncertainN[T]) Exp2() UncertainN[T] { return u.unary(dExp2(u.nominal)) }
+func (u fixedN[T]) Exp2() UncertainN[T] { return u.unary(dExp2(u.nominal)) }
 
 // ExpM1 applies ExpM1 with first-order propagation.
-func (u UncertainN[T]) ExpM1() UncertainN[T] { return u.unary(dExpM1(u.nominal)) }
+func (u fixedN[T]) ExpM1() UncertainN[T] { return u.unary(dExpM1(u.nominal)) }
 
 // Ln applies Ln with first-order propagation.
-func (u UncertainN[T]) Ln() UncertainN[T] { return u.unary(dLn(u.nominal)) }
+func (u fixedN[T]) Ln() UncertainN[T] { return u.unary(dLn(u.nominal)) }
 
 // Ln1p applies Ln1p with first-order propagation.
-func (u UncertainN[T]) Ln1p() UncertainN[T] { return u.unary(dLn1p(u.nominal)) }
+func (u fixedN[T]) Ln1p() UncertainN[T] { return u.unary(dLn1p(u.nominal)) }
 
 // Log10 applies Log10 with first-order propagation.
-func (u UncertainN[T]) Log10() UncertainN[T] { return u.unary(dLog10(u.nominal)) }
+func (u fixedN[T]) Log10() UncertainN[T] { return u.unary(dLog10(u.nominal)) }
 
 // Log2 applies Log2 with first-order propagation.
-func (u UncertainN[T]) Log2() UncertainN[T] { return u.unary(dLog2(u.nominal)) }
+func (u fixedN[T]) Log2() UncertainN[T] { return u.unary(dLog2(u.nominal)) }
 
 // Sqrt applies Sqrt with first-order propagation.
-func (u UncertainN[T]) Sqrt() UncertainN[T] { return u.unary(dSqrt(u.nominal)) }
+func (u fixedN[T]) Sqrt() UncertainN[T] { return u.unary(dSqrt(u.nominal)) }
 
 // Cbrt applies Cbrt with first-order propagation.
-func (u UncertainN[T]) Cbrt() UncertainN[T] { return u.unary(dCbrt(u.nominal)) }
+func (u fixedN[T]) Cbrt() UncertainN[T] { return u.unary(dCbrt(u.nominal)) }
 
 // Sin applies Sin with first-order propagation.
-func (u UncertainN[T]) Sin() UncertainN[T] { return u.unary(dSin(u.nominal)) }
+func (u fixedN[T]) Sin() UncertainN[T] { return u.unary(dSin(u.nominal)) }
 
 // Cos applies Cos with first-order propagation.
-func (u UncertainN[T]) Cos() UncertainN[T] { return u.unary(dCos(u.nominal)) }
+func (u fixedN[T]) Cos() UncertainN[T] { return u.unary(dCos(u.nominal)) }
 
 // Tan applies Tan with first-order propagation.
-func (u UncertainN[T]) Tan() UncertainN[T] { return u.unary(dTan(u.nominal)) }
+func (u fixedN[T]) Tan() UncertainN[T] { return u.unary(dTan(u.nominal)) }
 
 // Asin applies Asin with first-order propagation.
-func (u UncertainN[T]) Asin() UncertainN[T] { return u.unary(dAsin(u.nominal)) }
+func (u fixedN[T]) Asin() UncertainN[T] { return u.unary(dAsin(u.nominal)) }
 
 // Acos applies Acos with first-order propagation.
-func (u UncertainN[T]) Acos() UncertainN[T] { return u.unary(dAcos(u.nominal)) }
+func (u fixedN[T]) Acos() UncertainN[T] { return u.unary(dAcos(u.nominal)) }
 
 // Atan applies Atan with first-order propagation.
-func (u UncertainN[T]) Atan() UncertainN[T] { return u.unary(dAtan(u.nominal)) }
+func (u fixedN[T]) Atan() UncertainN[T] { return u.unary(dAtan(u.nominal)) }
 
 // Sinh applies Sinh with first-order propagation.
-func (u UncertainN[T]) Sinh() UncertainN[T] { return u.unary(dSinh(u.nominal)) }
+func (u fixedN[T]) Sinh() UncertainN[T] { return u.unary(dSinh(u.nominal)) }
 
 // Cosh applies Cosh with first-order propagation.
-func (u UncertainN[T]) Cosh() UncertainN[T] { return u.unary(dCosh(u.nominal)) }
+func (u fixedN[T]) Cosh() UncertainN[T] { return u.unary(dCosh(u.nominal)) }
 
 // Tanh applies Tanh with first-order propagation.
-func (u UncertainN[T]) Tanh() UncertainN[T] { return u.unary(dTanh(u.nominal)) }
+func (u fixedN[T]) Tanh() UncertainN[T] { return u.unary(dTanh(u.nominal)) }
 
 // Asinh applies Asinh with first-order propagation.
-func (u UncertainN[T]) Asinh() UncertainN[T] { return u.unary(dAsinh(u.nominal)) }
+func (u fixedN[T]) Asinh() UncertainN[T] { return u.unary(dAsinh(u.nominal)) }
 
 // Acosh applies Acosh with first-order propagation.
-func (u UncertainN[T]) Acosh() UncertainN[T] { return u.unary(dAcosh(u.nominal)) }
+func (u fixedN[T]) Acosh() UncertainN[T] { return u.unary(dAcosh(u.nominal)) }
 
 // Atanh applies Atanh with first-order propagation.
-func (u UncertainN[T]) Atanh() UncertainN[T] { return u.unary(dAtanh(u.nominal)) }
+func (u fixedN[T]) Atanh() UncertainN[T] { return u.unary(dAtanh(u.nominal)) }
 
 // Abs applies Abs with first-order propagation.
-func (u UncertainN[T]) Abs() UncertainN[T] { return u.unary(dAbs(u.nominal)) }
+func (u fixedN[T]) Abs() UncertainN[T] { return u.unary(dAbs(u.nominal)) }
 
 // Erf applies Erf with first-order propagation.
-func (u UncertainN[T]) Erf() UncertainN[T] { return u.unary(dErf(u.nominal)) }
+func (u fixedN[T]) Erf() UncertainN[T] { return u.unary(dErf(u.nominal)) }
 
 // Erfc applies Erfc with first-order propagation.
-func (u UncertainN[T]) Erfc() UncertainN[T] { return u.unary(dErfc(u.nominal)) }
+func (u fixedN[T]) Erfc() UncertainN[T] { return u.unary(dErfc(u.nominal)) }
 
 // Gamma applies Gamma with first-order propagation.
-func (u UncertainN[T]) Gamma() UncertainN[T] { return u.unary(dGamma(u.nominal)) }
+func (u fixedN[T]) Gamma() UncertainN[T] { return u.unary(dGamma(u.nominal)) }
 
 // Log applies Log with an exact parameter.
-func (u UncertainN[T]) Log(base T) UncertainN[T] { return u.unary(dLog(u.nominal, base)) }
+func (u fixedN[T]) Log(base T) UncertainN[T] { return u.unary(dLog(u.nominal, base)) }
 
 // Powi applies Powi with an exact parameter.
-func (u UncertainN[T]) Powi(n int32) UncertainN[T] { return u.unary(dPowi(u.nominal, n)) }
+func (u fixedN[T]) Powi(n int32) UncertainN[T] { return u.unary(dPowi(u.nominal, n)) }
 
 // Powf applies Powf with an exact parameter.
-func (u UncertainN[T]) Powf(p T) UncertainN[T] { return u.unary(dPowf(u.nominal, p)) }
+func (u fixedN[T]) Powf(p T) UncertainN[T] { return u.unary(dPowf(u.nominal, p)) }
 
 // Pow applies Pow and retains correlations.
-func (u UncertainN[T]) Pow(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Pow(o UncertainN[T]) UncertainN[T] {
 	nominal, left, right := dPow(u.nominal, o.nominal)
 	return u.combine(o, nominal, left, right)
 }
 
 // Atan2 applies Atan2 and retains correlations.
-func (u UncertainN[T]) Atan2(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Atan2(o UncertainN[T]) UncertainN[T] {
 	nominal, left, right := dAtan2(u.nominal, o.nominal)
 	return u.combine(o, nominal, left, right)
 }
 
 // Hypot applies Hypot and retains correlations.
-func (u UncertainN[T]) Hypot(o UncertainN[T]) UncertainN[T] {
+func (u fixedN[T]) Hypot(o UncertainN[T]) UncertainN[T] {
 	nominal, left, right := dHypot(u.nominal, o.nominal)
 	return u.combine(o, nominal, left, right)
 }
