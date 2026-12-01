@@ -5,6 +5,7 @@ Code sources an agent may read for this repository. Add a row here first, after 
 | Source | Version | Licence | May read | Use |
 |---|---|---|---|---|
 | lmfit/uncertainties | tag 3.2.4, commit 3045fe423e6d4e8f3f9d4baaa86dfa2376591c70 | BSD-3-Clause | source, tests, docs | behaviour to match; route X fixtures (computed by the Python package) |
+| Rust crate libm | 0.2.16 | MIT OR Apache-2.0; musl portions MIT | src/math/hypot.rs, src/math/hypotf.rs; read = direct | Go port go/libm.go |
 | JCGM 100:2008, JCGM 101:2008 | as published by BIPM | free documents | text | definitions; Monte Carlo method |
 
 Do not read: any GPL, LGPL, AGPL or CeCILL library, or a library with no licence. The Rust crate `measurements`
