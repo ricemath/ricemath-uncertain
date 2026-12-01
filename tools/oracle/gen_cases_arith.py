@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate deterministic arithmetic inputs, never oracle answers."""
 import json
-from pathlib import Path
 import random
+from pathlib import Path
 
 VERSION = "1"
 SEED = 20261129

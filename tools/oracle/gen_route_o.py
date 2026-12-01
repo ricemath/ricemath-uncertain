@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Route O: independent mpmath expression evaluation and numerical derivatives."""
 import argparse
-from datetime import date
 import json
+from datetime import date
 from pathlib import Path
+
 import mpmath as mp
 
 ROOT = Path(__file__).resolve().parents[2]
