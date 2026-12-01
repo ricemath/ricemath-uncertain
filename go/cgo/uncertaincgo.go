@@ -9,7 +9,7 @@ package uncertaincgo
 extern double goMonteCarlo(double *, size_t, void *);
 static double callback(const double *x, size_t n, void *data) { return goMonteCarlo((double *)x, n, data); }
 typedef struct { rm_uncertain_mc_result result; int32_t status; } mc_result;
-static mc_result monte_carlo(rm_uncertain *const *inputs, size_t n, void *data, size_t samples, uint64_t seed) { mc_result r; r.status = rm_uncertain_monte_carlo(inputs, n, callback, data, samples, seed, &r.result); return r; }
+static mc_result monte_carlo(rm_uncertain *const *inputs, size_t n, uintptr_t token, size_t samples, uint64_t seed) { mc_result r; r.status = rm_uncertain_monte_carlo(inputs, n, callback, &token, samples, seed, &r.result); return r; }
 typedef int32_t (*unary_fn)(const rm_uncertain *, rm_uncertain **);
 typedef int32_t (*binary_fn)(const rm_uncertain *, const rm_uncertain *, rm_uncertain **);
 static const unary_fn unary_ops[] = {rm_uncertain_clone,rm_uncertain_neg,rm_uncertain_exp,rm_uncertain_exp2,rm_uncertain_exp_m1,rm_uncertain_ln,rm_uncertain_ln_1p,rm_uncertain_log10,rm_uncertain_log2,rm_uncertain_sqrt,rm_uncertain_cbrt,rm_uncertain_sin,rm_uncertain_cos,rm_uncertain_tan,rm_uncertain_asin,rm_uncertain_acos,rm_uncertain_atan,rm_uncertain_sinh,rm_uncertain_cosh,rm_uncertain_tanh,rm_uncertain_asinh,rm_uncertain_acosh,rm_uncertain_atanh,rm_uncertain_abs,rm_uncertain_erf,rm_uncertain_erfc,rm_uncertain_gamma};
@@ -58,25 +58,15 @@ type (
 	}
 )
 
+var statusErrors = [...]error{nil, uncertain.ErrInvalidStdDev, uncertain.ErrDimensionMismatch, uncertain.ErrNonFiniteCovariance, uncertain.ErrNotSymmetric, nil, nil, nil, uncertain.ErrNotPositiveSemidefinite, uncertain.ErrVarIDExhausted}
+
 func statusError(code C.int32_t) error {
-	switch code {
-	case C.RM_UNCERTAIN_OK:
-		return nil
-	case C.RM_UNCERTAIN_INVALID_STD_DEV:
-		return uncertain.ErrInvalidStdDev
-	case C.RM_UNCERTAIN_DIMENSION_MISMATCH:
-		return uncertain.ErrDimensionMismatch
-	case C.RM_UNCERTAIN_NON_FINITE_COVARIANCE:
-		return uncertain.ErrNonFiniteCovariance
-	case C.RM_UNCERTAIN_NOT_SYMMETRIC:
-		return uncertain.ErrNotSymmetric
-	case C.RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE:
-		return uncertain.ErrNotPositiveSemidefinite
-	case C.RM_UNCERTAIN_VAR_ID_EXHAUSTED:
-		return uncertain.ErrVarIDExhausted
-	default:
-		return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
+	if code >= 0 && int(code) < len(statusErrors) {
+		if err := statusErrors[code]; err != nil || code == C.RM_UNCERTAIN_OK {
+			return err
+		}
 	}
+	return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
 }
 
 func check(code C.int32_t) {
@@ -349,7 +339,7 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 	defer handle.Delete()
 	token := C.uintptr_t(handle)
 	values := pointers(inputs)
-	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), unsafe.Pointer(&token), C.size_t(samples), C.uint64_t(seed))
+	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), token, C.size_t(samples), C.uint64_t(seed))
 	check(r.status)
 	result := r.result
 	if state.panicked {

@@ -117,7 +117,7 @@ func TestOracleAgreement(t *testing.T) {
 			t.Fatalf("oracle header/count: %v", err)
 		}
 		equal := 0
-		for _, c := range cases {
+		for index, c := range cases {
 			t.Run(kind+"/"+strconv.Itoa(c.ID), func(t *testing.T) {
 				cv, err := CorrelatedValues(c.Nominals, c.Covariance)
 				if err != nil {
@@ -129,9 +129,8 @@ func TestOracleAgreement(t *testing.T) {
 				}
 				ci, gi := make([]reflect.Value, len(cv)), make([]reflect.Value, len(gv))
 				for i := range cv {
-					ci[i], gi[i] = reflect.ValueOf(cv[i].Clone()), reflect.ValueOf(gv[i])
+					ci[i], gi[i] = reflect.ValueOf(cv[i]), reflect.ValueOf(gv[i])
 					defer cv[i].Close()
-					defer ci[i].Interface().(Value).Close()
 				}
 				// eval owns its operands, so input references are cloned on lookup below.
 				g := eval(c.Expression, gi, func(x float64) reflect.Value { return reflect.ValueOf(uncertain.Exact(x)) }).Interface().(uncertain.Uncertain)
@@ -140,6 +139,15 @@ func TestOracleAgreement(t *testing.T) {
 				tol := fixture.Tolerance(header, c.Function)
 				closeEnough(t, v.Nominal(), g.Nominal(), tol)
 				closeEnough(t, v.StdDev(), g.StdDev(), tol)
+				for component, actual := range map[string]float64{"nominal": v.Nominal(), "std_dev": v.StdDev()} {
+					if raw, exists := rows[index][component]; exists {
+						expected, err := fixture.Number(raw)
+						if err != nil {
+							t.Fatal(err)
+						}
+						closeEnough(t, actual, expected, tol)
+					}
+				}
 				bits := math.Float64bits(v.Nominal()) == math.Float64bits(g.Nominal()) && math.Float64bits(v.StdDev()) == math.Float64bits(g.StdDev())
 				if bits {
 					equal++
