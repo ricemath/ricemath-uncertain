@@ -141,14 +141,14 @@ The gate regenerates the report and checks fixture-header tolerances; [route exc
 
 ## Citations and licence
 
-Read states below repeat repository records; a missing locator remains `missing`.
+Read states identify the repository records used here; a missing source locator remains `missing`.
 
 | Source | Locator | Recorded read state |
 |---|---|---|
-| JCGM 100:2008, Guide to the Expression of Uncertainty in Measurement (GUM) | missing | `via` the project plan; [NOTICE](NOTICE) records its use for definitions. |
+| JCGM 100:2008, Guide to the Expression of Uncertainty in Measurement (GUM) | missing | `via` [NOTICE](./NOTICE), which records its use for definitions. |
 | JCGM 101:2008, propagation of distributions using a Monte Carlo method | missing | `via` the project plan, as recorded in [Monte Carlo documentation](docs/monte-carlo.md). |
 | Eric O. Lebigot, Python `uncertainties` 3.2.4 | `core.py`: `AffineScalarFunc.error_components`, `AffineScalarFunc.std_dev`; `umath_core.py`: `fixed_derivatives`, `num_deriv_funcs`; `ops.py`: `partial_derivative` | `direct`, recorded in [oracle cause citations](docs/oracle-math.md#replay-contract). |
 | mpmath 1.3.0 public API, route O | `gen_route_o_math.py`: `evaluate`, `rows` | `direct` (API execution), recorded in [oracle sources](docs/oracle-math.md). |
 
 [PROVENANCE.md](PROVENANCE.md) records permitted sources and licences; [CITATION.cff](CITATION.cff) holds this crate's citation metadata.
-Licence: **MIT OR Apache-2.0**, as stated in `Cargo.toml`; see [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE), and [NOTICE](NOTICE).
+Licence: **MIT OR Apache-2.0**, as stated in `Cargo.toml`; see [LICENSE-MIT](./LICENSE-MIT), [LICENSE-APACHE](./LICENSE-APACHE), and [NOTICE](./NOTICE).

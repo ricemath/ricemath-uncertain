@@ -7,3 +7,4 @@ Confirmed all 15 root functions, feature gates, error contracts, and report coun
 - 2026-12-01T17:28:04Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/worker-notes/demand-cbbae975835740c2adfbd2c6534d5afe.md.
 README, metadata, and example test are written. Focused test passes; metadata limits, all root functions, and current links pass static checks. Running the full gate.
 Focused example passes in 0.00 seconds; full gate passed format and clippy. Existing lint-baseline diagnostics name Go files and tests/batch.rs; gate continues.
+Gate stopped at rustdoc: bare NOTICE links were resolved as Rust items. Changed extensionless links to explicit relative paths; rerunning gate. All preceding Rust test configurations passed.
