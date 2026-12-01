@@ -210,14 +210,13 @@ func TestSparseCovarianceTraversalFinishesAndCountsSharedInputs(t *testing.T) {
 }
 
 func TestArithNaNTermBesideInfinity(t *testing.T) {
-	huge := mustNew(t, 1, math.Inf(1))
-	other := mustNew(t, 0, 1)
-	if !math.IsNaN(huge.Div(other).StdDev()) {
-		t.Fatal("NaN term after infinite term must yield NaN")
-	}
-	finiteFirst := mustNew(t, 0, 1)
-	infSecond := mustNew(t, 1, math.Inf(1))
-	if !math.IsNaN(infSecond.Div(finiteFirst).StdDev()) || !math.IsNaN(huge.Div(other).StdDev()) {
-		t.Fatal(infSecond.Div(finiteFirst).StdDev())
+	a := mustNew(t, 0, 1)
+	b := mustNew(t, 0, 1)
+	// At 0/0 the numerator derivative is infinite and the denominator's is NaN.
+	// Reversing the operands checks both orders in the sorted input traversal.
+	for _, value := range []Uncertain{a.Div(b), b.Div(a)} {
+		if !math.IsNaN(value.StdDev()) {
+			t.Fatal("NaN term beside an infinite term must yield NaN")
+		}
 	}
 }
