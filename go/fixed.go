@@ -6,6 +6,8 @@ import "math"
 // Equal indices identify the same input and must use consistent deviations.
 // Methods allocate independent storage; copies can safely share immutable storage.
 // The zero value is exact zero with no inputs. Do not mix unrelated input bases.
+//
+//nolint:revive // The public name matches the Rust UncertainN API.
 type UncertainN[T Float] struct {
 	nominal              T
 	derivatives, stdDevs []T
@@ -35,6 +37,24 @@ func CorrelatedN[T Float](nominals []T, cov [][]T) ([]UncertainN[T], bool) {
 	if len(cov) != n {
 		return nil, false
 	}
+	lower, ok := choleskyN(cov)
+	if !ok {
+		return nil, false
+	}
+	out := make([]UncertainN[T], n)
+	for i, v := range nominals {
+		out[i] = ExactN[T](n, v)
+		copy(out[i].derivatives, lower[i])
+		for j := range out[i].stdDevs {
+			out[i].stdDevs[j] = 1
+		}
+	}
+	return out, true
+}
+
+// choleskyN factors a finite symmetric positive semidefinite matrix.
+func choleskyN[T Float](cov [][]T) ([][]T, bool) {
+	n := len(cov)
 	var scale T
 	for _, row := range cov {
 		if len(row) != n {
@@ -84,15 +104,7 @@ func CorrelatedN[T Float](nominals []T, cov [][]T) ([]UncertainN[T], bool) {
 			}
 		}
 	}
-	out := make([]UncertainN[T], n)
-	for i, v := range nominals {
-		out[i] = ExactN[T](n, v)
-		copy(out[i].derivatives, lower[i])
-		for j := range out[i].stdDevs {
-			out[i].stdDevs[j] = 1
-		}
-	}
-	return out, true
+	return lower, true
 }
 
 // Nominal returns the central value.
