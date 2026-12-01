@@ -120,3 +120,19 @@ def test_ownership(monkeypatch: pytest.MonkeyPatch) -> None:
     gc.collect()
     assert len(freed) == 10_000
     assert set(freed.values()) == {1}
+
+
+def test_independent_analytic_route() -> None:
+    """Given independent inputs, nominal arithmetic and derivative formulas agree exactly."""
+    x, y = u.Uncertain(2, 0.5), u.Uncertain(4, 1)
+    assert (x + y).nominal == 2 + 4
+    assert (x - y).nominal == 2 - 4
+    assert (x * y).nominal == 2 * 4
+    assert (x / y).nominal == 2 / 4
+    assert (x + y).variance == (x - y).variance == 0.5**2 + 1**2
+    assert (x * y).variance == (4 * 0.5) ** 2 + (2 * 1) ** 2
+    assert (x / y).variance == (0.5 / 4) ** 2 + (2 * 1 / 4**2) ** 2
+    assert x.copy().variance == copy.copy(x).variance == (-x).variance == 0.5**2
+    assert u.covariance(x, y) == 0
+    assert u.covariance(x, x.copy()) == 0.5**2
+    assert u.correlation(x, x.copy()) == 1
