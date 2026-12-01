@@ -1,4 +1,13 @@
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
+#![cfg_attr(
+    feature = "alloc",
+    expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_precision_loss,
+        trivial_numeric_casts,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
@@ -40,7 +49,7 @@ fn cases(seed: u64, mut property: impl FnMut(&mut Rng, usize)) {
     let mut rng = Rng(seed);
     let mut count = 0;
     for case in 0..CASES {
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
             property(&mut rng, case);
         }));
         assert!(result.is_ok(), "seed={seed:#018x}, case={case}");
@@ -135,8 +144,18 @@ macro_rules! inverse_checks {
                 3 => (x.tanh().atanh(), 128.0),
                 _ => (x.sinh().asinh(), 4.0),
             };
-            close(y.nominal() as f64, x.nominal() as f64, $tol * factor, $tiny);
-            close(y.std_dev() as f64, x.std_dev() as f64, $tol * factor, $tiny);
+            close(
+                f64::from(y.nominal()),
+                f64::from(x.nominal()),
+                $tol * factor,
+                $tiny,
+            );
+            close(
+                f64::from(y.std_dev()),
+                f64::from(x.std_dev()),
+                $tol * factor,
+                $tiny,
+            );
         }
     }};
 }
@@ -207,7 +226,7 @@ fn correlated_round_trip() {
             })
             .collect();
         let scale = cov.iter().flatten().fold(0.0_f64, |s, c| s.max(c.abs()));
-        let nominals = std::array::from_fn::<_, 3, _>(|_| rng.uniform(-10.0, 10.0));
+        let nominals = core::array::from_fn::<_, 3, _>(|_| rng.uniform(-10.0, 10.0));
         let values = correlated_values(&nominals, &cov).unwrap();
         let actual = covariance_matrix(&values);
         for (a, b) in actual.iter().flatten().zip(cov.iter().flatten()) {
@@ -237,7 +256,6 @@ macro_rules! fixed_properties {
 
             // self_difference_is_exact: identical dense derivative arrays cancel exactly.
             #[test]
-            #[allow(clippy::eq_op)]
             fn self_difference_is_exact() {
                 cases(SEEDS[0], |rng, case| {
                     let x = Fixed::input(
@@ -268,12 +286,17 @@ macro_rules! fixed_properties {
                         rng.uniform(-10.0, 10.0) as $ty
                     };
                     close(
-                        (x * Fixed::exact(c)).std_dev() as f64,
-                        c.abs() as f64 * x.std_dev() as f64,
+                        f64::from((x * Fixed::exact(c)).std_dev()),
+                        f64::from(c.abs()) * f64::from(x.std_dev()),
                         $tol,
                         $tiny,
                     );
-                    close((-x).std_dev() as f64, x.std_dev() as f64, $tol, $tiny);
+                    close(
+                        f64::from((-x).std_dev()),
+                        f64::from(x.std_dev()),
+                        $tol,
+                        $tiny,
+                    );
                 });
             }
 

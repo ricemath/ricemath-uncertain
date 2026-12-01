@@ -1,3 +1,7 @@
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use alloc::{vec, vec::Vec};
 use core::fmt;
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
@@ -41,7 +45,7 @@ impl fmt::Display for UncertainError {
 }
 
 #[cfg(feature = "std")]
-impl std::error::Error for UncertainError {}
+impl core::error::Error for UncertainError {}
 
 /// A nominal value and first derivatives with respect to independent inputs.
 ///
@@ -57,7 +61,10 @@ pub struct Uncertain {
 
 impl Uncertain {
     /// Creates an independent input.
+    ///
+    /// # Errors
     /// A NaN or negative deviation returns `Err(UncertainError::InvalidStdDev)`; `-0.0` returns `Ok`.
+    /// Exhausted input identities return `Err(UncertainError::VarIdExhausted)`.
     pub fn new(nominal: f64, std_dev: f64) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || std_dev < 0.0 {
             return Err(UncertainError::InvalidStdDev);
@@ -78,6 +85,7 @@ impl Uncertain {
     }
 
     /// Creates a value with no uncertain inputs.
+    #[must_use]
     pub fn exact(value: f64) -> Self {
         Self {
             nominal: value,
@@ -87,11 +95,13 @@ impl Uncertain {
     }
 
     /// Returns the nominal value.
+    #[must_use]
     pub fn nominal(&self) -> f64 {
         self.nominal
     }
 
     /// Returns the standard deviation, using a scaled norm to avoid overflow.
+    #[must_use]
     pub fn std_dev(&self) -> f64 {
         self.derivatives
             .iter()
@@ -108,6 +118,7 @@ impl Uncertain {
     }
 
     /// Returns the variance of the linear approximation.
+    #[must_use]
     pub fn variance(&self) -> f64 {
         covariance(self, self)
     }
@@ -119,6 +130,7 @@ impl Uncertain {
 
     /// Returns `exp(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn exp(&self) -> Self {
         let (value, derivative) = crate::math::d_exp(self.nominal);
         self.unary(value, derivative)
@@ -126,6 +138,7 @@ impl Uncertain {
 
     /// Returns `exp2(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn exp2(&self) -> Self {
         let (value, derivative) = crate::math::d_exp2(self.nominal);
         self.unary(value, derivative)
@@ -133,6 +146,7 @@ impl Uncertain {
 
     /// Returns `exp_m1(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn exp_m1(&self) -> Self {
         let (value, derivative) = crate::math::d_exp_m1(self.nominal);
         self.unary(value, derivative)
@@ -140,6 +154,7 @@ impl Uncertain {
 
     /// Returns `ln(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn ln(&self) -> Self {
         let (value, derivative) = crate::math::d_ln(self.nominal);
         self.unary(value, derivative)
@@ -147,6 +162,7 @@ impl Uncertain {
 
     /// Returns `ln_1p(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn ln_1p(&self) -> Self {
         let (value, derivative) = crate::math::d_ln_1p(self.nominal);
         self.unary(value, derivative)
@@ -154,6 +170,7 @@ impl Uncertain {
 
     /// Returns `log10(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn log10(&self) -> Self {
         let (value, derivative) = crate::math::d_log10(self.nominal);
         self.unary(value, derivative)
@@ -161,6 +178,7 @@ impl Uncertain {
 
     /// Returns `log2(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn log2(&self) -> Self {
         let (value, derivative) = crate::math::d_log2(self.nominal);
         self.unary(value, derivative)
@@ -168,6 +186,7 @@ impl Uncertain {
 
     /// Returns `sqrt(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn sqrt(&self) -> Self {
         let (value, derivative) = crate::math::d_sqrt(self.nominal);
         self.unary(value, derivative)
@@ -175,6 +194,7 @@ impl Uncertain {
 
     /// Returns `cbrt(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn cbrt(&self) -> Self {
         let (value, derivative) = crate::math::d_cbrt(self.nominal);
         self.unary(value, derivative)
@@ -182,6 +202,7 @@ impl Uncertain {
 
     /// Returns `sin(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn sin(&self) -> Self {
         let (value, derivative) = crate::math::d_sin(self.nominal);
         self.unary(value, derivative)
@@ -189,6 +210,7 @@ impl Uncertain {
 
     /// Returns `cos(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn cos(&self) -> Self {
         let (value, derivative) = crate::math::d_cos(self.nominal);
         self.unary(value, derivative)
@@ -196,6 +218,7 @@ impl Uncertain {
 
     /// Returns `tan(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn tan(&self) -> Self {
         let (value, derivative) = crate::math::d_tan(self.nominal);
         self.unary(value, derivative)
@@ -203,6 +226,7 @@ impl Uncertain {
 
     /// Returns `asin(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn asin(&self) -> Self {
         let (value, derivative) = crate::math::d_asin(self.nominal);
         self.unary(value, derivative)
@@ -210,6 +234,7 @@ impl Uncertain {
 
     /// Returns `acos(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn acos(&self) -> Self {
         let (value, derivative) = crate::math::d_acos(self.nominal);
         self.unary(value, derivative)
@@ -217,6 +242,7 @@ impl Uncertain {
 
     /// Returns `atan(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn atan(&self) -> Self {
         let (value, derivative) = crate::math::d_atan(self.nominal);
         self.unary(value, derivative)
@@ -224,6 +250,7 @@ impl Uncertain {
 
     /// Returns `sinh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn sinh(&self) -> Self {
         let (value, derivative) = crate::math::d_sinh(self.nominal);
         self.unary(value, derivative)
@@ -231,6 +258,7 @@ impl Uncertain {
 
     /// Returns `cosh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn cosh(&self) -> Self {
         let (value, derivative) = crate::math::d_cosh(self.nominal);
         self.unary(value, derivative)
@@ -238,6 +266,7 @@ impl Uncertain {
 
     /// Returns `tanh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn tanh(&self) -> Self {
         let (value, derivative) = crate::math::d_tanh(self.nominal);
         self.unary(value, derivative)
@@ -245,6 +274,7 @@ impl Uncertain {
 
     /// Returns `asinh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn asinh(&self) -> Self {
         let (value, derivative) = crate::math::d_asinh(self.nominal);
         self.unary(value, derivative)
@@ -252,6 +282,7 @@ impl Uncertain {
 
     /// Returns `acosh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn acosh(&self) -> Self {
         let (value, derivative) = crate::math::d_acosh(self.nominal);
         self.unary(value, derivative)
@@ -259,6 +290,7 @@ impl Uncertain {
 
     /// Returns `atanh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn atanh(&self) -> Self {
         let (value, derivative) = crate::math::d_atanh(self.nominal);
         self.unary(value, derivative)
@@ -266,42 +298,49 @@ impl Uncertain {
 
     /// Returns `abs(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    #[must_use]
     pub fn abs(&self) -> Self {
         let (value, derivative) = crate::math::d_abs(self.nominal);
         self.unary(value, derivative)
     }
 
     /// Returns `log(self, argument)` with first-order uncertainty propagation.
+    #[must_use]
     pub fn log(&self, argument: f64) -> Self {
         let (value, derivative) = crate::math::d_log(self.nominal, argument);
         self.unary(value, derivative)
     }
 
     /// Returns `powi(self, argument)` with first-order uncertainty propagation.
+    #[must_use]
     pub fn powi(&self, argument: i32) -> Self {
         let (value, derivative) = crate::math::d_powi(self.nominal, argument);
         self.unary(value, derivative)
     }
 
     /// Returns `powf(self, argument)` with first-order uncertainty propagation.
+    #[must_use]
     pub fn powf(&self, argument: f64) -> Self {
         let (value, derivative) = crate::math::d_powf(self.nominal, argument);
         self.unary(value, derivative)
     }
 
     /// Returns `pow(self, rhs)`, retaining correlations between both operands.
+    #[must_use]
     pub fn pow(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_pow(self.nominal, rhs.nominal);
         self.combine(rhs, value, left, right)
     }
 
     /// Returns `atan2(self, rhs)`, retaining correlations between both operands.
+    #[must_use]
     pub fn atan2(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_atan2(self.nominal, rhs.nominal);
         self.combine(rhs, value, left, right)
     }
 
     /// Returns `hypot(self, rhs)`, retaining correlations between both operands.
+    #[must_use]
     pub fn hypot(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_hypot(self.nominal, rhs.nominal);
         self.combine(rhs, value, left, right)
@@ -360,6 +399,7 @@ impl Uncertain {
 }
 
 /// Returns the covariance contributed by shared independent inputs.
+#[must_use]
 pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
     scaled_covariance(a, b, 1.0, 1.0)
 }
@@ -382,6 +422,7 @@ fn scaled_covariance(a: &Uncertain, b: &Uncertain, sa: f64, sb: f64) -> f64 {
 }
 
 /// Returns the correlation coefficient, or NaN if either deviation is zero.
+#[must_use]
 pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     let (sa, sb) = (a.std_dev(), b.std_dev());
     if sa == 0.0 || sb == 0.0 {
@@ -392,6 +433,7 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
 }
 
 /// Returns the symmetric covariance matrix of the given values.
+#[must_use]
 pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
     let mut result = vec![vec![0.0; values.len()]; values.len()];
     for i in 0..values.len() {
@@ -410,6 +452,8 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
 /// with absolute tolerance `1e-12 * max(abs(cov[i][j]))` (zero for a zero matrix).
 /// Accepted asymmetry is averaged before factorization. Negative residual pivots
 /// within tolerance are clamped to zero. See `docs/core-spec.md` for validation.
+///
+/// # Errors
 /// Empty slices return `Ok` with an empty vector; a mismatched or ragged matrix
 /// returns `Err(UncertainError::DimensionMismatch)`; a non-finite entry returns
 /// `Err(UncertainError::NonFiniteCovariance)`; an asymmetric matrix returns
@@ -653,18 +697,21 @@ impl Neg for Uncertain {
 }
 
 /// Returns the erf function with first-order uncertainty propagation.
+#[must_use]
 pub fn erf(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_erf(value.nominal);
     value.unary(nominal, derivative)
 }
 
 /// Returns the erfc function with first-order uncertainty propagation.
+#[must_use]
 pub fn erfc(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_erfc(value.nominal);
     value.unary(nominal, derivative)
 }
 
 /// Returns the gamma function with first-order uncertainty propagation.
+#[must_use]
 pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);
     value.unary(nominal, derivative)
@@ -672,6 +719,7 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
 
 #[cfg(test)]
 mod mutants_core_tests {
+    #[cfg(not(feature = "std"))]
     extern crate std;
 
     use super::{UncertainError, cholesky};
@@ -697,7 +745,7 @@ mod mutants_core_tests {
         });
         // This deadline is a liveness bound, not a numerical comparison tolerance.
         let results = receive
-            .recv_timeout(std::time::Duration::from_secs(1))
+            .recv_timeout(core::time::Duration::from_secs(1))
             .unwrap();
         assert_eq!(
             results.map(f64::to_bits),

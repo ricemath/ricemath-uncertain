@@ -1,4 +1,13 @@
 //! Concurrent replay uses fresh, thread-local C handles for every case.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::items_after_statements,
+    clippy::panic,
+    clippy::undocumented_unsafe_blocks,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
@@ -26,7 +35,7 @@ fn parameters(case: &Value) -> (Vec<f64>, Vec<Vec<f64>>) {
 
 fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
     let matrix: Vec<_> = covariance.iter().flatten().copied().collect();
-    let mut out = vec![std::ptr::null_mut(); nominals.len()];
+    let mut out = vec![core::ptr::null_mut(); nominals.len()];
     // SAFETY: input arrays have n and n*n entries; out has n writable slots.
     assert_eq!(
         unsafe {

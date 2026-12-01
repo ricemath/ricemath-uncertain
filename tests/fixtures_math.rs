@@ -1,4 +1,9 @@
 //! Validate oracle data only, without calling the library or requiring Python.
+#![expect(
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -128,7 +133,9 @@ fn math_fixture_headers_and_counts() {
                         .contains(&reason.as_str().unwrap())
                     );
                 }
-                if case["undefined_derivative"] != true {
+                if case["undefined_derivative"] == true {
+                    assert!(skips.is_empty());
+                } else {
                     let function = case["function"].as_str().unwrap();
                     *regular.entry(function).or_insert(0) += 1;
                     if skips.values().any(|reason| {
@@ -142,8 +149,6 @@ fn math_fixture_headers_and_counts() {
                     }) {
                         *limited.entry(function).or_insert(0) += 1;
                     }
-                } else {
-                    assert!(skips.is_empty());
                 }
             }
             let outcome = row[format!("{route}_outcome")].as_str().unwrap();

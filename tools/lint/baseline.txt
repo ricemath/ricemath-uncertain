@@ -1,0 +1,22 @@
+# Lint standard v1 baseline: only shrinks; a new exception adds its line in the same change.
+capi/src/lib.rs 8
+capi/tests/replay.rs 6
+capi/tests/threads.rs 6
+examples/validation_report.rs 8
+go/errors.go 1
+go/internal/fixture/fixture.go 2
+src/fixed.rs 1
+src/math.rs 2
+src/mc.rs 5
+src/uncertain.rs 1
+tests/core.rs 4
+tests/edge_inputs.rs 5
+tests/fixtures_math.rs 2
+tests/math_boundary.rs 1
+tests/mutants_core.rs 2
+tests/properties.rs 3
+tests/replay_arith.rs 1
+tests/replay_fixed.rs 2
+tests/replay_math.rs 3
+wasm/examples/core_results.rs 5
+wasm/src/lib.rs 6
