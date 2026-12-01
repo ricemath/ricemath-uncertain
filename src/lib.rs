@@ -1,5 +1,5 @@
 //! Numbers with uncertainty: first-order propagation with full correlation tracking.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![doc = include_str!("../README.md")]
 
@@ -26,6 +26,14 @@ mod fixed;
 pub use fixed::UncertainN;
 
 mod batch;
+#[cfg_attr(
+    target_arch = "x86_64",
+    expect(
+        unsafe_code,
+        reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"
+    )
+)]
+mod simd;
 pub use batch::{
     BATCH_CHUNK, BatchError, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
     sub_batch, variance_batch,
