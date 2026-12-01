@@ -211,18 +211,14 @@ mod tests {
                     let n = v.len();
                     let c: std::vec::Vec<_> = (0..6).map(|i| col(v, i)).collect();
                     for op in [Op::Add, Op::Sub, Op::Mul, Op::Div] {
-                        let mut s = [[T::default(); 0].to_vec(); 0];
-                        s.extend((0..6).map(|_| std::vec![0.0; n]));
-                        let (mut p, mut q) = (s.clone(), s.clone());
-                        {
-                            let [a, b, c3, d, e, _] = &mut p[..] else { unreachable!() };
+                        let mut p = std::vec![std::vec![0.0; n]; 3];
+                        let mut q = p.clone();
+                        if let [a, b, z] = &mut p[..] {
                             // SAFETY: the caller checked AVX2 with `detected`.
-                            unsafe { $nf(op, &c[0], &c[1], a, b, c3) };
-                            let _ = (d, e);
+                            unsafe { $nf(op, &c[0], &c[1], a, b, z) };
                         }
-                        {
-                            let [a, b, c3, _, _, _] = &mut q[..] else { unreachable!() };
-                            kernel::nominal_and_factors(op, &c[0], &c[1], a, b, c3);
+                        if let [a, b, z] = &mut q[..] {
+                            kernel::nominal_and_factors(op, &c[0], &c[1], a, b, z);
                         }
                         for i in 0..3 {
                             assert_eq!(bits(&p[i]), bits(&q[i]), "factors {op:?} lanes {n}");
@@ -263,7 +259,7 @@ mod tests {
          f64::from_bits(1), f64::MIN_POSITIVE, 1.0, -1.0, 0.5]
     );
     suite!(
-        f32s, f32, |x| f32::from_bits(x as u32), nominal_and_factors_f32, combine_f32,
+        f32s, f32, |x| f32::from_bits(u32::try_from(x & 0xFFFF_FFFF).unwrap_or(0)), nominal_and_factors_f32, combine_f32,
         covariance_step_f32,
         [0.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX, f32::MIN,
          f32::from_bits(1), f32::MIN_POSITIVE, 1.0, -1.0, 0.5]

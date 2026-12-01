@@ -179,10 +179,25 @@ class Checker:
             if re.search(r"^\s*\[lints\.", self.read(name), re.MULTILINE):
                 self.fault(name, "local lint table is forbidden")
 
+    def unsafe_rule(self) -> None:
+        """R1: forbid(unsafe_code), or deny with the one expect on `mod simd;` in src/lib.rs."""
+        lib = self.read("src/lib.rs")
+        if "#![forbid(unsafe_code)]" in lib:
+            return
+        if "#![deny(unsafe_code)]" not in lib:
+            self.fault("src/lib.rs", "missing forbid(unsafe_code)")
+            return
+        total = sum(
+            len(re.findall(r"expect\(\s*unsafe_code", path.read_text(encoding="utf-8")))
+            for path in (self.root / "src").rglob("*.rs")
+        )
+        on_simd = re.search(r"expect\(\s*unsafe_code[^\]]*\]\s*mod simd;", lib, re.DOTALL)
+        if total != 1 or not on_simd:
+            self.fault("src/lib.rs", "deny(unsafe_code) needs exactly one expect on mod simd")
+
     def configs(self) -> None:
         """Check configs against lint standard v1."""
-        if "#![forbid(unsafe_code)]" not in self.read("src/lib.rs"):
-            self.fault("src/lib.rs", "missing forbid(unsafe_code)")
+        self.unsafe_rule()
         for name, expected_text in CONFIGS.items():
             if significant(self.read(name)) != significant(expected_text):
                 self.fault(name, "configuration differs from standard v1")
@@ -333,6 +348,12 @@ def self_test(root: Path) -> list[str]:
                 "src/lib.rs",
                 lambda text: (
                     text + '\n#[expect(clippy::unwrap_used, reason = "x")]\nfn lint_probe() {}\n'
+                ),
+            ),
+            (
+                "src/batch.rs",
+                lambda text: (
+                    text + '\n#[expect(unsafe_code, reason = "x")]\nfn lint_probe() {}\n'
                 ),
             ),
         ]
