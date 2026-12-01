@@ -128,13 +128,13 @@ func TestFixedFunctions(t *testing.T) {
 		{"Log", func(u UncertainN[float64]) UncertainN[float64] { return u.Log(3) }, func(u Uncertain) Uncertain { return u.Log(3) }, func(x float64) float64 { return math.Log(x) / math.Log(3) }, 0.5},
 		{"Powi", func(u UncertainN[float64]) UncertainN[float64] { return u.Powi(3) }, func(u Uncertain) Uncertain { return u.Powi(3) }, func(x float64) float64 { return x * x * x }, 0.5},
 		{"Powf", func(u UncertainN[float64]) UncertainN[float64] { return u.Powf(2.5) }, func(u Uncertain) Uncertain { return u.Powf(2.5) }, func(x float64) float64 { return math.Pow(x, 2.5) }, 0.5},
-		{"Pow", fixedSelf(UncertainN[float64].Pow), func(u Uncertain) Uncertain { return u.Pow(u) }, func(x float64) float64 { return math.Pow(x, x) }, 0.5},
-		{"Atan2", fixedSelf(UncertainN[float64].Atan2), func(u Uncertain) Uncertain { return u.Atan2(u) }, func(x float64) float64 { return math.Atan2(x, x) }, 0.5},
-		{"Hypot", fixedSelf(UncertainN[float64].Hypot), func(u Uncertain) Uncertain { return u.Hypot(u) }, func(x float64) float64 { return math.Hypot(x, x) }, 0.5},
-		{"Add", fixedSelf(UncertainN[float64].Add), func(u Uncertain) Uncertain { return u.Add(u) }, func(x float64) float64 { return x + x }, 0.5},
-		{"Sub", fixedSelf(UncertainN[float64].Sub), func(u Uncertain) Uncertain { return u.Sub(u) }, func(x float64) float64 { return x - x }, 0.5},
-		{"Mul", fixedSelf(UncertainN[float64].Mul), func(u Uncertain) Uncertain { return u.Mul(u) }, func(x float64) float64 { return x * x }, 0.5},
-		{"Div", fixedSelf(UncertainN[float64].Div), func(u Uncertain) Uncertain { return u.Div(u) }, func(x float64) float64 { return x / x }, 0.5},
+		{"Pow", fixedSelf(UncertainN[float64].Pow), fixedSelf(Uncertain.Pow), func(x float64) float64 { return math.Pow(x, x) }, 0.5},
+		{"Atan2", fixedSelf(UncertainN[float64].Atan2), fixedSelf(Uncertain.Atan2), func(x float64) float64 { return math.Atan2(x, x) }, 0.5},
+		{"Hypot", fixedSelf(UncertainN[float64].Hypot), fixedSelf(Uncertain.Hypot), func(x float64) float64 { return math.Hypot(x, x) }, 0.5},
+		{"Add", fixedSelf(UncertainN[float64].Add), fixedSelf(Uncertain.Add), func(x float64) float64 { return x + x }, 0.5},
+		{"Sub", fixedSelf(UncertainN[float64].Sub), fixedSelf(Uncertain.Sub), func(x float64) float64 { return x - x }, 0.5},
+		{"Mul", fixedSelf(UncertainN[float64].Mul), fixedSelf(Uncertain.Mul), func(x float64) float64 { return x * x }, 0.5},
+		{"Div", fixedSelf(UncertainN[float64].Div), fixedSelf(Uncertain.Div), func(x float64) float64 { return x / x }, 0.5},
 		{"AddFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.AddFloat(2) }, func(u Uncertain) Uncertain { return u.AddFloat(2) }, func(x float64) float64 { return x + 2 }, 0.5},
 		{"SubFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.SubFloat(2) }, func(u Uncertain) Uncertain { return u.SubFloat(2) }, func(x float64) float64 { return x - 2 }, 0.5},
 		{"MulFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.MulFloat(2) }, func(u Uncertain) Uncertain { return u.MulFloat(2) }, func(x float64) float64 { return x * 2 }, 0.5},
@@ -231,6 +231,6 @@ func TestCorrelatedNScaledAndTolerance(t *testing.T) {
 	check(t, v[0].Variance() == before, "correlated rows alias")
 }
 
-func fixedSelf[T Float](op func(UncertainN[T], UncertainN[T]) UncertainN[T]) func(UncertainN[T]) UncertainN[T] {
-	return func(u UncertainN[T]) UncertainN[T] { return op(u, u) }
+func fixedSelf[U any](op func(U, U) U) func(U) U {
+	return func(u U) U { return op(u, u) }
 }
