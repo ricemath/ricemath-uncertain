@@ -13,3 +13,4 @@ Focused Go race tests passed; golangci-lint reports zero issues after documented
 Missing-Go simulation passed: all five steps print SKIPPED and finish green. Full gate has passed initial Rust checks; Go source/config plus gate and AGENTS additions total about 395 lines.
 Full gate passed Rust/C/WebAssembly, then staticcheck hit its read-only home cache. Redirecting XDG_CACHE_HOME as well and rerunning; original gate steps and AGENTS text verified unchanged.
 Rerun passed all existing checks plus Go build, vet, formatters, staticcheck, strict lint, race tests, and benchmark invocation. Five cross builds are running; no code changes needed.
+Complete: full tools/gate.sh exited 0 with final line gate: green; all five cross builds passed. Go steps added 42.69 seconds (including initially uncached cross builds). Missing-Go skip path also passed. Launcher owns commits; include Go timing in its commit message.
