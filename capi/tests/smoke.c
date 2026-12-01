@@ -93,10 +93,14 @@ static double sum_count(const double *x, size_t n, void *user_data)
     return sum;
 }
 
-<<<<<<< HEAD
-static int same_bytes(const void *a, const void *b, size_t size)
+/* Copy only the double representation; never compare struct padding. */
+static int same_double_bits(double a, double b)
 {
-    return memcmp(a, b, size) == 0;
+    unsigned char left[sizeof a];
+    unsigned char right[sizeof b];
+    memcpy(left, &a, sizeof a);
+    memcpy(right, &b, sizeof b);
+    return memcmp(left, right, sizeof left) == 0;
 }
 
 static void test_monte_carlo(rm_uncertain *x, rm_uncertain *y)
@@ -112,7 +116,12 @@ static void test_monte_carlo(rm_uncertain *x, rm_uncertain *y)
     check(first.samples == 1000 && second.samples == 1000, "monte carlo", "samples");
     check(count == 2000, "monte carlo", "callback count");
     check(first.low <= first.mean && first.mean <= first.high, "monte carlo", "quantiles");
-    check(same_bytes(&first, &second, sizeof first), "monte carlo", "same seed bits");
+    /* Compare fields without reading any struct padding. */
+    check(same_double_bits(first.mean, second.mean) &&
+          same_double_bits(first.std_dev, second.std_dev) &&
+          same_double_bits(first.low, second.low) &&
+          same_double_bits(first.high, second.high) &&
+          first.samples == second.samples, "monte carlo", "same seed bits");
     check(rm_uncertain_monte_carlo(inputs, 2, NULL, &count, 1000, 7, &second) == 5,
           "monte carlo", "null callback");
 }
@@ -137,43 +146,6 @@ static void test_arithmetic(const rm_uncertain *x, const rm_uncertain *y)
 
 static void test_functions(const rm_uncertain *x, const rm_uncertain *y)
 {
-=======
-/* Copy only the double representation; never compare struct padding. */
-static int same_double_bits(double a, double b)
-{
-    unsigned char left[sizeof a];
-    unsigned char right[sizeof b];
-    memcpy(left, &a, sizeof a);
-    memcpy(right, &b, sizeof b);
-    return memcmp(left, right, sizeof left) == 0;
-}
-
-static void check_monte_carlo(rm_uncertain *x, rm_uncertain *y)
-{
-    rm_uncertain *inputs[] = {x, y};
-    rm_uncertain_mc_result first = {0};
-    rm_uncertain_mc_result second = {0};
-    unsigned long count = 0;
-    check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &first) == 0,
-          "monte carlo", "first status");
-    check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &second) == 0,
-          "monte carlo", "second status");
-    check(first.samples == 1000 && second.samples == 1000, "monte carlo", "samples");
-    check(count == 2000, "monte carlo", "callback count");
-    check(first.low <= first.mean && first.mean <= first.high, "monte carlo", "quantiles");
-    /* Compare fields without reading any struct padding. */
-    check(same_double_bits(first.mean, second.mean) &&
-          same_double_bits(first.std_dev, second.std_dev) &&
-          same_double_bits(first.low, second.low) &&
-          same_double_bits(first.high, second.high) &&
-          first.samples == second.samples, "monte carlo", "same seed bits");
-    check(rm_uncertain_monte_carlo(inputs, 2, NULL, &count, 1000, 7, &second) == 5,
-          "monte carlo", "null callback");
-}
-
-static void check_math(const rm_uncertain *x, const rm_uncertain *y)
-{
->>>>>>> origin/dev-003
     size_t i;
     for (i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
         rm_uncertain *input = NULL;
@@ -189,26 +161,6 @@ static void check_math(const rm_uncertain *x, const rm_uncertain *y)
     RESULT("pow", rm_uncertain_pow(x, y, &r), pow(3.0, 2.0), -1.0);
     RESULT("atan2", rm_uncertain_atan2(x, y, &r), atan2(3.0, 2.0), -1.0);
     RESULT("hypot", rm_uncertain_hypot(x, y, &r), hypot(3.0, 2.0), -1.0);
-}
-
-static void check_errors_and_covariance(rm_uncertain *x, rm_uncertain *y)
-{
-    rm_uncertain *out;
-    rm_uncertain *pair[2] = {NULL, NULL};
-    double cov = NAN;
-    const double nominals[] = {1.0, 2.0};
-    const double matrix[] = {0.04, 0.01, 0.01, 0.09};
-    const double asymmetric[] = {1.0, 0.5, 0.0, 1.0};
-    const char *names[] = {"ok", "invalid_std_dev", "dimension_mismatch",
-        "non_finite_covariance", "not_symmetric", "null_pointer", "panic",
-        "unknown_error", "not_positive_semidefinite", "var_id_exhausted"};
-    const int32_t codes[] = {RM_UNCERTAIN_OK, RM_UNCERTAIN_INVALID_STD_DEV,
-        RM_UNCERTAIN_DIMENSION_MISMATCH, RM_UNCERTAIN_NON_FINITE_COVARIANCE,
-        RM_UNCERTAIN_NOT_SYMMETRIC, RM_UNCERTAIN_NULL_POINTER, RM_UNCERTAIN_PANIC,
-        RM_UNCERTAIN_UNKNOWN_ERROR, RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE,
-        RM_UNCERTAIN_VAR_ID_EXHAUSTED};
-    size_t i;
-
 }
 
 static void test_correlated(rm_uncertain *x, rm_uncertain *y)
