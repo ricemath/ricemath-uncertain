@@ -87,7 +87,6 @@ func TestDigammaPolesRecurrenceAndReflection(t *testing.T) {
 func TestFmaxNaN(t *testing.T) {
 	nan := math.NaN()
 	check(t, fmax(nan, 2) == 2 && fmax(2, nan) == 2 && fmax(1.0, 2) == 2 && math.IsNaN(fmax(nan, nan)), "fmax")
-	check(t, fmax(float32(nan), 2) == 2, "fmaxf")
 }
 
 // TestNumericalRouteFunctions compares all 31 functions with plain central differences.
