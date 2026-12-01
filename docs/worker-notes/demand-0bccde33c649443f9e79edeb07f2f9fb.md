@@ -20,3 +20,6 @@ The final gate rerun uses writable caches for Go and its linters. Python code, a
 The final run continues with all cache paths writable and no changes to existing checks. Host and cross-target tests remain green; watching the final Go and Python stages.
 Go build, vet, formatters, staticcheck, and golangci-lint now pass with writable caches. The gate is running Go race tests/benchmarks, then cross builds and the final Python steps; no further code edits are needed.
 Go race tests passed (20.740 seconds), and benchmarks passed. The gate is completing its existing cross builds; the two added Python steps are next and the final status will be recorded below.
+COMPLETE: the full gate exited 0 and ended with gate: green; both new Python steps ran, with strict ruff/format passing and 43 tests passing in 0.41 seconds. Cargo.lock is unchanged.
+Gate environment: GOCACHE=$PWD/target/go-cache XDG_CACHE_HOME=$PWD/target/tool-cache GOLANGCI_LINT_CACHE=$PWD/target/golangci-cache; these overrides address read-only default caches only. Existing lint-baseline diagnostics in untouched Go/Rust files remain outside this task.
+Final review confirms Python 3.10-compatible annotations, standard-library-only runtime imports, no noqa directives, and no changes outside the requested package/tests/gate plus these required notes. Git writes and publishing were left to the launcher.
