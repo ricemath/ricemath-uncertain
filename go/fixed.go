@@ -175,8 +175,7 @@ func (u UncertainN[T]) scaledCovariance(o UncertainN[T], sa, sb T) T {
 }
 
 func (u UncertainN[T]) unary(nominal, derivative T) UncertainN[T] {
-	out := ExactN[T](len(u.derivatives), nominal)
-	copy(out.stdDevs, u.stdDevs)
+	out := UncertainN[T]{nominal, append([]T(nil), u.derivatives...), append([]T(nil), u.stdDevs...)}
 	for i, d := range u.derivatives {
 		if d != 0 {
 			out.derivatives[i] = T(d * derivative)
@@ -237,60 +236,88 @@ func (u UncertainN[T]) MulFloat(v T) UncertainN[T] { return u.Mul(ExactN[T](len(
 // DivFloat returns u/v with v exact.
 func (u UncertainN[T]) DivFloat(v T) UncertainN[T] { return u.Div(ExactN[T](len(u.derivatives), v)) }
 
+// Exp applies first-order propagation.
 func (u UncertainN[T]) Exp() UncertainN[T] { return u.unary(dExp(u.nominal)) }
 
+// Exp2 applies first-order propagation.
 func (u UncertainN[T]) Exp2() UncertainN[T] { return u.unary(dExp2(u.nominal)) }
 
+// ExpM1 applies first-order propagation.
 func (u UncertainN[T]) ExpM1() UncertainN[T] { return u.unary(dExpM1(u.nominal)) }
 
+// Ln applies first-order propagation.
 func (u UncertainN[T]) Ln() UncertainN[T] { return u.unary(dLn(u.nominal)) }
 
+// Ln1p applies first-order propagation.
 func (u UncertainN[T]) Ln1p() UncertainN[T] { return u.unary(dLn1p(u.nominal)) }
 
+// Log10 applies first-order propagation.
 func (u UncertainN[T]) Log10() UncertainN[T] { return u.unary(dLog10(u.nominal)) }
 
+// Log2 applies first-order propagation.
 func (u UncertainN[T]) Log2() UncertainN[T] { return u.unary(dLog2(u.nominal)) }
 
+// Sqrt applies first-order propagation.
 func (u UncertainN[T]) Sqrt() UncertainN[T] { return u.unary(dSqrt(u.nominal)) }
 
+// Cbrt applies first-order propagation.
 func (u UncertainN[T]) Cbrt() UncertainN[T] { return u.unary(dCbrt(u.nominal)) }
 
+// Sin applies first-order propagation.
 func (u UncertainN[T]) Sin() UncertainN[T] { return u.unary(dSin(u.nominal)) }
 
+// Cos applies first-order propagation.
 func (u UncertainN[T]) Cos() UncertainN[T] { return u.unary(dCos(u.nominal)) }
 
+// Tan applies first-order propagation.
 func (u UncertainN[T]) Tan() UncertainN[T] { return u.unary(dTan(u.nominal)) }
 
+// Asin applies first-order propagation.
 func (u UncertainN[T]) Asin() UncertainN[T] { return u.unary(dAsin(u.nominal)) }
 
+// Acos applies first-order propagation.
 func (u UncertainN[T]) Acos() UncertainN[T] { return u.unary(dAcos(u.nominal)) }
 
+// Atan applies first-order propagation.
 func (u UncertainN[T]) Atan() UncertainN[T] { return u.unary(dAtan(u.nominal)) }
 
+// Sinh applies first-order propagation.
 func (u UncertainN[T]) Sinh() UncertainN[T] { return u.unary(dSinh(u.nominal)) }
 
+// Cosh applies first-order propagation.
 func (u UncertainN[T]) Cosh() UncertainN[T] { return u.unary(dCosh(u.nominal)) }
 
+// Tanh applies first-order propagation.
 func (u UncertainN[T]) Tanh() UncertainN[T] { return u.unary(dTanh(u.nominal)) }
 
+// Asinh applies first-order propagation.
 func (u UncertainN[T]) Asinh() UncertainN[T] { return u.unary(dAsinh(u.nominal)) }
 
+// Acosh applies first-order propagation.
 func (u UncertainN[T]) Acosh() UncertainN[T] { return u.unary(dAcosh(u.nominal)) }
 
+// Atanh applies first-order propagation.
 func (u UncertainN[T]) Atanh() UncertainN[T] { return u.unary(dAtanh(u.nominal)) }
 
+// Abs applies first-order propagation.
 func (u UncertainN[T]) Abs() UncertainN[T] { return u.unary(dAbs(u.nominal)) }
 
+// Erf applies first-order propagation.
 func (u UncertainN[T]) Erf() UncertainN[T] { return u.unary(dErf(u.nominal)) }
 
+// Erfc applies first-order propagation.
 func (u UncertainN[T]) Erfc() UncertainN[T] { return u.unary(dErfc(u.nominal)) }
 
+// Gamma applies first-order propagation.
 func (u UncertainN[T]) Gamma() UncertainN[T] { return u.unary(dGamma(u.nominal)) }
 
+// Log applies first-order propagation.
 func (u UncertainN[T]) Log(base T) UncertainN[T] { return u.unary(dLog(u.nominal, base)) }
 
+// Powi applies first-order propagation.
 func (u UncertainN[T]) Powi(n int32) UncertainN[T] { return u.unary(dPowi(u.nominal, n)) }
 
+// Powf applies first-order propagation.
 func (u UncertainN[T]) Powf(p T) UncertainN[T] { return u.unary(dPowf(u.nominal, p)) }
 
 // binary applies two partial derivatives while retaining correlations.
