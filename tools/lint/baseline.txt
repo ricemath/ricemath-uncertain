@@ -9,6 +9,7 @@ src/fixed.rs 1
 src/lib.rs 1
 src/math.rs 2
 src/mc.rs 5
+src/simd/x86_64.rs 2
 src/uncertain.rs 1
 tests/core.rs 4
 tests/edge_inputs.rs 5

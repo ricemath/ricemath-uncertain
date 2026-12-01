@@ -168,6 +168,11 @@ avx2_kernels! {
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
+    #![expect(
+        clippy::indexing_slicing,
+        clippy::print_stdout,
+        reason = "test code: fixed-size column tables and the SKIPPED notice"
+    )]
     use super::*;
 
     fn detected() -> bool {
