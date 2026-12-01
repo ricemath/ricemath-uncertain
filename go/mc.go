@@ -13,8 +13,7 @@ type McResult struct {
 	Mean, StdDev, Low, High float64
 }
 
-// AgreesWith checks |linear deviation - sampled deviation| <= relTol * sampled deviation.
-// NaN operands give false. The tolerance is a dimensionless fraction.
+// AgreesWith checks |linear deviation - sampled deviation| <= relTol * sampled deviation; NaNs give false.
 func (r McResult) AgreesWith(linear Uncertain, relTol float64) bool {
 	return math.Abs(linear.StdDev()-r.StdDev) <= relTol*r.StdDev
 }
