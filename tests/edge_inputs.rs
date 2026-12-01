@@ -1,4 +1,5 @@
 #![cfg(feature = "alloc")]
+#![cfg_attr(not(feature = "alloc"), allow(missing_docs))]
 //! Special-float and slice boundaries for the public propagation APIs.
 
 use ricemath_uncertain::{
@@ -359,6 +360,19 @@ mod mc {
                         assert!(r.std_dev.is_nan());
                     } else {
                         assert_eq!(r.std_dev, 0.0);
+                        for n in E {
+                            for s in [0.0, 1.0, f64::INFINITY] {
+                                for tolerance in E {
+                                    checked("McResult::agrees_with", (n, s, tolerance), || {
+                                        let linear = Uncertain::new(n, s).unwrap();
+                                        assert_eq!(
+                                            r.agrees_with(&linear, tolerance),
+                                            s == 0.0 && tolerance.is_finite()
+                                        );
+                                    });
+                                }
+                            }
+                        }
                     }
                 }
             });
