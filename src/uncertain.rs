@@ -959,6 +959,27 @@ pub fn erf(value: &Uncertain) -> Uncertain {
 }
 
 /// Returns the erfc function with first-order uncertainty propagation.
+///
+/// # Usage
+/// Use for the complementary error function, `1 - erf(x)` computed directly, so small
+/// tails keep their digits; use [`erf`] near zero when you need `erf` itself.
+/// `value` is dimensionless; the derivative is defined for every finite argument.
+/// For `f32` use [`UncertainN::erfc`](crate::UncertainN::erfc).
+/// Mistake: forgetting that the slope is negative, which flips correlations.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, erfc};
+/// let y = erfc(&Uncertain::new(0.0, 0.1).unwrap());
+/// assert_eq!(y.nominal(), 1.0);
+/// let expected = core::f64::consts::FRAC_2_SQRT_PI * 0.1;
+/// assert!((y.std_dev() - expected).abs() < 1e-12);
+/// ```
+///
+/// # See also
+/// - [`erf`]: the complement.
+/// - [`gamma`]: the other special function.
+/// - [`UncertainN::erfc`](crate::UncertainN::erfc): fixed-size form, also `f32`.
 #[must_use]
 pub fn erfc(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_erfc(value.nominal);
@@ -966,6 +987,30 @@ pub fn erfc(value: &Uncertain) -> Uncertain {
 }
 
 /// Returns the gamma function with first-order uncertainty propagation.
+///
+/// # Usage
+/// Use for the gamma function of a dimensionless `value`; for the error function use
+/// [`erf`]. The nonpositive integers are poles, where the derivative is NaN.
+/// Near a pole the slope is large and a first-order deviation is a poor estimate.
+/// Large arguments overflow as `f64` does.
+/// For `f32` use [`UncertainN::gamma`](crate::UncertainN::gamma).
+/// Mistake: expecting `n!`; `gamma(n)` is `(n - 1)!`.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, gamma};
+/// let y = gamma(&Uncertain::new(5.0, 0.01).unwrap());
+/// assert!((y.nominal() - 24.0).abs() < 1e-10);
+/// // Check the deviation against a central difference of the nominal.
+/// let at = |x| gamma(&Uncertain::exact(x)).nominal();
+/// let slope = (at(5.0 + 1e-5) - at(5.0 - 1e-5)) / 2e-5;
+/// assert!((y.std_dev() / (slope * 0.01) - 1.0).abs() < 1e-8);
+/// ```
+///
+/// # See also
+/// - [`erf`]: error function.
+/// - [`erfc`]: complementary error function.
+/// - [`UncertainN::gamma`](crate::UncertainN::gamma): fixed-size form, also `f32`.
 #[must_use]
 pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);
