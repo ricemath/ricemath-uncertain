@@ -8,9 +8,12 @@ int main(void)
     const double nominals[] = {3.0, 2.0};
     const double matrix[] = {0.16, 0.06, 0.06, 0.09};
     const char *names[] = {"x * y", "x / y", "x - x", "sin(x)"};
-    rm_uncertain *xy[2] = {NULL, NULL}, *r[4] = {NULL, NULL, NULL, NULL};
+    rm_uncertain *xy[2] = {NULL, NULL};
+    rm_uncertain *r[4] = {NULL, NULL, NULL, NULL};
     rm_uncertain *h = NULL;
-    double nominal, deviation, correlation;
+    double nominal;
+    double deviation;
+    double correlation;
     int32_t status;
     int result = 1;
     CHECK(rm_uncertain_correlated_values(nominals, matrix, 2, xy));
@@ -29,8 +32,12 @@ int main(void)
     printf("status: %d %s\n", (int)status, rm_uncertain_status_name(status));
     result = 0;
 cleanup:
-    for (size_t i = 0; i < 4; ++i) rm_uncertain_free(r[i]);
-    for (size_t i = 0; i < 2; ++i) rm_uncertain_free(xy[i]);
+    for (size_t i = 0; i < 4; ++i) {
+        rm_uncertain_free(r[i]);
+    }
+    for (size_t i = 0; i < 2; ++i) {
+        rm_uncertain_free(xy[i]);
+    }
     rm_uncertain_free(h);
     return result;
 }

@@ -87,15 +87,22 @@ static double sum_count(const double *x, size_t n, void *user_data)
     double sum = 0.0;
     size_t i;
     ++*(unsigned long *)user_data;
-    for (i = 0; i < n; ++i) sum += x[i];
+    for (i = 0; i < n; ++i) {
+        sum += x[i];
+    }
     return sum;
 }
 
 int main(void)
 {
-    rm_uncertain *x = NULL, *y = NULL, *clone = NULL, *exact = NULL;
-    rm_uncertain *out, *pair[2] = {NULL, NULL};
-    double cov = NAN, corr = NAN;
+    rm_uncertain *x = NULL;
+    rm_uncertain *y = NULL;
+    rm_uncertain *clone = NULL;
+    rm_uncertain *exact = NULL;
+    rm_uncertain *out;
+    rm_uncertain *pair[2] = {NULL, NULL};
+    double cov = NAN;
+    double corr = NAN;
     const double nominals[] = {1.0, 2.0};
     const double matrix[] = {0.04, 0.01, 0.01, 0.09};
     const double asymmetric[] = {1.0, 0.5, 0.0, 1.0};
@@ -113,7 +120,8 @@ int main(void)
     check(rm_uncertain_new(2.0, 0.3, &y) == 0, "new y", "status");
     {
         rm_uncertain *inputs[] = {x, y};
-        rm_uncertain_mc_result first = {0}, second = {0};
+        rm_uncertain_mc_result first = {0};
+        rm_uncertain_mc_result second = {0};
         unsigned long count = 0;
         check(rm_uncertain_monte_carlo(inputs, 2, sum_count, &count, 1000, 7, &first) == 0,
               "monte carlo", "first status");
@@ -141,7 +149,9 @@ int main(void)
     clone = x;
     check(rm_uncertain_clone(clone, &clone) == 0, "clone aliased output", "status");
     /* On error clone still aliases x and must not be freed twice. */
-    if (clone == x) clone = NULL;
+    if (clone == x) {
+        clone = NULL;
+    }
     RESULT("clone difference", rm_uncertain_sub(clone, x, &r), 0.0, 0.0);
     check(rm_uncertain_exact(7.0, &exact) == 0, "exact", "status");
     inspect(exact, "exact", 7.0, 0.0);
