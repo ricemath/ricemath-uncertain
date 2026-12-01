@@ -6,6 +6,7 @@ examples/validation_report.rs 8
 go/errors.go 1
 go/internal/fixture/fixture.go 2
 src/fixed.rs 1
+src/lib.rs 1
 src/math.rs 2
 src/mc.rs 5
 src/uncertain.rs 1

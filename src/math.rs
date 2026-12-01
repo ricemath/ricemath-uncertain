@@ -36,6 +36,32 @@ macro_rules! float {
             fn is_nan(self) -> bool;
             $(#[doc = concat!("libm `", stringify!($f64), "` or `", stringify!($f32), "`.")]
             fn $name($($arg: Self),+) -> Self;)+
+            /// Batch kernel hook: lane step of `nominal_and_factors`.
+            #[doc(hidden)]
+            fn batch_nominal_and_factors(
+                op: crate::batch::kernel::Op,
+                a_nom: &[Self],
+                b_nom: &[Self],
+                nom: &mut [Self],
+                left: &mut [Self],
+                right: &mut [Self],
+            );
+            /// Batch kernel hook: lane step of `combine`.
+            #[doc(hidden)]
+            fn batch_combine(
+                lane: &crate::batch::kernel::Lane<'_, Self>,
+                out_d: &mut [Self],
+                out_s: &mut [Self],
+            );
+            /// Batch kernel hook: lane step of `covariance_step`.
+            #[doc(hidden)]
+            fn batch_covariance_step(
+                da: &[Self],
+                db: &[Self],
+                ia: &[Self],
+                ib: &[Self],
+                sum: &mut [Self],
+            );
         }
         impl Float for f64 {
             const EPSILON: Self = f64::EPSILON;
@@ -48,6 +74,32 @@ macro_rules! float {
             $(fn $name($($arg: Self),+) -> Self {
                 libm::$f64($($arg),+)
             })+
+            fn batch_nominal_and_factors(
+                op: crate::batch::kernel::Op,
+                a_nom: &[Self],
+                b_nom: &[Self],
+                nom: &mut [Self],
+                left: &mut [Self],
+                right: &mut [Self],
+            ) {
+                crate::simd::nominal_and_factors_f64(op, a_nom, b_nom, nom, left, right);
+            }
+            fn batch_combine(
+                lane: &crate::batch::kernel::Lane<'_, Self>,
+                out_d: &mut [Self],
+                out_s: &mut [Self],
+            ) {
+                crate::simd::combine_f64(lane, out_d, out_s);
+            }
+            fn batch_covariance_step(
+                da: &[Self],
+                db: &[Self],
+                ia: &[Self],
+                ib: &[Self],
+                sum: &mut [Self],
+            ) {
+                crate::simd::covariance_step_f64(da, db, ia, ib, sum);
+            }
         }
         impl Float for f32 {
             const EPSILON: Self = f32::EPSILON;
@@ -60,6 +112,32 @@ macro_rules! float {
             $(fn $name($($arg: Self),+) -> Self {
                 libm::$f32($($arg),+)
             })+
+            fn batch_nominal_and_factors(
+                op: crate::batch::kernel::Op,
+                a_nom: &[Self],
+                b_nom: &[Self],
+                nom: &mut [Self],
+                left: &mut [Self],
+                right: &mut [Self],
+            ) {
+                crate::simd::nominal_and_factors_f32(op, a_nom, b_nom, nom, left, right);
+            }
+            fn batch_combine(
+                lane: &crate::batch::kernel::Lane<'_, Self>,
+                out_d: &mut [Self],
+                out_s: &mut [Self],
+            ) {
+                crate::simd::combine_f32(lane, out_d, out_s);
+            }
+            fn batch_covariance_step(
+                da: &[Self],
+                db: &[Self],
+                ia: &[Self],
+                ib: &[Self],
+                sum: &mut [Self],
+            ) {
+                crate::simd::covariance_step_f32(da, db, ia, ib, sum);
+            }
         }
     };
 }
