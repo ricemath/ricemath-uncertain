@@ -34,7 +34,7 @@ impl fmt::Display for BatchError {
 
 impl core::error::Error for BatchError {}
 
-/// Name of the kernel in use: `"x86-64-v3 avx2"` or `"scalar"`.
+/// Name of the kernel in use: `"x86-64-v3 avx2"`, `"aarch64 neon"` or `"scalar"`.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     crate::simd::kernel_name()
