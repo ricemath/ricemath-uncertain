@@ -112,31 +112,21 @@ func TestNumericalRouteFunctions(t *testing.T) {
 		near(name, value.Derivatives()[1].Value, db)
 		near(name, value.Variance(), math.Pow(da*0.2, 2)+math.Pow(db*0.4, 2))
 	}
-	one("exp", 0.5, math.Exp, Uncertain.Exp)
-	one("exp2", 0.5, math.Exp2, Uncertain.Exp2)
-	one("expm1", 0.5, math.Expm1, Uncertain.ExpM1)
-	one("ln", 0.5, math.Log, Uncertain.Ln)
-	one("ln1p", 0.5, math.Log1p, Uncertain.Ln1p)
-	one("log10", 0.5, math.Log10, Uncertain.Log10)
-	one("log2", 0.5, math.Log2, Uncertain.Log2)
-	one("sqrt", 0.5, math.Sqrt, Uncertain.Sqrt)
-	one("cbrt", 0.5, math.Cbrt, Uncertain.Cbrt)
-	one("sin", 0.5, math.Sin, Uncertain.Sin)
-	one("cos", 0.5, math.Cos, Uncertain.Cos)
-	one("tan", 0.5, math.Tan, Uncertain.Tan)
-	one("asin", 0.5, math.Asin, Uncertain.Asin)
-	one("acos", 0.5, math.Acos, Uncertain.Acos)
-	one("atan", 0.5, math.Atan, Uncertain.Atan)
-	one("sinh", 0.5, math.Sinh, Uncertain.Sinh)
-	one("cosh", 0.5, math.Cosh, Uncertain.Cosh)
-	one("tanh", 0.5, math.Tanh, Uncertain.Tanh)
-	one("asinh", 0.5, math.Asinh, Uncertain.Asinh)
-	one("acosh", 1.5, math.Acosh, Uncertain.Acosh)
-	one("atanh", 0.5, math.Atanh, Uncertain.Atanh)
-	one("abs", -0.5, math.Abs, Uncertain.Abs)
-	one("erf", 0.5, math.Erf, Erf)
-	one("erfc", 0.5, math.Erfc, Erfc)
-	one("gamma", 0.5, math.Gamma, Gamma)
+	reference := map[string]func(float64) float64{
+		"exp": math.Exp, "exp2": math.Exp2, "exp_m1": math.Expm1, "ln": math.Log, "ln_1p": math.Log1p,
+		"log10": math.Log10, "log2": math.Log2, "sqrt": math.Sqrt, "cbrt": math.Cbrt, "sin": math.Sin,
+		"cos": math.Cos, "tan": math.Tan, "asin": math.Asin, "acos": math.Acos, "atan": math.Atan,
+		"sinh": math.Sinh, "cosh": math.Cosh, "tanh": math.Tanh, "asinh": math.Asinh, "acosh": math.Acosh,
+		"atanh": math.Atanh, "abs": math.Abs, "erf": math.Erf, "erfc": math.Erfc, "gamma": math.Gamma,
+	}
+	check(t, len(reference) == len(unaryOps)-1, "every unary operation but neg")
+	for name, f := range reference {
+		x := map[string]float64{"acosh": 1.5, "abs": -0.5}[name]
+		if x == 0 {
+			x = 0.5
+		}
+		one(name, x, f, unaryOps[name])
+	}
 	one("log", 0.5, func(x float64) float64 { return math.Log(x) / math.Log(3) }, func(u Uncertain) Uncertain { return u.Log(3) })
 	one("powi", 0.5, func(x float64) float64 { return math.Pow(x, 3) }, func(u Uncertain) Uncertain { return u.Powi(3) })
 	one("powf", 0.5, func(x float64) float64 { return math.Pow(x, 2.5) }, func(u Uncertain) Uncertain { return u.Powf(2.5) })
