@@ -1,0 +1,111 @@
+name: release-ci
+# Runs for a release only: a pushed version tag, or a start by hand.
+# See docs/platforms.md. No job publishes anything.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+concurrency:
+  group: release-ci-${{ github.ref }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+          targets: thumbv7em-none-eabihf, wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch crates once, then run the gate offline
+        run: cargo fetch --locked
+      - name: Gate
+        # `shell: bash` sets pipefail, so a failed gate fails the step through tee.
+        # `gate: green` is the last line that tools/gate.sh prints.
+        shell: bash
+        run: |
+          tools/gate.sh | tee gate.log
+          tail -n 1 gate.log | grep -qx 'gate: green'
+
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo fetch --locked
+      - name: Tests
+        shell: bash
+        run: cargo test --release --locked --workspace
+
+      - name: C library, release build
+        if: hashFiles('capi/tests/smoke.c') != ''
+        run: cargo build --release --locked -p ricemath-uncertain-capi
+
+      # Keep the compile command the same as the C smoke step of tools/gate.sh.
+      - name: C smoke test (Linux, macOS)
+        if: hashFiles('capi/tests/smoke.c') != '' && runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p target
+          libs=(-lm)
+          if [ "$RUNNER_OS" = Linux ]; then libs=(-ldl -lpthread -lm); fi
+          cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_uncertain_capi.a "${libs[@]}" -o target/capi-smoke
+          target/capi-smoke
+
+      - name: MSVC environment
+        if: hashFiles('capi/tests/smoke.c') != '' && runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      # Warnings are not errors here: the smoke test is written for `cc -Werror`.
+      - name: C smoke test (Windows)
+        if: hashFiles('capi/tests/smoke.c') != '' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $out = cargo rustc --release --locked -p ricemath-uncertain-capi --lib --crate-type staticlib -- --print native-static-libs 2>&1 | ForEach-Object { "$_" }
+          $code = $LASTEXITCODE
+          $out | Write-Host
+          if ($code -ne 0) { exit $code }
+          $line = $out | Select-String -Pattern 'native-static-libs:\s*(.+)$' | Select-Object -Last 1
+          if (-not $line) { throw 'no native-static-libs line in the cargo output' }
+          $all = -split $line.Matches[0].Groups[1].Value
+          # Entries such as /defaultlib:msvcrt are linker options: they go after /link.
+          $libs = @($all | Where-Object { $_ -notlike '/*' })
+          $linkopts = @($all | Where-Object { $_ -like '/*' })
+          New-Item -ItemType Directory -Force -Path target | Out-Null
+          cl /nologo /W3 /I capi\include capi\tests\smoke.c target\release\ricemath_uncertain_capi.lib $libs /Fe:target\capi-smoke.exe /link $linkopts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          target\capi-smoke.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  emulated:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # s390x is big-endian.
+        target: [s390x-unknown-linux-gnu, riscv64gc-unknown-linux-gnu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cross
+      - run: cargo fetch --locked
+      - name: Tests under QEMU (cross-rs)
+        run: cross test --release --locked --target ${{ matrix.target }}
