@@ -100,8 +100,7 @@ func TestMonteCarloAgreement(t *testing.T) {
 	check(t, r.AgreesWith(linear, tol) && math.Abs(r.Mean-linear.Nominal()) <= tol*linear.StdDev() && r.Low < linear.Nominal() && r.High > linear.Nominal(), r)
 	x := mustNew(t, 1, .5)
 	r = MonteCarlo([]Uncertain{x}, func(v []float64) float64 { return math.Exp(v[0]) }, int(spec("exp sample count ")), seed)
-	mean := math.Exp(1.125)
-	sd := mean * math.Sqrt(math.Expm1(.25))
+	mean, sd := math.Exp(1.125), math.Exp(1.125)*math.Sqrt(math.Expm1(.25))
 	check(t, math.Abs(r.Mean/mean-1) <= tol && math.Abs(r.StdDev/sd-1) <= tol && !r.AgreesWith(x.Exp(), tol) && x.Exp().StdDev() < r.StdDev/(1+tol), r)
 	inputs := []Uncertain{mustNew(t, 1, .2), mustNew(t, -3, 1.5)}
 	run := func(seed uint64) [4]uint64 {
