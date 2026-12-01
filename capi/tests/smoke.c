@@ -116,7 +116,7 @@ static void test_monte_carlo(rm_uncertain *x, rm_uncertain *y)
           "monte carlo", "null callback");
 }
 
-static void test_arithmetic(rm_uncertain *x, rm_uncertain *y)
+static void test_arithmetic(const rm_uncertain *x, const rm_uncertain *y)
 {
     double cov = NAN;
     double corr = NAN;
@@ -134,7 +134,7 @@ static void test_arithmetic(rm_uncertain *x, rm_uncertain *y)
     check(near(corr, 0.0), "correlation independent", "value");
 }
 
-static void test_functions(rm_uncertain *x, rm_uncertain *y)
+static void test_functions(const rm_uncertain *x, const rm_uncertain *y)
 {
     size_t i;
     for (i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
