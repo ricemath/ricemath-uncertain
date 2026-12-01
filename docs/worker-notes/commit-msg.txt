@@ -1,7 +1,0 @@
-docs: batch functions guide page and guide index
-
-All README task groups have a page; no pages still to write.
-Adds docs/guide/index.md with a "Which function do I need?" map, one batch page,
-one doc test, and a README link fix. Gate green.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
