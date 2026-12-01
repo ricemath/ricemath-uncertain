@@ -11,3 +11,4 @@ Release mc tests, wasm no_std build, C smoke (272 checks), C/C++ headers, docume
 Wasm replay passed: 67,254 values, zero differences. Gate stopped at Go because the default build cache is read-only; rerunning with GOCACHE and GOLANGCI_LINT_CACHE under target/ (no source workaround).
 Go build, vet, and formatters passed with the writable build cache. Staticcheck then hit its own read-only default cache; setting XDG_CACHE_HOME as well and repeating the gate.
 With all caches redirected, staticcheck and golangci-lint passed (0 issues). The full gate is now running Go race tests, benchmarks, and cross builds; all earlier checks passed again.
+- 2026-12-01T11:23:35Z launcher: no commit for 60 s; 300 s elapsed. Files changed so far: docs/worker-notes/demand-dda1c017b3174d02baf80ebbcceca6c9.md, tests/edge_inputs.rs, tools/lint/baseline.txt.
