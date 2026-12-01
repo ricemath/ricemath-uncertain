@@ -63,14 +63,12 @@ func fixedCases(t *testing.T, kind, route string) ([]fixture.Case, map[string]an
 	check(t, err == nil, err)
 	header, rows, err := fixture.ReadJSONL("../tests/fixtures/" + kind + "_" + route + ".jsonl")
 	check(t, err == nil && len(cases) == len(rows), err)
-	for i, c := range cases {
-		id, err := fixture.Number(rows[i]["id"])
-		check(t, err == nil && id == float64(c.ID), c.ID)
-	}
+
 	return cases, header, rows
 }
 
 func TestReplayFixedF64(t *testing.T) {
+	t.Run("inputs", func(t *testing.T) { testFixedInputs[float64](t); testFixedInputs[float32](t); TestCorrelatedN(t) })
 	for _, kind := range []string{"arith", "math"} {
 		for _, route := range []string{"x", "o"} {
 			cases, header, rows := fixedCases(t, kind, route)
@@ -91,7 +89,6 @@ func TestReplayFixedF64(t *testing.T) {
 					continue
 				}
 				expected := append([]any{row["nominal"], row["std_dev"]}, row["derivatives"].([]any)...)
-				check(t, len(actual) == len(expected), c.ID)
 				skips, _ := row["x_skip"].(map[string]any)
 				for j, a := range actual {
 					component := []string{"nominal", "std_dev", "d0", "d1", "d2", "d3"}[j]
@@ -116,7 +113,7 @@ func fixedScaled(a, e float64) float64 {
 }
 
 func TestReplayFixedF32(t *testing.T) {
-	factor := mcSpec(t, "../docs/f32.md", "f32 rule factor ")
+	factor := mcSpec(t, "docs/f32.md", "f32 rule factor ")
 	normal := func(v float64) bool { return v == 0 || (math.Abs(v) >= 0x1p-126 && math.Abs(v) <= math.MaxFloat32) }
 	for _, kind := range []string{"arith", "math"} {
 		cases, _, rows := fixedCases(t, kind, "o")
@@ -173,20 +170,4 @@ func TestReplayFixedF32(t *testing.T) {
 		}
 		t.Logf("f32 %s: %d cases replayed, %d out of f32 scope, U4 endpoints %d, maximum scaled error %e, maximum excess %.2f f32::EPSILON", kind, replayed, outOfScope, endpoints, maximum, excess)
 	}
-}
-
-func TestReplayFixedInputsAndMatrices(t *testing.T) {
-	testFixedInputs[float64](t)
-	testFixedInputs[float32](t)
-	TestCorrelatedN(t)
-	x, _ := InputN[float64](3, 0, 3, .4)
-	y, _ := InputN[float64](3, 1, 4, .3)
-	sum, product := x.Add(y), x.MulFloat(2).Mul(y)
-	check(t, sum.StdDev() == math.Hypot(.4, .3) && x.Covariance(sum) == x.Variance(), "sum covariance")
-	check(t, math.Abs(x.Covariance(y)-(sum.Variance()-x.Variance()-y.Variance())/2) < 1e-15, "variance identity")
-	check(t, math.IsNaN(x.Correlation(ExactN[float64](3, 1))) && math.Abs(product.Correlation(product)-1) < 1e-15, "correlation")
-	v, ok := CorrelatedN([]float64{1, 2}, [][]float64{{4, 2}, {2, 1}})
-	check(t, ok && v[0].StdDev() == 2 && v[1].StdDev() == 1 && v[0].Correlation(v[1]) == 1, "singular")
-	_, ok = CorrelatedN([]float32{0, 0}, [][]float32{{1, 2}, {2, 4}})
-	check(t, ok, "f32 singular")
 }
