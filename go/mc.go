@@ -107,17 +107,12 @@ func (r *mcRng) next() uint64 {
 	s := &r.s
 	result := bits.RotateLeft64(s[1]*5, 7) * 9
 	t := s[1] << 17
-	s[2] ^= s[0]
-	s[3] ^= s[1]
-	s[1] ^= s[2]
-	s[0] ^= s[3]
-	s[2] ^= t
-	s[3] = bits.RotateLeft64(s[3], 45)
+	s[2], s[3] = s[2]^s[0], s[3]^s[1]
+	s[1], s[0] = s[1]^s[2], s[0]^s[3]
+	s[2], s[3] = s[2]^t, bits.RotateLeft64(s[3], 45)
 	return result
 }
-
 func (r *mcRng) uniform() float64 { return float64((r.next()>>11)+1) / 0x1p53 }
-
 func (r *mcRng) normal() float64 {
 	if r.hasSpare {
 		r.hasSpare = false
