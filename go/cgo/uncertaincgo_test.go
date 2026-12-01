@@ -44,17 +44,14 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 		}
 		a := args[0]
 		args = args[1:]
-		if node.Op == "log" || node.Op == "powf" || node.Op == "powi" {
-			args[0] = args[0].MethodByName("Nominal").Call(nil)[0]
-			if node.Op == "powi" {
-				args[0] = reflect.ValueOf(int32(args[0].Float()))
-			}
-		}
 		method := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(node.Op[:1]) + node.Op[1:])
 		fn := a.MethodByName(method)
 		if !fn.IsValid() {
 			fn = reflect.ValueOf(map[string]func(uncertain.Uncertain) uncertain.Uncertain{"erf": uncertain.Erf, "erfc": uncertain.Erfc, "gamma": uncertain.Gamma}[node.Op])
 			args = []reflect.Value{a}
+		}
+		if len(args) > 0 && args[0].Type() != fn.Type().In(0) {
+			args[0] = args[0].MethodByName("Nominal").Call(nil)[0].Convert(fn.Type().In(0))
 		}
 		out = fn.Call(args)[0].Interface().(T)
 	}
@@ -89,9 +86,8 @@ func TestOracleAgreement(t *testing.T) {
 				bits := math.Float64bits(v.Nominal()) == math.Float64bits(g.Nominal()) && math.Float64bits(v.StdDev()) == math.Float64bits(g.StdDev())
 				if bits {
 					equal++
-				} else if kind == "arith" {
-					t.Fatal("arithmetic bits differ")
 				}
+				require(t, bits || kind != "arith", "arithmetic bits differ")
 			})
 		}
 		t.Logf("%s: %d/%d cases equal bits", kind, equal, len(cases))
@@ -103,12 +99,7 @@ func TestCovarianceAndMonteCarlo(t *testing.T) {
 	cv := must(CorrelatedValues(sharedCase.Nominals, sharedCase.Covariance))
 	gv := must(uncertain.CorrelatedValues(sharedCase.Nominals, sharedCase.Covariance))
 	defer closeValues(cv...)
-	cm, gm := CovarianceMatrix(cv), uncertain.CovarianceMatrix(gv)
-	for i := range cm {
-		for j := range cm[i] {
-			closeEnough(t, cm[i][j], gm[i][j], 1e-15)
-		}
-	}
+	require(t, reflect.DeepEqual(CovarianceMatrix(cv), uncertain.CovarianceMatrix(gv)), "covariance matrix bits differ")
 	closeEnough(t, Covariance(cv[0], cv[1]), uncertain.Covariance(gv[0], gv[1]), 1e-15)
 	closeEnough(t, Correlation(cv[0], cv[1]), uncertain.Correlation(gv[0], gv[1]), 1e-15)
 	for _, n := range []int{0, 1, 1000} {
@@ -142,33 +133,31 @@ func sample(x []float64) float64 { return float64(x[0]*x[1]) + math.Sin(x[2]) }
 
 var sharedCase = fixture.Case{Nominals: []float64{2, 3, 4}, Covariance: [][]float64{{1, .2, .1}, {.2, 2, .3}, {.1, .3, 3}}}
 
-type expression[T any] interface {
-	Mul(T) T
-	Add(T) T
-	Sin() T
-	StdDev() float64
-}
-
-func benchmark[T expression[T]](b *testing.B, mc bool, makeValues func([]float64, [][]float64) ([]T, error), monte func([]T, func([]float64) float64, int, uint64) uncertain.McResult) {
+func benchmark[T any](b *testing.B, makeValues func([]float64, [][]float64) ([]T, error), run func([]T)) {
 	b.Helper()
 	v := must(makeValues(sharedCase.Nominals, sharedCase.Covariance))
 	defer closeValues(v...)
 	b.ResetTimer()
 	for range b.N {
-		if mc {
-			monte(v, sample, 1000, 42)
-		} else {
-			a, s := v[0].Mul(v[1]), v[2].Sin()
-			r := a.Add(s)
-			r.StdDev()
-			closeValues(a, s, r)
-		}
+		run(v)
 	}
 }
 
-var goValues, goMonte = uncertain.CorrelatedValues, uncertain.MonteCarlo
+func cgoExpression(v []Value) {
+	a, s := v[0].Mul(v[1]), v[2].Sin()
+	r := a.Add(s)
+	r.StdDev()
+	closeValues(a, s, r)
+}
 
-func BenchmarkExpressionGo(b *testing.B)  { benchmark(b, false, goValues, goMonte) }
-func BenchmarkExpressionCgo(b *testing.B) { benchmark(b, false, CorrelatedValues, MonteCarlo) }
-func BenchmarkMonteCarloGo(b *testing.B)  { benchmark(b, true, goValues, goMonte) }
-func BenchmarkMonteCarloCgo(b *testing.B) { benchmark(b, true, CorrelatedValues, MonteCarlo) }
+func BenchmarkExpressionGo(b *testing.B) {
+	benchmark(b, uncertain.CorrelatedValues, func(v []uncertain.Uncertain) { v[0].Mul(v[1]).Add(v[2].Sin()).StdDev() })
+}
+func BenchmarkExpressionCgo(b *testing.B) { benchmark(b, CorrelatedValues, cgoExpression) }
+func BenchmarkMonteCarloGo(b *testing.B) {
+	benchmark(b, uncertain.CorrelatedValues, func(v []uncertain.Uncertain) { uncertain.MonteCarlo(v, sample, 1000, 42) })
+}
+
+func BenchmarkMonteCarloCgo(b *testing.B) {
+	benchmark(b, CorrelatedValues, func(v []Value) { MonteCarlo(v, sample, 1000, 42) })
+}
