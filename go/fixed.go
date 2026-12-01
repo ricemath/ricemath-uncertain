@@ -327,20 +327,17 @@ func (u UncertainN[T]) Powi(n int32) UncertainN[T] { return u.unary(dPowi(u.nomi
 // Powf applies Powf with an exact parameter.
 func (u UncertainN[T]) Powf(p T) UncertainN[T] { return u.unary(dPowf(u.nominal, p)) }
 
-// Pow applies Pow and retains correlations.
-func (u UncertainN[T]) Pow(o UncertainN[T]) UncertainN[T] {
-	nominal, left, right := dPow(u.nominal, o.nominal)
+// binary applies two partial derivatives while retaining correlations.
+func (u UncertainN[T]) binary(o UncertainN[T], d func(T, T) (T, T, T)) UncertainN[T] {
+	nominal, left, right := d(u.nominal, o.nominal)
 	return u.combine(o, nominal, left, right)
 }
+
+// Pow applies Pow and retains correlations.
+func (u UncertainN[T]) Pow(o UncertainN[T]) UncertainN[T] { return u.binary(o, dPow[T]) }
 
 // Atan2 applies Atan2 and retains correlations.
-func (u UncertainN[T]) Atan2(o UncertainN[T]) UncertainN[T] {
-	nominal, left, right := dAtan2(u.nominal, o.nominal)
-	return u.combine(o, nominal, left, right)
-}
+func (u UncertainN[T]) Atan2(o UncertainN[T]) UncertainN[T] { return u.binary(o, dAtan2[T]) }
 
 // Hypot applies Hypot and retains correlations.
-func (u UncertainN[T]) Hypot(o UncertainN[T]) UncertainN[T] {
-	nominal, left, right := dHypot(u.nominal, o.nominal)
-	return u.combine(o, nominal, left, right)
-}
+func (u UncertainN[T]) Hypot(o UncertainN[T]) UncertainN[T] { return u.binary(o, dHypot[T]) }
