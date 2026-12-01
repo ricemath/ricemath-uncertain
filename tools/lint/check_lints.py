@@ -287,7 +287,7 @@ class Checker:
             pairs.update((name, code) for code in codes)
         executable = shutil.which("ruff")
         if executable and self.python_files:
-            result = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            result = subprocess.run(
                 [
                     executable,
                     "check",
