@@ -317,9 +317,10 @@ impl Uncertain {
     /// # Examples
     /// ```
     /// use ricemath_uncertain::Uncertain;
-    /// let y = Uncertain::new(100.0, 1.0).unwrap().log(10.0);
+    /// let x = Uncertain::new(100.0, 1.0).unwrap();
+    /// let y = Uncertain::log(&x, 10.0);
     /// assert!((y.nominal() - 2.0).abs() < 1e-12);
-    /// assert!((y.std_dev() - 1.0 / (100.0 * 10.0_f64.ln())).abs() < 1e-12);
+    /// assert!((y.std_dev() - 1.0 / (100.0 * core::f64::consts::LN_10)).abs() < 1e-12);
     /// ```
     ///
     /// # See also
@@ -341,12 +342,13 @@ impl Uncertain {
     /// has that unit to the power `argument`) and any sign.
     /// A zero base with a negative exponent gives a NaN derivative; exponent 0 gives slope 0.
     /// For `f32` use [`UncertainN`](crate::UncertainN).
-    /// Mistake: `&x * &x` and `x.powi(2)` keep correlation, two separate inputs do not.
+    /// Mistake: squaring as a product of two separate inputs loses the correlation.
     ///
     /// # Examples
     /// ```
     /// use ricemath_uncertain::Uncertain;
-    /// let area = Uncertain::new(3.0, 0.1).unwrap().powi(2);
+    /// let side = Uncertain::new(3.0, 0.1).unwrap();
+    /// let area = Uncertain::powi(&side, 2);
     /// assert!((area.nominal() - 9.0).abs() < 1e-12);
     /// assert!((area.std_dev() - 0.6).abs() < 1e-12);
     /// ```
@@ -375,7 +377,8 @@ impl Uncertain {
     /// # Examples
     /// ```
     /// use ricemath_uncertain::Uncertain;
-    /// let side = Uncertain::new(4.0, 0.1).unwrap().powf(0.5);
+    /// let area = Uncertain::new(4.0, 0.1).unwrap();
+    /// let side = Uncertain::powf(&area, 0.5);
     /// assert!((side.nominal() - 2.0).abs() < 1e-12);
     /// assert!((side.std_dev() - 0.025).abs() < 1e-12);
     /// ```
@@ -408,8 +411,10 @@ impl Uncertain {
     /// let exponent = Uncertain::new(3.0, 0.2).unwrap();
     /// let y = base.pow(&exponent);
     /// assert!((y.nominal() - 8.0).abs() < 1e-12);
-    /// let expected = (12.0 * 0.1_f64).hypot(8.0 * 2.0_f64.ln() * 0.2);
-    /// assert!((y.std_dev() - expected).abs() < 1e-12);
+    /// // Partial derivatives: 12 for the base, 8 ln 2 for the exponent.
+    /// let (from_base, from_exponent) = (12.0 * 0.1, 8.0 * core::f64::consts::LN_2 * 0.2);
+    /// let expected = from_base * from_base + from_exponent * from_exponent;
+    /// assert!((y.variance() - expected).abs() < 1e-12);
     /// ```
     ///
     /// # See also
@@ -438,9 +443,9 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     /// let y = Uncertain::new(1.0, 0.1).unwrap();
     /// let x = Uncertain::new(1.0, 0.1).unwrap();
-    /// let angle = y.atan2(&x);
+    /// let angle = Uncertain::atan2(&y, &x);
     /// assert!((angle.nominal() - core::f64::consts::FRAC_PI_4).abs() < 1e-12);
-    /// assert!((angle.std_dev() - 0.05_f64.hypot(0.05)).abs() < 1e-12);
+    /// assert!((angle.std_dev() - 0.1 * core::f64::consts::FRAC_1_SQRT_2).abs() < 1e-12);
     /// ```
     ///
     /// # See also
@@ -469,7 +474,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     /// let a = Uncertain::new(3.0, 0.1).unwrap();
     /// let b = Uncertain::new(4.0, 0.1).unwrap();
-    /// let length = a.hypot(&b);
+    /// let length = Uncertain::hypot(&a, &b);
     /// assert!((length.nominal() - 5.0).abs() < 1e-12);
     /// assert!((length.std_dev() - 0.1).abs() < 1e-12);
     /// ```
