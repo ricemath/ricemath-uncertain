@@ -52,8 +52,14 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 	}
 	tolerance := 1e-12 * scale
 	for i, row := range cov {
-		for j := 0; j < i; j++ {
-			if math.Abs(row[j]-cov[j][i]) > tolerance { //nolint:gosec // Every row was checked to have n entries.
+		for j, other := range cov {
+			if j >= i {
+				break
+			}
+			if j >= len(row) || i >= len(other) {
+				return nil, ErrDimensionMismatch
+			}
+			if math.Abs(row[j]-other[i]) > tolerance {
 				return nil, ErrNotSymmetric
 			}
 		}
