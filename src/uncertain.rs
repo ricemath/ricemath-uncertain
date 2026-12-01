@@ -57,7 +57,10 @@ pub struct Uncertain {
 
 impl Uncertain {
     /// Creates an independent input.
+    ///
+    /// # Errors
     /// A NaN or negative deviation returns `Err(UncertainError::InvalidStdDev)`; `-0.0` returns `Ok`.
+    /// Exhausted input identities return `Err(UncertainError::VarIdExhausted)`.
     pub fn new(nominal: f64, std_dev: f64) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || std_dev < 0.0 {
             return Err(UncertainError::InvalidStdDev);
@@ -710,7 +713,6 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
 
 #[cfg(test)]
 mod mutants_core_tests {
-    use std;
 
     use super::{UncertainError, cholesky};
     use alloc::vec;

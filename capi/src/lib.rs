@@ -11,9 +11,11 @@ use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
 use core::ffi::{CStr, c_char, c_void};
-use std::panic::{AssertUnwindSafe, catch_unwind};
+use core::panic::AssertUnwindSafe;
+use std::panic::catch_unwind;
 
 /// Opaque C handle owning a value and its correlation information.
+#[derive(Debug)]
 pub struct RmUncertain(Uncertain);
 
 /// Callback evaluating one draw; `x` is valid only during the call.
@@ -435,6 +437,7 @@ mod tests {
             out
         }};
     }
+    #[derive(Debug)]
     struct Handle(*mut RmUncertain);
     impl Drop for Handle {
         fn drop(&mut self) {
@@ -504,7 +507,7 @@ mod tests {
             &core_inputs,
             |v| 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0,
             2000,
-            20261129,
+            20_261_129,
         );
         let mut count = 0usize;
         let mut out = mc_sentinel();
@@ -517,7 +520,7 @@ mod tests {
                     Some(linear),
                     (&raw mut count).cast(),
                     2000,
-                    20261129,
+                    20_261_129,
                     &raw mut out
                 ),
                 0
@@ -539,7 +542,7 @@ mod tests {
                     Some(linear),
                     (&raw mut count).cast(),
                     0,
-                    20261129,
+                    20_261_129,
                     &raw mut out
                 ),
                 0
