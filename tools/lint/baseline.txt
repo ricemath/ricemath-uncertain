@@ -18,4 +18,4 @@ tests/replay_arith.rs 1
 tests/replay_fixed.rs 2
 tests/replay_math.rs 3
 wasm/examples/core_results.rs 5
-wasm/src/lib.rs 4
+wasm/src/lib.rs 6
