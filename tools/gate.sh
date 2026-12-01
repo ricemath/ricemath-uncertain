@@ -64,4 +64,93 @@ else
   echo "SKIPPED: rust target wasm32-unknown-unknown is not installed on this host"
 fi
 
+step "C library: release build"
+cargo build --offline $J --release -p ricemath-uncertain-capi
+mkdir -p target/capi
+
+step "C library: C99 smoke test"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/smoke
+  target/capi/smoke
+else
+  echo "SKIPPED: cc is not installed; C library smoke test"
+fi
+
+step "C library: header is valid C++11"
+if command -v c++ >/dev/null 2>&1; then
+  printf '#include "ricemath_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+else
+  echo "SKIPPED: c++ is not installed; C library header check"
+fi
+
+step "C library: example of docs/c-api.md, static and shared library, output as in the document"
+if command -v cc >/dev/null 2>&1; then
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/example
+  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_uncertain_capi -o target/capi/example-shared
+  awk '
+    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/c-api.md > target/capi/example.expected
+  test -s target/capi/example.expected
+  target/capi/example > target/capi/example.actual
+  diff -u target/capi/example.expected target/capi/example.actual
+  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+  diff -u target/capi/example.expected target/capi/example-shared.actual
+else
+  echo "SKIPPED: cc is not installed; C library example"
+fi
+
+wasm_ready() {
+  if ! command -v node >/dev/null 2>&1; then
+    echo "SKIPPED: node is not installed; $1"
+    return 1
+  fi
+  if ! rustup target list --installed 2>/dev/null | grep -qx wasm32-unknown-unknown; then
+    echo "SKIPPED: rust target wasm32-unknown-unknown is not installed; $1"
+    return 1
+  fi
+}
+WASM=target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
+
+step "wasm module: release build and clippy for wasm32-unknown-unknown, every function of the C header exported (Node)"
+if wasm_ready "wasm module"; then
+  cargo build --offline $J --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
+  cargo clippy --offline $J --target wasm32-unknown-unknown -p ricemath-uncertain-wasm -- -D warnings
+  node tools/wasm/exports.mjs "$WASM"
+fi
+
+step "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)"
+if wasm_ready "JavaScript wrapper"; then node tools/wasm/check-dts.mjs "$WASM"; fi
+
+step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)"
+if wasm_ready "wasm replay"; then
+  cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |
+    node tools/wasm/replay.mjs "$WASM"
+fi
+
+step "wasm module: example of docs/wasm.md under Node, output as in the document and as the C example"
+if wasm_ready "wasm example"; then
+  mkdir -p target/wasm
+  awk '
+    $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/wasm.md > target/wasm/example.expected
+  awk '
+    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+    marker && $0 == "```text" { block = 1; next }
+    block && $0 == "```" { exit }
+    block { print }
+  ' docs/c-api.md > target/wasm/c-example.expected
+  test -s target/wasm/example.expected
+  test -s target/wasm/c-example.expected
+  node wasm/js/example.mjs "$WASM" > target/wasm/example.actual
+  diff -u target/wasm/example.expected target/wasm/example.actual
+  head -n 6 target/wasm/example.actual > target/wasm/example.c-part
+  diff -u target/wasm/c-example.expected target/wasm/example.c-part
+fi
+
 printf '\ngate: green\n'

@@ -266,3 +266,279 @@ pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
     let t = 2.0 * PI * u2;
     (r * libm::cos(t), r * libm::sin(t))
 }
+#[cfg(test)]
+mod mutants_math {
+    use super::*;
+    // Bounds and independent routes are specified in docs/mutants/math.md.
+    fn close(actual: f64, expected: f64) {
+        let header: serde_json::Value = serde_json::from_str(
+            include_str!("../tests/fixtures/math_o.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
+        let tolerance = header["tolerance_rel"].as_f64().unwrap();
+        assert!(
+            actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0),
+            "{actual:.17e} != {expected:.17e}"
+        );
+    }
+    #[test]
+    fn derivative_domain_endpoints() {
+        for zero in [0.0_f64, -0.0] {
+            assert!(d_log10(zero).1.is_nan());
+            assert!(d_log2(zero).1.is_nan());
+            assert!(d_log(zero, 2.0).1.is_nan());
+            assert!(d_log(2.0, zero).1.is_nan());
+            assert!(d_abs(zero).1.is_nan());
+            assert!(d_pow(zero, -1.0).2.is_nan());
+            assert!(d_atan2(zero, zero).1.is_nan());
+            assert!(d_atan2(zero, -2.0).1.is_nan());
+            assert!(d_atan2(zero, -2.0).2.is_nan());
+            assert_eq!(d_atan2(zero, 2.0).1, 0.5);
+        }
+        for (x, base) in [(-2.0, 2.0), (2.0, 1.0), (2.0, -2.0)] {
+            assert!(d_log(x, base).1.is_nan());
+        }
+        assert_eq!(d_powf(0.0_f64, 1.0).1, 1.0);
+        assert!(d_powf(0.0_f64, 0.5).1.is_nan());
+    }
+    fn close_numerical(actual: f64, expected: f64) {
+        let header: serde_json::Value = serde_json::from_str(
+            include_str!("../tests/fixtures/math_x.jsonl")
+                .lines()
+                .next()
+                .unwrap(),
+        )
+        .unwrap();
+        let tolerance = header["tolerance_rel"].as_f64().unwrap();
+        assert!(
+            actual.is_finite() && (actual - expected).abs() <= tolerance * expected.abs().max(1.0)
+        );
+    }
+    fn central(f: impl Fn(f64) -> f64, x: f64) -> f64 {
+        let h = 1.0 / 256.0;
+        let slope = |step| (f(x + step) - f(x - step)) / (2.0 * step);
+        (4.0 * slope(h / 2.0) - slope(h)) / 3.0
+    }
+    #[test]
+    fn smooth_partials_from_central_differences() {
+        for (y, x) in [(3.0, 4.0), (-3.0, -4.0), (0.0, 4.0)] {
+            let (_, dy, dx) = d_atan2(y, x);
+            close_numerical(dy, central(|v| libm::atan2(v, x), y));
+            close_numerical(dx, central(|v| libm::atan2(y, v), x));
+        }
+        for x in [2.0, 4.0, 8.0] {
+            close_numerical(d_log10(x).1, central(libm::log10, x));
+            close_numerical(d_log2(x).1, central(libm::log2, x));
+            close_numerical(
+                d_log(x, 3.0).1,
+                central(|v| libm::log(v) / libm::log(3.0), x),
+            );
+            close_numerical(d_powf(x, 2.0).1, central(|v| v * v, x));
+            close_numerical(d_abs(-x).1, central(libm::fabs, -x));
+        }
+        // Saturation must retain a finite derivative even when exp(2*abs(x)) overflows.
+        assert_eq!(d_tanh(400.0_f64).1.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(d_tanh(-400.0_f32).1.to_bits(), 0.0_f32.to_bits());
+    }
+    #[test]
+    fn digamma_poles_recurrence_and_reflection() {
+        for x in [f64::NAN, f64::NEG_INFINITY, -33.0, -32.0, -1.0, -0.0, 0.0] {
+            assert!(digamma(x).is_nan(), "pole {x}");
+        }
+        assert_eq!(digamma(f64::INFINITY), f64::INFINITY);
+        for bits in [0x7ff8_0000_0000_0001, 0xfff8_0000_0000_0001] {
+            assert_eq!(digamma(f64::from_bits(bits)).to_bits(), f64::NAN.to_bits());
+        }
+        for x in [-31.75, -0.25, 0.25, 15.5, 16.0, 16.5, 32.25] {
+            close(digamma(x + 1.0) - digamma(x), 1.0 / x);
+        }
+        // At negative half integers the cotangent term is exactly zero.
+        for x in [-32.5, -33.5, -100.5] {
+            close(digamma(x), digamma(1.0 - x));
+        }
+        // At quarter integers cot(pi*x) is exactly +/-1.
+        for (x, cot) in [
+            (-32.25, -1.0),
+            (-32.75, 1.0),
+            (-100.25, -1.0),
+            (-1048576.25, -1.0),
+        ] {
+            close(digamma(x) - digamma(1.0 - x), -PI * cot);
+        }
+    }
+    fn add_wide(a: (f64, f64), b: (f64, f64)) -> (f64, f64) {
+        let sum = a.0 + b.0;
+        let v = sum - a.0;
+        let error = (a.0 - (sum - v)) + (b.0 - v) + a.1 + b.1;
+        let high = sum + error;
+        (high, error - (high - sum))
+    }
+    fn decimal_wide(text: &str) -> (f64, f64) {
+        let negative = text.starts_with('-');
+        let mut value = (0.0, 0.0);
+        let mut scale = (1.0, 0.0);
+        let mut fractional = false;
+        let times_ten = |a: (f64, f64)| {
+            let high = a.0 * 10.0;
+            add_wide((high, libm::fma(a.0, 10.0, -high)), (a.1 * 10.0, 0.0))
+        };
+        for byte in text.bytes().filter(|b| *b != b'-') {
+            if byte == b'.' {
+                fractional = true;
+            } else {
+                assert!(byte.is_ascii_digit());
+                value = add_wide(times_ten(value), (f64::from(byte - b'0'), 0.0));
+                if fractional {
+                    scale = times_ten(scale);
+                }
+            }
+        }
+        let high = value.0 / scale.0;
+        let low = (libm::fma(-high, scale.0, value.0) + value.1 - high * scale.1) / scale.0;
+        let result = add_wide((high, 0.0), (low, 0.0));
+        if negative {
+            (-result.0, -result.1)
+        } else {
+            result
+        }
+    }
+    fn scale_wide(a: (f64, f64), factor: f64) -> (f64, f64) {
+        let high = a.0 * factor;
+        add_wide((high, libm::fma(a.0, factor, -high)), (a.1 * factor, 0.0))
+    }
+    fn divide_wide(a: (f64, f64), denominator: f64) -> (f64, f64) {
+        let high = a.0 / denominator;
+        add_wide(
+            (high, 0.0),
+            (
+                (libm::fma(-high, denominator, a.0) + a.1) / denominator,
+                0.0,
+            ),
+        )
+    }
+    // Independent convergent harmonic limit, extrapolated in 1/N; no Bernoulli series.
+    fn harmonic_reference(x: f64) -> f64 {
+        let ln_two = include_str!("../tests/fixtures/math_o.jsonl")
+            .lines()
+            .skip(1)
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .find(|row| {
+                row["function"] == "exp2"
+                    && row["nominal"].as_str().and_then(|s| s.parse::<f64>().ok()) == Some(1.0)
+            })
+            .unwrap();
+        let ln_two = decimal_wide(ln_two["derivatives"][0].as_str().unwrap());
+        let mut sum = (0.0, 0.0);
+        let mut table = [(0.0, 0.0); 12];
+        let first_power = if x < 0.0 { 6 } else { 5 };
+        let mut next = 1 << first_power;
+        let mut index = 0;
+        for k in 0..(1 << (first_power + 11)) {
+            // Retain the low part when adding a large integer to x.
+            let denominator = add_wide((x, 0.0), (f64::from(k), 0.0));
+            let high = 1.0 / denominator.0;
+            let low = (libm::fma(-high, denominator.0, 1.0) - high * denominator.1) / denominator.0;
+            sum = add_wide(sum, (high, low));
+            if k + 1 == next {
+                table[index] = add_wide(
+                    scale_wide(ln_two, (index + first_power) as f64),
+                    (-sum.0, -sum.1),
+                );
+                next *= 2;
+                index += 1;
+            }
+        }
+        for order in 1..table.len() {
+            let factor = f64::from(1 << order);
+            for j in 0..table.len() - order {
+                table[j] = divide_wide(
+                    add_wide(scale_wide(table[j + 1], factor), (-table[j].0, -table[j].1)),
+                    factor - 1.0,
+                );
+            }
+        }
+        assert_eq!(
+            (table[0].0 + table[0].1).to_bits(),
+            (table[1].0 + table[1].1).to_bits()
+        );
+        table[0].0 + table[0].1
+    }
+    #[test]
+    fn digamma_small_terms_against_harmonic_limit() {
+        for line in include_str!("../docs/mutants/math.md").lines() {
+            if let Some(probe) = line.strip_prefix("harmonic-probe: ") {
+                let (input, bound) = probe.split_once(' ').unwrap();
+                let x: f64 = input.parse().unwrap();
+                let bound: f64 = bound.parse().unwrap();
+                let expected = harmonic_reference(x);
+                let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
+                assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
+            }
+        }
+    }
+    #[test]
+    fn digamma_rounding_against_oracle_quotients() {
+        let cases: serde_json::Value =
+            serde_json::from_str(include_str!("../tools/oracle/cases_math.json")).unwrap();
+        let mut checked = 0;
+        for line in include_str!("../tests/fixtures/math_o.jsonl")
+            .lines()
+            .skip(1)
+        {
+            let row: serde_json::Value = serde_json::from_str(line).unwrap();
+            let id = row["id"].as_u64().unwrap();
+            let case = &cases["cases"][id as usize];
+            if case["function"] != "gamma" || case["composed"] == true {
+                continue;
+            }
+            let x = case["nominals"][0].as_f64().unwrap();
+            let nominal: f64 = row["nominal"].as_str().unwrap().parse().unwrap();
+            let slope: f64 = row["derivatives"][0].as_str().unwrap().parse().unwrap();
+            close(digamma(x), slope / nominal);
+            if ![2443, 2465].contains(&id) {
+                continue;
+            }
+            let numerator = decimal_wide(row["derivatives"][0].as_str().unwrap());
+            let denominator = decimal_wide(row["nominal"].as_str().unwrap());
+            let high = numerator.0 / denominator.0;
+            let low = (libm::fma(-high, denominator.0, numerator.0) + numerator.1
+                - high * denominator.1)
+                / denominator.0;
+            let expected = high + low;
+            assert_eq!(
+                harmonic_reference(x).to_bits(),
+                expected.to_bits(),
+                "reference {id}"
+            );
+            assert_eq!(digamma(x).to_bits(), expected.to_bits(), "case {id}");
+            checked += 1;
+        }
+        assert_eq!(checked, 2);
+    }
+    #[cfg(feature = "mc")]
+    #[test]
+    fn box_muller_radius_quadrants_and_endpoint() {
+        for u in [0.25, 0.5, 0.75, 1.0] {
+            for (angle, sx, sy) in [
+                (0.125, 1.0, 1.0),
+                (0.375, -1.0, 1.0),
+                (0.625, -1.0, -1.0),
+                (0.875, 1.0, -1.0),
+            ] {
+                let (x, y) = box_muller(u, angle);
+                close(libm::exp(-(x * x + y * y) / 2.0), u);
+                close(x.abs(), y.abs());
+                if u < 1.0 {
+                    assert_eq!(x.signum(), sx);
+                    assert_eq!(y.signum(), sy);
+                } else {
+                    assert_eq!(x.abs().to_bits(), 0.0_f64.to_bits());
+                    assert_eq!(y.abs().to_bits(), 0.0_f64.to_bits());
+                }
+            }
+        }
+    }
+}
