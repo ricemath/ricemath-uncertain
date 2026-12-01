@@ -1,6 +1,10 @@
 package uncertain
 
-import "github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+import (
+	"testing"
+
+	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+)
 
 func evaluate(node fixture.Node, inputs []Uncertain) Uncertain {
 	if node.Input != nil {
