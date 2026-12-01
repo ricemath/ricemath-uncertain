@@ -182,3 +182,5 @@ MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and 
 
 Development cycle dev-001 started 2026-11-29 (standing pull request dev-001 to main).
 Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
+
+Development cycle 3 (dev-003) starts from the dev-002 close-out (96c948e16a30).
