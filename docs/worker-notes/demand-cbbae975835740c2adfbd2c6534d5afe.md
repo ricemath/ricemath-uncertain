@@ -8,3 +8,4 @@ Confirmed all 15 root functions, feature gates, error contracts, and report coun
 README, metadata, and example test are written. Focused test passes; metadata limits, all root functions, and current links pass static checks. Running the full gate.
 Focused example passes in 0.00 seconds; full gate passed format and clippy. Existing lint-baseline diagnostics name Go files and tests/batch.rs; gate continues.
 Gate stopped at rustdoc: bare NOTICE links were resolved as Rust items. Changed extensionless links to explicit relative paths; rerunning gate. All preceding Rust test configurations passed.
+Explicit relative links fixed rustdoc. Repeated gate passed host feature combinations, validation-report comparison, warning-free documentation, and the microcontroller no_std build; remaining language checks continue.
