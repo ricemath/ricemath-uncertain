@@ -1,6 +1,6 @@
-#![cfg(feature = "alloc")]
 //! Checks that `docs/validation/` lists every public function once and repeats the numbers
 //! of `validation-report.json` and the fixture line counts.
+#![cfg(feature = "alloc")]
 
 use serde_json::Value;
 use std::collections::BTreeMap;
