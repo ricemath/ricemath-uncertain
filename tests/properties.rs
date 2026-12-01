@@ -1,5 +1,5 @@
-#![cfg(feature = "alloc")]
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
+#![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
     Uncertain, UncertainN, correlated_values, correlation, covariance, covariance_matrix, erf, erfc,
