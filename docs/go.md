@@ -204,14 +204,14 @@ the callback must not retain its input slice. A callback panic is saved, subsequ
 and the original panic is raised again after the C call returns.
 
 One benchmark run on CPU model **Intel(R) Xeon(R) CPU @ 2.80GHz**, linux/amd64, Go's benchmark harness
-with `-benchtime=100ms` (times depend on the compiler and workload):
+with `GOMAXPROCS=2` and `-benchtime=100ms` (times depend on the compiler and workload):
 
 | Benchmark | ns/op |
 |---|---:|
-| `BenchmarkExpressionGo` | 501.3 |
-| `BenchmarkExpressionCgo` | 2096 |
-| `BenchmarkMonteCarloGo` | 263488 |
-| `BenchmarkMonteCarloCgo` | 309149 |
+| `BenchmarkExpressionGo` | 458.9 |
+| `BenchmarkExpressionCgo` | 1296 |
+| `BenchmarkMonteCarloGo` | 278926 |
+| `BenchmarkMonteCarloCgo` | 295467 |
 
 The expression uses three correlated inputs, `a.Mul(b).Add(c.Sin())`, and reads its deviation.
 The Monte Carlo benchmarks use the same inputs, callback and seed, with 1000 samples per operation.
@@ -221,4 +221,5 @@ or integration with the C library are needed, and measure the actual workload be
 The agreement tests and four benchmarks are in `go/cgo/uncertaincgo_test.go`:
 `TestOracleAgreement` covers every arithmetic and math case at the route O header tolerances;
 `TestCovarianceAndMonteCarlo` checks shared covariance and seeded samples;
-`TestErrorsAndLifetime` checks typed errors, separate clones, idempotent closure and callback panic propagation.
+`TestOracleAgreement` also exercises separately owned clones and idempotent closure;
+`TestErrorsAndLifetime` checks typed errors and callback panic propagation.
