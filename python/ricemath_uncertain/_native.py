@@ -1,0 +1,65 @@
+"""Load the C library and declare its complete ABI."""
+
+import ctypes as c
+import os
+import sys
+from pathlib import Path
+
+
+class LibraryNotFoundError(OSError):
+    """The configured or repository-local C library could not be loaded."""
+
+
+rm_uncertain_mc_fn = c.CFUNCTYPE(c.c_double, c.POINTER(c.c_double), c.c_size_t, c.c_void_p)
+
+
+class rm_uncertain_mc_result(c.Structure):
+    """Monte Carlo output in header field order."""
+
+    _fields_ = [(name, c.c_double) for name in ("mean", "std_dev", "low", "high")] + [
+        ("samples", c.c_size_t)
+    ]
+
+
+def load() -> c.CDLL:
+    """Load the selected shared library and set every function prototype."""
+    filename = {
+        "darwin": "libricemath_uncertain_capi.dylib",
+        "win32": "ricemath_uncertain_capi.dll",
+    }.get(sys.platform, "libricemath_uncertain_capi.so")
+    fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
+    selected = os.environ.get("RICEMATH_UNCERTAIN_LIB", str(fallback))
+    try:
+        lib = c.CDLL(selected)
+    except OSError as error:
+        message = f"Cannot load RICEMATH_UNCERTAIN_LIB={selected!r}; repository default: {fallback}"
+        raise LibraryNotFoundError(message) from error
+    handle, double, size = c.c_void_p, c.c_double, c.c_size_t
+    output, doubles, handles = c.POINTER(handle), c.POINTER(double), c.POINTER(handle)
+    groups = [
+        ("new", [double, double, output]),
+        ("exact", [double, output]),
+        ("clone neg exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
+         "sinh cosh tanh asinh acosh atanh abs erf erfc gamma", [handle, output]),
+        ("add sub mul div pow atan2 hypot", [handle, handle, output]),
+        ("nominal std_dev variance", [handle, doubles]),
+        ("covariance correlation", [handle, handle, doubles]),
+        ("log powf", [handle, double, output]),
+        ("powi", [handle, c.c_int32, output]),
+        ("correlated_values", [doubles, doubles, size, handles]),
+        ("covariance_matrix", [handles, size, doubles]),
+        ("monte_carlo", [handles, size, rm_uncertain_mc_fn, handle, size, c.c_uint64,
+                         c.POINTER(rm_uncertain_mc_result)]),
+    ]
+    for names, arguments in groups:
+        for name in names.split():
+            function = getattr(lib, f"rm_uncertain_{name}")
+            function.argtypes, function.restype = arguments, c.c_int32
+    lib.rm_uncertain_free.argtypes, lib.rm_uncertain_free.restype = [handle], None
+    lib.rm_uncertain_status_name.argtypes = [c.c_int32]
+    lib.rm_uncertain_status_name.restype = c.c_char_p
+    lib.rm_uncertain_version.argtypes, lib.rm_uncertain_version.restype = [], c.c_char_p
+    return lib
+
+
+lib = load()
