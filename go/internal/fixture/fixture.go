@@ -49,7 +49,7 @@ func ReadJSONL(path string) (map[string]any, []map[string]any, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("read JSONL: %w", err)
 	}
-	lines := bytes.Split(bytes.TrimSpace(data), []byte{n})
+	lines := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
 	var header map[string]any
 	if err = json.Unmarshal(lines[0], &header); err != nil {
 		return nil, nil, fmt.Errorf("decode header: %w", err)
