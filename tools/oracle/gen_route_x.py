@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Route X: uncertainties arithmetic, independent of route O's evaluator."""
 import argparse
-from datetime import date
 import json
+from datetime import date
 from pathlib import Path
+
 import uncertainties as unc
 
 ROOT = Path(__file__).resolve().parents[2]
