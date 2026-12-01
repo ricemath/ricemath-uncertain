@@ -207,7 +207,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let volume = Uncertain::new(-1.0, 0.125).unwrap();
-    /// let length = volume.cbrt();
+    /// let length = Uncertain::cbrt(&volume);
     /// assert_eq!(length.nominal(), -1.0);
     /// assert!(length.std_dev() > 0.0);
     /// ```
@@ -234,7 +234,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let angle = Uncertain::new(0.0, 0.125).unwrap();
-    /// let ratio = angle.sin();
+    /// let ratio = Uncertain::sin(&angle);
     /// assert_eq!(ratio.nominal(), 0.0);
     /// assert_eq!(ratio.std_dev(), 0.125);
     /// ```
@@ -263,7 +263,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let angle = Uncertain::new(0.0, 0.125).unwrap();
-    /// let ratio = angle.cos();
+    /// let ratio = Uncertain::cos(&angle);
     /// assert_eq!(ratio.nominal(), 1.0);
     /// assert_eq!(ratio.std_dev(), 0.0);
     /// ```
@@ -292,7 +292,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let angle = Uncertain::new(0.0, 0.125).unwrap();
-    /// let slope = angle.tan();
+    /// let slope = Uncertain::tan(&angle);
     /// assert_eq!(slope.nominal(), 0.0);
     /// assert_eq!(slope.std_dev(), 0.125);
     /// ```
@@ -322,7 +322,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let ratio = Uncertain::new(0.0, 0.125).unwrap();
-    /// let angle = ratio.asin();
+    /// let angle = Uncertain::asin(&ratio);
     /// assert_eq!(angle.nominal(), 0.0);
     /// assert_eq!(angle.std_dev(), 0.125);
     /// ```
@@ -352,7 +352,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let ratio = Uncertain::new(0.0, 0.125).unwrap();
-    /// let angle = ratio.acos();
+    /// let angle = Uncertain::acos(&ratio);
     /// assert_eq!(angle.nominal(), core::f64::consts::FRAC_PI_2);
     /// assert_eq!(angle.std_dev(), 0.125);
     /// ```
@@ -380,7 +380,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let slope = Uncertain::new(0.0, 0.125).unwrap();
-    /// let angle = slope.atan();
+    /// let angle = Uncertain::atan(&slope);
     /// assert_eq!(angle.nominal(), 0.0);
     /// assert_eq!(angle.std_dev(), 0.125);
     /// ```
@@ -409,7 +409,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let coordinate = Uncertain::new(0.0, 0.125).unwrap();
-    /// let value = coordinate.sinh();
+    /// let value = Uncertain::sinh(&coordinate);
     /// assert_eq!(value.nominal(), 0.0);
     /// assert_eq!(value.std_dev(), 0.125);
     /// ```
@@ -438,7 +438,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let coordinate = Uncertain::new(0.0, 0.125).unwrap();
-    /// let value = coordinate.cosh();
+    /// let value = Uncertain::cosh(&coordinate);
     /// assert_eq!(value.nominal(), 1.0);
     /// assert_eq!(value.std_dev(), 0.0);
     /// ```
@@ -468,7 +468,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let drive = Uncertain::new(0.0, 0.125).unwrap();
-    /// let response = drive.tanh();
+    /// let response = Uncertain::tanh(&drive);
     /// assert_eq!(response.nominal(), 0.0);
     /// assert_eq!(response.std_dev(), 0.125);
     /// ```
@@ -497,7 +497,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let ratio = Uncertain::new(0.0, 0.125).unwrap();
-    /// let coordinate = ratio.asinh();
+    /// let coordinate = Uncertain::asinh(&ratio);
     /// assert_eq!(coordinate.nominal(), 0.0);
     /// assert_eq!(coordinate.std_dev(), 0.125);
     /// ```
@@ -527,7 +527,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let ratio = Uncertain::new(1.0, 0.125).unwrap();
-    /// let coordinate = ratio.acosh();
+    /// let coordinate = Uncertain::acosh(&ratio);
     /// assert_eq!(coordinate.nominal(), 0.0);
     /// assert!(coordinate.std_dev().is_nan());
     /// ```
@@ -557,7 +557,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let response = Uncertain::new(0.0, 0.125).unwrap();
-    /// let drive = response.atanh();
+    /// let drive = Uncertain::atanh(&response);
     /// assert_eq!(drive.nominal(), 0.0);
     /// assert_eq!(drive.std_dev(), 0.125);
     /// ```
@@ -587,7 +587,7 @@ impl Uncertain {
     /// use ricemath_uncertain::Uncertain;
     ///
     /// let offset = Uncertain::new(-1.0, 0.125).unwrap();
-    /// let magnitude = offset.abs();
+    /// let magnitude = Uncertain::abs(&offset);
     /// assert_eq!(magnitude.nominal(), 1.0);
     /// assert_eq!(magnitude.std_dev(), 0.125);
     /// ```
