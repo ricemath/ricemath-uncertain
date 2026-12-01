@@ -1,7 +1,5 @@
 package uncertain
 
-// The libm boundary and the analytic first derivatives of src/math.rs.
-//
 // Bits: the Rust calls 30 libm functions. sqrt, floor, round, fabs, copysign are exact or
 // correctly rounded, so Go's math gives the same bits; fmax gets a helper with the libm
 // NaN rule (Go's math.Max returns NaN); hypot is the port in libm.go. The others (exp,
@@ -17,7 +15,6 @@ import "math"
 // Float is the set of scalar types of the math functions.
 type Float interface{ ~float32 | ~float64 }
 
-// k rounds a float64 constant to T.
 func k[T Float](v float64) T { return T(v) }
 
 // lift and lift2 are the libm boundary: a math function in float64, rounded to T.
