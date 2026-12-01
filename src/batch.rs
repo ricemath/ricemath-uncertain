@@ -35,6 +35,21 @@ impl fmt::Display for BatchError {
 impl core::error::Error for BatchError {}
 
 /// Name of the kernel in use: `"x86-64-v3 avx2"`, `"aarch64 neon"` or `"scalar"`.
+///
+/// # Usage
+/// Use to identify the selected batch implementation for diagnostics. There are
+/// no inputs or units. Kernel selection does not change the scalar-equivalent
+/// results; a kernel name is not a promise of a particular speedup.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::batch_kernel;
+/// assert!(["x86-64-v3 avx2", "aarch64 neon", "scalar"].contains(&batch_kernel()));
+/// ```
+///
+/// # See also
+/// [`add_batch`] adds corresponding lanes; [`covariance_batch`] computes pairwise
+/// covariance; [`variance_batch`] computes lane variances.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     crate::simd::kernel_name()
@@ -145,6 +160,14 @@ batch_op! { add_batch Add "+"; sub_batch Sub "-"; mul_batch Mul "*"; div_batch D
 
 /// Sets `out[k] = a[k].covariance(&b[k])`.
 ///
+/// # Usage
+/// Use for corresponding pairs of slice elements; use [`variance_batch`] for
+/// self-covariance. All three slices must have equal length; empty slices are valid.
+/// Output units are the product of each pair's units. Each pair must share an
+/// indexed input basis with consistent deviations; equal indices share identity.
+/// Undefined shared derivatives can yield NaN, not an error. Products can overflow
+/// or underflow; prefer `f64` when the normal `f32` range is insufficient.
+///
 /// # Errors
 /// Returns [`BatchError::LengthMismatch`] before any write if the lengths differ.
 ///
@@ -156,6 +179,10 @@ batch_op! { add_batch Add "+"; sub_batch Sub "-"; mul_batch Mul "*"; div_batch D
 /// covariance_batch(&a, &a, &mut out).unwrap();
 /// assert_eq!(out[0], a[0].variance());
 /// ```
+///
+/// # See also
+/// [`UncertainN::covariance`] handles one pair; [`variance_batch`] computes
+/// self-covariance; [`batch_kernel`] identifies the selected implementation.
 pub fn covariance_batch<T: Float, const N: usize>(
     a: &[UncertainN<T, N>],
     b: &[UncertainN<T, N>],
@@ -196,6 +223,13 @@ pub fn covariance_batch<T: Float, const N: usize>(
 
 /// Sets `out[k] = values[k].variance()`.
 ///
+/// # Usage
+/// Use for variances of slice elements; use [`covariance_batch`] for pairs of
+/// distinct values. The input and output lengths must match; empty slices are valid.
+/// Outputs have squared nominal units. Undefined active derivatives yield NaN,
+/// not an error. Squaring can overflow or underflow; use [`UncertainN::std_dev`]
+/// for a scaled norm in the original units, or `f64` when `f32` range is insufficient.
+///
 /// # Errors
 /// Returns [`BatchError::LengthMismatch`] before any write if the lengths differ.
 ///
@@ -207,6 +241,10 @@ pub fn covariance_batch<T: Float, const N: usize>(
 /// variance_batch(&v, &mut out).unwrap();
 /// assert_eq!(out[0], 0.25);
 /// ```
+///
+/// # See also
+/// [`UncertainN::variance`] handles one value; [`covariance_batch`] compares pairs;
+/// [`UncertainN::std_dev`] returns uncertainty in the original units.
 pub fn variance_batch<T: Float, const N: usize>(
     values: &[UncertainN<T, N>],
     out: &mut [T],
