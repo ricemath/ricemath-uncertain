@@ -155,6 +155,12 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 - JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
 - Go: [standard-library-only Go module](go/) ports the public API.
 
+## Python
+
+The `ricemath_uncertain` package in `python/` binds the whole C API with ctypes
+(standard library only), replayed bit for bit against the Rust core. It is not
+published. See [Python setup, API and example](docs/python.md).
+
 ## Citations and licence
 
 Read states identify the repository records used here; a missing source locator remains `missing`.
