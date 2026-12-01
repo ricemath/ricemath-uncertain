@@ -1,6 +1,5 @@
-#![cfg(feature = "alloc")]
-#![cfg_attr(not(feature = "alloc"), allow(missing_docs))]
 //! Special-float and slice boundaries for the public propagation APIs.
+#![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, correlation, covariance,
