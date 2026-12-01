@@ -2,16 +2,15 @@ package uncertain
 
 // The libm boundary and the analytic first derivatives of src/math.rs.
 //
-// Bits: the Rust calls 30 libm functions. sqrt, floor, round, fabs, copysign are
-// exact or correctly rounded, so Go's math gives the same bits; fmax gets a
-// helper with the libm NaN rule (Go's math.Max returns NaN); hypot is the port
-// in libm.go. The others (exp, exp2, expm1, log, log1p, log10, log2, cbrt, pow,
-// sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, asinh, acosh, atanh,
-// erf, erfc, tgamma, lgamma) use Go's own algorithms and can differ from libm in
-// the last bits; for float32 Go computes in float64 and rounds, where libm has
-// f32 routines. A port of all of them is thousands of lines; the Go results are
-// checked instead against the oracle fixtures at the header tolerances and the
-// f32 rule of docs/f32.md.
+// Bits: the Rust calls 30 libm functions. sqrt, floor, round, fabs, copysign are exact or
+// correctly rounded, so Go's math gives the same bits; fmax gets a helper with the libm
+// NaN rule (Go's math.Max returns NaN); hypot is the port in libm.go. The others (exp,
+// exp2, expm1, log, log1p, log10, log2, cbrt, pow, sin, cos, tan, asin, acos, atan, atan2,
+// sinh, cosh, tanh, asinh, acosh, atanh, erf, erfc, tgamma, lgamma) use Go's own
+// algorithms and can differ from libm in the last bits; for float32 Go computes in float64
+// and rounds, where libm has f32 routines. A port of all of them is thousands of lines;
+// the Go results are checked instead against the oracle fixtures at the header tolerances
+// and the f32 rule of docs/f32.md.
 
 import "math"
 
@@ -29,14 +28,14 @@ func lift2[T Float](f func(float64, float64) float64, x, y T) T {
 
 // fmax returns the other argument when one is NaN, as libm does.
 func fmax[T Float](x, y T) T {
-	if x != x {
+	if x != x || y > x {
 		return y
 	}
-	if y != y {
-		return x
-	}
-	return lift2(math.Max, x, y)
+	return x
 }
+
+// second selects the derivative of a unary d function.
+func second[T Float](_, derivative T) T { return derivative }
 
 // hypotT selects hypotf for a 32-bit T, found by rounding a value that needs more bits.
 func hypotT[T Float](x, y T) T {
@@ -56,13 +55,9 @@ func defined[T Float](condition bool, derivative T) T {
 }
 
 // Each d function returns the nominal and then the partial derivatives.
-func dExp[T Float](x T) (T, T) {
-	y := lift(math.Exp, x)
-	return y, y
-}
+func dExp[T Float](x T) (T, T) { return lift(math.Exp, x), lift(math.Exp, x) }
 func dExp2[T Float](x T) (T, T) {
-	y := lift(math.Exp2, x)
-	return y, T(y * k[T](math.Ln2))
+	return lift(math.Exp2, x), T(lift(math.Exp2, x) * k[T](math.Ln2))
 }
 func dExpM1[T Float](x T) (T, T) { return lift(math.Expm1, x), lift(math.Exp, x) }
 func dLn[T Float](x T) (T, T)    { return lift(math.Log, x), defined(x > 0, 1/x) }
@@ -78,8 +73,7 @@ func dLog[T Float](x, base T) (T, T) {
 	return lift(math.Log, x) / b, defined(x > 0 && base > 0 && base != 1, (1/x)/b)
 }
 func dSqrt[T Float](x T) (T, T) {
-	y := lift(math.Sqrt, x)
-	return y, defined(x > 0, k[T](0.5)/y)
+	return lift(math.Sqrt, x), defined(x > 0, k[T](0.5)/lift(math.Sqrt, x))
 }
 func dCbrt[T Float](x T) (T, T) {
 	y := lift(math.Cbrt, x)
@@ -102,19 +96,14 @@ func dPow[T Float](x, p T) (T, T, T) {
 func dSin[T Float](x T) (T, T) { return lift(math.Sin, x), lift(math.Cos, x) }
 func dCos[T Float](x T) (T, T) { return lift(math.Cos, x), -lift(math.Sin, x) }
 func dTan[T Float](x T) (T, T) {
-	c := lift(math.Cos, x)
-	return lift(math.Tan, x), 1 / c / c
+	return lift(math.Tan, x), 1 / lift(math.Cos, x) / lift(math.Cos, x)
 }
 func dAsin[T Float](x T) (T, T) {
 	return lift(math.Asin, x), defined(lift(math.Abs, x) < 1, 1/lift(math.Sqrt, T((1-x)*(1+x))))
 }
-func dAcos[T Float](x T) (T, T) {
-	_, d := dAsin(x)
-	return lift(math.Acos, x), -d
-}
+func dAcos[T Float](x T) (T, T) { return lift(math.Acos, x), -second(dAsin(x)) }
 func dAtan[T Float](x T) (T, T) {
-	h := hypotT(1, x)
-	return lift(math.Atan, x), (1 / h) / h
+	return lift(math.Atan, x), (1 / hypotT(1, x)) / hypotT(1, x)
 }
 func dAtan2[T Float](y, x T) (T, T, T) {
 	h := hypotT(x, y)
@@ -148,10 +137,7 @@ func dAbs[T Float](x T) (T, T) {
 func dErf[T Float](x T) (T, T) {
 	return lift(math.Erf, x), T(2 / lift(math.Sqrt, k[T](math.Pi)) * lift(math.Exp, T(-x*x)))
 }
-func dErfc[T Float](x T) (T, T) {
-	_, d := dErf(x)
-	return lift(math.Erfc, x), -d
-}
+func dErfc[T Float](x T) (T, T) { return lift(math.Erfc, x), -second(dErf(x)) }
 
 // digamma is the logarithmic derivative of gamma: recurrence to a positive
 // asymptotic region, then the Bernoulli series through x^-16. Reflection bounds
@@ -174,8 +160,7 @@ func digamma[T Float](x T) T {
 	for _, c := range []float64{691.0 / 32760.0, 1.0 / 132.0, 1.0 / 240.0, 1.0 / 252.0, 1.0 / 120.0, 1.0 / 12.0} {
 		s = k[T](c) - T(z*s)
 	}
-	series := T(z * s)
-	return correction + lift(math.Log, x) - k[T](0.5)/x - series
+	return correction + lift(math.Log, x) - k[T](0.5)/x - T(z*s)
 }
 
 // dGamma takes the magnitude from lgamma (math.Lgamma) and the sign from tgamma.
