@@ -27,13 +27,10 @@ static value_result apply(int op, const rm_uncertain *a, const rm_uncertain *b, 
  return r;
 }
 static int32_t inspect(int op, const rm_uncertain *x, const rm_uncertain *y, double *out) {
- switch (op) {
- case 0: return rm_uncertain_nominal(x, out);
- case 1: return rm_uncertain_std_dev(x, out);
- case 2: return rm_uncertain_variance(x, out);
- case 3: return rm_uncertain_covariance(x, y, out);
- default: return rm_uncertain_correlation(x, y, out);
- }
+ if (op == 0) return rm_uncertain_nominal(x, out);
+ if (op == 1) return rm_uncertain_std_dev(x, out);
+ if (op == 2) return rm_uncertain_variance(x, out);
+ return op == 3 ? rm_uncertain_covariance(x,y,out) : rm_uncertain_correlation(x,y,out);
 }
 */
 import "C"
@@ -83,8 +80,8 @@ func adopt(p *C.rm_uncertain) Value {
 }
 
 func (v value) pointer() *C.rm_uncertain {
-	if v.owner == nil || v.owner.p == nil {
-		panic("rm_uncertain: closed Value")
+	if v.owner == nil {
+		return nil
 	}
 	return v.owner.p
 }
@@ -104,7 +101,7 @@ func New(nominal, stdDev float64) (Value, error) { return Value{}.call(300, Valu
 // Exact constructs a value without uncertain inputs.
 func Exact(x float64) Value { return must(Value{}.call(301, Value{}, x, 0)) }
 
-func must(v Value, err error) Value {
+func must[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
 	}
@@ -114,14 +111,7 @@ func must(v Value, err error) Value {
 func (v value) call(op C.int, b Value, x, y float64) (Value, error) {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
-	var aPtr, bPtr *C.rm_uncertain
-	if v.owner != nil {
-		aPtr = v.owner.p
-	}
-	if b.owner != nil {
-		bPtr = b.owner.p
-	}
-	r := C.apply(op, aPtr, bPtr, C.double(x), C.double(y))
+	r := C.apply(op, v.pointer(), b.pointer(), C.double(x), C.double(y))
 	if err := statusError(r.status); err != nil {
 		return Value{}, err
 	}
@@ -134,11 +124,7 @@ func inspect(op C.int, v, b Value) float64 {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
 	var out C.double
-	var other *C.rm_uncertain
-	if op >= 3 {
-		other = b.pointer()
-	}
-	check(C.inspect(op, v.pointer(), other, &out))
+	check(C.inspect(op, v.pointer(), b.pointer(), &out))
 	return float64(out)
 }
 func (v value) Clone() Value                { return v.unary(0) }
@@ -203,18 +189,15 @@ func CorrelatedValues(nominals []float64, covariance [][]float64) ([]Value, erro
 	if len(covariance) != n {
 		return nil, uncertain.ErrDimensionMismatch
 	}
-	xs, cov := make([]C.double, max(1, n)), make([]C.double, max(1, n*n))
-	for i, x := range nominals {
+	xs, cov := append(append([]float64{}, nominals...), 0), make([]float64, max(1, n*n))
+	for i := range nominals {
 		if len(covariance[i]) != n {
 			return nil, uncertain.ErrDimensionMismatch
 		}
-		xs[i] = C.double(x)
-		for j, c := range covariance[i] {
-			cov[i*n+j] = C.double(c)
-		}
+		copy(cov[i*n:], covariance[i])
 	}
 	handles := make([]*C.rm_uncertain, max(1, n))
-	if err := statusError(C.rm_uncertain_correlated_values(&xs[0], &cov[0], C.size_t(n), &handles[0])); err != nil {
+	if err := statusError(C.rm_uncertain_correlated_values((*C.double)(unsafe.Pointer(&xs[0])), (*C.double)(unsafe.Pointer(&cov[0])), C.size_t(n), &handles[0])); err != nil {
 		return nil, err
 	}
 	out := make([]Value, n)
@@ -236,14 +219,11 @@ func pointers(values []Value) []*C.rm_uncertain {
 func CovarianceMatrix(values []Value) [][]float64 {
 	defer runtime.KeepAlive(values)
 	n := len(values)
-	handles, flat := pointers(values), make([]C.double, max(1, n*n))
-	check(C.rm_uncertain_covariance_matrix(&handles[0], C.size_t(n), &flat[0]))
+	handles, flat := pointers(values), make([]float64, max(1, n*n))
+	check(C.rm_uncertain_covariance_matrix(&handles[0], C.size_t(n), (*C.double)(unsafe.Pointer(&flat[0]))))
 	out := make([][]float64, n)
 	for i := range out {
-		out[i] = make([]float64, n)
-		for j := range out[i] {
-			out[i][j] = float64(flat[i*n+j])
-		}
+		out[i] = flat[i*n : (i+1)*n : (i+1)*n]
 	}
 	return out
 }
@@ -263,7 +243,7 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), token, C.size_t(samples), C.uint64_t(seed))
 	check(r.status)
 	result := r.result
-	if state.panicked {
+	if state.panicValue != nil {
 		panic(state.panicValue)
 	}
 	return uncertain.McResult{Samples: int(result.samples), Mean: float64(result.mean), StdDev: float64(result.std_dev), Low: float64(result.low), High: float64(result.high)}
