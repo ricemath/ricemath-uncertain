@@ -2,9 +2,7 @@
 
 package uncertaincgo
 
-/*
-#include "ricemath_uncertain.h"
-*/
+// #include "ricemath_uncertain.h"
 import "C"
 
 import (

@@ -32,7 +32,10 @@ func closeValues[T any](values ...T) {
 func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64) T) T {
 	var out T
 	if node.Input != nil {
-		out = reflect.ValueOf(inputs[*node.Input]).MethodByName("Clone").Call(nil)[0].Interface().(T)
+		out = inputs[*node.Input]
+		if v, ok := any(out).(Value); ok {
+			out = any(v.Clone()).(T)
+		}
 	} else if node.Constant != nil {
 		out = exact(*node.Constant)
 	} else {
@@ -115,9 +118,7 @@ func TestErrorsAndLifetime(t *testing.T) {
 	require(t, errors.Is(err, uncertain.ErrInvalidStdDev), err)
 	_, err = CorrelatedValues([]float64{0, 0}, [][]float64{{1, 2}, {2, 1}})
 	require(t, errors.Is(err, uncertain.ErrNotPositiveSemidefinite), err)
-	defer func() {
-		require(t, recover() == "callback panic", "callback panic lost")
-	}()
+	defer func() { require(t, recover() == "callback panic", "callback panic lost") }()
 	MonteCarlo(nil, func([]float64) float64 { panic("callback panic") }, 3, 0)
 }
 func sample(x []float64) float64 { return float64(x[0]*x[1]) + math.Sin(x[2]) }
