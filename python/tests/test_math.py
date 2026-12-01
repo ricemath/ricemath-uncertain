@@ -10,42 +10,13 @@ import ricemath_uncertain as u
 from ricemath_uncertain._native import lib
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "exp",
-        "exp2",
-        "exp_m1",
-        "ln",
-        "ln_1p",
-        "log10",
-        "log2",
-        "sqrt",
-        "cbrt",
-        "sin",
-        "cos",
-        "tan",
-        "asin",
-        "acos",
-        "atan",
-        "sinh",
-        "cosh",
-        "tanh",
-        "asinh",
-        "acosh",
-        "atanh",
-        "abs",
-        "erf",
-        "erfc",
-        "gamma",
-        "log",
-        "powf",
-        "powi",
-        "pow",
-        "atan2",
-        "hypot",
-    ],
+_METHODS = (
+    "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
+    "sinh cosh tanh asinh acosh atanh abs erf erfc gamma log powf powi pow atan2 hypot"
 )
+
+
+@pytest.mark.parametrize("name", _METHODS.split())
 def test_native_bits(name: str) -> None:
     """Given a math operation, when wrapped, then its result matches direct C bits."""
     x = u.Uncertain(1.5 if name == "acosh" else 0.5, 0.1)
