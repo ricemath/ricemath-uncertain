@@ -19,3 +19,4 @@ Go build/vet passed after the cache override, but staticcheck also uses a read-o
 The final gate rerun uses writable caches for Go and its linters. Python code, annotations, stub, and all 43 tests remain validated; monitoring the unchanged full gate until completion.
 The final run continues with all cache paths writable and no changes to existing checks. Host and cross-target tests remain green; watching the final Go and Python stages.
 Go build, vet, formatters, staticcheck, and golangci-lint now pass with writable caches. The gate is running Go race tests/benchmarks, then cross builds and the final Python steps; no further code edits are needed.
+Go race tests passed (20.740 seconds), and benchmarks passed. The gate is completing its existing cross builds; the two added Python steps are next and the final status will be recorded below.
