@@ -10,8 +10,9 @@ import (
 	"testing"
 )
 
-// Given either scalar type, input validation, identities, endpoints and storage are preserved.
 func testFixedInputs[T Float](t *testing.T) {
+	v, valid := CorrelatedN([]T{1, 2}, [][]T{{4, 2}, {2, 1}})
+	check(t, valid && v[0].Covariance(v[1]) == 2, "correlated round trip")
 	x, ok := InputN[T](3, 0, 3, 0.5)
 	check(t, ok, "input")
 	y, _ := InputN[T](3, 1, 4, 0.25)
@@ -50,7 +51,6 @@ func TestUncertainNInputs(t *testing.T) {
 	check(t, math.Abs(float64(got)-want)/want <= factor*0x1p-23, "f32 rule")
 }
 
-// Given PSD and invalid matrices, covariance round trips or construction rejects them.
 func TestCorrelatedN(t *testing.T) {
 	for _, cov := range [][][]float64{{{4, 2}, {2, 1}}, {{2, 0.3}, {0.3, 3}}, {{0, 0}, {0, 0}}} {
 		v, ok := CorrelatedN([]float64{1, 2}, cov)
@@ -78,7 +78,7 @@ func TestFixedFunctions(t *testing.T) {
 	for name, op := range ops {
 		t.Run(name, func(t *testing.T) {
 			nominal := 0.5
-			if name == "acosh" {
+			if name == "acosh" || name == "powi" {
 				nominal = 1.5
 			}
 			x, _ := InputN[float64](1, 0, nominal, 0.25)
