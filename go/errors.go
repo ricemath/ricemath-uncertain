@@ -1,6 +1,8 @@
 package uncertain
 
 // UncertainError describes an invalid input or covariance specification.
+//
+//nolint:revive // Public name matches the Rust error type.
 type UncertainError uint8
 
 // Error values match the Rust UncertainError variants in declaration order.
