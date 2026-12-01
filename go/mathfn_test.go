@@ -22,7 +22,7 @@ func central(f func(float64) float64, x float64) float64 {
 	return (float64(4*slope(h/2)) - slope(h)) / 3
 }
 
-func second(_, d float64) float64   { return d }
+func second(_, d float64) float64    { return d }
 func middle(_, d, _ float64) float64 { return d }
 func last(_, _, d float64) float64   { return d }
 
