@@ -90,7 +90,7 @@ impl Uncertain {
     ///
     /// # See also
     /// [`Self::exact`] creates a constant; [`correlated_values`] accepts a covariance
-    /// matrix; [`crate::UncertainN::new`] uses fixed storage and supports `f32`.
+    /// matrix; [`crate::UncertainN::input`] uses fixed storage and supports `f32`.
     pub fn new(nominal: f64, std_dev: f64) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || std_dev < 0.0 {
             return Err(UncertainError::InvalidStdDev);
