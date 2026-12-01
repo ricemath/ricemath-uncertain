@@ -208,10 +208,10 @@ with `-benchtime=100ms` (times depend on the compiler and workload):
 
 | Benchmark | ns/op |
 |---|---:|
-| `BenchmarkExpressionGo` | 532.7 |
-| `BenchmarkExpressionCgo` | 2983 |
-| `BenchmarkMonteCarloGo` | 475278 |
-| `BenchmarkMonteCarloCgo` | 319633 |
+| `BenchmarkExpressionGo` | 326.8 |
+| `BenchmarkExpressionCgo` | 1170 |
+| `BenchmarkMonteCarloGo` | 181873 |
+| `BenchmarkMonteCarloCgo` | 224560 |
 
 The expression uses three correlated inputs, `a.Mul(b).Add(c.Sin())`, and reads its deviation.
 The Monte Carlo benchmarks use the same inputs, callback and seed, with 1000 samples per operation.
