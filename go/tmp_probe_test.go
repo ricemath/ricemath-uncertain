@@ -6,10 +6,10 @@ import (
 )
 
 func TestProbeTmp(t *testing.T) {
-	t.Logf("%.17g", math.Log(16))
+	t.Errorf("%.17g", math.Log(16))
 	var c float64
 	for x := 1.0; x < 16; x++ {
 		c -= 1 / x
 	}
-	t.Logf("%.17g", c)
+	t.Errorf("%.17g", c)
 }
