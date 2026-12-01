@@ -11,15 +11,15 @@ use ricemath_uncertain::{Uncertain, UncertainError, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?; // m, normal mean and standard deviation
 let linear = &length * &length; // m²
 let model = |values: &[f64]| values.first().map_or(f64::NAN, |x| x * x);
-let sampled = monte_carlo(&[length], model, 200_000, 20261129);
+let sampled = monte_carlo(&[length], model, 200_000, 20_261_129);
 println!("linear std dev = {} m²; sampled mean = {} m²; sampled std dev = {} m²",
     linear.std_dev(), sampled.mean, sampled.std_dev);
 println!("quantiles = [{}, {}] m²; spread agrees: {}",
     sampled.low, sampled.high, sampled.agrees_with(&linear, 0.02));
 assert_eq!(sampled.samples, 200_000);
 assert!(sampled.std_dev.is_finite());
-assert!(monte_carlo(&[], |_| 1.0, 0, 20261129).mean.is_nan());
-assert!(monte_carlo(&[], |_| 1.0, 1, 20261129).std_dev.is_nan());
+assert!(monte_carlo(&[], |_| 1.0, 0, 20_261_129).mean.is_nan());
+assert!(monte_carlo(&[], |_| 1.0, 1, 20_261_129).std_dev.is_nan());
 Ok::<(), UncertainError>(())
 ```
 
