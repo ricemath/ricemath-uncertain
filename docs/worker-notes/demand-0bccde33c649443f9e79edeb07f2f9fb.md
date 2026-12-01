@@ -7,3 +7,4 @@ Read the C ABI and core Display texts; implemented loading, all prototypes, owne
 The first focused run passed 25/26 tests; corrected the stub test to inspect property getters. All requested source and test files are now written; running clean lint, focused tests, then the full gate.
 Strict ruff check and format now pass. Focused arithmetic, error, ownership, loader, stub, and version tests pass; the complete gate is running with two build jobs.
 Expanded scalar comparisons to integer and float operands in both orders; all 42 Python tests pass and strict lint/format pass. The full gate reported existing lint-baseline mismatches in untouched Go/Rust files and continued into workspace tests; no out-of-scope edits made.
+The gate passed the workspace's Rust, C ABI, replay, thread, and documentation tests and regenerated the matching validation report. Cargo.lock has no diff and the Python tree contains no noqa directives; waiting for the remaining platform and Go steps.
