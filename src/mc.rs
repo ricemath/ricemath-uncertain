@@ -37,6 +37,29 @@ impl McResult {
     /// Returns whether the linear standard deviation of `linear` agrees with the
     /// Monte Carlo standard deviation: `|linear - mc| <= rel_tol * mc`.
     /// A NaN on either side gives `false`.
+    ///
+    /// # Usage
+    /// Use this after [`monte_carlo`] to check the linear approximation for the
+    /// same output quantity. `linear` and this result must use the same units.
+    /// Choose a finite, nonnegative, dimensionless `rel_tol`; it is a fraction,
+    /// not a percentage, and is relative to the Monte Carlo standard deviation.
+    /// Zero tolerance requires exact agreement; a zero Monte Carlo standard
+    /// deviation requires a zero linear standard deviation. NaN tolerance gives
+    /// `false`. Compare means or quantiles separately; this checks only spread.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::{McResult, Uncertain, monte_carlo};
+    ///
+    /// let length = Uncertain::new(2.0, 0.3).unwrap(); // metres
+    /// let linear = 3.0 * &length;
+    /// let mc: McResult = monte_carlo(&[length], |v| 3.0 * v[0], 200_000, 20261129);
+    /// assert!(mc.agrees_with(&linear, 0.02));
+    /// ```
+    ///
+    /// # See also
+    /// - [`monte_carlo`]: generate the sampled output summary.
+    /// - [`Uncertain::std_dev`]: obtain the linear standard deviation directly.
     #[must_use]
     pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool {
         (linear.std_dev() - self.std_dev).abs() <= rel_tol * self.std_dev
@@ -51,6 +74,39 @@ impl McResult {
 /// through `libm`: the same `seed` gives bit-identical results on every platform.
 /// If the covariance matrix cannot be factored (for example a NaN or infinite
 /// standard deviation) or `samples` is zero, all fields except `samples` are NaN.
+///
+/// # Usage
+/// Enable feature `mc` to check linear propagation for a nonlinear `f`; use
+/// [`Uncertain`] arithmetic alone when the linear approximation is sufficient.
+/// `inputs` contain normal means and standard deviations in consistent units;
+/// `f` receives `f64` draws in input order and returns the output in its own units.
+/// Supply finite input values and a factorable covariance matrix. Use at least
+/// two samples for a sample standard deviation; an empty input slice is allowed.
+/// Any `u64` seed is valid. Normal draws are unbounded: ensure `f` handles their
+/// domain, especially division near zero. This API has no `f32` variant.
+///
+/// # Errors
+/// Returns a summary with NaN in every numeric field except `samples` if
+/// `samples == 0` or the input covariance matrix cannot be factored (including
+/// nonfinite entries or a matrix rejected as not positive semidefinite).
+/// With one sample, `std_dev` is NaN because its divisor is zero. Nonfinite
+/// outputs from `f` can also produce nonfinite summary fields; no error is returned.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, monte_carlo};
+///
+/// let length = Uncertain::new(2.0, 0.3).unwrap(); // metres
+/// let linear = 3.0 * &length;
+/// let mc = monte_carlo(&[length], |v| 3.0 * v[0], 200_000, 20261129);
+/// assert_eq!(mc.samples, 200_000);
+/// assert!(mc.agrees_with(&linear, 0.02));
+/// ```
+///
+/// # See also
+/// - [`McResult::agrees_with`]: compare sampled and linear standard deviations.
+/// - [`crate::correlated_values`]: construct inputs with a given covariance matrix.
+/// - [`covariance_matrix`]: inspect the input covariances used for sampling.
 pub fn monte_carlo(
     inputs: &[Uncertain],
     f: impl Fn(&[f64]) -> f64,
