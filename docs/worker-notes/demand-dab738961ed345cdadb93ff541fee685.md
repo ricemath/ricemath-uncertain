@@ -12,3 +12,4 @@ Fixed a shell-quoting error in the JSONL separator; focused race tests and stric
 Focused Go race tests passed; golangci-lint reports zero issues after documented exceptions for required public naming and caller-selected fixture paths. Starting full gate and timing its Go steps.
 Missing-Go simulation passed: all five steps print SKIPPED and finish green. Full gate has passed initial Rust checks; Go source/config plus gate and AGENTS additions total about 395 lines.
 Full gate passed Rust/C/WebAssembly, then staticcheck hit its read-only home cache. Redirecting XDG_CACHE_HOME as well and rerunning; original gate steps and AGENTS text verified unchanged.
+Rerun passed all existing checks plus Go build, vet, formatters, staticcheck, strict lint, race tests, and benchmark invocation. Five cross builds are running; no code changes needed.
