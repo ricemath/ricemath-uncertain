@@ -24,3 +24,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 mod fixed;
 pub use fixed::UncertainN;
+
+mod batch;
+pub use batch::{
+    BATCH_CHUNK, BatchError, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
+    sub_batch, variance_batch,
+};

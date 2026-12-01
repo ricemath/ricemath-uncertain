@@ -16,9 +16,9 @@ use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAss
 #[must_use]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UncertainN<T, const N: usize> {
-    nominal: T,
-    derivatives: [T; N],
-    std_devs: [T; N],
+    pub(crate) nominal: T,
+    pub(crate) derivatives: [T; N],
+    pub(crate) std_devs: [T; N],
 }
 
 macro_rules! unary {
