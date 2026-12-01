@@ -1,186 +1,154 @@
 # ricemath-uncertain
 
-Numbers with uncertainty in Rust. A value carries its standard uncertainty and the derivatives with respect to
-the measured inputs it came from, so correlations are kept: `x - x` is exactly zero with zero uncertainty, and
-`(x + y) / x` uses the covariance of numerator and denominator. This is the first-order (linear) method of the
-GUM, the behaviour of the Python package `uncertainties`, with a Monte Carlo mode to check it.
+Compute measurement uncertainty and error propagation in Rust for engineers and scientists, using GUM first-order propagation with correlation tracking and JCGM 101 Monte Carlo propagation of distributions.
 
-- `Uncertain` (feature `alloc`): arithmetic with `f64` and `Uncertain`, the math functions of `f64` with their
-  derivatives, covariance, correlation, covariance matrix of many results, correlated inputs from a covariance
-  matrix (Cholesky, singular matrices accepted).
-- `UncertainN<T, N>` (no feature): the same for `f32` and `f64` with up to `N` declared inputs, `no_std`
-  without an allocator.
-- `monte_carlo` (feature `mc`): propagation of distributions with an in-crate deterministic generator.
-- All transcendental math goes through `libm`, so results are bit-identical on every platform. The only
-  dependency is `libm`. No unsafe code in the library; the C library in `capi/` and the WebAssembly module in `wasm/` use `unsafe` only at their boundary.
+## What you can compute
 
-Version 0.1.0. Nothing is published yet.
+- [Propagate measurement uncertainty through arithmetic](docs/guide/propagate-measurement-uncertainty.md), keeping correlations between results from shared inputs.
+- [Compute covariance and construct correlated inputs](docs/guide/compute-covariance-and-correlated-inputs.md) with Cholesky factorization.
+- [Propagate uncertainty through math functions](docs/guide/propagate-uncertainty-through-math-functions.md), including logarithms, powers, trigonometry, error functions, and gamma.
+- [Check linear propagation with Monte Carlo](docs/guide/check-uncertainty-with-monte-carlo.md) for normally distributed inputs.
+- [Propagate uncertainty without an allocator](docs/guide/propagate-uncertainty-without-alloc.md) using fixed-size `f32` or `f64` values and batch arithmetic.
 
-## Features
+These guide paths are reserved for the next documentation rows; the guide pages are not present yet.
 
-| Feature | Default | Gives |
-|---|---|---|
-| `std` | yes | turns on `alloc` |
-| `alloc` | through `std` | `Uncertain`, `correlated_values`, `covariance`, `correlation`, `covariance_matrix`, `erf`, `erfc`, `gamma` |
-| `mc` | no | turns on `alloc`; `monte_carlo`, `McResult` |
-| none | | `UncertainN<T, N>`, `no_std` without an allocator |
+## Install and propagate measurement uncertainty
 
-## Usage
+Version 0.1.0 is not published yet. After publication, add this dependency under `[dependencies]`:
 
-### Arithmetic and correlations (`alloc`, on by default)
+```toml
+ricemath-uncertain = "0.1.0"
+```
+
+For the current checkout, use a Cargo path dependency on its directory instead.
+This quick start propagates independent length and width uncertainties into area.
+Lengths and standard deviations are in metres; area and its standard deviation are in square metres.
+The repeated input also demonstrates cancellation and shared covariance.
 
 ```rust
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, covariance};
-
-let x = Uncertain::new(10.0, 0.5)?;
-let y = Uncertain::new(3.0, 0.2)?;
-let total = &x + &y;
-assert_eq!(total.nominal(), 13.0);
-assert_eq!((&x - &x).std_dev(), 0.0);
-assert_eq!(covariance(&x, &total), x.variance());
+let length = Uncertain::new(10.0, 0.5)?;
+let width = Uncertain::new(3.0, 0.2)?;
+let area = &length * &width;
+assert_eq!(area.nominal(), 30.0);
+assert!(area.std_dev() > 0.0);
+let repeated = &length - &length;
+assert_eq!(repeated.std_dev(), 0.0);
+let sum = &length + &width;
+assert_eq!(covariance(&length, &sum), length.variance());
 # Ok(())
 # }
 # #[cfg(not(feature = "alloc"))]
 # fn main() {}
 ```
 
-### Math functions, correlated inputs and the covariance matrix (`alloc`)
+Cloning an `Uncertain` preserves input identities. Separate calls to `Uncertain::new` create independent inputs.
+Arithmetic supports `+`, `-`, `*`, `/`, and negation with uncertain values and scalars.
+Use Monte Carlo to check the linear approximation when the model varies nonlinearly across the input distributions.
 
-```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
-use ricemath_uncertain::{Uncertain, correlated_values, correlation, covariance_matrix};
+## Find a function and its units
 
-// sin(x) at x = 0.5 +/- 0.1: the deviation is |cos(0.5)| * 0.1.
-let x = Uncertain::new(0.5, 0.1)?;
-let s = x.sin();
-assert!((s.std_dev() - libm::cos(0.5) * 0.1).abs() < 1e-15);
+The table lists every free function re-exported by `src/lib.rs`, including optional features.
+The crate stores numbers without unit types: choose consistent units yourself.
+Here `U` and `V` mean the units of two inputs; `1` means dimensionless.
+Returned uncertainties have the same units as their nominal values.
 
-// Two inputs with variances 0.04 and 0.09 and covariance 0.012.
-let cov = vec![vec![0.04, 0.012], vec![0.012, 0.09]];
-let ab = correlated_values(&[2.0, 3.0], &cov)?;
-assert!((correlation(&ab[0], &ab[1]) - 0.2).abs() < 1e-12);
-let ratio = &ab[0] / &ab[1];
-let product = &ab[0] * &ab[1].exp();
-let m = covariance_matrix(&[ratio, product]);
-assert_eq!(m.len(), 2);
-assert!(m[0][1] == m[1][0]);
-# Ok(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
-```
+| Function | Returns (units) | Main inputs (units) | Note |
+|---|---|---|---|
+| `covariance` | Covariance (`U·V`) | Two `Uncertain` values (`U`, `V`) | `alloc`; uses shared input identities. |
+| `correlation` | Correlation coefficient (`1`) | Two `Uncertain` values (`U`, `V`) | `alloc`; NaN if either standard deviation is zero. |
+| `covariance_matrix` | Symmetric matrix (entry `i,j`: `U_i·U_j`) | Slice of `Uncertain` values (`U_i`) | `alloc`; diagonal entries are variances. |
+| `correlated_values` | Correlated `Uncertain` inputs (`U_i`) | Nominals (`U_i`), covariance matrix (`U_i·U_j`) | `alloc`; Cholesky factorization accepts singular positive semidefinite matrices. |
+| `erf` | Gaussian error function (`1`) | `Uncertain` argument (`1`) | `alloc`; first-order uncertainty propagation. |
+| `erfc` | Complementary error function (`1`) | `Uncertain` argument (`1`) | `alloc`; computes erfc directly. |
+| `gamma` | Euler gamma function (`1`) | `Uncertain` argument (`1`) | `alloc`; undefined derivatives propagate NaN. |
+| `monte_carlo` | `McResult`: mean, standard deviation, quantiles (output units) | Inputs (`U_i`), model closure, sample count and seed (`1`) | `mc`; correlated normal draws; see [method](docs/monte-carlo.md). |
+| `add_batch` | Writes sums (`U`); `Result<(), BatchError>` | Two `UncertainN` slices and output slice (`U`) | No feature required; scalar-equivalent lanes. |
+| `sub_batch` | Writes differences (`U`); `Result<(), BatchError>` | Two `UncertainN` slices and output slice (`U`) | No feature required; scalar-equivalent lanes. |
+| `mul_batch` | Writes products (`U·V`); `Result<(), BatchError>` | `UncertainN` slices (`U`, `V`), output (`U·V`) | No feature required; scalar-equivalent lanes. |
+| `div_batch` | Writes ratios (`U/V`); `Result<(), BatchError>` | `UncertainN` slices (`U`, `V`), output (`U/V`) | No feature required; scalar-equivalent lanes. |
+| `covariance_batch` | Writes covariances (`U·V`); `Result<(), BatchError>` | `UncertainN` slices (`U`, `V`), scalar output (`U·V`) | No feature required; one covariance per lane. |
+| `variance_batch` | Writes variances (`U²`); `Result<(), BatchError>` | `UncertainN` slice (`U`), scalar output (`U²`) | No feature required; one variance per lane. |
+| `batch_kernel` | Kernel name (text; no units) | None | Reports scalar, x86-64-v3 AVX2, or aarch64 NEON kernel. |
 
-### Monte Carlo check (`mc`)
+For constructors and associated methods, start with `Uncertain` (`alloc`, `f64`) or `UncertainN<T, N>` (all feature sets).
+Both expose `nominal`, `std_dev`, `variance`, and `derivatives`.
+Nominals and deviations use the quantity's units, variances use squared units, and derivatives use output units divided by input units.
+`UncertainN` also exposes `covariance` and `correlation` as methods.
+Its `input(index, nominal, std_dev)` declares shared inputs by index; keep indices and their deviations consistent across a calculation.
 
-```rust
-# #[cfg(feature = "mc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
-use ricemath_uncertain::{Uncertain, monte_carlo};
+Both types provide `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, `log2`, `log`, `sqrt`, `cbrt`, `powi`, `powf`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `abs`, and `hypot`.
+`UncertainN` provides `erf`, `erfc`, and `gamma` as methods; `Uncertain` uses the free functions above.
+Trigonometric inputs and inverse-trigonometric outputs use radians; logarithms, exponentials, hyperbolic functions, and special functions use dimensionless arguments.
+Powers and roots transform the units; `abs` and `hypot` preserve them, and `atan2` takes inputs with the same units.
+See [derivative domains](docs/derivatives.md) for individual method rules.
 
-// exp(x) with a relative deviation of 50 %: the linear method is too small here.
-let x = Uncertain::new(1.0, 0.5)?;
-let linear = x.exp();
-let mc = monte_carlo(&[x], |v| libm::exp(v[0]), 20_000, 20261129);
-assert!(!mc.agrees_with(&linear, 0.02));
-assert!(linear.std_dev() < mc.std_dev);
-# Ok(())
-# }
-# #[cfg(not(feature = "mc"))]
-# fn main() {}
-```
+## Handle errors and choose a floating-point type
 
-The same seed gives the same bits on every platform. Method, test settings and measured numbers:
-`docs/monte-carlo.md`.
+`Uncertain::new` returns `UncertainError::InvalidStdDev` for a negative or NaN standard deviation.
+Negative zero is accepted. Positive infinity is accepted, but may produce nonfinite propagated results.
+`Uncertain::new` and `correlated_values` can return `VarIdExhausted` if independent input identities are exhausted.
+`Uncertain::exact` creates a value with no uncertain inputs.
 
-### Embedded use (no features)
+`correlated_values` returns these `UncertainError` variants:
 
-Without default features the crate is `no_std` and needs no allocator
-(`default-features = false`). `UncertainN<T, N>` holds a nominal value and a dense array of
-derivatives with respect to `N` inputs declared by index, for `T = f32` or `f64`. It has the
-arithmetic, the math functions, covariance and correlation of `Uncertain`, and correlated
-inputs from a covariance matrix. With `f32` the math runs in the libm `f32` functions; the
-accuracy rule and the measured errors are in `docs/f32.md`.
+| Error | Input rule |
+|---|---|
+| `DimensionMismatch` | Matrix dimensions must match the nominals; ragged matrices are invalid. |
+| `NonFiniteCovariance` | All covariance entries must be finite. |
+| `NotSymmetric` | Covariance must be symmetric within the documented tolerance. |
+| `NotPositiveSemidefinite` | Cholesky residuals must satisfy the positive semidefinite check. |
 
-```rust
-use ricemath_uncertain::UncertainN;
+Empty inputs and singular positive semidefinite matrices are accepted.
+The matrix-relative tolerance and residual rules are in [the core specification](docs/core-spec.md).
+`UncertainN::input` returns `None` for an index outside `0..N`, a negative deviation, or a NaN deviation.
+`UncertainN::correlated` returns `None` for a nonfinite, asymmetric, or non-positive-semidefinite covariance matrix.
+Its type-dependent tolerance is in [the f32 specification](docs/f32.md).
+Batch functions return `BatchError::LengthMismatch` before writing output if slice lengths differ; empty slices are valid.
 
-let x = UncertainN::<f32, 2>::input(0, 2.0, 0.1).unwrap();
-let y = UncertainN::<f32, 2>::input(1, 3.0, 0.2).unwrap();
-let z = x * y.sin() + 1.0;
-assert_eq!((x - x).std_dev(), 0.0);
-assert!(z.covariance(&x) > 0.0);
-let cov = [[0.04, 0.01], [0.01, 0.09]];
-let [a, b] = UncertainN::<f64, 2>::correlated([1.0, 2.0], cov).unwrap();
-assert!((a.correlation(&b) - 1.0 / 6.0).abs() < 1e-12);
-```
+Math domain errors do not return `UncertainError`: nominal results follow `libm`, and undefined derivatives propagate NaN uncertainty.
+For example, an uncertain `sqrt` at zero has an undefined derivative.
+`monte_carlo` returns NaN summary fields for zero samples or an unfactorable input covariance matrix.
+Its standard deviation uses the sample divisor `samples - 1`; one sample therefore gives NaN standard deviation.
+Monte Carlo supports normal input distributions only; its output is a sample summary, not a general accuracy guarantee.
 
-The gate builds `examples/no_std_check`, a `#![no_std]` crate that uses `UncertainN`
-without `std` and `alloc`, for the host and, where the targets are installed, for
-`thumbv7em-none-eabihf` (Cortex-M4F) and `wasm32-unknown-unknown`.
+| Feature selection | Available types and functions |
+|---|---|
+| Default `std` | Enables `alloc`; `Uncertain` and the allocated root functions use `f64`. |
+| `default-features = false` | `no_std`, no allocator; `UncertainN<f32, N>`, `UncertainN<f64, N>`, and batch functions. |
+| No defaults, `features = ["alloc"]` | `no_std` with an allocator; also enables `Uncertain` and allocated root functions. |
+| `features = ["mc"]` | Enables `alloc`, `monte_carlo`, and `McResult`; can also be used without `std`. |
 
-## Validation
+`UncertainN` tracks at most `N` declared inputs without allocation.
+All transcendental math goes through `libm`, the only library dependency.
+The [f32 replay rule](docs/f32.md) distinguishes input rounding from arithmetic error; do not apply the f64 tolerances to f32.
 
-Every function is checked against two routes of different kinds. Route X is the Python package
-`uncertainties` 3.2.4 (binary64); route O is an mpmath 1.3.0 calculation of the derivatives at 50
-decimal digits that shares no code with the crate. The fixtures are written by the committed generators
-in `tools/oracle/` (`tools/oracle/README.md`, `docs/oracle-math.md`).
+## Check accuracy and validation coverage
 
-`cargo run --example validation_report -- validation-report.json` replays all fixture cases through
-`Uncertain` and writes `validation-report.json`: per function and route the number of cases, the largest
-relative error over nominal value, standard deviation and derivatives, and the tolerance of the fixture
-header. The gate regenerates it and compares it with the committed file. Summary of that file:
+[The validation report](validation-report.json) records `Uncertain` f64 replay against route X (`uncertainties` 3.2.4, binary64) and independent route O (mpmath 1.3.0 derivatives at 50 decimal digits).
+Each route has 2,048 arithmetic cases and 2,494 math cases; math includes 14 undefined-derivative endpoints, with 232 named components skipped only on route X.
+Largest recorded relative errors are arithmetic X `2.12e-15`, arithmetic O `3.16e-15`, math X `9.53e-11`, and math O `9.42e-14`.
+The metric takes the largest error over nominal values, standard deviations, and derivatives, using absolute error when the reference is zero; these are fixture results, not bounds for every input.
+The gate regenerates the report and checks fixture-header tolerances; [route exclusions](docs/oracle-math.md#replay-contract), [function validation](docs/validation/README.md), [fixed-size replay](docs/f32.md), and [Monte Carlo checks](docs/monte-carlo.md) explain the separate contracts.
 
-| Fixture | Route | Cases | Largest relative error | Where | Tolerance |
-|---|---|---:|---:|---|---|
-| arith (+ - * / neg) | X | 2048 | 2.12e-15 | div, case 1601 | 1e-12 |
-| arith (+ - * / neg) | O | 2048 | 3.16e-15 | add, case 607 | 1e-13 |
-| math (31 functions) | X | 2494 | 9.53e-11 | gamma, case 2488 | 1e-12; tanh 2.40e-10, gamma 9.53e-10 |
-| math (31 functions) | O | 2494 | 9.42e-14 | hypot, case 2157 | 1e-13 |
+## Use other languages
 
-Without gamma and tanh the largest route X error of the math fixture is 5.13e-14 (cbrt). The larger
-gamma and tanh values on route X are errors of route X: `uncertainties` takes the derivative of gamma by
-a numerical difference and that of tanh as `1 - tanh(x)^2` (`docs/oracle-math.md`, section "Replay
-contract"); route O agrees with the crate to 5.56e-14 (gamma) and 4.15e-16 (tanh). The math fixture
-holds 14 singular endpoints (U4: the deviation is NaN) and route X excludes 232 named components
-(`x_skip`, reasons in `docs/oracle-math.md`).
+- C: [C library and C99 header](docs/c-api.md) in [capi/](capi/).
+- JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
+- Go: [standard-library-only Go module](go/) ports the public API.
 
-`UncertainN<f64, 4>` replays the same cases with the same tolerances, and `UncertainN<f32, 4>` replays
-them against route O with the `f32` rule of `docs/f32.md`.
+## Citations and licence
 
-## Limitations
+Read states below repeat repository records; a missing locator remains `missing`.
 
-- First-order method: the result is exact only for a function that is linear over the width of the input
-  distributions. For a non-linear case (large relative uncertainties, exponentials, powers, a division by a
-  value near zero, a function near an extremum) check the result with the Monte Carlo mode.
-- The Monte Carlo mode draws normal inputs only.
-- A derivative that is not defined (for example `sqrt` at 0) gives a NaN uncertainty (design point U4).
-- This crate is not a GUM certificate and not a calibration tool. It computes the propagation; it does not
-  check a measurement model, the input uncertainties or their degrees of freedom, and it gives no coverage
-  factor or expanded uncertainty.
-- `UncertainN` tracks at most `N` inputs declared by index; with `f32` its accuracy follows `docs/f32.md`.
+| Source | Locator | Recorded read state |
+|---|---|---|
+| JCGM 100:2008, Guide to the Expression of Uncertainty in Measurement (GUM) | missing | `via` the project plan; [NOTICE](NOTICE) records its use for definitions. |
+| JCGM 101:2008, propagation of distributions using a Monte Carlo method | missing | `via` the project plan, as recorded in [Monte Carlo documentation](docs/monte-carlo.md). |
+| Eric O. Lebigot, Python `uncertainties` 3.2.4 | `core.py`: `AffineScalarFunc.error_components`, `AffineScalarFunc.std_dev`; `umath_core.py`: `fixed_derivatives`, `num_deriv_funcs`; `ops.py`: `partial_derivative` | `direct`, recorded in [oracle cause citations](docs/oracle-math.md#replay-contract). |
+| mpmath 1.3.0 public API, route O | `gen_route_o_math.py`: `evaluate`, `rows` | `direct` (API execution), recorded in [oracle sources](docs/oracle-math.md). |
 
-## C library
-
-The C library in `capi/` provides static and shared libraries with a C99 header.
-Build, linking, ownership rules and an executable example are in `docs/c-api.md`.
-
-## JavaScript and WebAssembly
-
-The WebAssembly module in `wasm/` exposes the C library through the JavaScript wrapper in `wasm/js/`.
-Build and load instructions, ownership rules and a Node example are in `docs/wasm.md`; nothing is published.
-
-## Citation
-
-`CITATION.cff` holds the citation data of this crate.
-
-## Licence
-
-MIT OR Apache-2.0. See `NOTICE` for the third-party material used to design and check it.
-
-Development cycle dev-001 started 2026-11-29 (standing pull request dev-001 to main).
-Development cycle dev-002 started 2026-11-30 (standing pull request dev-002 to main).
-
-Development cycle 3 (dev-003) starts from the dev-002 close-out (96c948e16a30).
+[PROVENANCE.md](PROVENANCE.md) records permitted sources and licences; [CITATION.cff](CITATION.cff) holds this crate's citation metadata.
+Licence: **MIT OR Apache-2.0**, as stated in `Cargo.toml`; see [LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE), and [NOTICE](NOTICE).
