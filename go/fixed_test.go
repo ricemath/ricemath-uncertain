@@ -2,6 +2,7 @@ package uncertain
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"reflect"
@@ -69,10 +70,7 @@ func TestCorrelatedN(t *testing.T) {
 
 // Given n=1, reuse the independently validated oracle operation maps to check every function's bits.
 func TestFixedFunctions(t *testing.T) {
-	ops := make(map[string]func(Uncertain) Uncertain)
-	for name, op := range unaryOps {
-		ops[name] = op
-	}
+	ops := maps.Clone(unaryOps)
 	for name, op := range binaryOps {
 		ops[name] = func(u Uncertain) Uncertain { return op(u, u) }
 	}
@@ -83,25 +81,17 @@ func TestFixedFunctions(t *testing.T) {
 				nominal = 1.5
 			}
 			x, _ := InputN[float64](1, 0, nominal, 0.25)
-			method := strings.ToUpper(name[:1]) + name[1:]
-			if name == "exp_m1" {
-				method = "ExpM1"
-			}
-			if name == "ln_1p" {
-				method = "Ln1p"
-			}
+			method := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(name[:1]) + name[1:])
+			call := reflect.ValueOf(x).MethodByName(method)
 			args := []reflect.Value{}
-			if _, ok := binaryOps[name]; ok {
+			if call.Type().NumIn() == 1 {
 				arg := reflect.ValueOf(x)
-				if name == "log" || name == "powf" {
-					arg = reflect.ValueOf(nominal)
-				}
-				if name == "powi" {
-					arg = reflect.ValueOf(int32(nominal))
+				if target := call.Type().In(0); target != arg.Type() {
+					arg = reflect.ValueOf(nominal).Convert(target)
 				}
 				args = append(args, arg)
 			}
-			a := reflect.ValueOf(x).MethodByName(method).Call(args)[0].Interface().(UncertainN[float64])
+			a := call.Call(args)[0].Interface().(UncertainN[float64])
 			b := op(mustNew(t, nominal, 0.25))
 			d := 0.0
 			if ds := b.Derivatives(); len(ds) > 0 {
