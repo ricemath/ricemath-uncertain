@@ -64,12 +64,14 @@ func lgamma[T Float](x T) T {
 	return T(y)
 }
 
+func isNaN[T Float](x T) bool { return math.IsNaN(float64(x)) }
+
 // fmax returns the other argument when one is NaN, as libm does.
 func fmax[T Float](x, y T) T {
 	switch {
-	case x != x:
+	case isNaN(x):
 		return y
-	case y != y:
+	case isNaN(y):
 		return x
 	}
 	return lift2(math.Max, x, y)
@@ -218,7 +220,7 @@ func dErfc[T Float](x T) (T, T) {
 // asymptotic region, then the Bernoulli series through x^-16. Reflection bounds
 // work for large negative arguments; reduction before sin/cos keeps pole distance.
 func digamma[T Float](x T) T {
-	if x != x || x == k[T](math.Inf(-1)) || (x <= 0 && x == floor(x)) {
+	if isNaN(x) || x == k[T](math.Inf(-1)) || (x <= 0 && x == floor(x)) {
 		return k[T](math.NaN())
 	}
 	if x < -32 {
