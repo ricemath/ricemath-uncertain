@@ -27,7 +27,7 @@ func roundTrip(t *testing.T, cov [][]float64) {
 		if value.Nominal() != nominals[i] {
 			t.Fatal("nominal changed")
 		}
-		for j, expected := range cov[i] {
+		for j, expected := range cov[i] { //nolint:gosec // CorrelatedValues preserves the matrix dimension.
 			if math.Abs(actual[i][j]-expected) > tolerance {
 				t.Fatalf("entry %d,%d: %v != %v", i, j, actual[i][j], expected)
 			}
