@@ -10,3 +10,4 @@ Write tests first, run focused Go checks, then run the full project gate and rec
 Tests written first; initial run hit a read-only Go cache. Using a temporary cache; implementation and authorized gate additions are now written.
 Fixed a shell-quoting error in the JSONL separator; focused race tests and strict lint now run with temporary writable caches. Next: resolve diagnostics and run the full gate.
 Focused Go race tests passed; golangci-lint reports zero issues after documented exceptions for required public naming and caller-selected fixture paths. Starting full gate and timing its Go steps.
+Missing-Go simulation passed: all five steps print SKIPPED and finish green. Full gate has passed initial Rust checks; Go source/config plus gate and AGENTS additions total about 395 lines.
