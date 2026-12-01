@@ -60,21 +60,19 @@ fn gather<T: Float, const N: usize>(
     }
 }
 
-fn check(a: usize, b: usize, out: usize) -> Result<(), BatchError> {
-    if a == b && b == out {
-        Ok(())
-    } else {
-        Err(BatchError::LengthMismatch { a, b, out })
-    }
-}
-
 fn binary<T: Float, const N: usize>(
     op: Op,
     a: &[UncertainN<T, N>],
     b: &[UncertainN<T, N>],
     out: &mut [UncertainN<T, N>],
 ) -> Result<(), BatchError> {
-    check(a.len(), b.len(), out.len())?;
+    if !(a.len() == b.len() && b.len() == out.len()) {
+        return Err(BatchError::LengthMismatch {
+            a: a.len(),
+            b: b.len(),
+            out: out.len(),
+        });
+    }
     let z = k::<T>(0.0);
     let chunks = a.chunks(BATCH_CHUNK).zip(b.chunks(BATCH_CHUNK));
     for ((a, b), out) in chunks.zip(out.chunks_mut(BATCH_CHUNK)) {
@@ -113,38 +111,6 @@ fn binary<T: Float, const N: usize>(
                     (*dd, *ss) = (d, s);
                 }
             }
-        }
-    }
-    Ok(())
-}
-
-fn covariance_into<T: Float, const N: usize>(
-    a: &[UncertainN<T, N>],
-    b: &[UncertainN<T, N>],
-    out: &mut [T],
-) -> Result<(), BatchError> {
-    check(a.len(), b.len(), out.len())?;
-    let z = k::<T>(0.0);
-    let chunks = a.chunks(BATCH_CHUNK).zip(b.chunks(BATCH_CHUNK));
-    for ((a, b), out) in chunks.zip(out.chunks_mut(BATCH_CHUNK)) {
-        let n = a.len();
-        let mut sum = [z; BATCH_CHUNK];
-        for i in 0..N {
-            let [mut da, mut db, mut ia, mut ib] = [[z; BATCH_CHUNK]; 4];
-            gather(a, &mut da, |v| v.derivatives.get(i).copied().unwrap_or(z));
-            gather(b, &mut db, |v| v.derivatives.get(i).copied().unwrap_or(z));
-            gather(a, &mut ia, |v| v.std_devs.get(i).copied().unwrap_or(z));
-            gather(b, &mut ib, |v| v.std_devs.get(i).copied().unwrap_or(z));
-            kernel::covariance_step(
-                head(&da, n),
-                head(&db, n),
-                head(&ia, n),
-                head(&ib, n),
-                head_mut(&mut sum, n),
-            );
-        }
-        for (o, &s) in out.iter_mut().zip(&sum) {
-            *o = s;
         }
     }
     Ok(())
@@ -195,7 +161,37 @@ pub fn covariance_batch<T: Float, const N: usize>(
     b: &[UncertainN<T, N>],
     out: &mut [T],
 ) -> Result<(), BatchError> {
-    covariance_into(a, b, out)
+    if !(a.len() == b.len() && b.len() == out.len()) {
+        return Err(BatchError::LengthMismatch {
+            a: a.len(),
+            b: b.len(),
+            out: out.len(),
+        });
+    }
+    let z = k::<T>(0.0);
+    let chunks = a.chunks(BATCH_CHUNK).zip(b.chunks(BATCH_CHUNK));
+    for ((a, b), out) in chunks.zip(out.chunks_mut(BATCH_CHUNK)) {
+        let n = a.len();
+        let mut sum = [z; BATCH_CHUNK];
+        for i in 0..N {
+            let [mut da, mut db, mut ia, mut ib] = [[z; BATCH_CHUNK]; 4];
+            gather(a, &mut da, |v| v.derivatives.get(i).copied().unwrap_or(z));
+            gather(b, &mut db, |v| v.derivatives.get(i).copied().unwrap_or(z));
+            gather(a, &mut ia, |v| v.std_devs.get(i).copied().unwrap_or(z));
+            gather(b, &mut ib, |v| v.std_devs.get(i).copied().unwrap_or(z));
+            kernel::covariance_step(
+                head(&da, n),
+                head(&db, n),
+                head(&ia, n),
+                head(&ib, n),
+                head_mut(&mut sum, n),
+            );
+        }
+        for (o, &s) in out.iter_mut().zip(&sum) {
+            *o = s;
+        }
+    }
+    Ok(())
 }
 
 /// Sets `out[k] = values[k].variance()`.
@@ -215,12 +211,5 @@ pub fn variance_batch<T: Float, const N: usize>(
     values: &[UncertainN<T, N>],
     out: &mut [T],
 ) -> Result<(), BatchError> {
-    if values.len() != out.len() {
-        return Err(BatchError::LengthMismatch {
-            a: values.len(),
-            b: values.len(),
-            out: out.len(),
-        });
-    }
-    covariance_into(values, values, out)
+    covariance_batch(values, values, out)
 }
