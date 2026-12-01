@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 
+import pytest
 import ricemath_uncertain as u
 from replay_support import bits, case_result, evaluate, load_cases
 
@@ -70,9 +71,5 @@ def test_monte_carlo_equal_bits() -> None:
 
 def test_unknown_operation() -> None:
     """Given an unknown operation, when evaluated, then ValueError names it."""
-    try:
+    with pytest.raises(ValueError, match="bogus"):
         evaluate({"op": "bogus", "args": []}, [])
-    except ValueError as error:
-        assert "bogus" in str(error)
-    else:
-        raise AssertionError("no ValueError")
