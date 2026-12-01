@@ -10,25 +10,24 @@ use ricemath_uncertain::{
 use serde_json::Value;
 
 macro_rules! suite {
-    ($m:ident, $t:ty, $bits:ty, $conv:expr) => {
+    ($m:ident, $cases:ident, $t:ty, $bits:ty, $conv:expr) => {
         mod $m {
             use super::*;
             type U = UncertainN<$t, 4>;
             type Op = fn(&[U], &[U], &mut [U]) -> Result<(), BatchError>;
 
-            fn same(x: &U, y: &U) {
-                let b = |v: $t| <$bits>::from(v.to_bits());
-                assert_eq!(b(x.nominal()), b(y.nominal()), "nominal");
-                for (p, q) in x.derivatives().iter().zip(y.derivatives()) {
-                    assert_eq!(b(*p), b(*q), "derivative");
-                }
-                assert_eq!(b(x.variance()), b(y.variance()), "variance");
-                assert_eq!(b(x.std_dev()), b(y.std_dev()), "std_dev");
-                assert_eq!(format!("{x:?}"), format!("{y:?}"), "debug");
-            }
-
             /// All operators and covariance functions over the lanes, against the scalar code.
-            pub(crate) fn check(pairs: &[(U, U)]) {
+            fn check(pairs: &[(U, U)]) {
+                let same = |x: &U, y: &U| {
+                    let b = |v: $t| <$bits>::from(v.to_bits());
+                    assert_eq!(b(x.nominal()), b(y.nominal()), "nominal");
+                    for (p, q) in x.derivatives().iter().zip(y.derivatives()) {
+                        assert_eq!(b(*p), b(*q), "derivative");
+                    }
+                    assert_eq!(b(x.variance()), b(y.variance()), "variance");
+                    assert_eq!(b(x.std_dev()), b(y.std_dev()), "std_dev");
+                    assert_eq!(format!("{x:?}"), format!("{y:?}"), "debug");
+                };
                 let a: Vec<U> = pairs.iter().map(|p| p.0).collect();
                 let b: Vec<U> = pairs.iter().map(|p| p.1).collect();
                 let ops: [(Op, fn(U, U) -> U); 4] = [
@@ -54,7 +53,8 @@ macro_rules! suite {
                 }
             }
 
-            pub(crate) fn cases() {
+            #[test]
+            fn $cases() {
                 let root = env!("CARGO_MANIFEST_DIR");
                 let text = std::fs::read_to_string(format!("{root}/tools/oracle/cases_arith.json"));
                 let json: Value = serde_json::from_str(&text.unwrap()).unwrap();
@@ -82,7 +82,8 @@ macro_rules! suite {
                 assert!(used > 0);
             }
 
-            pub(crate) fn chunk_edges() {
+            #[test]
+            fn chunk_edges() {
                 let x = U::input(1, 1.5, 0.25).unwrap();
                 let y = U::input(2, -0.5, 0.125).unwrap();
                 for n in [0_usize, 1, 63, 64, 65, 200] {
@@ -96,7 +97,8 @@ macro_rules! suite {
                 }
             }
 
-            pub(crate) fn edge_lanes() {
+            #[test]
+            fn edge_lanes() {
                 let nan = <$t>::NAN;
                 let inf = <$t>::INFINITY;
                 let tiny = <$t>::from_bits(1);
@@ -127,30 +129,8 @@ macro_rules! suite {
         }
     };
 }
-suite!(f64_lanes, f64, u64, |v| v);
-suite!(f32_lanes, f32, u32, |v| v as f32);
-
-#[test]
-fn cases_lanes_equal_scalar_f64() {
-    f64_lanes::cases();
-}
-
-#[test]
-fn cases_lanes_equal_scalar_f32() {
-    f32_lanes::cases();
-}
-
-#[test]
-fn chunk_edges() {
-    f64_lanes::chunk_edges();
-    f32_lanes::chunk_edges();
-}
-
-#[test]
-fn edge_lanes() {
-    f64_lanes::edge_lanes();
-    f32_lanes::edge_lanes();
-}
+suite!(f64_lanes, cases_lanes_equal_scalar_f64, f64, u64, |v| v);
+suite!(f32_lanes, cases_lanes_equal_scalar_f32, f32, u32, |v| v as f32);
 
 type Op = fn(
     &[UncertainN<f64, 2>],
