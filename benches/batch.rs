@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use std::process::Command;
 use std::time::Instant;
 
-type Result<T> = std::result::Result<T, Box<dyn core::error::Error>>;
+type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 const RERUN: &str = "cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"";
 const HEADER: &str = "| function | type | lanes | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |";
 
@@ -36,7 +36,7 @@ fn measure(lanes: u32, quick: bool, mut operation: impl FnMut() -> Result<()>) -
 
 #[expect(
     clippy::cast_precision_loss,
-    reason = "Lane indices and counts are at most 100000, exactly representable in f32."
+    reason = "Lane indices and counts are at most 300000, exactly representable in f32."
 )]
 fn lane_f32(value: u32) -> f32 {
     value as f32
@@ -104,7 +104,8 @@ macro_rules! suite {
                     let y1 = U::input(1, 2.0, 0.2).ok_or("invalid y1")?;
                     let y2 = U::input(2, 0.5, 0.05).ok_or("invalid y2")?;
                     let sum = y1 + y2;
-                    b.push(sum * (1.0 + 3.0 * ratio));
+                    let scale = 1.0 + $convert(3 * k) / $convert(lanes);
+                    b.push(sum * scale);
                 }
                 let mut products = vec![U::exact(0.0); a.len()];
                 let mut covariances = vec![0.0; a.len()];
@@ -172,7 +173,7 @@ fn child(quick: bool, scalar: bool) -> Result<(String, Vec<f64>)> {
     let kernel = lines.next().ok_or("missing child kernel")?.to_owned();
     let values = lines
         .map(str::parse)
-        .collect::<std::result::Result<Vec<f64>, _>>()?;
+        .collect::<core::result::Result<Vec<f64>, _>>()?;
     if values.len() != 8 || values.iter().any(|v| !v.is_finite() || *v <= 0.0) {
         return Err("invalid child measurements".into());
     }
