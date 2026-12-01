@@ -1,4 +1,5 @@
 #![cfg(feature = "alloc")]
+//! Special-float and slice boundaries for the public propagation APIs.
 
 use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, correlation, covariance,
@@ -48,7 +49,6 @@ macro_rules! elementary {
         unary!($x, $exact, $context; exp, exp2, exp_m1, ln, ln_1p, log10, log2,
             sqrt, cbrt, sin, cos, tan, asin, acos, atan, sinh, cosh, tanh,
             asinh, acosh, atanh, abs);
-        pair!("neg", $context, -$x.clone(), -$exact.clone());
         for p in [i32::MIN, -1, 0, 1, 2, i32::MAX] {
             pair!("powi", ($context, p), $x.powi(p), $exact.powi(p));
         }
@@ -86,6 +86,7 @@ fn allocated_functions_special_floats() {
             let x = checked("new", (n, s), || Uncertain::new(n, s).unwrap());
             let exact = checked("exact", n, || Uncertain::exact(n));
             elementary!(x, exact, (n, s));
+            pair!("neg", (n, s), -&x, -&exact);
             pair!("erf", (n, s), erf(&x), erf(&exact));
             pair!("erfc", (n, s), erfc(&x), erfc(&exact));
             pair!("gamma", (n, s), gamma(&x), gamma(&exact));
@@ -171,7 +172,7 @@ fn covariance_slice_boundaries() {
     }
     for n in E {
         checked("correlated_values", n, || {
-            let values = correlated_values(&[n, n], &[vec![0.0; 2]; 2]).unwrap();
+            let values = correlated_values(&[n, n], &[vec![0.0; 2], vec![0.0; 2]]).unwrap();
             for x in values {
                 assert_eq!(x.nominal().to_bits(), n.to_bits());
                 assert_eq!(x.std_dev(), 0.0);
@@ -201,6 +202,7 @@ macro_rules! fixed_tests {
                     let x = checked("input", (n, s), || U::input(0, n, s).unwrap());
                     let exact = checked("exact", n, || U::exact(n));
                     elementary!(x, exact, (n, s));
+                    pair!("neg", (n, s), -x, -exact);
                     unary!(x, exact, (n, s); erf, erfc, gamma);
                     for m in edges {
                         pair!("log", (n, s, m), x.log(m), exact.log(m));
@@ -293,11 +295,11 @@ fn documented_endpoints() {
                 assert!(y.std_dev().is_nan());
             }
         });
-        // abs uses the present +1 derivative at zero (route X's documented endpoint).
+        // core-spec.md requires NaN for undefined derivatives, including the abs cusp.
         checked("abs zero", s, || {
             let y = zero.abs();
             assert_eq!(y.nominal(), 0.0);
-            assert_eq!(y.std_dev(), s);
+            assert!(y.std_dev().is_nan());
         });
     }
 }
@@ -313,7 +315,18 @@ mod mc {
             for s in [0.0, 1.0, f64::INFINITY] {
                 let x = Uncertain::new(0.0, s).unwrap();
                 checked("monte_carlo", (samples, s), || {
-                    let r = monte_carlo(&[x], |_| f64::NAN, samples, 7);
+                    let r = monte_carlo(
+                        &[x],
+                        |_| {
+                            assert!(
+                                samples != 0 && s.is_finite(),
+                                "invalid input must skip callback"
+                            );
+                            f64::NAN
+                        },
+                        samples,
+                        7,
+                    );
                     assert_eq!(r.samples, samples);
                     assert!(
                         [r.mean, r.std_dev, r.low, r.high]
