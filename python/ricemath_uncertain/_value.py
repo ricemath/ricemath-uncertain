@@ -70,17 +70,20 @@ class Uncertain:
     ) -> Uncertain | NotImplementedType:
         if not isinstance(other, (Uncertain, Real)):
             return NotImplemented
-        temporary: Uncertain
         temporary = None if isinstance(other, Uncertain) else Uncertain.exact(float(other))
         operand = other if temporary is None else temporary
-        left: Uncertain
-        right: Uncertain
-        left, right = (operand, self) if reverse else (self, operand)
         try:
-            return self._call(name, left._handle, right._handle)
+            return self._combine(operand, name, reverse=reverse)
         finally:
             if temporary is not None:
-                temporary._finalizer()
+                Uncertain._dispose(temporary)
+
+    def _dispose(self) -> None:
+        self._finalizer()
+
+    def _combine(self, other: Uncertain, name: str, *, reverse: bool) -> Uncertain:
+        a, b = self._handle, other._handle
+        return self._call(name, *((b, a) if reverse else (a, b)))
 
     def __add__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
         return self._binary(other, "add")
