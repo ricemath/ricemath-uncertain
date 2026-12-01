@@ -153,7 +153,9 @@ func (u UncertainN[T]) scaledCovariance(o UncertainN[T], sa, sb T) T {
 	for i, a := range u.derivatives {
 		b := o.derivatives[i]
 		if a != 0 && b != 0 {
-			sum = T(T(T(a*u.stdDevs[i])/sa)*T(T(b*o.stdDevs[i])/sb)) + sum
+			left := T(a*u.stdDevs[i]) / sa
+			right := T(b*o.stdDevs[i]) / sb
+			sum = T(left*right) + sum
 		}
 	}
 	return sum
