@@ -93,6 +93,16 @@ static double sum_count(const double *x, size_t n, void *user_data)
     return sum;
 }
 
+/* Copy only the double representation; never compare struct padding. */
+static int same_double_bits(double a, double b)
+{
+    unsigned char left[sizeof a];
+    unsigned char right[sizeof b];
+    memcpy(left, &a, sizeof a);
+    memcpy(right, &b, sizeof b);
+    return memcmp(left, right, sizeof left) == 0;
+}
+
 static void check_monte_carlo(rm_uncertain *x, rm_uncertain *y)
 {
     rm_uncertain *inputs[] = {x, y};
@@ -107,10 +117,10 @@ static void check_monte_carlo(rm_uncertain *x, rm_uncertain *y)
     check(count == 2000, "monte carlo", "callback count");
     check(first.low <= first.mean && first.mean <= first.high, "monte carlo", "quantiles");
     /* Compare fields without reading any struct padding. */
-    check(memcmp(&first.mean, &second.mean, sizeof first.mean) == 0 &&
-          memcmp(&first.std_dev, &second.std_dev, sizeof first.std_dev) == 0 &&
-          memcmp(&first.low, &second.low, sizeof first.low) == 0 &&
-          memcmp(&first.high, &second.high, sizeof first.high) == 0 &&
+    check(same_double_bits(first.mean, second.mean) &&
+          same_double_bits(first.std_dev, second.std_dev) &&
+          same_double_bits(first.low, second.low) &&
+          same_double_bits(first.high, second.high) &&
           first.samples == second.samples, "monte carlo", "same seed bits");
     check(rm_uncertain_monte_carlo(inputs, 2, NULL, &count, 1000, 7, &second) == 5,
           "monte carlo", "null callback");
@@ -133,7 +143,6 @@ static void check_math(rm_uncertain *x, rm_uncertain *y)
     RESULT("pow", rm_uncertain_pow(x, y, &r), pow(3.0, 2.0), -1.0);
     RESULT("atan2", rm_uncertain_atan2(x, y, &r), atan2(3.0, 2.0), -1.0);
     RESULT("hypot", rm_uncertain_hypot(x, y, &r), hypot(3.0, 2.0), -1.0);
-
 }
 
 static void check_errors_and_covariance(rm_uncertain *x, rm_uncertain *y)
