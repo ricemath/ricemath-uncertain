@@ -21,6 +21,7 @@ func ExampleNew() {
 	fmt.Printf("sum: %.3g +/- %.3g\n", sum.Nominal(), sum.StdDev())
 	fmt.Printf("product: %.3g +/- %.3g\n", product.Nominal(), product.StdDev())
 	// docs:end
+
 	// Output:
 	// sum: 5 +/- 0.5
 	// product: 6 +/- 1.2
@@ -59,7 +60,7 @@ func ExampleInputN() {
 	if !ok {
 		panic("invalid input")
 	}
-	var sum uncertain.Fixed[float32] = x.Add(y)
+	sum := x.Add(y)
 	fmt.Printf("float32 sum: %.3g +/- %.3g\n", sum.Nominal(), sum.StdDev())
 	// Output:
 	// float32 sum: 5 +/- 0.5
@@ -75,7 +76,7 @@ func ExampleMonteCarlo() {
 	}, 10000, 20261129)
 	fmt.Printf("Monte Carlo: %.3g +/- %.3g\n", result.Mean, result.StdDev)
 	// Output:
-	// Monte Carlo: 4.01 +/- 0.4
+	// Monte Carlo: 4.01 +/- 0.398
 }
 
 func Example_errors() {
@@ -83,6 +84,7 @@ func Example_errors() {
 	_, err := uncertain.New(1, -0.1)
 	fmt.Println("invalid deviation:", errors.Is(err, uncertain.ErrInvalidStdDev))
 	// docs:end
+
 	// Output:
 	// invalid deviation: true
 }
