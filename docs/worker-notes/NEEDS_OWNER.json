@@ -1,0 +1,28 @@
+{
+  "point": "Strict workspace Clippy fails on 11 findings in tests/edge_inputs.rs, but the packet explicitly reserves that file for another open row and says to leave it alone. May this lint row make the minimal lint-only edits there?",
+  "options": [
+    {
+      "text": "Authorize minimal lint-only edits to tests/edge_inputs.rs, including reasoned expectations and corresponding baseline entries where needed.",
+      "pros": [
+        "Allows the requested strict gate to become green.",
+        "Keeps the lint standard centralized in this row."
+      ],
+      "cons": [
+        "Touches a path reserved for another open row.",
+        "Requires coordination to avoid overlapping edits."
+      ]
+    },
+    {
+      "text": "Keep tests/edge_inputs.rs reserved and defer completion until its owning row makes it compliant with lint standard v1.",
+      "pros": [
+        "Preserves the explicit path reservation.",
+        "Keeps ownership of the test file with its current row."
+      ],
+      "cons": [
+        "This lint row remains incomplete and its strict gate stays red.",
+        "The owning row must take on the outstanding lint work before completion."
+      ]
+    }
+  ],
+  "recommended": 1
+}
