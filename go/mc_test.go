@@ -1,6 +1,7 @@
 package uncertain
 
 import (
+	"io/fs"
 	"math"
 	"os"
 	"regexp"
@@ -11,10 +12,7 @@ import (
 
 func mcSpec(t *testing.T, path, marker string) float64 {
 	t.Helper()
-	data, err := os.ReadFile("../docs/monte-carlo.md")
-	if path == "../docs/f32.md" {
-		data, err = os.ReadFile("../docs/f32.md")
-	}
+	data, err := fs.ReadFile(os.DirFS(".."), path)
 	check(t, err == nil, err)
 	_, tail, found := strings.Cut(string(data), marker)
 	check(t, found, marker)
@@ -30,8 +28,7 @@ func TestStream(t *testing.T) {
 	arrays := regexp.MustCompile(`let expected = \[([^]]+)\]`).FindAllStringSubmatch(string(data), -1)
 	check(t, len(arrays) == 6, "Rust pin arrays")
 	for group, array := range arrays[:3] {
-		seed := uint64(0)
-		rng := newMcRng(seed)
+		rng := newMcRng(0)
 		equal, count := 0, 0
 		for _, word := range strings.Fields(strings.ReplaceAll(array[1], ",", " ")) {
 			expected, err := strconv.ParseUint(strings.ReplaceAll(word, "_", ""), 10, 64)
@@ -52,7 +49,7 @@ func TestStream(t *testing.T) {
 			count++
 		}
 		check(t, count == 16, "stream pin count")
-		t.Logf("seed %d group %d: %d/16 equal bits", seed, group%3, equal)
+		t.Logf("seed 0 group %d: %d/16 equal bits", group%3, equal)
 	}
 }
 
@@ -93,7 +90,7 @@ func TestMcRanksAndSharedInput(t *testing.T) {
 }
 
 func TestMonteCarloAgreement(t *testing.T) {
-	spec := func(marker string) float64 { return mcSpec(t, "../docs/monte-carlo.md", marker) }
+	spec := func(marker string) float64 { return mcSpec(t, "docs/monte-carlo.md", marker) }
 	tol, seed := spec("agreement tolerance "), uint64(spec("seed value "))
 	bc, err := CorrelatedValues([]float64{1, -.5}, [][]float64{{.04, .012}, {.012, .09}})
 	check(t, err == nil, err)
