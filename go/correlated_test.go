@@ -27,9 +27,9 @@ func roundTrip(t *testing.T, cov [][]float64) {
 		if value.Nominal() != nominals[i] {
 			t.Fatal("nominal changed")
 		}
-		for j := range cov {
-			if math.Abs(actual[i][j]-cov[i][j]) > tolerance {
-				t.Fatalf("entry %d,%d: %v != %v", i, j, actual[i][j], cov[i][j])
+		for j, expected := range cov[i] {
+			if math.Abs(actual[i][j]-expected) > tolerance {
+				t.Fatalf("entry %d,%d: %v != %v", i, j, actual[i][j], expected)
 			}
 		}
 	}
@@ -80,7 +80,7 @@ func TestCorrelatedInvalidInputs(t *testing.T) {
 }
 
 func TestCholeskyRejectsNextValueOutsideTolerance(t *testing.T) {
-	tol := specNumber(t, "relative tolerance ")
+	tol := specNumber(t, "checks use tolerance ")
 	outside := math.Nextafter(tol, math.Inf(1))
 	if _, err := cholesky([][]float64{{1, 0}, {0, -tol}}); err != nil {
 		t.Fatal(err)
@@ -100,7 +100,7 @@ func TestCholeskyRejectsNextValueOutsideTolerance(t *testing.T) {
 }
 
 func TestCholeskyZeroAndToleranceBoundaries(t *testing.T) {
-	tol := specNumber(t, "relative tolerance ")
+	tol := specNumber(t, "checks use tolerance ")
 	for _, c := range []struct{ cov, want [][]float64 }{
 		{[][]float64{{4, 2, 0}, {2, 10, 0}, {0, 0, 0}}, [][]float64{{2, 0, 0}, {1, 3, 0}, {0, 0, 0}}},
 		{[][]float64{{4, 0}, {0, -2 * tol}}, [][]float64{{2, 0}, {0, 0}}},
@@ -125,7 +125,7 @@ func TestCholeskyZeroAndToleranceBoundaries(t *testing.T) {
 }
 
 func TestCorrelatedAveragingAndIsolation(t *testing.T) {
-	tol := specNumber(t, "relative tolerance ")
+	tol := specNumber(t, "checks use tolerance ")
 	cov := [][]float64{{1, 0.5}, {0.5 + tol, 4}}
 	values, err := CorrelatedValues([]float64{2, 3}, cov)
 	if err != nil {

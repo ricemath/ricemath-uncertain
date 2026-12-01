@@ -44,7 +44,7 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 	scale := 0.0
 	for _, row := range cov {
 		for _, value := range row {
-			if math.IsNaN(value) || math.IsInf(value, 0) {
+			if !isFinite(value) {
 				return nil, ErrNonFiniteCovariance
 			}
 			scale = math.Max(scale, math.Abs(value))
@@ -53,7 +53,7 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 	tolerance := 1e-12 * scale
 	for i, row := range cov {
 		for j := 0; j < i; j++ {
-			if math.Abs(row[j]-cov[j][i]) > tolerance {
+			if math.Abs(row[j]-cov[j][i]) > tolerance { //nolint:gosec // Every row was checked to have n entries.
 				return nil, ErrNotSymmetric
 			}
 		}
@@ -67,9 +67,9 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 				residual = float64(0.5*cov[i][j]) + float64(0.5*cov[j][i])
 			}
 			for k := 0; k < j; k++ {
-				residual = residual - float64(lower[i][k]*lower[j][k])
+				residual -= float64(lower[i][k] * lower[j][k])
 			}
-			if math.IsNaN(residual) || math.IsInf(residual, 0) {
+			if !isFinite(residual) {
 				return nil, ErrNotPositiveSemidefinite
 			}
 			switch {
@@ -84,7 +84,7 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 				}
 			default:
 				lower[i][j] = residual / lower[j][j]
-				if math.IsNaN(lower[i][j]) || math.IsInf(lower[i][j], 0) {
+				if !isFinite(lower[i][j]) {
 					return nil, ErrNotPositiveSemidefinite
 				}
 			}
@@ -92,3 +92,5 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 	}
 	return lower, nil
 }
+
+func isFinite(value float64) bool { return !math.IsNaN(value) && !math.IsInf(value, 0) }
