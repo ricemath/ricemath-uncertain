@@ -69,6 +69,10 @@ func fixedCases(t *testing.T, kind, route string) ([]fixture.Case, map[string]an
 
 func TestReplayFixedF64(t *testing.T) {
 	t.Run("inputs", func(t *testing.T) { testFixedInputs[float64](t); testFixedInputs[float32](t); TestCorrelatedN(t) })
+	x, _ := InputN[float64](3, 0, 3, .4)
+	y, _ := InputN[float64](3, 1, 4, .3)
+	sum := x.Add(y)
+	check(t, sum.StdDev() == math.Hypot(.4, .3) && x.Covariance(sum) == x.Variance() && math.IsNaN(x.Correlation(ExactN[float64](3, 1))), "covariance and correlation")
 	for _, kind := range []string{"arith", "math"} {
 		for _, route := range []string{"x", "o"} {
 			cases, header, rows := fixedCases(t, kind, route)
@@ -159,12 +163,8 @@ func TestReplayFixedF32(t *testing.T) {
 			for j, a := range actual {
 				delta, inputError := fixedScaled(a, number(expected[j])), fixedScaled(rounded[j], number(expected[j]))
 				check(t, delta <= inputError+factor*0x1p-23, []any{kind, c.ID, j, delta, inputError})
-				if delta > maximum {
-					maximum = delta
-				}
-				if v := (delta - inputError) / 0x1p-23; v > excess {
-					excess = v
-				}
+				maximum = math.Max(maximum, delta)
+				excess = math.Max(excess, (delta-inputError)/0x1p-23)
 			}
 		}
 		t.Logf("f32 %s: %d cases replayed, %d out of f32 scope, U4 endpoints %d, maximum scaled error %e, maximum excess %.2f f32::EPSILON", kind, replayed, outOfScope, endpoints, maximum, excess)
