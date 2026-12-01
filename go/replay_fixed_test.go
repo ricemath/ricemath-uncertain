@@ -50,7 +50,8 @@ func fixedComponents[T Float](t *testing.T, c fixture.Case, convert func(float64
 	inputs, ok := CorrelatedN(nom, cov)
 	check(t, ok, c.ID)
 	value := evalFixed(c.Expression, inputs)
-	out := []float64{float64(value.Nominal()), float64(value.StdDev())}
+	out := make([]float64, 2, 2+len(units))
+	out[0], out[1] = float64(value.Nominal()), float64(value.StdDev())
 	for _, d := range evalFixed(c.Expression, units).Derivatives()[:len(units)] {
 		out = append(out, float64(d))
 	}
@@ -174,12 +175,12 @@ func TestReplayFixedF32(t *testing.T) {
 			}
 			replayed++
 			for j, a := range actual {
-				error, inputError := fixedScaled(a, expected[j]), fixedScaled(rounded[j], expected[j])
-				check(t, error <= inputError+factor*0x1p-23, fmt.Sprintf("%s case %d component %d: error %g rounded %g", kind, c.ID, j, error, inputError))
-				if error > maximum {
-					maximum, maximumID = error, c.ID
+				delta, inputError := fixedScaled(a, expected[j]), fixedScaled(rounded[j], expected[j])
+				check(t, delta <= inputError+factor*0x1p-23, fmt.Sprintf("%s case %d component %d: error %g rounded %g", kind, c.ID, j, delta, inputError))
+				if delta > maximum {
+					maximum, maximumID = delta, c.ID
 				}
-				if v := (error - inputError) / 0x1p-23; v > excess {
+				if v := (delta - inputError) / 0x1p-23; v > excess {
 					excess, excessID = v, c.ID
 				}
 			}
