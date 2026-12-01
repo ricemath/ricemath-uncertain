@@ -89,7 +89,7 @@ func TestNumericalRouteFunctions(t *testing.T) {
 		d := (f(x+step) - f(x-step)) / (2 * step)
 		near(name, value.Nominal(), f(x))
 		near(name, value.Derivatives()[0].Value, d)
-		near(name, value.Variance(), math.Pow(d*0.1, 2))
+		near(name, value.Variance(), (d*0.1)*(d*0.1))
 	}
 	two := func(name string, f func(float64, float64) float64, g func(Uncertain, Uncertain) Uncertain) {
 		a, b := 3.2, 1.3
@@ -99,7 +99,7 @@ func TestNumericalRouteFunctions(t *testing.T) {
 		near(name, value.Nominal(), f(a, b))
 		near(name, value.Derivatives()[0].Value, da)
 		near(name, value.Derivatives()[1].Value, db)
-		near(name, value.Variance(), math.Pow(da*0.2, 2)+math.Pow(db*0.4, 2))
+		near(name, value.Variance(), (da*0.2)*(da*0.2)+(db*0.4)*(db*0.4))
 	}
 	reference := map[string]func(float64) float64{
 		"exp": math.Exp, "exp2": math.Exp2, "exp_m1": math.Expm1, "ln": math.Log, "ln_1p": math.Log1p, "log10": math.Log10, "log2": math.Log2,
@@ -112,7 +112,7 @@ func TestNumericalRouteFunctions(t *testing.T) {
 		one(name, cmp.Or(map[string]float64{"acosh": 1.5, "abs": -0.5}[name], 0.5), f, unaryOps[name])
 	}
 	one("log", 0.5, func(x float64) float64 { return math.Log(x) / math.Log(3) }, func(u Uncertain) Uncertain { return u.Log(3) })
-	one("powi", 0.5, func(x float64) float64 { return math.Pow(x, 3) }, func(u Uncertain) Uncertain { return u.Powi(3) })
+	one("powi", 0.5, func(x float64) float64 { return x * x * x }, func(u Uncertain) Uncertain { return u.Powi(3) })
 	one("powf", 0.5, func(x float64) float64 { return math.Pow(x, 2.5) }, func(u Uncertain) Uncertain { return u.Powf(2.5) })
 	two("pow", math.Pow, Uncertain.Pow)
 	two("atan2", math.Atan2, Uncertain.Atan2)
