@@ -5,6 +5,25 @@ use crate::batch::kernel::{self, Lane, Op};
 #[cfg(target_arch = "x86_64")]
 mod x86_64;
 
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+mod aarch64;
+
+#[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+fn neon() -> bool {
+    #[cfg(feature = "std")]
+    {
+        use std::sync::OnceLock;
+        static USE: OnceLock<bool> = OnceLock::new();
+        *USE.get_or_init(|| {
+            !std::env::var("RICEMATH_UNCERTAIN_BATCH_KERNEL").is_ok_and(|v| v == "scalar")
+        })
+    }
+    #[cfg(not(feature = "std"))]
+    {
+        false
+    }
+}
+
 /// True when the AVX2 kernels run.
 #[cfg(target_arch = "x86_64")]
 fn avx2() -> bool {
@@ -29,6 +48,10 @@ pub(crate) fn kernel_name() -> &'static str {
     #[cfg(target_arch = "x86_64")]
     if avx2() {
         return "x86-64-v3 avx2";
+    }
+    #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+    if neon() {
+        return "aarch64 neon";
     }
     "scalar"
 }
@@ -66,6 +89,11 @@ macro_rules! dispatch {
                     // SAFETY: `avx2()` is true, so the CPU has AVX2 (or it is a build feature).
                     return unsafe { x86_64::$nf(op, a_nom, b_nom, nom, left, right) };
                 }
+                #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                if neon() {
+                    // SAFETY: this target enables NEON at compile time.
+                    return unsafe { aarch64::$nf(op, a_nom, b_nom, nom, left, right) };
+                }
                 kernel::nominal_and_factors(op, a_nom, b_nom, nom, left, right);
             }
 
@@ -75,6 +103,11 @@ macro_rules! dispatch {
                     // SAFETY: `avx2()` is true, so the CPU has AVX2 (or it is a build feature).
                     return unsafe { x86_64::$cb(lane, out_d, out_s) };
                 }
+                #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                if neon() {
+                    // SAFETY: this target enables NEON at compile time.
+                    return unsafe { aarch64::$cb(lane, out_d, out_s) };
+                }
                 kernel::combine(lane, out_d, out_s);
             }
 
@@ -83,6 +116,11 @@ macro_rules! dispatch {
                 if avx2() {
                     // SAFETY: `avx2()` is true, so the CPU has AVX2 (or it is a build feature).
                     return unsafe { x86_64::$cs(da, db, ia, ib, sum) };
+                }
+                #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
+                if neon() {
+                    // SAFETY: this target enables NEON at compile time.
+                    return unsafe { aarch64::$cs(da, db, ia, ib, sum) };
                 }
                 kernel::covariance_step(da, db, ia, ib, sum);
             }
