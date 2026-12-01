@@ -218,60 +218,88 @@ func (u Fixed[T]) MulFloat(v T) Fixed[T] { return u.Mul(ExactN[T](len(u.derivati
 // DivFloat returns u/v with v exact.
 func (u Fixed[T]) DivFloat(v T) Fixed[T] { return u.Div(ExactN[T](len(u.derivatives), v)) }
 
+// Exp propagates the first-order derivative of the function Exp to u.
 func (u Fixed[T]) Exp() Fixed[T] { return u.unary(dExp(u.nominal)) }
 
+// Exp2 propagates the first-order derivative of the function Exp2 to u.
 func (u Fixed[T]) Exp2() Fixed[T] { return u.unary(dExp2(u.nominal)) }
 
+// ExpM1 propagates the first-order derivative of the function ExpM1 to u.
 func (u Fixed[T]) ExpM1() Fixed[T] { return u.unary(dExpM1(u.nominal)) }
 
+// Ln propagates the first-order derivative of the function Ln to u.
 func (u Fixed[T]) Ln() Fixed[T] { return u.unary(dLn(u.nominal)) }
 
+// Ln1p propagates the first-order derivative of the function Ln1p to u.
 func (u Fixed[T]) Ln1p() Fixed[T] { return u.unary(dLn1p(u.nominal)) }
 
+// Log10 propagates the first-order derivative of the function Log10 to u.
 func (u Fixed[T]) Log10() Fixed[T] { return u.unary(dLog10(u.nominal)) }
 
+// Log2 propagates the first-order derivative of the function Log2 to u.
 func (u Fixed[T]) Log2() Fixed[T] { return u.unary(dLog2(u.nominal)) }
 
+// Sqrt propagates the first-order derivative of the function Sqrt to u.
 func (u Fixed[T]) Sqrt() Fixed[T] { return u.unary(dSqrt(u.nominal)) }
 
+// Cbrt propagates the first-order derivative of the function Cbrt to u.
 func (u Fixed[T]) Cbrt() Fixed[T] { return u.unary(dCbrt(u.nominal)) }
 
+// Sin propagates the first-order derivative of the function Sin to u.
 func (u Fixed[T]) Sin() Fixed[T] { return u.unary(dSin(u.nominal)) }
 
+// Cos propagates the first-order derivative of the function Cos to u.
 func (u Fixed[T]) Cos() Fixed[T] { return u.unary(dCos(u.nominal)) }
 
+// Tan propagates the first-order derivative of the function Tan to u.
 func (u Fixed[T]) Tan() Fixed[T] { return u.unary(dTan(u.nominal)) }
 
+// Asin propagates the first-order derivative of the function Asin to u.
 func (u Fixed[T]) Asin() Fixed[T] { return u.unary(dAsin(u.nominal)) }
 
+// Acos propagates the first-order derivative of the function Acos to u.
 func (u Fixed[T]) Acos() Fixed[T] { return u.unary(dAcos(u.nominal)) }
 
+// Atan propagates the first-order derivative of the function Atan to u.
 func (u Fixed[T]) Atan() Fixed[T] { return u.unary(dAtan(u.nominal)) }
 
+// Sinh propagates the first-order derivative of the function Sinh to u.
 func (u Fixed[T]) Sinh() Fixed[T] { return u.unary(dSinh(u.nominal)) }
 
+// Cosh propagates the first-order derivative of the function Cosh to u.
 func (u Fixed[T]) Cosh() Fixed[T] { return u.unary(dCosh(u.nominal)) }
 
+// Tanh propagates the first-order derivative of the function Tanh to u.
 func (u Fixed[T]) Tanh() Fixed[T] { return u.unary(dTanh(u.nominal)) }
 
+// Asinh propagates the first-order derivative of the function Asinh to u.
 func (u Fixed[T]) Asinh() Fixed[T] { return u.unary(dAsinh(u.nominal)) }
 
+// Acosh propagates the first-order derivative of the function Acosh to u.
 func (u Fixed[T]) Acosh() Fixed[T] { return u.unary(dAcosh(u.nominal)) }
 
+// Atanh propagates the first-order derivative of the function Atanh to u.
 func (u Fixed[T]) Atanh() Fixed[T] { return u.unary(dAtanh(u.nominal)) }
 
+// Abs propagates the first-order derivative of the function Abs to u.
 func (u Fixed[T]) Abs() Fixed[T] { return u.unary(dAbs(u.nominal)) }
 
+// Erf propagates the first-order derivative of the function Erf to u.
 func (u Fixed[T]) Erf() Fixed[T] { return u.unary(dErf(u.nominal)) }
 
+// Erfc propagates the first-order derivative of the function Erfc to u.
 func (u Fixed[T]) Erfc() Fixed[T] { return u.unary(dErfc(u.nominal)) }
 
+// Gamma propagates the first-order derivative of the function Gamma to u.
 func (u Fixed[T]) Gamma() Fixed[T] { return u.unary(dGamma(u.nominal)) }
 
+// Log propagates the first-order derivative of the function Log to u.
 func (u Fixed[T]) Log(base T) Fixed[T] { return u.unary(dLog(u.nominal, base)) }
 
+// Powi propagates the first-order derivative of the function Powi to u.
 func (u Fixed[T]) Powi(n int32) Fixed[T] { return u.unary(dPowi(u.nominal, n)) }
 
+// Powf propagates the first-order derivative of the function Powf to u.
 func (u Fixed[T]) Powf(p T) Fixed[T] { return u.unary(dPowf(u.nominal, p)) }
 
 func (u Fixed[T]) binary(o Fixed[T], d func(T, T) (T, T, T)) Fixed[T] {
