@@ -130,7 +130,8 @@ macro_rules! suite {
     };
 }
 suite!(f64_lanes, cases_lanes_equal_scalar_f64, f64, u64, |v| v);
-suite!(f32_lanes, cases_lanes_equal_scalar_f32, f32, u32, |v| v as f32);
+suite!(f32_lanes, cases_lanes_equal_scalar_f32, f32, u32, |v| v
+    as f32);
 
 type Op = fn(
     &[UncertainN<f64, 2>],
