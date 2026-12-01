@@ -36,12 +36,12 @@ func MonteCarlo(inputs []Uncertain, f func(x []float64) float64, samples int, se
 		for i := range z {
 			z[i] = rng.normal()
 		}
-		for i := range x {
+		for i, input := range inputs {
 			offset := 0.0
 			for j, l := range lower[i][:i+1] {
 				offset += float64(l * z[j])
 			}
-			x[i] = inputs[i].Nominal() + offset
+			x[i] = input.Nominal() + offset
 		}
 		ys[draw] = f(x)
 	}
@@ -61,19 +61,22 @@ func MonteCarlo(inputs []Uncertain, f func(x []float64) float64, samples int, se
 	return r
 }
 
-// mcOrder maps IEEE bit patterns to the signed total_cmp ordering, including NaNs.
-func mcOrder(x float64) int64 {
-	b := int64(math.Float64bits(x))
-	return b ^ int64(uint64(b>>63)>>1)
+// mcOrder maps IEEE bit patterns to total_cmp order, including signed zeros and NaNs.
+func mcOrder(x float64) uint64 {
+	b := math.Float64bits(x)
+	if b>>63 != 0 { return ^b }
+	return b | 1<<63
 }
 
-func mcRank(samples, perMille int) int {
-	hi, lo := bits.Mul64(uint64(samples), uint64(perMille))
+func mcRank(samples int, perMille uint64) int {
+	if samples <= 0 || perMille > 1000 { return 0 }
+	hi, lo := bits.Mul64(uint64(samples), perMille)
 	q, remainder := bits.Div64(hi, lo, 1000)
 	if remainder != 0 {
 		q++
 	}
-	return int(max(uint64(1), min(q, uint64(samples)))) - 1
+	if q > math.MaxInt { return samples-1 }
+	return max(1, min(int(q), samples)) - 1
 }
 
 type mcRng struct {

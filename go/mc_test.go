@@ -11,7 +11,8 @@ import (
 
 func mcSpec(t *testing.T, path, marker string) float64 {
 	t.Helper()
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile("../docs/monte-carlo.md")
+	if path == "../docs/f32.md" { data, err = os.ReadFile("../docs/f32.md") }
 	check(t, err == nil, err)
 	_, tail, found := strings.Cut(string(data), marker)
 	check(t, found, marker)
@@ -123,6 +124,7 @@ func TestMonteCarloAgreement(t *testing.T) {
 		r := MonteCarlo(inputs, func(v []float64) float64 { return math.Sin(v[0]) * v[1] }, 10000, seed)
 		return [4]uint64{math.Float64bits(r.Mean), math.Float64bits(r.StdDev), math.Float64bits(r.Low), math.Float64bits(r.High)}
 	}
-	check(t, run(7) == run(7) && run(7) != run(8), "seed reproducibility")
+	first, repeated, different := run(7), run(7), run(8)
+	check(t, first == repeated && first != different, "seed reproducibility")
 	check(t, MonteCarlo(nil, func([]float64) float64 { return 4 }, 100, 1) == (McResult{100, 4, 0, 4, 4}), "degenerate")
 }
