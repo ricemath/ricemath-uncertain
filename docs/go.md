@@ -29,18 +29,8 @@ require github.com/ricemath/ricemath-uncertain-rust/go v0.0.0
 replace github.com/ricemath/ricemath-uncertain-rust/go => ../ricemath-uncertain-rust/go
 ```
 
-Import it with:
-
-```go
-import "github.com/ricemath/ricemath-uncertain-rust/go"
-```
-
-The library has no third-party module dependency and no `go.sum`. Values and results are managed by Go; there
-are no handles to free. Copies preserve input identities. Separate `New` calls create independent inputs. The
-zero value of `Uncertain` is exact zero. Returned derivative slices are copies, so modifying them does not
-change the value. Choose consistent units: nominal values and deviations use the same units, variances use
-squared units, and covariance uses the product of input units. Trigonometric arguments and
-inverse-trigonometric results use radians.
+The library has no third-party dependencies or `go.sum`. Copies preserve input identities; separate `New`
+calls create independent inputs. Use consistent units and radians for trigonometric arguments.
 
 ## API
 
@@ -71,14 +61,12 @@ Go uses methods instead of operators: `a.Add(b)`, `a.AddFloat(2)`, and `uncertai
 | `monte_carlo`, `McResult`, `agrees_with` | `MonteCarlo`, `McResult`, `AgreesWith` |
 | `UncertainError` | `UncertainError` and the `Err...` values below |
 
-`Fixed[T]` also has the arithmetic, inspection and math methods listed above. Its input count `n` is fixed
-when calling `InputN` or `ExactN`, rather than a Go type parameter; `CorrelatedN` derives it from the nominal
-slice length. Storage uses slices and allocates, unlike Rust's allocation-free fixed arrays. Declare shared
-inputs by equal indices with consistent deviations; do not mix unrelated input bases. Operations on different
-input counts panic. `InputN` returns `(Fixed[T], bool)` and rejects invalid indices or dimensions, negative
-deviations and NaN deviations. `ExactN` panics for negative `n`. `CorrelatedN` returns `([]Fixed[T], bool)`
-and accepts empty and singular positive semidefinite matrices. Its type-dependent tolerance follows [the f32
-specification](f32.md).
+`Fixed[T]` has the arithmetic, inspection and math methods above. Input count `n` is fixed at `InputN` or
+`ExactN`; `CorrelatedN` derives it from the nominal slice length. Storage uses allocated slices.
+Use equal indices and consistent deviations for shared inputs. Different input counts panic.
+`InputN` returns `(Fixed[T], bool)`; invalid dimensions, indices, negative or NaN deviations return false.
+`ExactN` panics for negative `n`. `CorrelatedN` returns `([]Fixed[T], bool)` and accepts empty and singular
+positive semidefinite matrices, with tolerance from [the f32 specification](f32.md).
 
 `CorrelatedValues` takes nominal values and a nested row-major covariance matrix. It accepts empty and
 singular positive semidefinite matrices. Symmetry and Cholesky residual checks use `1e-12` times the largest
@@ -86,14 +74,11 @@ absolute covariance entry. `CovarianceMatrix` returns a nested symmetric matrix.
 deviation is zero.
 
 `MonteCarlo(inputs, f, samples, seed)` takes `[]Uncertain`, a `func([]float64) float64`, an `int` sample count
-and a `uint64` seed. Its `McResult` fields are `Samples`, `Mean`, `StdDev`, `Low` and `High`. It draws
-correlated normal inputs and reports sample deviation (divisor `samples - 1`) and nearest-rank 2.5% and 97.5%
-quantiles. The callback receives reused storage and must not retain that slice. Zero or negative samples or an
-unfactorable covariance give NaN summary fields; one sample gives NaN deviation. `result.AgreesWith(linear,
-relTol)` compares linear and sampled deviations, using the sampled deviation as the relative scale. See [Monte
-Carlo mode](monte-carlo.md) for the method and its limits.
+and a `uint64` seed. It draws correlated normals; the callback must not retain its reused input slice.
+`McResult` holds `Samples`, `Mean`, `StdDev`, `Low` and `High` (nearest-rank 2.5% and 97.5% quantiles).
+`AgreesWith` compares sampled and linear deviations. See [Monte Carlo mode](monte-carlo.md) for limits.
 
-Rust's batch functions and `batch_kernel` have no Go counterparts; Go callers can loop over scalar values.
+Rust's batch functions have no Go counterparts; Go callers can loop over scalar values.
 
 ## Errors
 
@@ -145,20 +130,17 @@ From the repository root, run the examples and document checks with:
 cd go && go test -race -run 'Example|Docs' -v ./...
 ```
 
-`go/example_test.go` contains six executable examples with checked output. `TestDocsGoHoldsTheExample` in
-`go/docs_test.go` checks both marked snippets and reports the document line for an output mismatch.
-`TestDocsGoNamesEveryFunction` checks the documented entry points. Arithmetic and math fixture replays
-exercise both oracle routes, while fixed-size replays cover `float64` and `float32` with at most four inputs.
-The generator and fixture headers define the independent routes and tolerances; the tests do not generate
-their expected values from this implementation.
+`go/example_test.go` has six checked examples. In `go/docs_test.go`, `TestDocsGoHoldsTheExample` checks both
+marked snippets and reports output mismatch lines; `TestDocsGoNamesEveryFunction` checks entry points.
+Arithmetic and math fixtures replay both oracle routes at header tolerances. Fixed-size replays cover
+`float64` and `float32` with at most four inputs.
 
 Run `nice -n 10 tools/gate.sh` for the project gate. Its Go steps check:
 
 - Standard-library-only module, build and `go vet`.
 - `gofumpt`, `goimports`, `staticcheck` and `golangci-lint`.
 - `go test -race` and one iteration of each benchmark.
-- Cross builds for linux/arm64, darwin/arm64, windows/amd64, js/wasm and
-  big-endian linux/s390x.
+- Cross builds for linux/arm64, darwin/arm64, windows/amd64, js/wasm and big-endian linux/s390x.
 
 The gate reports unavailable optional tools as skipped and ends with `gate: green` on success.
 
@@ -187,8 +169,6 @@ For error handling, also import `errors`:
 _, err := uncertain.New(1, -0.1)
 fmt.Println("invalid deviation:", errors.Is(err, uncertain.ErrInvalidStdDev))
 ```
-
-The two examples print, in order:
 
 <!-- expected output of go/example_test.go -->
 ```text
