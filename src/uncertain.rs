@@ -392,6 +392,31 @@ impl Uncertain {
     }
 
     /// Returns `pow(self, rhs)`, retaining correlations between both operands.
+    ///
+    /// # Usage
+    /// Use when the exponent `rhs` is uncertain; for an exact exponent use
+    /// [`Uncertain::powf`] or [`Uncertain::powi`]. `rhs` is dimensionless.
+    /// The base slope follows the `powf` rules; the exponent slope is NaN for `self <= 0`,
+    /// which matters only if `rhs` has uncertain inputs.
+    /// For `f32` use [`UncertainN`](crate::UncertainN).
+    /// Mistake: building the same quantity twice with [`Uncertain::new`] loses its correlation.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// let base = Uncertain::new(2.0, 0.1).unwrap();
+    /// let exponent = Uncertain::new(3.0, 0.2).unwrap();
+    /// let y = base.pow(&exponent);
+    /// assert!((y.nominal() - 8.0).abs() < 1e-12);
+    /// let expected = (12.0 * 0.1_f64).hypot(8.0 * 2.0_f64.ln() * 0.2);
+    /// assert!((y.std_dev() - expected).abs() < 1e-12);
+    /// ```
+    ///
+    /// # See also
+    /// - [`Uncertain::powf`]: exact real exponent.
+    /// - [`Uncertain::powi`]: exact integer exponent.
+    /// - [`Uncertain::exp`]: base e.
+    /// - [`UncertainN::pow`](crate::UncertainN::pow): fixed-size form, also `f32`.
     #[must_use]
     pub fn pow(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_pow(self.nominal, rhs.nominal);
@@ -399,6 +424,30 @@ impl Uncertain {
     }
 
     /// Returns `atan2(self, rhs)`, retaining correlations between both operands.
+    ///
+    /// # Usage
+    /// Use for the angle, in radians, of the point (`x = rhs`, `y = self`); it keeps the
+    /// quadrant, which [`Uncertain::atan`] of a quotient does not.
+    /// `self` and `rhs` must have the same unit. The derivatives are NaN at the origin
+    /// and on the branch cut (`y == 0` with `x < 0`).
+    /// For `f32` use [`UncertainN`](crate::UncertainN).
+    /// Mistakes: the receiver is `y`, not `x`; the result is not in degrees.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// let y = Uncertain::new(1.0, 0.1).unwrap();
+    /// let x = Uncertain::new(1.0, 0.1).unwrap();
+    /// let angle = y.atan2(&x);
+    /// assert!((angle.nominal() - core::f64::consts::FRAC_PI_4).abs() < 1e-12);
+    /// assert!((angle.std_dev() - 0.05_f64.hypot(0.05)).abs() < 1e-12);
+    /// ```
+    ///
+    /// # See also
+    /// - [`Uncertain::atan`]: one argument, no quadrant.
+    /// - [`Uncertain::hypot`]: the radius of the same point.
+    /// - [`Uncertain::tan`]: tangent of an angle.
+    /// - [`UncertainN::atan2`](crate::UncertainN::atan2): fixed-size form, also `f32`.
     #[must_use]
     pub fn atan2(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_atan2(self.nominal, rhs.nominal);
@@ -406,6 +455,30 @@ impl Uncertain {
     }
 
     /// Returns `hypot(self, rhs)`, retaining correlations between both operands.
+    ///
+    /// # Usage
+    /// Use for the length `sqrt(self^2 + rhs^2)` of a vector; prefer it to squaring,
+    /// adding and calling [`Uncertain::sqrt`], which can overflow in the squares.
+    /// `self` and `rhs` must have the same unit; the result has that unit.
+    /// The derivatives are NaN at the origin.
+    /// For `f32` use [`UncertainN`](crate::UncertainN).
+    /// Mistake: mixing units, for example metres with millimetres.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// let a = Uncertain::new(3.0, 0.1).unwrap();
+    /// let b = Uncertain::new(4.0, 0.1).unwrap();
+    /// let length = a.hypot(&b);
+    /// assert!((length.nominal() - 5.0).abs() < 1e-12);
+    /// assert!((length.std_dev() - 0.1).abs() < 1e-12);
+    /// ```
+    ///
+    /// # See also
+    /// - [`Uncertain::atan2`]: the angle of the same point.
+    /// - [`Uncertain::sqrt`]: root of one value.
+    /// - [`Uncertain::abs`]: magnitude of one value.
+    /// - [`UncertainN::hypot`](crate::UncertainN::hypot): fixed-size form, also `f32`.
     #[must_use]
     pub fn hypot(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_hypot(self.nominal, rhs.nominal);
@@ -465,6 +538,29 @@ impl Uncertain {
 }
 
 /// Returns the covariance contributed by shared independent inputs.
+///
+/// # Usage
+/// Use to see how two results vary together; use [`correlation`] for a unitless
+/// coefficient and [`covariance_matrix`] for many values.
+/// The unit is the unit of `a` times the unit of `b`.
+/// Only shared inputs count: values from separate [`Uncertain::new`] calls give 0.
+/// For `f32` use [`UncertainN::covariance`](crate::UncertainN::covariance).
+/// Mistake: reading a covariance as a correlation coefficient.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, covariance};
+/// let x = Uncertain::new(10.0, 0.5).unwrap();
+/// let y = &x * 2.0;
+/// assert!((covariance(&x, &y) - 0.5).abs() < 1e-12);
+/// ```
+///
+/// # See also
+/// - [`correlation`]: normalized by both deviations.
+/// - [`covariance_matrix`]: every pair of a slice.
+/// - [`Uncertain::variance`]: covariance of a value with itself.
+/// - [`covariance_batch`](crate::covariance_batch): batch form for fixed-size values.
+/// - [`correlated_values`]: the reverse, inputs from a covariance matrix.
 #[must_use]
 pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
     scaled_covariance(a, b, 1.0, 1.0)
@@ -488,6 +584,28 @@ fn scaled_covariance(a: &Uncertain, b: &Uncertain, sa: f64, sb: f64) -> f64 {
 }
 
 /// Returns the correlation coefficient, or NaN if either deviation is zero.
+///
+/// # Usage
+/// Use for the unitless strength of the linear relation of two values; use
+/// [`covariance`] when you need the value in units.
+/// `a` and `b` may have different units. Only shared inputs correlate them.
+/// An exact value has deviation 0, so the result is NaN.
+/// For `f32` use [`UncertainN::correlation`](crate::UncertainN::correlation).
+/// Mistake: comparing the result with `==`; allow for rounding and check for NaN.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, correlation};
+/// let x = Uncertain::new(10.0, 0.5).unwrap();
+/// let y = -&x;
+/// assert!((correlation(&x, &y) + 1.0).abs() < 1e-12);
+/// assert!(correlation(&x, &Uncertain::exact(1.0)).is_nan());
+/// ```
+///
+/// # See also
+/// - [`covariance`]: not normalized, has units.
+/// - [`covariance_matrix`]: covariances of every pair.
+/// - [`UncertainN::correlation`](crate::UncertainN::correlation): fixed-size form, also `f32`.
 #[must_use]
 pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     let (sa, sb) = (a.std_dev(), b.std_dev());
@@ -499,6 +617,28 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
 }
 
 /// Returns the symmetric covariance matrix of the given values.
+///
+/// # Usage
+/// Use for all pairs of several results; for one pair use [`covariance`].
+/// Entry `[i][j]` has the unit of `values[i]` times the unit of `values[j]`.
+/// The diagonal holds variances, not standard deviations.
+/// An empty slice gives an empty matrix.
+/// For `f32` use [`UncertainN::covariance`](crate::UncertainN::covariance) for each pair.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, covariance_matrix};
+/// let x = Uncertain::new(10.0, 0.5).unwrap();
+/// let y = &x * 2.0;
+/// let matrix = covariance_matrix(&[x, y]);
+/// assert_eq!(matrix, [[0.25, 0.5], [0.5, 1.0]]);
+/// ```
+///
+/// # See also
+/// - [`correlated_values`]: the inverse, inputs from a covariance matrix.
+/// - [`covariance`]: one pair.
+/// - [`correlation`]: one pair, normalized.
+/// - [`covariance_batch`](crate::covariance_batch): element-wise pairs, not all pairs.
 #[must_use]
 pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
     let mut result = vec![vec![0.0; values.len()]; values.len()];
@@ -519,13 +659,41 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
 /// Accepted asymmetry is averaged before factorization. Negative residual pivots
 /// within tolerance are clamped to zero. See `docs/core-spec.md` for validation.
 ///
+/// # Usage
+/// Use when inputs are correlated, for example from one fit; for independent inputs
+/// use [`Uncertain::new`]. `nominals[i]` is in its own unit and `cov[i][j]` in the unit
+/// of `i` times the unit of `j`. `cov` must be `n` by `n` for `n` nominals.
+/// For `f32` use [`UncertainN::correlated`](crate::UncertainN::correlated), whose tolerance
+/// factor is `64 * f32::EPSILON` (7.63e-6), not `1e-12`.
+/// Mistake: putting standard deviations on the diagonal; it takes variances.
+///
 /// # Errors
 /// Empty slices return `Ok` with an empty vector; a mismatched or ragged matrix
 /// returns `Err(UncertainError::DimensionMismatch)`; a non-finite entry returns
 /// `Err(UncertainError::NonFiniteCovariance)`; an asymmetric matrix returns
 /// `Err(UncertainError::NotSymmetric)`; a matrix that is not positive semidefinite
 /// returns `Err(UncertainError::NotPositiveSemidefinite)`; a zero matrix returns
-/// `Ok` with standard deviation 0.
+/// `Ok` with standard deviation 0. Exhausted input identities return
+/// `Err(UncertainError::VarIdExhausted)`.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{UncertainError, correlated_values, covariance};
+/// fn main() -> Result<(), UncertainError> {
+///     let cov = [vec![4.0, 2.0], vec![2.0, 9.0]];
+///     let values = correlated_values(&[1.0, 5.0], &cov)?;
+///     assert_eq!(values[1].nominal(), 5.0);
+///     // Tolerance: 1e-12 times the largest entry of the matrix.
+///     assert!((covariance(&values[0], &values[1]) - 2.0).abs() <= 9e-12);
+///     Ok(())
+/// }
+/// ```
+///
+/// # See also
+/// - [`covariance_matrix`]: the inverse, the matrix of existing values.
+/// - [`Uncertain::new`]: one independent input.
+/// - [`correlation`]: coefficient of two results.
+/// - [`UncertainN::correlated`](crate::UncertainN::correlated): fixed-size form, returns `Option`.
 pub fn correlated_values(
     nominals: &[f64],
     cov: &[Vec<f64>],
@@ -763,6 +931,27 @@ impl Neg for Uncertain {
 }
 
 /// Returns the erf function with first-order uncertainty propagation.
+///
+/// # Usage
+/// Use for the error function; use [`erfc`] for `1 - erf(x)`, above all for large
+/// positive `x`, where the subtraction loses digits.
+/// `value` is dimensionless; the derivative is defined for every finite argument.
+/// For `f32` use [`UncertainN::erf`](crate::UncertainN::erf).
+/// Mistake: using it as the normal CDF without scaling the argument by `1 / sqrt(2)`.
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::{Uncertain, erf};
+/// let y = erf(&Uncertain::new(0.0, 0.1).unwrap());
+/// assert_eq!(y.nominal(), 0.0);
+/// let expected = core::f64::consts::FRAC_2_SQRT_PI * 0.1;
+/// assert!((y.std_dev() - expected).abs() < 1e-12);
+/// ```
+///
+/// # See also
+/// - [`erfc`]: the complement.
+/// - [`gamma`]: the other special function.
+/// - [`UncertainN::erf`](crate::UncertainN::erf): fixed-size form, also `f32`.
 #[must_use]
 pub fn erf(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_erf(value.nominal);
