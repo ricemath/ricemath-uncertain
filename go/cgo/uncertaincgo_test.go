@@ -65,7 +65,7 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 func closeEnough(t *testing.T, got, want, tolerance float64) {
 	t.Helper()
 	if got != want && !(math.IsNaN(got) && math.IsNaN(want)) &&
-		(math.IsNaN(got) || math.IsNaN(want) || math.IsInf(got, 0) || math.Abs(got-want) > tolerance*math.Abs(want)) {
+		(math.IsNaN(got) || math.IsNaN(want) || math.IsInf(got, 0) || math.IsInf(want, 0) || math.Abs(got-want) > tolerance*math.Abs(want)) {
 		t.Fatalf("got %.17g, want %.17g (tolerance %g)", got, want, tolerance)
 	}
 }
