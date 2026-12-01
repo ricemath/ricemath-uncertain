@@ -1,6 +1,20 @@
 #include "ricemath_uncertain.h"
 #include <stdio.h>
 
+static int print_result(const char *name, const rm_uncertain *value)
+{
+    double nominal;
+    double deviation;
+    if (rm_uncertain_nominal(value, &nominal) != RM_UNCERTAIN_OK) {
+        return 0;
+    }
+    if (rm_uncertain_std_dev(value, &deviation) != RM_UNCERTAIN_OK) {
+        return 0;
+    }
+    printf("%s: %.15g %.15g\n", name, nominal, deviation);
+    return 1;
+}
+
 int main(void)
 {
     const double nominals[] = {3.0, 2.0};
@@ -9,8 +23,6 @@ int main(void)
     rm_uncertain *xy[2] = {NULL, NULL};
     rm_uncertain *r[4] = {NULL, NULL, NULL, NULL};
     rm_uncertain *h = NULL;
-    double nominal;
-    double deviation;
     double correlation;
     int32_t status;
     int result = 1;
@@ -30,13 +42,9 @@ int main(void)
         goto cleanup;
     }
     for (size_t i = 0; i < 4; ++i) {
-        if (rm_uncertain_nominal(r[i], &nominal) != RM_UNCERTAIN_OK) {
+        if (!print_result(names[i], r[i])) {
             goto cleanup;
         }
-        if (rm_uncertain_std_dev(r[i], &deviation) != RM_UNCERTAIN_OK) {
-            goto cleanup;
-        }
-        printf("%s: %.15g %.15g\n", names[i], nominal, deviation);
     }
     if (rm_uncertain_correlation(r[0], r[1], &correlation) != RM_UNCERTAIN_OK) {
         goto cleanup;
