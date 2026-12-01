@@ -56,7 +56,8 @@ pub struct Uncertain {
 }
 
 impl Uncertain {
-    /// Creates an independent input. Negative and NaN deviations are rejected.
+    /// Creates an independent input.
+    /// A NaN or negative deviation returns `Err(UncertainError::InvalidStdDev)`; `-0.0` returns `Ok`.
     pub fn new(nominal: f64, std_dev: f64) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || std_dev < 0.0 {
             return Err(UncertainError::InvalidStdDev);
@@ -409,6 +410,12 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
 /// with absolute tolerance `1e-12 * max(abs(cov[i][j]))` (zero for a zero matrix).
 /// Accepted asymmetry is averaged before factorization. Negative residual pivots
 /// within tolerance are clamped to zero. See `docs/core-spec.md` for validation.
+/// Empty slices return `Ok` with an empty vector; a mismatched or ragged matrix
+/// returns `Err(UncertainError::DimensionMismatch)`; a non-finite entry returns
+/// `Err(UncertainError::NonFiniteCovariance)`; an asymmetric matrix returns
+/// `Err(UncertainError::NotSymmetric)`; a matrix that is not positive semidefinite
+/// returns `Err(UncertainError::NotPositiveSemidefinite)`; a zero matrix returns
+/// `Ok` with standard deviation 0.
 pub fn correlated_values(
     nominals: &[f64],
     cov: &[Vec<f64>],
