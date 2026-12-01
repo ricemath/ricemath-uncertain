@@ -168,10 +168,6 @@ neon_kernels! {
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
-    #![expect(
-        clippy::indexing_slicing,
-        reason = "test code: fixed-size column tables"
-    )]
     use super::*;
 
     struct Rng(u64);
@@ -200,7 +196,7 @@ mod tests {
                     let draw = |r: &mut Rng| {
                         let x = r.next();
                         if x % 5 == 0 {
-                            specials[(x >> 8) as usize % specials.len()]
+                            specials.get((x >> 8) as usize % specials.len()).copied().unwrap_or_default()
                         } else {
                             from(r.next())
                         }
@@ -209,7 +205,7 @@ mod tests {
                 }
 
                 fn col(v: &[[T; 6]], i: usize) -> std::vec::Vec<T> {
-                    v.iter().map(|l| l[i]).collect()
+                    v.iter().map(|l| l.get(i).copied().unwrap_or_default()).collect()
                 }
 
                 fn bits(v: &[T]) -> std::vec::Vec<u64> {
@@ -218,9 +214,9 @@ mod tests {
 
                 fn check(v: &[[T; 6]]) {
                     let n = v.len();
-                    let c: std::vec::Vec<_> = (0..6).map(|i| col(v, i)).collect();
+                    let c: [std::vec::Vec<T>; 6] = core::array::from_fn(|i| col(v, i));
                     for op in [Op::Add, Op::Sub, Op::Mul, Op::Div] {
-                        let mut p = std::vec![std::vec![0.0; n]; 3];
+                        let mut p: [std::vec::Vec<T>; 3] = core::array::from_fn(|_| std::vec![0.0; n]);
                         let mut q = p.clone();
                         if let [a, b, z] = &mut p[..] {
                             // SAFETY: this module is compiled only with NEON enabled.
@@ -229,8 +225,8 @@ mod tests {
                         if let [a, b, z] = &mut q[..] {
                             kernel::nominal_and_factors(op, &c[0], &c[1], a, b, z);
                         }
-                        for i in 0..3 {
-                            assert_eq!(bits(&p[i]), bits(&q[i]), "factors {op:?} lanes {n}");
+                        for (actual, expected) in p.iter().zip(&q) {
+                            assert_eq!(bits(actual), bits(expected), "factors {op:?} lanes {n}");
                         }
                     }
                     let lane = Lane { left: &c[0], right: &c[1], a_d: &c[2], b_d: &c[3], a_s: &c[4], b_s: &c[5] };
