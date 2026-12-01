@@ -8,9 +8,10 @@ from numbers import Real
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from types import NotImplementedType
 
-from ._errors import check
+from ._errors import DimensionMismatchError, check
 from ._native import lib
 
 
@@ -112,6 +113,124 @@ class Uncertain:
     def __neg__(self) -> Uncertain:
         return self._call("neg", self._handle)
 
+    def exp(self) -> Uncertain:
+        """Apply the native exp function, retaining correlations."""
+        return self._call("exp", self._handle)
+
+    def exp2(self) -> Uncertain:
+        """Apply the native exp2 function, retaining correlations."""
+        return self._call("exp2", self._handle)
+
+    def exp_m1(self) -> Uncertain:
+        """Apply the native exp_m1 function, retaining correlations."""
+        return self._call("exp_m1", self._handle)
+
+    def ln(self) -> Uncertain:
+        """Apply the native ln function, retaining correlations."""
+        return self._call("ln", self._handle)
+
+    def ln_1p(self) -> Uncertain:
+        """Apply the native ln_1p function, retaining correlations."""
+        return self._call("ln_1p", self._handle)
+
+    def log10(self) -> Uncertain:
+        """Apply the native log10 function, retaining correlations."""
+        return self._call("log10", self._handle)
+
+    def log2(self) -> Uncertain:
+        """Apply the native log2 function, retaining correlations."""
+        return self._call("log2", self._handle)
+
+    def sqrt(self) -> Uncertain:
+        """Apply the native sqrt function, retaining correlations."""
+        return self._call("sqrt", self._handle)
+
+    def cbrt(self) -> Uncertain:
+        """Apply the native cbrt function, retaining correlations."""
+        return self._call("cbrt", self._handle)
+
+    def sin(self) -> Uncertain:
+        """Apply the native sin function, retaining correlations."""
+        return self._call("sin", self._handle)
+
+    def cos(self) -> Uncertain:
+        """Apply the native cos function, retaining correlations."""
+        return self._call("cos", self._handle)
+
+    def tan(self) -> Uncertain:
+        """Apply the native tan function, retaining correlations."""
+        return self._call("tan", self._handle)
+
+    def asin(self) -> Uncertain:
+        """Apply the native asin function, retaining correlations."""
+        return self._call("asin", self._handle)
+
+    def acos(self) -> Uncertain:
+        """Apply the native acos function, retaining correlations."""
+        return self._call("acos", self._handle)
+
+    def atan(self) -> Uncertain:
+        """Apply the native atan function, retaining correlations."""
+        return self._call("atan", self._handle)
+
+    def sinh(self) -> Uncertain:
+        """Apply the native sinh function, retaining correlations."""
+        return self._call("sinh", self._handle)
+
+    def cosh(self) -> Uncertain:
+        """Apply the native cosh function, retaining correlations."""
+        return self._call("cosh", self._handle)
+
+    def tanh(self) -> Uncertain:
+        """Apply the native tanh function, retaining correlations."""
+        return self._call("tanh", self._handle)
+
+    def asinh(self) -> Uncertain:
+        """Apply the native asinh function, retaining correlations."""
+        return self._call("asinh", self._handle)
+
+    def acosh(self) -> Uncertain:
+        """Apply the native acosh function, retaining correlations."""
+        return self._call("acosh", self._handle)
+
+    def atanh(self) -> Uncertain:
+        """Apply the native atanh function, retaining correlations."""
+        return self._call("atanh", self._handle)
+
+    def abs(self) -> Uncertain:
+        """Apply the native abs function, retaining correlations."""
+        return self._call("abs", self._handle)
+
+    def __abs__(self) -> Uncertain:
+        return self.abs()
+
+    def log(self, base: float) -> Uncertain:
+        """Take the logarithm with a constant base."""
+        return self._call("log", self._handle, base)
+
+    def powf(self, exponent: float) -> Uncertain:
+        """Raise to a constant real exponent."""
+        return self._call("powf", self._handle, exponent)
+
+    def powi(self, exponent: int) -> Uncertain:
+        """Raise to a signed 32-bit integer exponent."""
+        if not -(2**31) <= exponent < 2**31:
+            message = "exponent must fit int32_t"
+            raise OverflowError(message)
+        return self._call("powi", self._handle, exponent)
+
+    def pow(self, other: Uncertain) -> Uncertain:
+        """Apply native pow with a correlated operand."""
+        return self._combine(other, "pow", reverse=False)
+
+    def atan2(self, other: Uncertain) -> Uncertain:
+        """Apply native atan2 with a correlated operand."""
+        return self._combine(other, "atan2", reverse=False)
+
+    def hypot(self, other: Uncertain) -> Uncertain:
+        """Apply native hypot with a correlated operand."""
+        return self._combine(other, "hypot", reverse=False)
+
     def __repr__(self) -> str:
         return f"Uncertain(nominal={self.nominal!r}, std_dev={self.std_dev!r})"
 
@@ -142,3 +261,51 @@ def covariance(a: Uncertain, b: Uncertain) -> float:
 def correlation(a: Uncertain, b: Uncertain) -> float:
     """Return correlation, or NaN if either deviation is zero."""
     return a.correlation(b)
+
+
+def erf(x: Uncertain) -> Uncertain:
+    """Apply the native erf function, retaining correlations."""
+    return Uncertain._call("erf", x._handle)
+
+
+def erfc(x: Uncertain) -> Uncertain:
+    """Apply the native erfc function, retaining correlations."""
+    return Uncertain._call("erfc", x._handle)
+
+
+def gamma(x: Uncertain) -> Uncertain:
+    """Apply the native gamma function, retaining correlations."""
+    return Uncertain._call("gamma", x._handle)
+
+
+def correlated_values(nominals: Sequence[float], cov: Sequence[Sequence[float]]) -> list[Uncertain]:
+    """Create correlated inputs from a square covariance matrix.
+
+    Check row lengths here: C receives a flat row-major n*n array and cannot
+    perform the Rust API's row-length validation.
+    """
+    n = len(nominals)
+    if len(cov) != n or any(len(row) != n for row in cov):
+        raise DimensionMismatchError(2)
+    handles = (c.c_void_p * n)()
+    check(
+        lib.rm_uncertain_correlated_values(
+            (c.c_double * n)(*nominals),
+            (c.c_double * (n * n))(*(entry for row in cov for entry in row)),
+            n,
+            handles,
+        )
+    )
+    return [Uncertain._owned(c.c_void_p(handle)) for handle in handles]
+
+
+def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
+    """Return the covariance matrix in input order."""
+    n = len(values)
+    output = (c.c_double * (n * n))()
+    check(
+        lib.rm_uncertain_covariance_matrix(
+            (c.c_void_p * n)(*(value._handle for value in values)), n, output
+        )
+    )
+    return [list(output[i * n : (i + 1) * n]) for i in range(n)]
