@@ -124,7 +124,7 @@ func dAtan[T Float](x T) (T, T) {
 
 func dAtan2[T Float](y, x T) (T, T, T) {
 	h := hypotT(x, y)
-	valid := h != 0 && (y != 0 || !(x < 0))
+	valid := h != 0 && (y != 0 || x >= 0 || isNaN(x))
 	return lift2(math.Atan2, y, x), defined(valid, (x/h)/h), defined(valid, -(y/h)/h)
 }
 
