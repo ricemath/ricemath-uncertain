@@ -18,6 +18,17 @@ cleanup:
     return RM_UNCERTAIN_UNKNOWN_ERROR;
 }
 
+static int32_t calculate_results(rm_uncertain *const xy[2], rm_uncertain *r[4])
+{
+    CHECK(rm_uncertain_mul(xy[0], xy[1], &r[0]));
+    CHECK(rm_uncertain_div(xy[0], xy[1], &r[1]));
+    CHECK(rm_uncertain_sub(xy[0], xy[0], &r[2]));
+    CHECK(rm_uncertain_sin(xy[0], &r[3]));
+    return RM_UNCERTAIN_OK;
+cleanup:
+    return RM_UNCERTAIN_UNKNOWN_ERROR;
+}
+
 int main(void)
 {
     const double nominals[] = {3.0, 2.0};
@@ -29,10 +40,7 @@ int main(void)
     int32_t status;
     int result = 1;
     CHECK(rm_uncertain_correlated_values(nominals, matrix, 2, xy));
-    CHECK(rm_uncertain_mul(xy[0], xy[1], &r[0]));
-    CHECK(rm_uncertain_div(xy[0], xy[1], &r[1]));
-    CHECK(rm_uncertain_sub(xy[0], xy[0], &r[2]));
-    CHECK(rm_uncertain_sin(xy[0], &r[3]));
+    CHECK(calculate_results(xy, r));
     CHECK(print_results(r));
     CHECK(rm_uncertain_correlation(r[0], r[1], &correlation));
     printf("correlation: %.15g\n", correlation);
