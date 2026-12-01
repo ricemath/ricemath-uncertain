@@ -86,54 +86,56 @@ func TestFixedDimensionMismatch(t *testing.T) {
 }
 
 // Given n=1, all 31 math functions match Uncertain bits and independent scalar finite differences.
+type fixed64 = UncertainN[float64]
+
 func TestFixedFunctions(t *testing.T) {
 	cases := []struct {
 		name    string
-		fixed   func(UncertainN[float64]) UncertainN[float64]
+		fixed   func(fixed64) fixed64
 		dynamic func(Uncertain) Uncertain
 		scalar  func(float64) float64
 		x       float64
 	}{
-		{"Exp", UncertainN[float64].Exp, Uncertain.Exp, math.Exp, 0.5},
-		{"Exp2", UncertainN[float64].Exp2, Uncertain.Exp2, math.Exp2, 0.5},
-		{"ExpM1", UncertainN[float64].ExpM1, Uncertain.ExpM1, math.Expm1, 0.5},
-		{"Ln", UncertainN[float64].Ln, Uncertain.Ln, math.Log, 0.5},
-		{"Ln1p", UncertainN[float64].Ln1p, Uncertain.Ln1p, math.Log1p, 0.5},
-		{"Log10", UncertainN[float64].Log10, Uncertain.Log10, math.Log10, 0.5},
-		{"Log2", UncertainN[float64].Log2, Uncertain.Log2, math.Log2, 0.5},
-		{"Sqrt", UncertainN[float64].Sqrt, Uncertain.Sqrt, math.Sqrt, 0.5},
-		{"Cbrt", UncertainN[float64].Cbrt, Uncertain.Cbrt, math.Cbrt, 0.5},
-		{"Sin", UncertainN[float64].Sin, Uncertain.Sin, math.Sin, 0.5},
-		{"Cos", UncertainN[float64].Cos, Uncertain.Cos, math.Cos, 0.5},
-		{"Tan", UncertainN[float64].Tan, Uncertain.Tan, math.Tan, 0.5},
-		{"Asin", UncertainN[float64].Asin, Uncertain.Asin, math.Asin, 0.5},
-		{"Acos", UncertainN[float64].Acos, Uncertain.Acos, math.Acos, 0.5},
-		{"Atan", UncertainN[float64].Atan, Uncertain.Atan, math.Atan, 0.5},
-		{"Sinh", UncertainN[float64].Sinh, Uncertain.Sinh, math.Sinh, 0.5},
-		{"Cosh", UncertainN[float64].Cosh, Uncertain.Cosh, math.Cosh, 0.5},
-		{"Tanh", UncertainN[float64].Tanh, Uncertain.Tanh, math.Tanh, 0.5},
-		{"Asinh", UncertainN[float64].Asinh, Uncertain.Asinh, math.Asinh, 0.5},
-		{"Acosh", UncertainN[float64].Acosh, Uncertain.Acosh, math.Acosh, 1.5},
-		{"Atanh", UncertainN[float64].Atanh, Uncertain.Atanh, math.Atanh, 0.5},
-		{"Abs", UncertainN[float64].Abs, Uncertain.Abs, math.Abs, -0.5},
-		{"Erf", UncertainN[float64].Erf, Erf, math.Erf, 0.5},
-		{"Erfc", UncertainN[float64].Erfc, Erfc, math.Erfc, 0.5},
-		{"Gamma", UncertainN[float64].Gamma, Gamma, math.Gamma, 0.5},
-		{"Log", func(u UncertainN[float64]) UncertainN[float64] { return u.Log(3) }, func(u Uncertain) Uncertain { return u.Log(3) }, func(x float64) float64 { return math.Log(x) / math.Log(3) }, 0.5},
-		{"Powi", func(u UncertainN[float64]) UncertainN[float64] { return u.Powi(3) }, func(u Uncertain) Uncertain { return u.Powi(3) }, func(x float64) float64 { return x * x * x }, 0.5},
-		{"Powf", func(u UncertainN[float64]) UncertainN[float64] { return u.Powf(2.5) }, func(u Uncertain) Uncertain { return u.Powf(2.5) }, func(x float64) float64 { return math.Pow(x, 2.5) }, 0.5},
-		{"Pow", fixedSelf(UncertainN[float64].Pow), fixedSelf(Uncertain.Pow), func(x float64) float64 { return math.Pow(x, x) }, 0.5},
-		{"Atan2", fixedSelf(UncertainN[float64].Atan2), fixedSelf(Uncertain.Atan2), func(x float64) float64 { return math.Atan2(x, x) }, 0.5},
-		{"Hypot", fixedSelf(UncertainN[float64].Hypot), fixedSelf(Uncertain.Hypot), func(x float64) float64 { return math.Hypot(x, x) }, 0.5},
-		{"Add", fixedSelf(UncertainN[float64].Add), fixedSelf(Uncertain.Add), func(x float64) float64 { return x + x }, 0.5},
-		{"Sub", fixedSelf(UncertainN[float64].Sub), fixedSelf(Uncertain.Sub), func(x float64) float64 { return x - x }, 0.5},
-		{"Mul", fixedSelf(UncertainN[float64].Mul), fixedSelf(Uncertain.Mul), func(x float64) float64 { return x * x }, 0.5},
-		{"Div", fixedSelf(UncertainN[float64].Div), fixedSelf(Uncertain.Div), func(x float64) float64 { return x / x }, 0.5},
-		{"AddFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.AddFloat(2) }, func(u Uncertain) Uncertain { return u.AddFloat(2) }, func(x float64) float64 { return x + 2 }, 0.5},
-		{"SubFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.SubFloat(2) }, func(u Uncertain) Uncertain { return u.SubFloat(2) }, func(x float64) float64 { return x - 2 }, 0.5},
-		{"MulFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.MulFloat(2) }, func(u Uncertain) Uncertain { return u.MulFloat(2) }, func(x float64) float64 { return x * 2 }, 0.5},
-		{"DivFloat", func(u UncertainN[float64]) UncertainN[float64] { return u.DivFloat(2) }, func(u Uncertain) Uncertain { return u.DivFloat(2) }, func(x float64) float64 { return x / 2 }, 0.5},
-		{"Neg", UncertainN[float64].Neg, Uncertain.Neg, func(x float64) float64 { return -x }, 0.5},
+		{"Exp", fixed64.Exp, Uncertain.Exp, math.Exp, 0.5},
+		{"Exp2", fixed64.Exp2, Uncertain.Exp2, math.Exp2, 0.5},
+		{"ExpM1", fixed64.ExpM1, Uncertain.ExpM1, math.Expm1, 0.5},
+		{"Ln", fixed64.Ln, Uncertain.Ln, math.Log, 0.5},
+		{"Ln1p", fixed64.Ln1p, Uncertain.Ln1p, math.Log1p, 0.5},
+		{"Log10", fixed64.Log10, Uncertain.Log10, math.Log10, 0.5},
+		{"Log2", fixed64.Log2, Uncertain.Log2, math.Log2, 0.5},
+		{"Sqrt", fixed64.Sqrt, Uncertain.Sqrt, math.Sqrt, 0.5},
+		{"Cbrt", fixed64.Cbrt, Uncertain.Cbrt, math.Cbrt, 0.5},
+		{"Sin", fixed64.Sin, Uncertain.Sin, math.Sin, 0.5},
+		{"Cos", fixed64.Cos, Uncertain.Cos, math.Cos, 0.5},
+		{"Tan", fixed64.Tan, Uncertain.Tan, math.Tan, 0.5},
+		{"Asin", fixed64.Asin, Uncertain.Asin, math.Asin, 0.5},
+		{"Acos", fixed64.Acos, Uncertain.Acos, math.Acos, 0.5},
+		{"Atan", fixed64.Atan, Uncertain.Atan, math.Atan, 0.5},
+		{"Sinh", fixed64.Sinh, Uncertain.Sinh, math.Sinh, 0.5},
+		{"Cosh", fixed64.Cosh, Uncertain.Cosh, math.Cosh, 0.5},
+		{"Tanh", fixed64.Tanh, Uncertain.Tanh, math.Tanh, 0.5},
+		{"Asinh", fixed64.Asinh, Uncertain.Asinh, math.Asinh, 0.5},
+		{"Acosh", fixed64.Acosh, Uncertain.Acosh, math.Acosh, 1.5},
+		{"Atanh", fixed64.Atanh, Uncertain.Atanh, math.Atanh, 0.5},
+		{"Abs", fixed64.Abs, Uncertain.Abs, math.Abs, -0.5},
+		{"Erf", fixed64.Erf, Erf, math.Erf, 0.5},
+		{"Erfc", fixed64.Erfc, Erfc, math.Erfc, 0.5},
+		{"Gamma", fixed64.Gamma, Gamma, math.Gamma, 0.5},
+		{"Log", func(u fixed64) fixed64 { return u.Log(3) }, func(u Uncertain) Uncertain { return u.Log(3) }, func(x float64) float64 { return math.Log(x) / math.Log(3) }, 0.5},
+		{"Powi", func(u fixed64) fixed64 { return u.Powi(3) }, func(u Uncertain) Uncertain { return u.Powi(3) }, func(x float64) float64 { return x * x * x }, 0.5},
+		{"Powf", func(u fixed64) fixed64 { return u.Powf(2.5) }, func(u Uncertain) Uncertain { return u.Powf(2.5) }, func(x float64) float64 { return math.Pow(x, 2.5) }, 0.5},
+		{"Pow", fixedSelf(fixed64.Pow), fixedSelf(Uncertain.Pow), func(x float64) float64 { return math.Pow(x, x) }, 0.5},
+		{"Atan2", fixedSelf(fixed64.Atan2), fixedSelf(Uncertain.Atan2), func(x float64) float64 { return math.Atan2(x, x) }, 0.5},
+		{"Hypot", fixedSelf(fixed64.Hypot), fixedSelf(Uncertain.Hypot), func(x float64) float64 { return math.Hypot(x, x) }, 0.5},
+		{"Add", fixedSelf(fixed64.Add), fixedSelf(Uncertain.Add), func(x float64) float64 { return x + x }, 0.5},
+		{"Sub", fixedSelf(fixed64.Sub), fixedSelf(Uncertain.Sub), func(x float64) float64 { return x - x }, 0.5},
+		{"Mul", fixedSelf(fixed64.Mul), fixedSelf(Uncertain.Mul), func(x float64) float64 { return x * x }, 0.5},
+		{"Div", fixedSelf(fixed64.Div), fixedSelf(Uncertain.Div), func(x float64) float64 { return x / x }, 0.5},
+		{"AddFloat", func(u fixed64) fixed64 { return u.AddFloat(2) }, func(u Uncertain) Uncertain { return u.AddFloat(2) }, func(x float64) float64 { return x + 2 }, 0.5},
+		{"SubFloat", func(u fixed64) fixed64 { return u.SubFloat(2) }, func(u Uncertain) Uncertain { return u.SubFloat(2) }, func(x float64) float64 { return x - 2 }, 0.5},
+		{"MulFloat", func(u fixed64) fixed64 { return u.MulFloat(2) }, func(u Uncertain) Uncertain { return u.MulFloat(2) }, func(x float64) float64 { return x * 2 }, 0.5},
+		{"DivFloat", func(u fixed64) fixed64 { return u.DivFloat(2) }, func(u Uncertain) Uncertain { return u.DivFloat(2) }, func(x float64) float64 { return x / 2 }, 0.5},
+		{"Neg", fixed64.Neg, Uncertain.Neg, func(x float64) float64 { return -x }, 0.5},
 	}
 	step, tol := specNumber(t, "use a step of "), specNumber(t, "and relative tolerance ")
 	for _, c := range cases {
@@ -161,16 +163,16 @@ func TestFixedIndependentPartials(t *testing.T) {
 	y, _ := InputN[float64](3, 1, 1.3, 0.4)
 	step, tol := specNumber(t, "use a step of "), specNumber(t, "and relative tolerance ")
 	for _, c := range []struct {
-		op  func(UncertainN[float64], UncertainN[float64]) UncertainN[float64]
+		op  func(fixed64, fixed64) fixed64
 		ref func(float64, float64) float64
 	}{
-		{UncertainN[float64].Add, func(a, b float64) float64 { return a + b }},
-		{UncertainN[float64].Sub, func(a, b float64) float64 { return a - b }},
-		{UncertainN[float64].Mul, func(a, b float64) float64 { return a * b }},
-		{UncertainN[float64].Div, func(a, b float64) float64 { return a / b }},
-		{UncertainN[float64].Pow, math.Pow},
-		{UncertainN[float64].Atan2, math.Atan2},
-		{UncertainN[float64].Hypot, math.Hypot},
+		{fixed64.Add, func(a, b float64) float64 { return a + b }},
+		{fixed64.Sub, func(a, b float64) float64 { return a - b }},
+		{fixed64.Mul, func(a, b float64) float64 { return a * b }},
+		{fixed64.Div, func(a, b float64) float64 { return a / b }},
+		{fixed64.Pow, math.Pow},
+		{fixed64.Atan2, math.Atan2},
+		{fixed64.Hypot, math.Hypot},
 	} {
 		v := c.op(x, y)
 		da := (c.ref(3.2+step, 1.3) - c.ref(3.2-step, 1.3)) / (2 * step)
