@@ -4,7 +4,7 @@
     reason = "lint standard v1 baseline: refactory clears it"
 )]
 #![cfg_attr(
-    feature = "mc",
+    test,
     expect(
         clippy::cast_precision_loss,
         reason = "lint standard v1 baseline: refactory clears it"
