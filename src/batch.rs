@@ -135,6 +135,10 @@ macro_rules! batch_op {
     ($($name:ident $op:ident $sym:literal;)+) => {$(
         #[doc = concat!("Sets `out[k] = a[k] ", $sym, " b[k]`, bit for bit as the scalar operator.")]
         ///
+        /// # Usage
+        /// Use for elementwise arithmetic on equally sized slices, including empty slices.
+        /// Each pair retains the scalar operator's input identities and units.
+        ///
         /// # Errors
         /// Returns [`BatchError::LengthMismatch`] before any write if the lengths differ.
         ///
@@ -147,6 +151,10 @@ macro_rules! batch_op {
         #[doc = concat!(stringify!($name), "(&a, &b, &mut out).unwrap();")]
         #[doc = concat!("assert_eq!(out[0], a[0] ", $sym, " b[0]);")]
         /// ```
+        ///
+        /// # See also
+        /// [`covariance_batch`] measures covariance between corresponding elements;
+        /// [`variance_batch`] measures each element's variance.
         pub fn $name<T: Float, const N: usize>(
             a: &[UncertainN<T, N>],
             b: &[UncertainN<T, N>],
