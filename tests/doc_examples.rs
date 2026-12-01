@@ -133,7 +133,7 @@ fn propagate_uncertainty_over_slices_with_batch_functions_block_1() -> Result<()
 }
 
 #[test]
-fn propagate_uncertainty_without_alloc_block_1()-> Result<(), &'static str> {
+fn propagate_uncertainty_without_alloc_block_1() -> Result<(), &'static str> {
     use ricemath_uncertain::UncertainN;
     let length = UncertainN::<f64, 2>::input(0, 10.0, 0.5).ok_or("invalid length")?; // m
     let width = UncertainN::<f64, 2>::input(1, 3.0, 0.2).ok_or("invalid width")?; // m
