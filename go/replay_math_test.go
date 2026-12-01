@@ -3,6 +3,7 @@ package uncertain
 import (
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -182,7 +183,7 @@ func replayMath(t *testing.T, route string) *mathReplay {
 	}
 	t.Logf("route %s: %d cases, max errors [nominal, std_dev, d0, d1] %v, U4 endpoints %d, explicitly skipped [nominal, std_dev, d0, d1] %v",
 		route, len(cases), r.maxima, r.endpoints, r.skipped)
-	t.Error("TEMPORARY: show log")
+	_ = os.WriteFile("/tmp/claude-1000/uncertain-go5-"+route+".txt", []byte(fmt.Sprintf("%d cases, max %v, endpoints %d, undefined %d, skipped %v, failures %d\n", len(cases), r.maxima, r.endpoints, r.undefined, r.skipped, len(r.failures))), 0o600)
 	return r
 }
 
