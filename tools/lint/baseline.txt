@@ -10,7 +10,7 @@ src/math.rs 2
 src/mc.rs 5
 src/uncertain.rs 1
 tests/core.rs 4
-tests/edge_inputs.rs 6
+tests/edge_inputs.rs 5
 tests/fixtures_math.rs 2
 tests/math_boundary.rs 1
 tests/mutants_core.rs 2

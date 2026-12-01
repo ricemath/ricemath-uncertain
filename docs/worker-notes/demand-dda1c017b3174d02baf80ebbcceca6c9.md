@@ -3,3 +3,4 @@ Inspect the plan, provenance, current lint configuration, and gate before editin
 Add strict configuration, auditable exception baselines, and checker self-tests.
 Run focused lint checks and the complete project gate; record outcomes here.
 The base already contains lint standard v1; added only the owner-specified edge_inputs attribute and six-name baseline entry before focused verification.
+Checker and mutation self-tests passed. Workspace Clippy found panic unfulfilled in edge_inputs; removed that name as authorized and reduced its baseline count to five (74 total). Running the full gate next.

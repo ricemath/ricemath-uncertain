@@ -1,6 +1,13 @@
 //! Special-float and slice boundaries for the public propagation APIs.
 #![cfg(feature = "alloc")]
-#![expect(clippy::panic, clippy::float_cmp, clippy::semicolon_if_nothing_returned, clippy::assert_is_empty, clippy::std_instead_of_core, trivial_casts, reason = "lint standard v1 baseline: refactory clears it")]
+#![expect(
+    clippy::float_cmp,
+    clippy::semicolon_if_nothing_returned,
+    clippy::assert_is_empty,
+    clippy::std_instead_of_core,
+    trivial_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 
 use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, correlation, covariance,
