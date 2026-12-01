@@ -3,8 +3,6 @@ package uncertain_test
 import (
 	"errors"
 	"fmt"
-
-	"github.com/ricemath/ricemath-uncertain-rust/go"
 )
 
 func ExampleNew() {
