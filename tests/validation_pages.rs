@@ -145,7 +145,10 @@ fn case_counts_match_the_fixtures() {
     for ((fixture, route), sum) in &sums {
         let path = format!("tests/fixtures/{fixture}_{route}.jsonl");
         let data_lines = read(&path).lines().count() as u64 - 1;
-        assert_eq!(*sum, data_lines, "{path}: report cases {sum}, data lines {data_lines}");
+        assert_eq!(
+            *sum, data_lines,
+            "{path}: report cases {sum}, data lines {data_lines}"
+        );
     }
     for ((group, fixture, route), sum) in &per_page {
         let line = format!("Total cases, fixture {fixture}, route {route}: {sum}");
@@ -183,7 +186,10 @@ fn routes_are_named() {
             }
         }
         for need in needs {
-            assert!(text.contains(&need), "docs/validation/{group}.md does not name: {need}");
+            assert!(
+                text.contains(&need),
+                "docs/validation/{group}.md does not name: {need}"
+            );
         }
     }
 }
