@@ -10,7 +10,9 @@ Compute measurement uncertainty and error propagation in Rust for engineers and 
 - [Check linear propagation with Monte Carlo](docs/guide/check-uncertainty-with-monte-carlo.md) for normally distributed inputs.
 - [Propagate uncertainty without an allocator](docs/guide/propagate-uncertainty-without-alloc.md) using fixed-size `f32` or `f64` values and batch arithmetic.
 
-These guide paths are reserved for the next documentation rows; the guide pages are not present yet.
+- [Propagate uncertainty over slices with batch functions](docs/guide/propagate-uncertainty-over-slices-with-batch-functions.md) with `add_batch`, `mul_batch` and `variance_batch`.
+
+See the [guide index](docs/guide/index.md) for a "Which function do I need?" map.
 
 ## Install and propagate measurement uncertainty
 
