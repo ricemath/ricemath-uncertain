@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes as c
 import weakref
+from functools import partial
 from numbers import Real
 from typing import TYPE_CHECKING
 
@@ -206,8 +207,7 @@ class _Functions(Uncertain):
     ) -> list[Uncertain]:
         """Create correlated inputs from a square covariance matrix.
 
-        Check row lengths here: C receives a flat row-major n*n array and cannot
-        perform the Rust API's row-length validation.
+        Check Rust row lengths here because C receives flat row-major n*n data.
         """
         n = len(nominals)
         if len(cov) != n or any(len(row) != n for row in cov):
@@ -221,15 +221,9 @@ class _Functions(Uncertain):
 correlated_values = _Functions.correlated_values
 
 
-def _function(name: str) -> Callable[[Uncertain], Uncertain]:
-    def function(x: Uncertain) -> Uncertain:
-        return _Functions.apply(name, x)
-
-    function.__doc__ = f"Apply native {name}, retaining correlations."
-    return function
-
-
-erf, erfc, gamma = (_function(name) for name in ("erf", "erfc", "gamma"))
+erf = partial(_Functions.apply, "erf")
+erfc = partial(_Functions.apply, "erfc")
+gamma = partial(_Functions.apply, "gamma")
 
 
 def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
