@@ -92,7 +92,7 @@ func TestFixedFunctions(t *testing.T) {
 				}
 				args = append(args, arg)
 			}
-			a := call.Call(args)[0].Interface().(UncertainN[float64])
+			a := call.Call(args)[0].Interface().(Fixed[float64])
 			b := op(mustNew(t, nominal, 0.25))
 			d := 0.0
 			if ds := b.Derivatives(); len(ds) > 0 {
@@ -104,6 +104,6 @@ func TestFixedFunctions(t *testing.T) {
 }
 
 func TestFixedDimensionMismatch(t *testing.T) {
-	defer func() { check(t, recover() == "UncertainN: dimension mismatch", "panic") }()
+	defer func() { check(t, recover() == "Fixed: dimension mismatch", "panic") }()
 	ExactN[float64](2, 1).Add(ExactN[float64](3, 1))
 }
