@@ -126,7 +126,7 @@ static void check_monte_carlo(rm_uncertain *x, rm_uncertain *y)
           "monte carlo", "null callback");
 }
 
-static void check_math(rm_uncertain *x, rm_uncertain *y)
+static void check_math(const rm_uncertain *x, const rm_uncertain *y)
 {
     size_t i;
     for (i = 0; i < sizeof cases / sizeof cases[0]; ++i) {
