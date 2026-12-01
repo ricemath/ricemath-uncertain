@@ -52,14 +52,13 @@ func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64
 		}
 		args = append(args, arg)
 	}
-	var out T
-	special := map[string]func(uncertain.Uncertain) uncertain.Uncertain{"erf": uncertain.Erf, "erfc": uncertain.Erfc, "gamma": uncertain.Gamma}
-	if v, ok := any(a).(uncertain.Uncertain); ok && special[node.Op] != nil {
-		out = any(special[node.Op](v)).(T)
-	} else {
-		method := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(node.Op[:1]) + node.Op[1:])
-		out = reflect.ValueOf(a).MethodByName(method).Call(args)[0].Interface().(T)
+	method := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(node.Op[:1]) + node.Op[1:])
+	fn := reflect.ValueOf(a).MethodByName(method)
+	if v, ok := any(a).(uncertain.Uncertain); ok && !fn.IsValid() {
+		fn = reflect.ValueOf(map[string]func(uncertain.Uncertain) uncertain.Uncertain{"erf": uncertain.Erf, "erfc": uncertain.Erfc, "gamma": uncertain.Gamma}[node.Op])
+		args = []reflect.Value{reflect.ValueOf(v)}
 	}
+	out := fn.Call(args)[0].Interface().(T)
 	t.Cleanup(func() { closeValues(out) })
 	return out
 }
@@ -87,11 +86,10 @@ func TestOracleAgreement(t *testing.T) {
 				g := eval(t, c.Expression, gv, uncertain.Exact)
 				v := eval(t, c.Expression, cv, Exact)
 				tol := fixture.Tolerance(header, c.Function)
-				closeEnough(t, v.Nominal(), g.Nominal(), tol)
-				closeEnough(t, v.StdDev(), g.StdDev(), tol)
-				for component, actual := range map[string]float64{"nominal": v.Nominal(), "std_dev": v.StdDev()} {
+				for component, pair := range map[string][2]float64{"nominal": {v.Nominal(), g.Nominal()}, "std_dev": {v.StdDev(), g.StdDev()}} {
+					closeEnough(t, pair[0], pair[1], tol)
 					if raw, exists := rows[index][component]; exists {
-						closeEnough(t, actual, must(fixture.Number(raw)), tol)
+						closeEnough(t, pair[0], must(fixture.Number(raw)), tol)
 					}
 				}
 				bits := math.Float64bits(v.Nominal()) == math.Float64bits(g.Nominal()) && math.Float64bits(v.StdDev()) == math.Float64bits(g.StdDev())
