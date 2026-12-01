@@ -31,6 +31,7 @@ import (
 )
 
 // Value owns a C handle. Copies share ownership; Clone creates a separate owner.
+// Its promoted methods match the pure Go arithmetic and math API and return separately owned results.
 // The zero value is closed. Synchronize Close with all uses of any copy.
 type (
 	Value struct{ *value }
