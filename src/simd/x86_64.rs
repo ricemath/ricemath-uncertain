@@ -1,11 +1,10 @@
 //! AVX2 kernels. Same operations, order and operand order as the scalar kernels; no FMA.
 use crate::batch::kernel::{self, Lane, Op};
 use core::arch::x86_64::{
-    __m256, __m256d, _CMP_EQ_OQ, _mm256_add_pd, _mm256_add_ps, _mm256_blendv_pd,
-    _mm256_blendv_ps, _mm256_cmp_pd, _mm256_cmp_ps, _mm256_div_pd, _mm256_div_ps,
-    _mm256_loadu_pd, _mm256_loadu_ps, _mm256_mul_pd, _mm256_mul_ps, _mm256_or_pd, _mm256_or_ps,
-    _mm256_set1_pd, _mm256_set1_ps, _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd,
-    _mm256_sub_ps, _mm256_xor_pd, _mm256_xor_ps,
+    __m256, __m256d, _CMP_EQ_OQ, _mm256_add_pd, _mm256_add_ps, _mm256_blendv_pd, _mm256_blendv_ps,
+    _mm256_cmp_pd, _mm256_cmp_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
+    _mm256_mul_pd, _mm256_mul_ps, _mm256_or_pd, _mm256_or_ps, _mm256_set1_pd, _mm256_set1_ps,
+    _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps, _mm256_xor_pd, _mm256_xor_ps,
 };
 
 /// Splits at the last full vector; a short slice is all tail.
@@ -107,14 +106,25 @@ macro_rules! avx2_kernels {
             let ss = ash.chunks_exact($w).zip(bsh.chunks_exact($w));
             let os = odh.chunks_exact_mut($w).zip(osh.chunks_exact_mut($w));
             for (((f, d), s), o) in fs.zip(ds).zip(ss).zip(os) {
-                let ((l, r), (ad, bd), (a_s, b_s)) = ((ld!(f.0), ld!(f.1)), (ld!(d.0), ld!(d.1)), (ld!(s.0), ld!(s.1)));
+                let ((l, r), (ad, bd), (a_s, b_s)) = (
+                    (ld!(f.0), ld!(f.1)),
+                    (ld!(d.0), ld!(d.1)),
+                    (ld!(s.0), ld!(s.1)),
+                );
                 let (ma, mb): ($v, $v) = (zero!(ad), zero!(bd));
                 let pa = $blend($mul(l, ad), z, ma);
                 let pb = $blend($mul(r, bd), z, mb);
                 st!(o.0, $add(pa, pb));
                 st!(o.1, $blend(a_s, b_s, ma));
             }
-            let tail = Lane { left: lt, right: rt, a_d: adt, b_d: bdt, a_s: ast, b_s: bst };
+            let tail = Lane {
+                left: lt,
+                right: rt,
+                a_d: adt,
+                b_d: bdt,
+                a_s: ast,
+                b_s: bst,
+            };
             kernel::combine(&tail, odt, ost);
         }
 
@@ -156,7 +166,7 @@ avx2_kernels! {
     cmp _mm256_cmp_ps, blend _mm256_blendv_ps
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
 
@@ -254,14 +264,47 @@ mod tests {
     }
 
     suite!(
-        f64s, f64, f64::from_bits, nominal_and_factors_f64, combine_f64, covariance_step_f64,
-        [0.0, -0.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY, f64::MAX, f64::MIN,
-         f64::from_bits(1), f64::MIN_POSITIVE, 1.0, -1.0, 0.5]
+        f64s,
+        f64,
+        f64::from_bits,
+        nominal_and_factors_f64,
+        combine_f64,
+        covariance_step_f64,
+        [
+            0.0,
+            -0.0,
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::MAX,
+            f64::MIN,
+            f64::from_bits(1),
+            f64::MIN_POSITIVE,
+            1.0,
+            -1.0,
+            0.5
+        ]
     );
     suite!(
-        f32s, f32, |x| f32::from_bits(u32::try_from(x & 0xFFFF_FFFF).unwrap_or(0)), nominal_and_factors_f32, combine_f32,
+        f32s,
+        f32,
+        |x| f32::from_bits(u32::try_from(x & 0xFFFF_FFFF).unwrap_or(0)),
+        nominal_and_factors_f32,
+        combine_f32,
         covariance_step_f32,
-        [0.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY, f32::MAX, f32::MIN,
-         f32::from_bits(1), f32::MIN_POSITIVE, 1.0, -1.0, 0.5]
+        [
+            0.0,
+            -0.0,
+            f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::MAX,
+            f32::MIN,
+            f32::from_bits(1),
+            f32::MIN_POSITIVE,
+            1.0,
+            -1.0,
+            0.5
+        ]
     );
 }
