@@ -40,7 +40,7 @@ fn cases(seed: u64, mut property: impl FnMut(&mut Rng, usize)) {
     let mut rng = Rng(seed);
     let mut count = 0;
     for case in 0..CASES {
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let result = std::panic::catch_unwind(core::panic::AssertUnwindSafe(|| {
             property(&mut rng, case);
         }));
         assert!(result.is_ok(), "seed={seed:#018x}, case={case}");
@@ -207,7 +207,7 @@ fn correlated_round_trip() {
             })
             .collect();
         let scale = cov.iter().flatten().fold(0.0_f64, |s, c| s.max(c.abs()));
-        let nominals = std::array::from_fn::<_, 3, _>(|_| rng.uniform(-10.0, 10.0));
+        let nominals = core::array::from_fn::<_, 3, _>(|_| rng.uniform(-10.0, 10.0));
         let values = correlated_values(&nominals, &cov).unwrap();
         let actual = covariance_matrix(&values);
         for (a, b) in actual.iter().flatten().zip(cov.iter().flatten()) {
@@ -237,7 +237,7 @@ macro_rules! fixed_properties {
 
             // self_difference_is_exact: identical dense derivative arrays cancel exactly.
             #[test]
-            #[allow(clippy::eq_op)]
+            #[expect(clippy::eq_op, reason = "lint standard v1 baseline: refactory clears it")]
             fn self_difference_is_exact() {
                 cases(SEEDS[0], |rng, case| {
                     let x = Fixed::input(

@@ -10,11 +10,11 @@
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
-use std::ffi::{CStr, c_char, c_void};
+use core::ffi::{CStr, c_char, c_void};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// Opaque C handle owning a value and its correlation information.
-pub struct RmUncertain(ricemath_uncertain::Uncertain);
+pub struct RmUncertain(Uncertain);
 
 /// Callback evaluating one draw; `x` is valid only during the call.
 pub type RmUncertainMcFn =
@@ -68,7 +68,7 @@ statuses! {
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
     catch_unwind(AssertUnwindSafe(operation)).map_err(|payload| {
         // Panic payloads can panic on drop; forget them to prevent a second unwind.
-        std::mem::forget(payload);
+        core::mem::forget(payload);
         RM_UNCERTAIN_PANIC
     })
 }
@@ -261,8 +261,8 @@ pub unsafe extern "C" fn rm_uncertain_correlated_values(
         // SAFETY: caller supplies readable arrays; lengths and byte sizes were checked.
         let (nominals, cov) = unsafe {
             (
-                std::slice::from_raw_parts(nominals, n),
-                std::slice::from_raw_parts(cov, entries),
+                core::slice::from_raw_parts(nominals, n),
+                core::slice::from_raw_parts(cov, entries),
             )
         };
         let matrix: Vec<Vec<f64>> = (0..n).map(|i| cov[i * n..(i + 1) * n].to_vec()).collect();
@@ -313,7 +313,7 @@ pub unsafe extern "C" fn rm_uncertain_covariance_matrix(
     }
     let result = guarded(|| {
         // SAFETY: caller supplies a readable array; its byte size was checked.
-        let pointers = unsafe { std::slice::from_raw_parts(values, n) };
+        let pointers = unsafe { core::slice::from_raw_parts(values, n) };
         if pointers.iter().any(|value| value.is_null()) {
             return Err(RM_UNCERTAIN_NULL_POINTER);
         }
@@ -370,7 +370,7 @@ pub unsafe extern "C" fn rm_uncertain_monte_carlo(
     }
     let result = guarded(|| {
         // SAFETY: caller supplies a readable array; its byte size was checked.
-        let pointers = unsafe { std::slice::from_raw_parts(inputs, n) };
+        let pointers = unsafe { core::slice::from_raw_parts(inputs, n) };
         if pointers.iter().any(|value| value.is_null()) {
             return Err(RM_UNCERTAIN_NULL_POINTER);
         }
@@ -424,7 +424,7 @@ mod tests {
         rm_uncertain_nominal as nominal, rm_uncertain_std_dev as deviation,
         rm_uncertain_variance as variance,
     };
-    use std::ptr::{null, null_mut};
+    use core::ptr::{null, null_mut};
 
     // Each invocation supplies live handles; the macro provides writable output.
     macro_rules! call {
@@ -455,12 +455,12 @@ mod tests {
             call!(variance(x.0)),
         ]
     }
-    unsafe extern "C" fn linear(x: *const f64, n: usize, user_data: *mut std::ffi::c_void) -> f64 {
+    unsafe extern "C" fn linear(x: *const f64, n: usize, user_data: *mut c_void) -> f64 {
         assert_eq!(n, 3);
         // SAFETY: tests pass three doubles and a writable, exclusively used counter.
         unsafe {
             *user_data.cast::<usize>() += 1;
-            let x = std::slice::from_raw_parts(x, n);
+            let x = core::slice::from_raw_parts(x, n);
             3.0 * x[0] - 2.0 * x[1] + 0.5 * x[2] + 1.0
         }
     }
@@ -500,7 +500,7 @@ mod tests {
             core_bc[0].clone(),
             core_bc[1].clone(),
         ];
-        let expected = ricemath_uncertain::monte_carlo(
+        let expected = monte_carlo(
             &core_inputs,
             |v| 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0,
             2000,
@@ -515,10 +515,10 @@ mod tests {
                     inputs.as_ptr(),
                     3,
                     Some(linear),
-                    (&mut count as *mut usize).cast(),
+                    (&raw mut count).cast(),
                     2000,
                     20261129,
-                    &mut out
+                    &raw mut out
                 ),
                 0
             );
@@ -537,10 +537,10 @@ mod tests {
                     inputs.as_ptr(),
                     3,
                     Some(linear),
-                    (&mut count as *mut usize).cast(),
+                    (&raw mut count).cast(),
                     0,
                     20261129,
-                    &mut out
+                    &raw mut out
                 ),
                 0
             );
@@ -560,17 +560,17 @@ mod tests {
         let inputs = [a.0, null_mut(), a.0];
         let mut out = mc_sentinel();
         let mut count = 0usize;
-        let data = (&mut count as *mut usize).cast();
+        let data = (&raw mut count).cast();
         // SAFETY: nulls and oversized dimensions must be rejected before use;
         // the null element prevents invoking the callback for n=3.
         unsafe {
             for n in [0, 3, usize::MAX] {
                 assert_eq!(
-                    rm_uncertain_monte_carlo(null(), n, Some(linear), data, 1, 7, &mut out),
+                    rm_uncertain_monte_carlo(null(), n, Some(linear), data, 1, 7, &raw mut out),
                     5
                 );
                 assert_eq!(
-                    rm_uncertain_monte_carlo(inputs.as_ptr(), n, None, data, 1, 7, &mut out),
+                    rm_uncertain_monte_carlo(inputs.as_ptr(), n, None, data, 1, 7, &raw mut out),
                     5
                 );
                 assert_eq!(
@@ -588,7 +588,7 @@ mod tests {
                 assert_eq!(out, mc_sentinel());
             }
             assert_eq!(
-                rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear), data, 1, 7, &mut out),
+                rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear), data, 1, 7, &raw mut out),
                 5
             );
             assert_eq!(out, mc_sentinel());
@@ -601,7 +601,7 @@ mod tests {
                     data,
                     1,
                     7,
-                    &mut out
+                    &raw mut out
                 ),
                 2
             );
@@ -669,7 +669,7 @@ mod tests {
             let mut out = x.0;
             // SAFETY: x is live and out is writable; nulls test rejection.
             unsafe {
-                assert_eq!(op(null(), &mut out), 5);
+                assert_eq!(op(null(), &raw mut out), 5);
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, null_mut()), 5);
             }
@@ -698,7 +698,7 @@ mod tests {
             let mut out = x.0;
             // SAFETY: x is live and out is writable; nulls test rejection.
             unsafe {
-                assert_eq!(op(null(), 2.0, &mut out), 5);
+                assert_eq!(op(null(), 2.0, &raw mut out), 5);
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, 2.0, null_mut()), 5);
             }
@@ -711,7 +711,7 @@ mod tests {
         let mut out = x.0;
         // SAFETY: x is live and out is writable; nulls test rejection.
         unsafe {
-            assert_eq!(rm_uncertain_powi(null(), 2, &mut out), 5);
+            assert_eq!(rm_uncertain_powi(null(), 2, &raw mut out), 5);
             assert_eq!(out, x.0);
             assert_eq!(rm_uncertain_powi(x.0, 2, null_mut()), 5);
         }
@@ -744,9 +744,9 @@ mod tests {
             let mut out = x.0;
             // SAFETY: handles are live and out writable; nulls test rejection.
             unsafe {
-                assert_eq!(op(null(), y.0, &mut out), 5);
+                assert_eq!(op(null(), y.0, &raw mut out), 5);
                 assert_eq!(out, x.0);
-                assert_eq!(op(x.0, null(), &mut out), 5);
+                assert_eq!(op(x.0, null(), &raw mut out), 5);
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, y.0, null_mut()), 5);
             }
@@ -763,7 +763,7 @@ mod tests {
             Uncertain::new(2.0, 0.3).unwrap(),
         );
         let product = &a * &b;
-        let expected = ricemath_uncertain::covariance_matrix(&[a, b, product]);
+        let expected = covariance_matrix(&[a, b, product]);
         let mut out = [123.0; 9];
         // SAFETY: all three handles are live; out has nine writable entries.
         assert_eq!(
@@ -960,13 +960,13 @@ mod tests {
         assert_eq!(values(&Handle(call!(rm_uncertain_sub(x.0, x.0))))[1], 0.0);
         let mut cloned = x.0;
         // SAFETY: x stays live and cloned is a writable pointer variable.
-        assert_eq!(unsafe { rm_uncertain_clone(cloned, &mut cloned) }, 0);
+        assert_eq!(unsafe { rm_uncertain_clone(cloned, &raw mut cloned) }, 0);
         let clone = Handle(cloned);
         let difference = Handle(call!(rm_uncertain_sub(clone.0, x.0)));
         assert_eq!(values(&difference)[1], 0.0);
         let mut out = x.0;
         // SAFETY: inputs stay live and out is a writable pointer variable.
-        assert_eq!(unsafe { rm_uncertain_add(out, y.0, &mut out) }, 0);
+        assert_eq!(unsafe { rm_uncertain_add(out, y.0, &raw mut out) }, 0);
         assert_eq!(values(&Handle(out))[0], 5.0);
         assert_eq!(call!(rm_uncertain_covariance(x.0, x.0)), values(&x)[2]);
         assert_eq!(call!(rm_uncertain_correlation(x.0, y.0)), 0.0);
@@ -984,32 +984,32 @@ mod tests {
         // null arguments exercise the documented rejection paths.
         unsafe {
             for deviation in [-1.0, f64::NAN] {
-                assert_eq!(rm_uncertain_new(1.0, deviation, &mut out), 1);
+                assert_eq!(rm_uncertain_new(1.0, deviation, &raw mut out), 1);
                 assert_eq!(out, x.0);
             }
             assert_eq!(rm_uncertain_new(1.0, 1.0, null_mut()), 5);
             assert_eq!(rm_uncertain_exact(1.0, null_mut()), 5);
             for op in [rm_uncertain_clone, rm_uncertain_neg] {
-                assert_eq!(op(null(), &mut out), 5);
+                assert_eq!(op(null(), &raw mut out), 5);
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, null_mut()), 5);
             }
             for op in BINARY {
-                assert_eq!(op(null(), x.0, &mut out), 5);
+                assert_eq!(op(null(), x.0, &raw mut out), 5);
                 assert_eq!(out, x.0);
-                assert_eq!(op(x.0, null(), &mut out), 5);
+                assert_eq!(op(x.0, null(), &raw mut out), 5);
                 assert_eq!(out, x.0);
                 assert_eq!(op(x.0, x.0, null_mut()), 5);
             }
             for op in [nominal, deviation, variance] {
-                assert_eq!(op(null(), &mut scalar), 5);
+                assert_eq!(op(null(), &raw mut scalar), 5);
                 assert_eq!(scalar, 123.0);
                 assert_eq!(op(x.0, null_mut()), 5);
             }
             for op in [rm_uncertain_covariance, rm_uncertain_correlation] {
-                assert_eq!(op(null(), x.0, &mut scalar), 5);
+                assert_eq!(op(null(), x.0, &raw mut scalar), 5);
                 assert_eq!(scalar, 123.0);
-                assert_eq!(op(x.0, null(), &mut scalar), 5);
+                assert_eq!(op(x.0, null(), &raw mut scalar), 5);
                 assert_eq!(scalar, 123.0);
                 assert_eq!(op(x.0, x.0, null_mut()), 5);
             }
@@ -1029,11 +1029,11 @@ mod tests {
             (UncertainError::VarIdExhausted, 9),
         ] {
             // SAFETY: out is writable; the operation produces no output value.
-            assert_eq!(unsafe { output(&mut out, || Err(error)) }, status);
+            assert_eq!(unsafe { output(&raw mut out, || Err(error)) }, status);
             assert_eq!(out, 123.0);
         }
         // SAFETY: out is writable; the panic is guarded before any write.
-        assert_eq!(unsafe { output(&mut out, || panic!("boundary probe")) }, 6);
+        assert_eq!(unsafe { output(&raw mut out, || panic!("boundary probe")) }, 6);
         assert_eq!(out, 123.0);
     }
 

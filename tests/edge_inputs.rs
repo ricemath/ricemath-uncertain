@@ -5,7 +5,7 @@ use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, correlation, covariance,
     covariance_matrix, erf, erfc, gamma,
 };
-use std::{fmt::Debug, panic::UnwindSafe};
+use core::{fmt::Debug, panic::UnwindSafe};
 
 const E: [f64; 8] = [
     f64::NAN,
@@ -132,10 +132,10 @@ fn allocated_functions_special_floats() {
 #[test]
 fn covariance_slice_boundaries() {
     checked("covariance_matrix", "empty", || {
-        assert!(covariance_matrix(&[]).is_empty())
+        assert_eq!(covariance_matrix(&[]), [] as [Vec<f64>; 0]);
     });
     checked("correlated_values", "empty", || {
-        assert!(correlated_values(&[], &[]).unwrap().is_empty())
+        assert!(correlated_values(&[], &[]).unwrap().is_empty());
     });
     for (cov, error) in [
         (vec![vec![1.0]], UncertainError::DimensionMismatch),
@@ -153,7 +153,7 @@ fn covariance_slice_boundaries() {
         ),
     ] {
         checked("correlated_values", &cov, || {
-            assert_eq!(correlated_values(&[1.0, 2.0], &cov).unwrap_err(), error)
+            assert_eq!(correlated_values(&[1.0, 2.0], &cov).unwrap_err(), error);
         });
     }
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -165,7 +165,7 @@ fn covariance_slice_boundaries() {
                     assert_eq!(
                         correlated_values(&[1.0, 2.0], &cov).unwrap_err(),
                         UncertainError::NonFiniteCovariance
-                    )
+                    );
                 });
             }
         }
@@ -340,7 +340,7 @@ mod mc {
                 let r = monte_carlo(
                     &[],
                     |xs| {
-                        assert!(xs.is_empty());
+                        assert_eq!(xs, []);
                         3.0
                     },
                     samples,

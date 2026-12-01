@@ -14,7 +14,7 @@
 //! components named in `x_skip` are excluded and counted. U4 endpoints must give a NaN
 //! deviation; route O compares their nominal value.
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
+use core::fmt::Write as _;
 
 use ricemath_uncertain::{Uncertain, correlated_values, erf, erfc, gamma};
 use serde_json::Value;

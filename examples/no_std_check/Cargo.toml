@@ -8,3 +8,6 @@ publish = false
 
 [dependencies]
 ricemath-uncertain = { path = "../..", default-features = false }
+
+[lints]
+workspace = true
