@@ -78,7 +78,7 @@ def monte_carlo(
         return float("nan")
 
     output = MonteCarloResult()
-    handles = (c.c_void_p * len(inputs))(*inputs)
+    handles = (c.c_void_p * len(inputs))(*(c.c_void_p.from_param(value) for value in inputs))
     status = lib.rm_uncertain_monte_carlo(
         handles, len(inputs), callback, None, samples, seed, c.byref(output)
     )
