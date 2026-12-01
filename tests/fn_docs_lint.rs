@@ -7,7 +7,7 @@ const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const SECTIONS: &str = "/// # Usage\n/// # Examples\n/// # See also\n";
 
 fn check_source(source: &str) -> Output {
-    let script = r#"
+    let script = r"
 import pathlib, runpy, sys, tempfile
 checker = runpy.run_path('tools/lint/check_fn_docs.py')
 with tempfile.TemporaryDirectory() as directory:
@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as directory:
     (root / 'src' / 'nested' / 'sample.rs').write_text(sys.stdin.read(), encoding='utf-8')
     checker['main'].__globals__['ROOT'] = root
     sys.exit(checker['main']())
-"#;
+";
     let mut child = Command::new("python3")
         .args(["-I", "-c", script])
         .current_dir(ROOT)

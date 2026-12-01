@@ -12,7 +12,7 @@ TOKENS = re.compile(
     r'///(?!/)[^\n]*|//[^\n]*|/\*.*?\*/|'
     r'(?:br|r)(?P<hashes>\#*)".*?"(?P=hashes)|'
     r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|'
-    r'[A-Za-z_][A-Za-z_0-9]*|[^\s]',
+    r'->|[A-Za-z_][A-Za-z_0-9]*|[^\s]',
     re.DOTALL,
 )
 REQUIRED = ("Usage", "Examples", "See also")
@@ -82,19 +82,22 @@ def function_fault(tokens: list[re.Match[str]], start: int, headings: set[str]) 
             index += 1
     if index >= len(tokens) or tokens[index].group() != "fn":
         return []
-    signature = []
+    returns = []
     depth = 0
+    in_return = False
     for token in tokens[index + 1:]:
         value = token.group()
-        if value in {"{", ";"} and depth == 0:
+        if value in {"{", ";", "where"} and depth == 0:
             break
-        if value == "(":
+        if value in {"(", "[", "<"}:
             depth += 1
-        elif value == ")":
+        elif value in {")", "]", ">"}:
             depth -= 1
-        signature.append(value)
-    text = " ".join(signature)
-    returns_result = bool(re.search(r"->.*\bResult\b", text))
+        if value == "->" and depth == 0:
+            in_return = True
+        elif in_return:
+            returns.append(value)
+    returns_result = "Result" in returns
     required = (*REQUIRED, "Errors") if returns_result else REQUIRED
     return [heading for heading in required if heading not in headings]
 
