@@ -270,7 +270,8 @@ fi
 
 step "Python: ruff check and ruff format --check (python/)"
 if have ruff; then
-  ruff check --config tools/lint/ruff.toml python && ruff format --config tools/lint/ruff.toml --check python
+  ruff check --config tools/lint/ruff.toml python
+  ruff format --config tools/lint/ruff.toml --check python
 fi
 step "Python: package tests under pytest (ctypes over the C library)"
 if python3 -c 'import pytest' >/dev/null 2>&1; then
@@ -281,4 +282,4 @@ else
   echo "SKIPPED: pytest is not installed; Python package tests"
 fi
 
-printf '\ngate: green\n'
+printf '\nGATE GREEN\n'
