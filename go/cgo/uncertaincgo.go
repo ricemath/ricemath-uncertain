@@ -31,7 +31,6 @@ import (
 )
 
 // Value owns a C handle. Copies share ownership; Clone creates a separate owner.
-// The zero value is closed. Synchronize Close with all uses of any copy.
 type (
 	Value struct{ *value }
 	value struct {
@@ -218,15 +217,13 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 		return result
 	})
 	defer handle.Delete()
-	token := C.uintptr_t(handle)
 	values := pointers(inputs)
-	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), token, C.size_t(samples), C.uint64_t(seed))
+	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), C.uintptr_t(handle), C.size_t(samples), C.uint64_t(seed))
 	check(r.status)
-	result := r.result
 	if panicValue != nil {
 		panic(panicValue)
 	}
-	return uncertain.McResult{Samples: int(result.samples), Mean: float64(result.mean), StdDev: float64(result.std_dev), Low: float64(result.low), High: float64(result.high)}
+	return uncertain.McResult{Samples: int(r.result.samples), Mean: float64(r.result.mean), StdDev: float64(r.result.std_dev), Low: float64(r.result.low), High: float64(r.result.high)}
 }
 
 // Version returns the linked C library's core version.

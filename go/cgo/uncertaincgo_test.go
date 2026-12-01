@@ -6,7 +6,6 @@ import (
 	"errors"
 	"math"
 	"reflect"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -25,17 +24,16 @@ func closeValues[T any](values ...T) {
 	for _, v := range values {
 		if x, ok := any(v).(interface{ Close() }); ok {
 			x.Close()
+			x.Close()
 		}
 	}
 }
 
-// eval shares traversal between the two public APIs; all C results live until test cleanup.
 func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64) T) T {
-	if node.Input != nil {
-		return inputs[*node.Input]
-	}
 	var out T
-	if node.Constant != nil {
+	if node.Input != nil {
+		out = reflect.ValueOf(inputs[*node.Input]).MethodByName("Clone").Call(nil)[0].Interface().(T)
+	} else if node.Constant != nil {
 		out = exact(*node.Constant)
 	} else {
 		args := make([]reflect.Value, len(node.Args))
@@ -74,7 +72,7 @@ func TestOracleAgreement(t *testing.T) {
 		must(header, err)
 		equal := 0
 		for _, c := range cases {
-			t.Run(kind+"/"+strconv.Itoa(c.ID), func(t *testing.T) {
+			t.Run(kind+"/"+c.Function, func(t *testing.T) {
 				cv := must(CorrelatedValues(c.Nominals, c.Covariance))
 				gv := must(uncertain.CorrelatedValues(c.Nominals, c.Covariance))
 				defer closeValues(cv...)
@@ -87,7 +85,7 @@ func TestOracleAgreement(t *testing.T) {
 				if bits {
 					equal++
 				}
-				require(t, bits || kind != "arith", "arithmetic bits differ")
+				require(t, (bits || kind != "arith") && Version() == uncertain.Version, "arithmetic bits or version differ")
 			})
 		}
 		t.Logf("%s: %d/%d cases equal bits", kind, equal, len(cases))
@@ -117,17 +115,10 @@ func TestErrorsAndLifetime(t *testing.T) {
 	require(t, errors.Is(err, uncertain.ErrInvalidStdDev), err)
 	_, err = CorrelatedValues([]float64{0, 0}, [][]float64{{1, 2}, {2, 1}})
 	require(t, errors.Is(err, uncertain.ErrNotPositiveSemidefinite), err)
-	v := must(New(2, .5))
-	clone := v.Clone()
-	defer clone.Close()
-	v.Close()
-	v.Close()
-	closeEnough(t, clone.Variance(), .25, 0)
-	require(t, Version() == uncertain.Version, "version mismatch")
 	defer func() {
 		require(t, recover() == "callback panic", "callback panic lost")
 	}()
-	MonteCarlo([]Value{clone}, func([]float64) float64 { panic("callback panic") }, 3, 0)
+	MonteCarlo(nil, func([]float64) float64 { panic("callback panic") }, 3, 0)
 }
 func sample(x []float64) float64 { return float64(x[0]*x[1]) + math.Sin(x[2]) }
 
@@ -150,14 +141,11 @@ func cgoExpression(v []Value) {
 	closeValues(a, s, r)
 }
 
-func BenchmarkExpressionGo(b *testing.B) {
-	benchmark(b, uncertain.CorrelatedValues, func(v []uncertain.Uncertain) { v[0].Mul(v[1]).Add(v[2].Sin()).StdDev() })
-}
-func BenchmarkExpressionCgo(b *testing.B) { benchmark(b, CorrelatedValues, cgoExpression) }
-func BenchmarkMonteCarloGo(b *testing.B) {
-	benchmark(b, uncertain.CorrelatedValues, func(v []uncertain.Uncertain) { uncertain.MonteCarlo(v, sample, 1000, 42) })
-}
+func goExpression(v []uncertain.Uncertain) { v[0].Mul(v[1]).Add(v[2].Sin()).StdDev() }
+func goSample(v []uncertain.Uncertain)     { uncertain.MonteCarlo(v, sample, 1000, 42) }
+func cgoSample(v []Value)                  { MonteCarlo(v, sample, 1000, 42) }
+func BenchmarkExpressionGo(b *testing.B)   { benchmark(b, uncertain.CorrelatedValues, goExpression) }
+func BenchmarkExpressionCgo(b *testing.B)  { benchmark(b, CorrelatedValues, cgoExpression) }
+func BenchmarkMonteCarloGo(b *testing.B)   { benchmark(b, uncertain.CorrelatedValues, goSample) }
 
-func BenchmarkMonteCarloCgo(b *testing.B) {
-	benchmark(b, CorrelatedValues, func(v []Value) { MonteCarlo(v, sample, 1000, 42) })
-}
+func BenchmarkMonteCarloCgo(b *testing.B) { benchmark(b, CorrelatedValues, cgoSample) }
