@@ -135,8 +135,8 @@ macro_rules! inverse_checks {
                 3 => (x.tanh().atanh(), 128.0),
                 _ => (x.sinh().asinh(), 4.0),
             };
-            close(y.nominal() as f64, x.nominal() as f64, $tol * factor, $tiny);
-            close(y.std_dev() as f64, x.std_dev() as f64, $tol * factor, $tiny);
+            close(f64::from(y.nominal()), f64::from(x.nominal()), $tol * factor, $tiny);
+            close(f64::from(y.std_dev()), f64::from(x.std_dev()), $tol * factor, $tiny);
         }
     }};
 }
@@ -237,7 +237,6 @@ macro_rules! fixed_properties {
 
             // self_difference_is_exact: identical dense derivative arrays cancel exactly.
             #[test]
-            #[expect(clippy::eq_op, reason = "lint standard v1 baseline: refactory clears it")]
             fn self_difference_is_exact() {
                 cases(SEEDS[0], |rng, case| {
                     let x = Fixed::input(
@@ -268,12 +267,12 @@ macro_rules! fixed_properties {
                         rng.uniform(-10.0, 10.0) as $ty
                     };
                     close(
-                        (x * Fixed::exact(c)).std_dev() as f64,
-                        c.abs() as f64 * x.std_dev() as f64,
+                        f64::from((x * Fixed::exact(c)).std_dev()),
+                        f64::from(c.abs()) * f64::from(x.std_dev()),
                         $tol,
                         $tiny,
                     );
-                    close((-x).std_dev() as f64, x.std_dev() as f64, $tol, $tiny);
+                    close(f64::from((-x).std_dev()), f64::from(x.std_dev()), $tol, $tiny);
                 });
             }
 

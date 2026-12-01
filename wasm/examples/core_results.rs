@@ -107,7 +107,7 @@ fn main() {
         Uncertain::new(1.0, 0.2).unwrap(),
         Uncertain::new(-3.0, 1.5).unwrap(),
     ];
-    let seed = 20261129;
+    let seed = 20_261_129;
     for (name, result) in [
         ("linear", monte_carlo(&linear, linear_fn, 20_000, seed)),
         ("exp", monte_carlo(&exp, |v| libm::exp(v[0]), 20_000, seed)),

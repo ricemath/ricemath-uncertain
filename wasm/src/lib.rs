@@ -7,7 +7,8 @@
 // The re-export links capi, so this cdylib exports its C functions.
 pub use ricemath_uncertain_capi as capi;
 
-use std::alloc::{Layout, alloc, dealloc};
+use core::alloc::Layout;
+use std::alloc::{alloc, dealloc};
 
 /// Allocates `size` bytes aligned to 8, returning null for zero size, an invalid
 /// layout, or a failed allocation. Free a successful allocation with
@@ -47,7 +48,7 @@ unsafe extern "C" {
 }
 
 #[cfg(target_arch = "wasm32")]
-unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut std::ffi::c_void) -> f64 {
+unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut core::ffi::c_void) -> f64 {
     // SAFETY: the host accepts the registered callback id and the live sample slice.
     unsafe { rm_wasm_host_call(user_data.addr() as u32, x, n) }
 }
@@ -87,7 +88,7 @@ pub unsafe extern "C" fn rm_wasm_monte_carlo(
             inputs,
             n,
             Some(trampoline),
-            std::ptr::without_provenance_mut(callback as usize),
+            core::ptr::without_provenance_mut(callback as usize),
             samples,
             seed,
             &mut result,

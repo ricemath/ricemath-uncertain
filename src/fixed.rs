@@ -9,6 +9,7 @@ use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAss
 /// so `x - x` is exactly zero and correlations are kept. The derivatives are a dense
 /// array `[T; N]` and nothing is allocated. `T` is `f32` or `f64`; with `f32` all math
 /// runs in the libm `f32` functions (see `docs/f32.md`).
+#[must_use]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct UncertainN<T, const N: usize> {
     nominal: T,

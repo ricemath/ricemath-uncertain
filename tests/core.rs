@@ -70,7 +70,6 @@ fn identities_and_input_derivatives() {
 }
 
 #[test]
-#[expect(clippy::op_ref, reason = "lint standard v1 baseline: refactory clears it")]
 fn operator_forms() {
     let x = input(6.0, 0.2);
     let y = input(2.0, 0.3);

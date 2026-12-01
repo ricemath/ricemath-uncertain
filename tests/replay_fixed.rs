@@ -86,7 +86,7 @@ macro_rules! replay_type {
             }
         }
 
-        /// [nominal, std_dev, d0, ..] with correlated inputs, then unit inputs for the partials.
+        /// [nominal, `std_dev`, d0, ..] with correlated inputs, then unit inputs for the partials.
         fn $components(case: &Value, conv: fn(f64) -> $t) -> Vec<f64> {
             let nominals = floats(&case["nominals"]);
             let (mut nom, mut cov) = ([conv(0.0); 4], [[conv(0.0); 4]; 4]);
