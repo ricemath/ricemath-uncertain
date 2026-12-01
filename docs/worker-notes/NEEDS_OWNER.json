@@ -1,0 +1,16 @@
+{
+  "point": "AGENTS.md restricts Go rows to go/, but the reproduced gate failure requires changes to capi/examples/example.c and capi/tests/smoke.c; the lint audit also reports an exception-count mismatch in tests/batch.rs. May this repair change those C and Rust files?",
+  "options": [
+    {
+      "text": "Authorize a narrow scope exception for the reported C and Rust lint failures.",
+      "pros": ["Allows the current repair to address the reproduced gate failures.", "Preserves the gate, lint baselines, fixtures, and test coverage."],
+      "cons": ["Expands this Go row beyond its declared path restriction.", "Requires C and Rust validation in addition to Go validation."]
+    },
+    {
+      "text": "Keep this row restricted to go/ and repair the C and Rust failures in a separate task.",
+      "pros": ["Preserves the current row's path restriction.", "Keeps unrelated language repairs in separately scoped work."],
+      "cons": ["This row cannot satisfy its green-gate requirement until that repair lands.", "Requires another task and a subsequent integration check."]
+    }
+  ],
+  "recommended": 1
+}
