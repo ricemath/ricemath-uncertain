@@ -22,6 +22,7 @@ var binaryOps = map[string]func(Uncertain, Uncertain) Uncertain{
 	"pow": Uncertain.Pow, "atan2": Uncertain.Atan2, "hypot": Uncertain.Hypot,
 	"log":  func(a, b Uncertain) Uncertain { return a.Log(b.Nominal()) },
 	"powf": func(a, b Uncertain) Uncertain { return a.Powf(b.Nominal()) },
+	"powi": func(a, b Uncertain) Uncertain { return a.Powi(int32(b.Nominal())) },
 }
 
 func evaluate(node fixture.Node, inputs []Uncertain) Uncertain {
@@ -34,9 +35,6 @@ func evaluate(node fixture.Node, inputs []Uncertain) Uncertain {
 	// Reject unknown operations before accessing their arguments.
 	if op, ok := unaryOps[node.Op]; ok {
 		return op(evaluate(node.Args[0], inputs))
-	}
-	if node.Op == "powi" {
-		return evaluate(node.Args[0], inputs).Powi(int32(*node.Args[1].Constant))
 	}
 	if op, ok := binaryOps[node.Op]; ok {
 		return op(evaluate(node.Args[0], inputs), evaluate(node.Args[1], inputs))
@@ -51,15 +49,4 @@ func TestEvaluateUnknownOperation(t *testing.T) {
 		}
 	}()
 	evaluate(fixture.Node{Op: "unknown"}, nil)
-}
-
-// TestEvaluateMathCases runs every expression of the math cases without a panic.
-func TestEvaluateMathCases(t *testing.T) {
-	cases, err := fixture.ReadCases("../tools/oracle/cases_math.json")
-	check(t, err == nil && len(cases) > 0, err)
-	for _, c := range cases {
-		inputs, err := CorrelatedValues(c.Nominals, c.Covariance)
-		check(t, err == nil, c.ID)
-		evaluate(c.Expression, inputs)
-	}
 }

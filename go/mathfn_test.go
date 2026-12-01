@@ -1,6 +1,7 @@
 package uncertain
 
 import (
+	"cmp"
 	"math"
 	"testing"
 
@@ -22,7 +23,6 @@ func central(f func(float64) float64, x float64) float64 {
 	return (float64(4*slope(h/2)) - slope(h)) / 3
 }
 
-func second(_, d float64) float64    { return d }
 func middle(_, d, _ float64) float64 { return d }
 func last(_, _, d float64) float64   { return d }
 
@@ -41,8 +41,7 @@ func TestDerivativeDomainEndpoints(t *testing.T) {
 		check(t, math.IsNaN(second(dLog(c[0], c[1]))), c)
 	}
 	check(t, second(dPowf(0.0, 1)) == 1 && math.IsNaN(second(dPowf(0.0, 0.5))), "powf")
-	x, err := New(1, 0.1)
-	check(t, err == nil && math.IsNaN(x.Asin().StdDev()), x.Asin().StdDev())
+	check(t, math.IsNaN(mustNew(t, 1, 0.1).Asin().StdDev()), "asin")
 }
 
 func TestSmoothPartialsFromCentralDifferences(t *testing.T) {
@@ -74,18 +73,17 @@ func TestDigammaPolesRecurrenceAndReflection(t *testing.T) {
 	for _, x := range []float64{-31.75, -0.25, 0.25, 15.5, 16, 16.5, 32.25} {
 		closeHeader(t, "o", digamma(x+1)-digamma(x), 1/x)
 	}
-	// At negative half integers the cotangent term is exactly zero.
+	// The cotangent term is exactly zero at negative half integers, +/-1 at quarters.
 	for _, x := range []float64{-32.5, -33.5, -100.5} {
 		closeHeader(t, "o", digamma(x), digamma(1-x))
 	}
-	// At quarter integers cot(pi*x) is exactly +/-1.
 	for _, c := range [][2]float64{{-32.25, -1}, {-32.75, 1}, {-100.25, -1}, {-1048576.25, -1}} {
 		closeHeader(t, "o", digamma(c[0])-digamma(1-c[0]), float64(-math.Pi*c[1]))
 	}
 }
 
 func TestFmaxNaN(t *testing.T) {
-	nan := math.NaN()
+	nan := math.NaN() // one NaN argument is ignored, as in libm
 	check(t, fmax(nan, 2) == 2 && fmax(2, nan) == 2 && fmax(1.0, 2) == 2 && math.IsNaN(fmax(nan, nan)), "fmax")
 }
 
@@ -121,11 +119,7 @@ func TestNumericalRouteFunctions(t *testing.T) {
 	}
 	check(t, len(reference) == len(unaryOps)-1, "every unary operation but neg")
 	for name, f := range reference {
-		x := map[string]float64{"acosh": 1.5, "abs": -0.5}[name]
-		if x == 0 {
-			x = 0.5
-		}
-		one(name, x, f, unaryOps[name])
+		one(name, cmp.Or(map[string]float64{"acosh": 1.5, "abs": -0.5}[name], 0.5), f, unaryOps[name])
 	}
 	one("log", 0.5, func(x float64) float64 { return math.Log(x) / math.Log(3) }, func(u Uncertain) Uncertain { return u.Log(3) })
 	one("powi", 0.5, func(x float64) float64 { return math.Pow(x, 3) }, func(u Uncertain) Uncertain { return u.Powi(3) })
