@@ -15,11 +15,13 @@ import "math"
 // Float is the set of scalar types of the math functions.
 type Float interface{ ~float32 | ~float64 }
 
-func k[T Float](v float64) T  { return T(v) }
+func k[T Float](v float64) T { return T(v) }
+
 func isNaN[T Float](x T) bool { return math.IsNaN(float64(x)) }
 
 // lift and lift2 are the libm boundary: a math function in float64, rounded to T.
 func lift[T Float](f func(float64) float64, x T) T { return T(f(float64(x))) }
+
 func lift2[T Float](f func(float64, float64) float64, x, y T) T {
 	return T(f(float64(x), float64(y)))
 }
@@ -50,29 +52,39 @@ func defined[T Float](condition bool, derivative T) T {
 
 // Each d function returns the nominal and then the partial derivatives.
 func dExp[T Float](x T) (T, T) { return lift(math.Exp, x), lift(math.Exp, x) }
+
 func dExp2[T Float](x T) (T, T) {
 	return lift(math.Exp2, x), T(lift(math.Exp2, x) * k[T](math.Ln2))
 }
+
 func dExpM1[T Float](x T) (T, T) { return lift(math.Expm1, x), lift(math.Exp, x) }
-func dLn[T Float](x T) (T, T)    { return lift(math.Log, x), defined(x > 0, 1/x) }
-func dLn1p[T Float](x T) (T, T)  { return lift(math.Log1p, x), defined(x > -1, 1/(1+x)) }
+
+func dLn[T Float](x T) (T, T) { return lift(math.Log, x), defined(x > 0, 1/x) }
+
+func dLn1p[T Float](x T) (T, T) { return lift(math.Log1p, x), defined(x > -1, 1/(1+x)) }
+
 func dLog10[T Float](x T) (T, T) {
 	return lift(math.Log10, x), defined(x > 0, (1/x)/k[T](math.Ln10))
 }
+
 func dLog2[T Float](x T) (T, T) {
 	return lift(math.Log2, x), defined(x > 0, (1/x)/k[T](math.Ln2))
 }
+
 func dLog[T Float](x, base T) (T, T) {
 	b := lift(math.Log, base)
 	return lift(math.Log, x) / b, defined(x > 0 && base > 0 && base != 1, (1/x)/b)
 }
+
 func dSqrt[T Float](x T) (T, T) {
 	return lift(math.Sqrt, x), defined(x > 0, k[T](0.5)/lift(math.Sqrt, x))
 }
+
 func dCbrt[T Float](x T) (T, T) {
 	y := lift(math.Cbrt, x)
 	return y, defined(x != 0, (1/y)/y/3)
 }
+
 func dPowf[T Float](x, p T) (T, T) {
 	var d T // stays 0 when p is 0
 	if p == 1 {
@@ -82,46 +94,64 @@ func dPowf[T Float](x, p T) (T, T) {
 	}
 	return lift2(math.Pow, x, p), d
 }
+
 func dPowi[T Float](x T, p int32) (T, T) { return dPowf(x, k[T](float64(p))) }
+
 func dPow[T Float](x, p T) (T, T, T) {
 	y, dx := dPowf(x, p)
 	return y, dx, defined(x > 0, T(y*lift(math.Log, x)))
 }
+
 func dSin[T Float](x T) (T, T) { return lift(math.Sin, x), lift(math.Cos, x) }
+
 func dCos[T Float](x T) (T, T) { return lift(math.Cos, x), -lift(math.Sin, x) }
+
 func dTan[T Float](x T) (T, T) {
 	return lift(math.Tan, x), 1 / lift(math.Cos, x) / lift(math.Cos, x)
 }
+
 func second[T Float](_, derivative T) T { return derivative }
+
 func dAsin[T Float](x T) (T, T) {
 	return lift(math.Asin, x), defined(lift(math.Abs, x) < 1, 1/lift(math.Sqrt, T((1-x)*(1+x))))
 }
+
 func dAcos[T Float](x T) (T, T) { return lift(math.Acos, x), -second(dAsin(x)) }
+
 func dAtan[T Float](x T) (T, T) {
 	return lift(math.Atan, x), (1 / hypotT(1, x)) / hypotT(1, x)
 }
+
 func dAtan2[T Float](y, x T) (T, T, T) {
 	h := hypotT(x, y)
 	valid := h != 0 && (y != 0 || !(x < 0))
 	return lift2(math.Atan2, y, x), defined(valid, (x/h)/h), defined(valid, -(y/h)/h)
 }
+
 func dSinh[T Float](x T) (T, T) { return lift(math.Sinh, x), lift(math.Cosh, x) }
+
 func dCosh[T Float](x T) (T, T) { return lift(math.Cosh, x), lift(math.Sinh, x) }
+
 func dTanh[T Float](x T) (T, T) {
 	e := lift(math.Exp, T(-2*lift(math.Abs, x)))
 	return lift(math.Tanh, x), T(T(4*e) / T((1+e)*(1+e)))
 }
+
 func dAsinh[T Float](x T) (T, T) { return lift(math.Asinh, x), 1 / hypotT(x, 1) }
+
 func dAcosh[T Float](x T) (T, T) {
 	return lift(math.Acosh, x), defined(x > 1, (1/lift(math.Sqrt, x-1))/lift(math.Sqrt, x+1))
 }
+
 func dAtanh[T Float](x T) (T, T) {
 	return lift(math.Atanh, x), defined(lift(math.Abs, x) < 1, (1/(1-x))/(1+x))
 }
+
 func dHypot[T Float](x, y T) (T, T, T) {
 	h := hypotT(x, y)
 	return h, defined(h != 0, x/h), defined(h != 0, y/h)
 }
+
 func dAbs[T Float](x T) (T, T) {
 	sign := k[T](-1)
 	if x > 0 {
@@ -129,9 +159,11 @@ func dAbs[T Float](x T) (T, T) {
 	}
 	return lift(math.Abs, x), defined(x != 0, sign)
 }
+
 func dErf[T Float](x T) (T, T) {
 	return lift(math.Erf, x), T(2 / lift(math.Sqrt, k[T](math.Pi)) * lift(math.Exp, T(-x*x)))
 }
+
 func dErfc[T Float](x T) (T, T) { return lift(math.Erfc, x), -second(dErf(x)) }
 
 // digamma: recurrence to 16, then the Bernoulli series through x^-16. Reflection bounds work
