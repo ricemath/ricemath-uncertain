@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ctypes as c
 import operator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from numbers import Real
 from typing import TYPE_CHECKING
@@ -13,7 +12,8 @@ from ._errors import check
 from ._native import MonteCarloResult, lib, rm_uncertain_mc_fn
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Sequence
+    from types import TracebackType
 
     from ._value import Uncertain
 
@@ -31,6 +31,22 @@ class McResult:
     def agrees_with(self, linear: Uncertain, rel_tol: float) -> bool:
         """Compare deviations relative to the Monte Carlo deviation."""
         return abs(linear.std_dev - self.std_dev) <= rel_tol * self.std_dev
+
+
+class _CallbackFailure:
+    error: BaseException | None = None
+
+    def __enter__(self) -> None:
+        pass
+
+    def __exit__(
+        self,
+        _kind: type[BaseException] | None,
+        error: BaseException | None,
+        _traceback: TracebackType | None,
+    ) -> bool:
+        self.error = error
+        return True
 
 
 def _real(result: object) -> float:
@@ -51,20 +67,12 @@ def monte_carlo(
     if not 0 <= seed < 2**64 or not 0 <= samples <= c.c_size_t(-1).value:
         message = "seed or samples is outside its unsigned native range"
         raise OverflowError(message)
-    failure: BaseException | None = None
-
-    @contextmanager
-    def capture() -> Iterator[None]:
-        nonlocal failure
-        try:
-            yield
-        except BaseException as error:
-            failure = error
+    failure = _CallbackFailure()
 
     @rm_uncertain_mc_fn
     def callback(values: c.POINTER(c.c_double), n: int, _data: c.c_void_p) -> float:
-        if failure is None:
-            with capture():
+        if failure.error is None:
+            with failure:
                 result = f(tuple(values[i] for i in range(n)))
                 return _real(result)
         return float("nan")
@@ -74,7 +82,7 @@ def monte_carlo(
     status = lib.rm_uncertain_monte_carlo(
         handles, len(inputs), callback, None, samples, seed, c.byref(output)
     )
-    if failure is not None:
-        raise failure
+    if failure.error is not None:
+        raise failure.error
     check(status)
     return McResult(output.mean, output.std_dev, output.low, output.high, output.samples)
