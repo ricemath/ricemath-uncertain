@@ -8,56 +8,22 @@ package uncertaincgo
 #include "ricemath_uncertain.h"
 extern double goMonteCarlo(double *, size_t, void *);
 static double callback(const double *x, size_t n, void *data) { return goMonteCarlo((double *)x, n, data); }
-static int32_t unary(int op, const rm_uncertain *x, rm_uncertain **out) {
- switch (op) {
- case 0: return rm_uncertain_clone(x, out);
- case 1: return rm_uncertain_neg(x, out);
- case 2: return rm_uncertain_exp(x, out);
- case 3: return rm_uncertain_exp2(x, out);
- case 4: return rm_uncertain_exp_m1(x, out);
- case 5: return rm_uncertain_ln(x, out);
- case 6: return rm_uncertain_ln_1p(x, out);
- case 7: return rm_uncertain_log10(x, out);
- case 8: return rm_uncertain_log2(x, out);
- case 9: return rm_uncertain_sqrt(x, out);
- case 10: return rm_uncertain_cbrt(x, out);
- case 11: return rm_uncertain_sin(x, out);
- case 12: return rm_uncertain_cos(x, out);
- case 13: return rm_uncertain_tan(x, out);
- case 14: return rm_uncertain_asin(x, out);
- case 15: return rm_uncertain_acos(x, out);
- case 16: return rm_uncertain_atan(x, out);
- case 17: return rm_uncertain_sinh(x, out);
- case 18: return rm_uncertain_cosh(x, out);
- case 19: return rm_uncertain_tanh(x, out);
- case 20: return rm_uncertain_asinh(x, out);
- case 21: return rm_uncertain_acosh(x, out);
- case 22: return rm_uncertain_atanh(x, out);
- case 23: return rm_uncertain_abs(x, out);
- case 24: return rm_uncertain_erf(x, out);
- case 25: return rm_uncertain_erfc(x, out);
- case 26: return rm_uncertain_gamma(x, out);
- default: return RM_UNCERTAIN_UNKNOWN_ERROR;
- }
-}
-static int32_t binary(int op, const rm_uncertain *x, const rm_uncertain *y, rm_uncertain **out) {
- switch (op) {
- case 0: return rm_uncertain_add(x, y, out);
- case 1: return rm_uncertain_sub(x, y, out);
- case 2: return rm_uncertain_mul(x, y, out);
- case 3: return rm_uncertain_div(x, y, out);
- case 4: return rm_uncertain_pow(x, y, out);
- case 5: return rm_uncertain_atan2(x, y, out);
- case 6: return rm_uncertain_hypot(x, y, out);
- default: return RM_UNCERTAIN_UNKNOWN_ERROR;
- }
-}
-static int32_t scalar(int op, const rm_uncertain *x, double a, rm_uncertain **out) {
- switch (op) {
- case 0: return rm_uncertain_log(x, a, out);
- case 1: return rm_uncertain_powf(x, a, out);
- default: return rm_uncertain_powi(x, (int32_t)a, out);
- }
+static int32_t monte_carlo(rm_uncertain *const *inputs, size_t n, void *data, size_t samples, uint64_t seed, rm_uncertain_mc_result *out) { return rm_uncertain_monte_carlo(inputs, n, callback, data, samples, seed, out); }
+typedef int32_t (*unary_fn)(const rm_uncertain *, rm_uncertain **);
+typedef int32_t (*binary_fn)(const rm_uncertain *, const rm_uncertain *, rm_uncertain **);
+static const unary_fn unary_ops[] = {rm_uncertain_clone,rm_uncertain_neg,rm_uncertain_exp,rm_uncertain_exp2,rm_uncertain_exp_m1,rm_uncertain_ln,rm_uncertain_ln_1p,rm_uncertain_log10,rm_uncertain_log2,rm_uncertain_sqrt,rm_uncertain_cbrt,rm_uncertain_sin,rm_uncertain_cos,rm_uncertain_tan,rm_uncertain_asin,rm_uncertain_acos,rm_uncertain_atan,rm_uncertain_sinh,rm_uncertain_cosh,rm_uncertain_tanh,rm_uncertain_asinh,rm_uncertain_acosh,rm_uncertain_atanh,rm_uncertain_abs,rm_uncertain_erf,rm_uncertain_erfc,rm_uncertain_gamma};
+static const binary_fn binary_ops[] = {rm_uncertain_add,rm_uncertain_sub,rm_uncertain_mul,rm_uncertain_div,rm_uncertain_pow,rm_uncertain_atan2,rm_uncertain_hypot};
+typedef struct { rm_uncertain *p; int32_t status; } value_result;
+static value_result apply(int op, const rm_uncertain *a, const rm_uncertain *b, double x, double y) {
+ value_result r = {NULL, RM_UNCERTAIN_UNKNOWN_ERROR};
+ if (op >= 0 && op < 27) r.status = unary_ops[op](a, &r.p);
+ else if (op >= 100 && op < 107) r.status = binary_ops[op-100](a, b, &r.p);
+ else if (op == 200) r.status = rm_uncertain_log(a, x, &r.p);
+ else if (op == 201) r.status = rm_uncertain_powf(a, x, &r.p);
+ else if (op == 202) r.status = rm_uncertain_powi(a, (int32_t)x, &r.p);
+ else if (op == 300) r.status = rm_uncertain_new(x, y, &r.p);
+ else if (op == 301) r.status = rm_uncertain_exact(x, &r.p);
+ return r;
 }
 static int32_t inspect(int op, const rm_uncertain *x, const rm_uncertain *y, double *out) {
  switch (op) {
@@ -141,43 +107,35 @@ func (v Value) Close() {
 }
 
 // New constructs an independent input, or returns the corresponding uncertain error.
-func New(nominal, stdDev float64) (Value, error) {
-	var p *C.rm_uncertain
-	if err := statusError(C.rm_uncertain_new(C.double(nominal), C.double(stdDev), &p)); err != nil {
-		return Value{}, err
-	}
-	return adopt(p), nil
-}
+func New(nominal, stdDev float64) (Value, error) { return Value{}.call(300, Value{}, nominal, stdDev) }
 
 // Exact constructs a value without uncertain inputs.
-func Exact(x float64) Value {
-	var p *C.rm_uncertain
-	check(C.rm_uncertain_exact(C.double(x), &p))
-	return adopt(p)
+func Exact(x float64) Value { return must(Value{}.call(301, Value{}, x, 0)) }
+func must(v Value, err error) Value {
+	if err != nil {
+		panic(err)
+	}
+	return v
 }
-
-func (v Value) unary(op C.int) Value {
-	defer runtime.KeepAlive(v)
-	var p *C.rm_uncertain
-	check(C.unary(op, v.pointer(), &p))
-	return adopt(p)
-}
-
-func (v Value) binary(op C.int, b Value) Value {
+func (v Value) call(op C.int, b Value, x, y float64) (Value, error) {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
-	var p *C.rm_uncertain
-	check(C.binary(op, v.pointer(), b.pointer(), &p))
-	return adopt(p)
+	var aPtr, bPtr *C.rm_uncertain
+	if v.owner != nil {
+		aPtr = v.owner.p
+	}
+	if b.owner != nil {
+		bPtr = b.owner.p
+	}
+	r := C.apply(op, aPtr, bPtr, C.double(x), C.double(y))
+	if err := statusError(r.status); err != nil {
+		return Value{}, err
+	}
+	return adopt(r.p), nil
 }
-
-func (v Value) scalar(op C.int, x float64) Value {
-	defer runtime.KeepAlive(v)
-	var p *C.rm_uncertain
-	check(C.scalar(op, v.pointer(), C.double(x), &p))
-	return adopt(p)
-}
-
+func (v Value) unary(op C.int) Value             { return must(v.call(op, Value{}, 0, 0)) }
+func (v Value) binary(op C.int, b Value) Value   { return must(v.call(100+op, b, 0, 0)) }
+func (v Value) scalar(op C.int, x float64) Value { return must(v.call(200+op, Value{}, x, 0)) }
 func inspect(op C.int, v, b Value) float64 {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -389,7 +347,7 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 	token := C.uintptr_t(handle)
 	values := pointers(inputs)
 	var result C.rm_uncertain_mc_result
-	check(C.rm_uncertain_monte_carlo(&values[0], C.size_t(len(inputs)), C.rm_uncertain_mc_fn(C.callback), unsafe.Pointer(&token), C.size_t(samples), C.uint64_t(seed), &result))
+	check(C.monte_carlo(&values[0], C.size_t(len(inputs)), unsafe.Pointer(&token), C.size_t(samples), C.uint64_t(seed), &result))
 	if state.panicked {
 		panic(state.panicValue)
 	}
