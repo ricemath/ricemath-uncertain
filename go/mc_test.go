@@ -32,46 +32,26 @@ func TestStream(t *testing.T) {
 			seed = math.MaxUint64
 		}
 		rng := newMcRng(seed)
-		equal := 0
-		for _, word := range strings.Split(strings.TrimSpace(array[1]), ",") {
-			if strings.TrimSpace(word) == "" {
-				continue
-			}
-			expected, err := strconv.ParseUint(strings.ReplaceAll(strings.TrimSpace(word), "_", ""), 10, 64)
+		equal, count := 0, 0
+		for _, word := range strings.Fields(strings.ReplaceAll(array[1], ",", " ")) {
+			expected, err := strconv.ParseUint(strings.ReplaceAll(word, "_", ""), 10, 64)
 			check(t, err == nil, err)
-			actual := rng.next()
-			// Restart before consuming the first floating-point draw.
-			if group%3 != 0 {
-				break
-			}
-			check(t, actual == expected, "integer stream")
-		}
-		if group%3 == 0 {
-			continue
-		}
-		rng = newMcRng(seed)
-		for _, word := range strings.Split(strings.TrimSpace(array[1]), ",") {
-			if strings.TrimSpace(word) == "" {
-				continue
-			}
-			expected, err := strconv.ParseUint(strings.ReplaceAll(strings.TrimSpace(word), "_", ""), 10, 64)
-			check(t, err == nil, err)
-			var actual uint64
-			if group%3 == 1 {
+			var actual, limit uint64
+			switch group % 3 {
+			case 0:
+				actual = rng.next()
+			case 1:
 				actual = math.Float64bits(rng.uniform())
-			} else {
-				actual = math.Float64bits(rng.normal())
+			case 2:
+				actual, limit = math.Float64bits(rng.normal()), 4
 			}
-			distance := max(actual, expected) - min(actual, expected)
 			if actual == expected {
 				equal++
 			}
-			limit := uint64(0)
-			if group%3 == 2 {
-				limit = 4
-			}
-			check(t, distance <= limit, []uint64{actual, expected, distance})
+			check(t, max(actual, expected)-min(actual, expected) <= limit, []uint64{actual, expected})
+			count++
 		}
+		check(t, count == 16, "stream pin count")
 		t.Logf("seed %d group %d: %d/16 equal bits", seed, group%3, equal)
 	}
 }
