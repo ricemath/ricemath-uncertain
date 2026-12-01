@@ -15,7 +15,7 @@ only and does not call the Rust or C library.
 | 6 | Math oracle replay | done |
 | 7 | Monte Carlo and fixed-size oracle replay | done |
 | 8 | This document, checked examples and README link | done |
-| 9 | cgo package | planned |
+| 9 | cgo package | done |
 
 ## Use
 
@@ -176,3 +176,49 @@ sum: 5 +/- 0.5
 product: 6 +/- 1.2
 invalid deviation: true
 ```
+
+## cgo package
+
+The optional package `uncertaincgo` has import path
+`github.com/ricemath/ricemath-uncertain-rust/go/cgo`. Build the static library before building a cgo client:
+
+```sh
+cargo build --release -p ricemath-uncertain-capi
+```
+
+Enable cgo and use a C compiler. The package links `target/release/libricemath_uncertain_capi.a`,
+`dl`, `pthread` and `m` with the flags in its source. With `CGO_ENABLED=0`, only its package comment builds;
+the pure Go package remains available on all five cross targets checked by the gate.
+
+`New` and `CorrelatedValues` return errors compatible with the pure Go package's `errors.Is` values.
+Arithmetic and inspection use the same method names and panic on an invalid or closed handle.
+The C API exposes `float64` values and Monte Carlo; it does not expose `Fixed[T]`.
+
+Each `Value` owns a C handle. Call `Close` to free it promptly; `runtime.AddCleanup` also frees unreachable
+handles, without a timing guarantee. Copies share ownership, so closing any copy closes all copies.
+`Clone` creates a separately owned handle and preserves correlations. Arithmetic and math results also
+have separate ownership. Synchronize `Close` with every concurrent use of the value or any copy.
+
+`MonteCarlo` returns `uncertain.McResult`. Each sample crosses from C to Go through the callback;
+the callback must not retain its input slice. A callback panic is saved, subsequent callbacks return NaN,
+and the original panic is raised again after the C call returns.
+
+One benchmark run on CPU model **Intel(R) Xeon(R) CPU @ 2.80GHz**, linux/amd64, Go's benchmark harness
+with `-benchtime=100ms` (times depend on the compiler and workload):
+
+| Benchmark | ns/op |
+|---|---:|
+| `BenchmarkExpressionGo` | 532.7 |
+| `BenchmarkExpressionCgo` | 2983 |
+| `BenchmarkMonteCarloGo` | 475278 |
+| `BenchmarkMonteCarloCgo` | 319633 |
+
+The expression uses three correlated inputs, `a.Mul(b).Add(c.Sin())`, and reads its deviation.
+The Monte Carlo benchmarks use the same inputs, callback and seed, with 1000 samples per operation.
+Use pure Go by default for portable builds and small expressions. Choose cgo when Rust's libm results
+or integration with the C library are needed, and measure the actual workload before choosing it for speed.
+
+The agreement tests and four benchmarks are in `go/cgo/uncertaincgo_test.go`:
+`TestOracleAgreement` covers every arithmetic and math case at the route O header tolerances;
+`TestCovarianceAndMonteCarlo` checks shared covariance and seeded samples;
+`TestErrorsAndLifetime` checks typed errors, separate clones, idempotent closure and callback panic propagation.
