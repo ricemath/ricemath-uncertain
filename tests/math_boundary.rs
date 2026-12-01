@@ -1,4 +1,8 @@
 //! Keep platform-dependent transcendental operations out of scalar callers.
+#![expect(
+    clippy::items_after_statements,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #[test]
 fn transcendental_calls_stay_in_math_module() {
     let names = [

@@ -1,4 +1,11 @@
 //! Analytic, numerical, and structural validation of the allocated core.
+#![expect(
+    clippy::cast_precision_loss,
+    clippy::cognitive_complexity,
+    clippy::items_after_statements,
+    clippy::needless_pass_by_value,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{

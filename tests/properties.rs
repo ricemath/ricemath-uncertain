@@ -1,4 +1,10 @@
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    trivial_numeric_casts,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
@@ -135,8 +141,18 @@ macro_rules! inverse_checks {
                 3 => (x.tanh().atanh(), 128.0),
                 _ => (x.sinh().asinh(), 4.0),
             };
-            close(f64::from(y.nominal()), f64::from(x.nominal()), $tol * factor, $tiny);
-            close(f64::from(y.std_dev()), f64::from(x.std_dev()), $tol * factor, $tiny);
+            close(
+                f64::from(y.nominal()),
+                f64::from(x.nominal()),
+                $tol * factor,
+                $tiny,
+            );
+            close(
+                f64::from(y.std_dev()),
+                f64::from(x.std_dev()),
+                $tol * factor,
+                $tiny,
+            );
         }
     }};
 }
@@ -272,7 +288,12 @@ macro_rules! fixed_properties {
                         $tol,
                         $tiny,
                     );
-                    close(f64::from((-x).std_dev()), f64::from(x.std_dev()), $tol, $tiny);
+                    close(
+                        f64::from((-x).std_dev()),
+                        f64::from(x.std_dev()),
+                        $tol,
+                        $tiny,
+                    );
                 });
             }
 

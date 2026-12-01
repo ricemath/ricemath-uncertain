@@ -1,3 +1,7 @@
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use alloc::{vec, vec::Vec};
 use core::fmt;
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
@@ -448,6 +452,8 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
 /// with absolute tolerance `1e-12 * max(abs(cov[i][j]))` (zero for a zero matrix).
 /// Accepted asymmetry is averaged before factorization. Negative residual pivots
 /// within tolerance are clamped to zero. See `docs/core-spec.md` for validation.
+///
+/// # Errors
 /// Empty slices return `Ok` with an empty vector; a mismatched or ragged matrix
 /// returns `Err(UncertainError::DimensionMismatch)`; a non-finite entry returns
 /// `Err(UncertainError::NonFiniteCovariance)`; an asymmetric matrix returns
