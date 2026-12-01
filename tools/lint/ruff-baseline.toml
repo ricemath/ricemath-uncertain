@@ -1,0 +1,15 @@
+extend = "ruff.toml"
+
+[lint.extend-per-file-ignores]
+"tests/test_bdd_math_replay.py" = ["ANN001", "ANN201", "D103", "S603", "S607"]
+"tests/test_bdd_math_x.py" = ["ANN001", "ANN201", "ARG001", "B905", "D103", "E402", "E501", "PLW1510", "S603"]
+"tools/lint/check_lints.py" = ["ANN001", "ANN201", "ANN202", "C901", "E501", "EXE001", "PLR0912", "PLR0915", "S603", "S607", "TRY301"]
+"tools/oracle/compare_math_routes.py" = ["ANN001", "ANN201", "B905", "C901", "D103", "E501", "EXE001", "PLC0415", "PLR0911"]
+"tools/oracle/gen_cases_arith.py" = ["ANN001", "ANN002", "ANN201", "ANN202", "B905", "D103", "EXE001", "S311"]
+"tools/oracle/gen_cases_math.py" = ["ANN201", "C901", "D103", "E501", "EXE001", "PLR0912", "S311"]
+"tools/oracle/gen_route_o.py" = ["ANN001", "ANN201", "B023", "D103", "DTZ011", "E731", "EXE001", "PLR0911"]
+"tools/oracle/gen_route_o_math.py" = ["ANN001", "ANN201", "ANN202", "ARG005", "D103", "DTZ011", "EM102", "PLC0415", "PLR0911", "RUF005", "TRY003"]
+"tools/oracle/gen_route_x.py" = ["ANN001", "ANN201", "D103", "DTZ011", "EXE001", "PLR0911"]
+"tools/oracle/gen_route_x_math.py" = ["ANN001", "ANN201", "B905", "C901", "D103", "D401", "DTZ011", "E501", "EM102", "EXE001", "PLC0415", "PLR0911", "PLR0913", "PLR0917", "TRY003"]
+"tools/oracle/verify_math_oracles.py" = ["ANN001", "ANN201", "B023", "B905", "D103", "E501", "EXE001", "PLC0415", "S603"]
+"tools/oracle/write_math_report.py" = ["ANN001", "ANN201", "B905", "C901", "D103", "E501", "EM101", "PLC0415", "PLR0915", "TRY003"]
