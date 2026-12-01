@@ -194,14 +194,17 @@ mod tests {
     }
 
     macro_rules! suite {
-        ($m:ident, $t:ty, $from:expr, $nf:ident, $cb:ident, $cs:ident, $specials:expr) => {
+        ($m:ident, $t:ty, $from:expr, $nf:ident, $cb:ident, $cs:ident) => {
             mod $m {
                 use super::*;
                 type T = $t;
 
                 fn lanes(count: usize, seed: u64) -> std::vec::Vec<[T; 6]> {
                     let mut rng = Rng(seed);
-                    let specials: [T; 12] = $specials;
+                    let specials: [T; 12] = [
+                        0.0, -0.0, T::NAN, T::INFINITY, T::NEG_INFINITY, T::MAX, T::MIN,
+                        T::from_bits(1), T::MIN_POSITIVE, 1.0, -1.0, 0.5,
+                    ];
                     let from: fn(u64) -> T = $from;
                     let draw = |r: &mut Rng| {
                         let x = r.next();
@@ -274,21 +277,7 @@ mod tests {
         f64::from_bits,
         nominal_and_factors_f64,
         combine_f64,
-        covariance_step_f64,
-        [
-            0.0,
-            -0.0,
-            f64::NAN,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::MAX,
-            f64::MIN,
-            f64::from_bits(1),
-            f64::MIN_POSITIVE,
-            1.0,
-            -1.0,
-            0.5
-        ]
+        covariance_step_f64
     );
     suite!(
         f32s,
@@ -296,20 +285,6 @@ mod tests {
         |x| f32::from_bits(u32::try_from(x & 0xFFFF_FFFF).unwrap_or(0)),
         nominal_and_factors_f32,
         combine_f32,
-        covariance_step_f32,
-        [
-            0.0,
-            -0.0,
-            f32::NAN,
-            f32::INFINITY,
-            f32::NEG_INFINITY,
-            f32::MAX,
-            f32::MIN,
-            f32::from_bits(1),
-            f32::MIN_POSITIVE,
-            1.0,
-            -1.0,
-            0.5
-        ]
+        covariance_step_f32
     );
 }
