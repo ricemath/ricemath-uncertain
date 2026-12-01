@@ -13,7 +13,8 @@ fn avx2() -> bool {
         use std::sync::OnceLock;
         static USE: OnceLock<bool> = OnceLock::new();
         *USE.get_or_init(|| {
-            let forced = std::env::var("RICEMATH_UNCERTAIN_BATCH_KERNEL").is_ok_and(|v| v == "scalar");
+            let forced =
+                std::env::var("RICEMATH_UNCERTAIN_BATCH_KERNEL").is_ok_and(|v| v == "scalar");
             !forced && std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma")
         })
     }
