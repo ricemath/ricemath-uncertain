@@ -50,6 +50,8 @@ Cloning an `Uncertain` preserves input identities. Separate calls to `Uncertain:
 Arithmetic supports `+`, `-`, `*`, `/`, and negation with uncertain values and scalars.
 Use Monte Carlo to check the linear approximation when the model varies nonlinearly across the input distributions.
 
+A pure Go port is in `go/` (package `uncertain`, standard library only); see [docs/go.md](docs/go.md).
+
 ## Find a function and its units
 
 The table lists every free function re-exported by `src/lib.rs`, including optional features.
