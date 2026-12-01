@@ -1,7 +1,6 @@
 package uncertain
 
 import (
-	"fmt"
 	"math"
 	"reflect"
 	"strings"
@@ -71,18 +70,6 @@ func fixedCases(t *testing.T, kind, route string) ([]fixture.Case, map[string]an
 	return cases, header, rows
 }
 
-func fixedExpected(t *testing.T, row map[string]any) []float64 {
-	t.Helper()
-	values := append([]any{row["nominal"], row["std_dev"]}, row["derivatives"].([]any)...)
-	out := make([]float64, len(values))
-	for i, v := range values {
-		var err error
-		out[i], err = fixture.Number(v)
-		check(t, err == nil, err)
-	}
-	return out
-}
-
 func TestReplayFixedF64(t *testing.T) {
 	for _, kind := range []string{"arith", "math"} {
 		for _, route := range []string{"x", "o"} {
@@ -103,16 +90,11 @@ func TestReplayFixedF64(t *testing.T) {
 					}
 					continue
 				}
-				expected := fixedExpected(t, row)
+				expected := append([]any{row["nominal"], row["std_dev"]}, row["derivatives"].([]any)...)
 				check(t, len(actual) == len(expected), c.ID)
 				skips, _ := row["x_skip"].(map[string]any)
 				for j, a := range actual {
-					component := "nominal"
-					if j == 1 {
-						component = "std_dev"
-					} else if j > 1 {
-						component = fmt.Sprintf("d%d", j-2)
-					}
+					component := []string{"nominal", "std_dev", "d0", "d1", "d2", "d3"}[j]
 					if _, skip := skips[component]; skip {
 						skipped++
 						continue
@@ -139,7 +121,7 @@ func TestReplayFixedF32(t *testing.T) {
 	for _, kind := range []string{"arith", "math"} {
 		cases, _, rows := fixedCases(t, kind, "o")
 		replayed, outOfScope, endpoints := 0, 0, 0
-		maximum, excess, maximumID, excessID := 0.0, 0.0, 0, 0
+		maximum, excess := 0.0, 0.0
 		for i, c := range cases {
 			if len(c.Nominals) > 4 {
 				continue
@@ -164,7 +146,12 @@ func TestReplayFixedF32(t *testing.T) {
 				continue
 			}
 			rounded := fixedComponents(t, c, func(v float64) float64 { return float64(float32(v)) })
-			expected := fixedExpected(t, rows[i])
+			expected := make([]float64, len(actual))
+			for j, raw := range append([]any{rows[i]["nominal"], rows[i]["std_dev"]}, rows[i]["derivatives"].([]any)...) {
+				var err error
+				expected[j], err = fixture.Number(raw)
+				check(t, err == nil, err)
+			}
 			for j, e := range expected {
 				scope = scope && normal(e) && isFinite(rounded[j])
 			}
@@ -175,16 +162,16 @@ func TestReplayFixedF32(t *testing.T) {
 			replayed++
 			for j, a := range actual {
 				delta, inputError := fixedScaled(a, expected[j]), fixedScaled(rounded[j], expected[j])
-				check(t, delta <= inputError+factor*0x1p-23, fmt.Sprintf("%s case %d component %d: error %g rounded %g", kind, c.ID, j, delta, inputError))
+				check(t, delta <= inputError+factor*0x1p-23, []any{kind, c.ID, j, delta, inputError})
 				if delta > maximum {
-					maximum, maximumID = delta, c.ID
+					maximum = delta
 				}
 				if v := (delta - inputError) / 0x1p-23; v > excess {
-					excess, excessID = v, c.ID
+					excess = v
 				}
 			}
 		}
-		t.Logf("f32 %s: %d cases replayed, %d out of f32 scope, U4 endpoints %d, maximum scaled error %e (case %d), maximum excess %.2f f32::EPSILON (case %d)", kind, replayed, outOfScope, endpoints, maximum, maximumID, excess, excessID)
+		t.Logf("f32 %s: %d cases replayed, %d out of f32 scope, U4 endpoints %d, maximum scaled error %e, maximum excess %.2f f32::EPSILON", kind, replayed, outOfScope, endpoints, maximum, excess)
 	}
 }
 
