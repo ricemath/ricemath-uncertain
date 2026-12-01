@@ -48,9 +48,8 @@ import (
 // Value owns a C handle. Copies share ownership; Clone creates a separate owner.
 // The zero value is closed. Synchronize Close with all uses of any copy.
 type (
-	Value = value
-	value struct{ owner *owned }
-	owned struct {
+	Value struct{ *value }
+	value struct {
 		p       *C.rm_uncertain
 		cleanup runtime.Cleanup
 	}
@@ -74,24 +73,24 @@ func check(code C.int32_t) {
 }
 
 func adopt(p *C.rm_uncertain) Value {
-	o := &owned{p: p}
+	o := &value{p: p}
 	o.cleanup = runtime.AddCleanup(o, func(p *C.rm_uncertain) { C.rm_uncertain_free(p) }, p)
 	return Value{o}
 }
 
-func (v value) pointer() *C.rm_uncertain {
-	if v.owner == nil {
+func (v *value) pointer() *C.rm_uncertain {
+	if v == nil {
 		return nil
 	}
-	return v.owner.p
+	return v.p
 }
 
 // Close releases the handle immediately. Repeated calls, including on copies, do nothing.
-func (v value) Close() {
-	if v.owner != nil && v.owner.p != nil {
-		v.owner.cleanup.Stop()
-		C.rm_uncertain_free(v.owner.p)
-		v.owner.p = nil
+func (v *value) Close() {
+	if v != nil && v.p != nil {
+		v.cleanup.Stop()
+		C.rm_uncertain_free(v.p)
+		v.p = nil
 	}
 }
 
@@ -108,7 +107,7 @@ func must[T any](v T, err error) T {
 	return v
 }
 
-func (v value) call(op C.int, b Value, x, y float64) (Value, error) {
+func (v *value) call(op C.int, b Value, x, y float64) (Value, error) {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
 	r := C.apply(op, v.pointer(), b.pointer(), C.double(x), C.double(y))
@@ -117,9 +116,9 @@ func (v value) call(op C.int, b Value, x, y float64) (Value, error) {
 	}
 	return adopt(r.p), nil
 }
-func (v value) unary(op C.int) Value             { return must(v.call(op, Value{}, 0, 0)) }
-func (v value) binary(op C.int, b Value) Value   { return must(v.call(100+op, b, 0, 0)) }
-func (v value) scalar(op C.int, x float64) Value { return must(v.call(200+op, Value{}, x, 0)) }
+func (v *value) unary(op C.int) Value             { return must(v.call(op, Value{}, 0, 0)) }
+func (v *value) binary(op C.int, b Value) Value   { return must(v.call(100+op, b, 0, 0)) }
+func (v *value) scalar(op C.int, x float64) Value { return must(v.call(200+op, Value{}, x, 0)) }
 func inspect(op C.int, v, b Value) float64 {
 	defer runtime.KeepAlive(v)
 	defer runtime.KeepAlive(b)
@@ -127,46 +126,46 @@ func inspect(op C.int, v, b Value) float64 {
 	check(C.inspect(op, v.pointer(), b.pointer(), &out))
 	return float64(out)
 }
-func (v value) Clone() Value                { return v.unary(0) }
-func (v value) Neg() Value                  { return v.unary(1) }
-func (v value) Exp() Value                  { return v.unary(2) }
-func (v value) Exp2() Value                 { return v.unary(3) }
-func (v value) ExpM1() Value                { return v.unary(4) }
-func (v value) Ln() Value                   { return v.unary(5) }
-func (v value) Ln1p() Value                 { return v.unary(6) }
-func (v value) Log10() Value                { return v.unary(7) }
-func (v value) Log2() Value                 { return v.unary(8) }
-func (v value) Sqrt() Value                 { return v.unary(9) }
-func (v value) Cbrt() Value                 { return v.unary(10) }
-func (v value) Sin() Value                  { return v.unary(11) }
-func (v value) Cos() Value                  { return v.unary(12) }
-func (v value) Tan() Value                  { return v.unary(13) }
-func (v value) Asin() Value                 { return v.unary(14) }
-func (v value) Acos() Value                 { return v.unary(15) }
-func (v value) Atan() Value                 { return v.unary(16) }
-func (v value) Sinh() Value                 { return v.unary(17) }
-func (v value) Cosh() Value                 { return v.unary(18) }
-func (v value) Tanh() Value                 { return v.unary(19) }
-func (v value) Asinh() Value                { return v.unary(20) }
-func (v value) Acosh() Value                { return v.unary(21) }
-func (v value) Atanh() Value                { return v.unary(22) }
-func (v value) Abs() Value                  { return v.unary(23) }
-func (v value) Erf() Value                  { return v.unary(24) }
-func (v value) Erfc() Value                 { return v.unary(25) }
-func (v value) Gamma() Value                { return v.unary(26) }
-func (v value) Add(b Value) Value           { return v.binary(0, b) }
-func (v value) Sub(b Value) Value           { return v.binary(1, b) }
-func (v value) Mul(b Value) Value           { return v.binary(2, b) }
-func (v value) Div(b Value) Value           { return v.binary(3, b) }
-func (v value) Pow(b Value) Value           { return v.binary(4, b) }
-func (v value) Atan2(b Value) Value         { return v.binary(5, b) }
-func (v value) Hypot(b Value) Value         { return v.binary(6, b) }
-func (v value) Log(base float64) Value      { return v.scalar(0, base) }
-func (v value) Powf(exponent float64) Value { return v.scalar(1, exponent) }
-func (v value) Powi(exponent int32) Value   { return v.scalar(2, float64(exponent)) }
-func (v value) Nominal() float64            { return inspect(0, v, Value{}) }
-func (v value) StdDev() float64             { return inspect(1, v, Value{}) }
-func (v value) Variance() float64           { return inspect(2, v, Value{}) }
+func (v *value) Clone() Value                { return v.unary(0) }
+func (v *value) Neg() Value                  { return v.unary(1) }
+func (v *value) Exp() Value                  { return v.unary(2) }
+func (v *value) Exp2() Value                 { return v.unary(3) }
+func (v *value) ExpM1() Value                { return v.unary(4) }
+func (v *value) Ln() Value                   { return v.unary(5) }
+func (v *value) Ln1p() Value                 { return v.unary(6) }
+func (v *value) Log10() Value                { return v.unary(7) }
+func (v *value) Log2() Value                 { return v.unary(8) }
+func (v *value) Sqrt() Value                 { return v.unary(9) }
+func (v *value) Cbrt() Value                 { return v.unary(10) }
+func (v *value) Sin() Value                  { return v.unary(11) }
+func (v *value) Cos() Value                  { return v.unary(12) }
+func (v *value) Tan() Value                  { return v.unary(13) }
+func (v *value) Asin() Value                 { return v.unary(14) }
+func (v *value) Acos() Value                 { return v.unary(15) }
+func (v *value) Atan() Value                 { return v.unary(16) }
+func (v *value) Sinh() Value                 { return v.unary(17) }
+func (v *value) Cosh() Value                 { return v.unary(18) }
+func (v *value) Tanh() Value                 { return v.unary(19) }
+func (v *value) Asinh() Value                { return v.unary(20) }
+func (v *value) Acosh() Value                { return v.unary(21) }
+func (v *value) Atanh() Value                { return v.unary(22) }
+func (v *value) Abs() Value                  { return v.unary(23) }
+func (v *value) Erf() Value                  { return v.unary(24) }
+func (v *value) Erfc() Value                 { return v.unary(25) }
+func (v *value) Gamma() Value                { return v.unary(26) }
+func (v *value) Add(b Value) Value           { return v.binary(0, b) }
+func (v *value) Sub(b Value) Value           { return v.binary(1, b) }
+func (v *value) Mul(b Value) Value           { return v.binary(2, b) }
+func (v *value) Div(b Value) Value           { return v.binary(3, b) }
+func (v *value) Pow(b Value) Value           { return v.binary(4, b) }
+func (v *value) Atan2(b Value) Value         { return v.binary(5, b) }
+func (v *value) Hypot(b Value) Value         { return v.binary(6, b) }
+func (v *value) Log(base float64) Value      { return v.scalar(0, base) }
+func (v *value) Powf(exponent float64) Value { return v.scalar(1, exponent) }
+func (v *value) Powi(exponent int32) Value   { return v.scalar(2, float64(exponent)) }
+func (v *value) Nominal() float64            { return inspect(0, Value{v}, Value{}) }
+func (v *value) StdDev() float64             { return inspect(1, Value{v}, Value{}) }
+func (v *value) Variance() float64           { return inspect(2, Value{v}, Value{}) }
 
 // Covariance returns the corresponding C library result.
 func Covariance(a, b Value) float64 { return inspect(3, a, b) }
@@ -175,13 +174,13 @@ func Covariance(a, b Value) float64 { return inspect(3, a, b) }
 func Correlation(a, b Value) float64 { return inspect(4, a, b) }
 
 // Erf returns the corresponding C library result.
-func Erf(v value) Value { return v.Erf() }
+func Erf(v *value) Value { return v.Erf() }
 
 // Erfc returns the corresponding C library result.
-func Erfc(v value) Value { return v.Erfc() }
+func Erfc(v *value) Value { return v.Erfc() }
 
 // Gamma returns the corresponding C library result.
-func Gamma(v value) Value { return v.Gamma() }
+func Gamma(v *value) Value { return v.Gamma() }
 
 // CorrelatedValues constructs separately owned values from a nested covariance matrix.
 func CorrelatedValues(nominals []float64, covariance [][]float64) ([]Value, error) {
