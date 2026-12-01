@@ -2,22 +2,13 @@
 
 Functions:
 
-- `add`: Sum `a + b` of two values.
-- `sub`: Difference `a - b`.
-- `mul`: Product `a * b`.
-- `div`: Quotient `a / b`.
-- `neg`: Negation `-a`.
-
-## What each function computes
-
-- Sum `a + b` of two values. Derivative rule: d/da = 1, d/db = 1.
-- Difference `a - b`. Derivative rule: d/da = 1, d/db = -1.
-- Product `a * b`. Derivative rule: d/da = b, d/db = a.
-- Quotient `a / b`. Derivative rule: d/da = 1/b, d/db = -a/b^2.
-- Negation `-a`. Derivative rule: d/da = -1.
+- `add`: Sum `a + b` of two values. Derivative rule: d/da = 1, d/db = 1.
+- `sub`: Difference `a - b`. Derivative rule: d/da = 1, d/db = -1.
+- `mul`: Product `a * b`. Derivative rule: d/da = b, d/db = a.
+- `div`: Quotient `a / b`. Derivative rule: d/da = 1/b, d/db = -a/b^2.
+- `neg`: Negation `-a`. Derivative rule: d/da = -1.
 
 Operations with an undefined real derivative return NaN for it (U4), as `docs/derivatives.md` says. Rows of its table for this group:
-
 (no row for this group; every finite real argument has a defined derivative)
 
 ## Where this comes from
@@ -27,11 +18,7 @@ Operations with an undefined real derivative return NaN for it (U4), as `docs/de
 - | NumPy | 2.3.5 | BSD-3-Clause | public API, metadata | route X correlated_values backend |
 - Source = committed independent oracle report; locator = docs/oracle-math.md,
 - Sources: uncertainties 3.2.4 public API; locator = gen_route_x_math.py function evaluate and generated raw endpoint rows; read = direct (API execution). mpmath 1.3.0 public API; locator = gen_route_o_math.py functions evaluate and rows; read = direct (API execution). Python math public API; locator = compare_math_routes.py function binary64; read = direct (API execution). Licence provenance is recorded in PROVENANCE.md.
-- `add`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `sub`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `mul`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `div`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
-- `neg`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
+- `add`, `sub`, `mul`, `div`, `neg`: source = uncertainties 3.2.4 (route X); locator: not recorded; read: not recorded
 
 ## How we know it is right
 
