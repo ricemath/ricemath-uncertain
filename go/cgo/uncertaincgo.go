@@ -47,7 +47,7 @@ func statusError(code C.int32_t) error {
 	}
 	return fmt.Errorf("rm_uncertain: %s", C.GoString(C.rm_uncertain_status_name(code)))
 }
-func check(code C.int32_t) { must(0, statusError(code)) }
+
 func adopt(p *C.rm_uncertain, status C.int32_t) (Value, error) {
 	if err := statusError(status); err != nil {
 		return Value{}, err
@@ -87,17 +87,15 @@ func must[T any](v T, err error) T {
 }
 
 func (v *value) call(op C.int, b Value, x, y float64) (Value, error) {
-	defer runtime.KeepAlive(v)
-	defer runtime.KeepAlive(b)
+	defer runtime.KeepAlive([2]any{v, b})
 	r := C.apply(op, v.pointer(), b.pointer(), C.double(x), C.double(y))
 	return adopt(r.p, r.status)
 }
 
 func inspect(op C.int, v, b Value) float64 {
-	defer runtime.KeepAlive(v)
-	defer runtime.KeepAlive(b)
+	defer runtime.KeepAlive([2]any{v, b})
 	var out C.double
-	check(C.inspect(op, v.pointer(), b.pointer(), &out))
+	must(0, statusError(C.inspect(op, v.pointer(), b.pointer(), &out)))
 	return float64(out)
 }
 func (v *value) Clone() Value                { return must(v.call(0, Value{}, 0, 0)) }
@@ -193,7 +191,7 @@ func CovarianceMatrix(values []Value) [][]float64 {
 	defer runtime.KeepAlive(values)
 	n := len(values)
 	handles, flat := pointers(values), make([]float64, max(1, n*n))
-	check(C.rm_uncertain_covariance_matrix(&handles[0], C.size_t(n), (*C.double)(unsafe.Pointer(&flat[0]))))
+	must(0, statusError(C.rm_uncertain_covariance_matrix(&handles[0], C.size_t(n), (*C.double)(unsafe.Pointer(&flat[0])))))
 	out := make([][]float64, n)
 	for i := range out {
 		out[i] = flat[i*n : (i+1)*n : (i+1)*n]
@@ -219,7 +217,7 @@ func MonteCarlo(inputs []Value, f func([]float64) float64, samples int, seed uin
 	defer handle.Delete()
 	values := pointers(inputs)
 	r := C.monte_carlo(unsafe.SliceData(values), C.size_t(len(inputs)), C.uintptr_t(handle), C.size_t(samples), C.uint64_t(seed))
-	check(r.status)
+	must(0, statusError(r.status))
 	if panicValue != nil {
 		panic(panicValue)
 	}
