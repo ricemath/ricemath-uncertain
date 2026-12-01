@@ -5,7 +5,10 @@ from __future__ import annotations
 import ctypes as c
 import weakref
 from numbers import Real
-from types import NotImplementedType
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from types import NotImplementedType
 
 from ._errors import check
 from ._native import lib
@@ -28,7 +31,7 @@ class Uncertain:
     def _call(cls, name: str, *args: object) -> Uncertain:
         handle = c.c_void_p()
         check(getattr(lib, f"rm_uncertain_{name}")(*args, c.byref(handle)))
-        return _owned(cls, handle)
+        return cls._owned(handle)
 
     @classmethod
     def exact(cls, value: float) -> Uncertain:
@@ -62,12 +65,16 @@ class Uncertain:
     def __copy__(self) -> Uncertain:
         return self.copy()
 
-    def _binary(self, other: object, name: str, *, reverse: bool = False
-                ) -> Uncertain | NotImplementedType:
+    def _binary(
+        self, other: object, name: str, *, reverse: bool = False
+    ) -> Uncertain | NotImplementedType:
         if not isinstance(other, (Uncertain, Real)):
             return NotImplemented
+        temporary: Uncertain
         temporary = None if isinstance(other, Uncertain) else Uncertain.exact(float(other))
         operand = other if temporary is None else temporary
+        left: Uncertain
+        right: Uncertain
         left, right = (operand, self) if reverse else (self, operand)
         try:
             return self._call(name, left._handle, right._handle)
@@ -105,22 +112,30 @@ class Uncertain:
     def __repr__(self) -> str:
         return f"Uncertain(nominal={self.nominal!r}, std_dev={self.std_dev!r})"
 
+    @classmethod
+    def _owned(cls, handle: c.c_void_p) -> Uncertain:
+        result: Uncertain = cls.__new__(cls)
+        result._attach(handle)
+        return result
 
-def _owned(cls: type[Uncertain], handle: c.c_void_p) -> Uncertain:
-    result = cls.__new__(cls)
-    result._attach(handle)
-    return result
+    def covariance(self, b: Uncertain) -> float:
+        """Return covariance with another value."""
+        result = c.c_double()
+        check(lib.rm_uncertain_covariance(self._handle, b._handle, c.byref(result)))
+        return result.value
+
+    def correlation(self, b: Uncertain) -> float:
+        """Return correlation, or NaN for a zero deviation."""
+        result = c.c_double()
+        check(lib.rm_uncertain_correlation(self._handle, b._handle, c.byref(result)))
+        return result.value
 
 
 def covariance(a: Uncertain, b: Uncertain) -> float:
     """Return the covariance of two values."""
-    result = c.c_double()
-    check(lib.rm_uncertain_covariance(a._handle, b._handle, c.byref(result)))
-    return result.value
+    return a.covariance(b)
 
 
 def correlation(a: Uncertain, b: Uncertain) -> float:
     """Return correlation, or NaN if either deviation is zero."""
-    result = c.c_double()
-    check(lib.rm_uncertain_correlation(a._handle, b._handle, c.byref(result)))
-    return result.value
+    return a.correlation(b)
