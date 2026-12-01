@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- WebAssembly module `wasm/` (target wasm32-unknown-unknown, plain C ABI) and the JavaScript wrapper `wasm/js/` with TypeScript declarations; not published.
+- C library: `rm_uncertain_monte_carlo` (Monte Carlo mode with a C callback).
+- C library: `rm_uncertain_covariance_matrix` (covariance matrix of many handles).
+- C library `capi/`: static and shared library, header `capi/include/ricemath_uncertain.h`, not published.
+
 ## 0.1.0 (not published yet; the owner publishes)
 
 - Repository seeded from the ricemath-psychro template (gate, rules, licences).

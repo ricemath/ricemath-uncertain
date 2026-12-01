@@ -30,7 +30,7 @@ accepts uncertain inputs; a Python package in its own repository.
 | U3 | Standard deviation = sqrt of sum over inputs of (derivative * input std dev)^2, with input covariances added when the inputs were made correlated. |
 | U4 | A derivative that is not defined (for example `sqrt` at 0) gives NaN for the uncertainty, as `uncertainties` does; the nominal value stays as `f64` gives it. |
 | U5 | All transcendental math through `libm` (bit-identical on every platform). |
-| U6 | No global state other than the VarId counter. No unsafe code. |
+| U6 | No global state other than the VarId counter. No unsafe code in the core crate; the C library crate `capi/` and the WebAssembly crate `wasm/` use `unsafe` only at their boundary. |
 
 ## Rows
 
@@ -42,3 +42,5 @@ accepts uncertain inputs; a Python package in its own repository.
 | UNC-4 | Monte Carlo mode (feature `mc`, in-crate deterministic generator, no dependency) | UNC-3 |
 | UNC-5 | `no_std` without alloc: `UncertainN<T, N>` for `f32` and `f64`; thumbv7em build in the gate | UNC-3 |
 | UNC-6 | README, docs, validation report, release 0.1 dry run (the owner publishes) | UNC-4, UNC-5 |
+| UNCERTAIN-C-LIBRARY-1 to -7 | C library `capi/`: handle type, arithmetic, math functions, correlated inputs, header, C test, case replay through C, thread test, docs/c-api.md, covariance matrix, Monte Carlo mode with a C callback | UNC-6 |
+| UNCERTAIN-WASM-1 to -5 | WebAssembly module `wasm/` and JavaScript wrapper `wasm/js/`: exports of the C library, `.d.ts` with name check, case replay under Node, Monte Carlo mode through one host import, docs/wasm.md | UNCERTAIN-C-LIBRARY-1 to -7 |

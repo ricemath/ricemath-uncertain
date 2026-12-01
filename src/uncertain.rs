@@ -662,3 +662,78 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);
     value.unary(nominal, derivative)
 }
+
+#[cfg(test)]
+mod mutants_core_tests {
+    extern crate std;
+
+    use super::{UncertainError, cholesky};
+    use alloc::vec;
+
+    #[test]
+    fn sparse_covariance_traversal_finishes_and_counts_shared_inputs() {
+        use super::{Uncertain, covariance};
+        // A bounded wait catches stalled merge indices without hanging the test process.
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let a = Uncertain::new(0.0, 2.0).unwrap();
+            let b = Uncertain::new(0.0, 3.0).unwrap();
+            let c = Uncertain::new(0.0, 4.0).unwrap();
+            let ab = &a + &b;
+            let bc = &b + &c;
+            let results = [
+                covariance(&ab, &bc),
+                covariance(&bc, &ab),
+                covariance(&ab, &ab),
+            ];
+            send.send(results).unwrap();
+        });
+        // This deadline is a liveness bound, not a numerical comparison tolerance.
+        let results = receive
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .unwrap();
+        assert_eq!(
+            results.map(f64::to_bits),
+            [9.0_f64, 9.0, 13.0].map(f64::to_bits)
+        );
+    }
+
+    #[test]
+    fn cholesky_rejects_next_value_outside_tolerance() {
+        // Unit-scale tolerance is documented on correlated_values.
+        let outside = f64::from_bits(1e-12_f64.to_bits() + 1);
+        assert!(cholesky(&[vec![1.0, 0.0], vec![0.0, -1e-12]]).is_ok());
+        assert_eq!(
+            cholesky(&[vec![1.0, 0.0], vec![0.0, -outside]]),
+            Err(UncertainError::NotPositiveSemidefinite)
+        );
+        assert_eq!(
+            cholesky(&[vec![0.0, outside], vec![outside, 1.0]]),
+            Err(UncertainError::NotPositiveSemidefinite)
+        );
+        assert_eq!(
+            cholesky(&[vec![0.0, 0.0], vec![outside, 1.0]]),
+            Err(UncertainError::NotSymmetric)
+        );
+    }
+
+    #[test]
+    fn cholesky_zero_and_tolerance_boundaries() {
+        // Gram matrix of rows (2, 0, 0), (1, 3, 0), (0, 0, 0).
+        assert_eq!(
+            cholesky(&[vec![4.0, 2.0, 0.0], vec![2.0, 10.0, 0.0], vec![0.0; 3]]).unwrap(),
+            vec![vec![2.0, 0.0, 0.0], vec![1.0, 3.0, 0.0], vec![0.0; 3]]
+        );
+        assert_eq!(
+            cholesky(&[vec![4.0, 0.0], vec![0.0, -2e-12]]).unwrap(),
+            vec![vec![2.0, 0.0], vec![0.0, 0.0]]
+        );
+        assert_eq!(
+            cholesky(&[vec![0.0, 0.0], vec![0.0, 0.0]]).unwrap(),
+            vec![vec![0.0, 0.0], vec![0.0, 0.0]]
+        );
+        // Scale is one: the asymmetry and zero-pivot residual equal tolerance.
+        assert!(cholesky(&[vec![0.0, 0.0], vec![1e-12, 1.0]]).is_ok());
+        assert!(cholesky(&[vec![0.0, 1e-12], vec![1e-12, 1.0]]).is_ok());
+    }
+}
