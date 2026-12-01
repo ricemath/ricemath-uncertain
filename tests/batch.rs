@@ -10,31 +10,178 @@ use ricemath_uncertain::{
 };
 use serde_json::Value;
 
-type Batch<T> = fn(&[UncertainN<T, 4>], &[UncertainN<T, 4>], &mut [UncertainN<T, 4>]) -> R;
-type R = Result<(), BatchError>;
+macro_rules! suite {
+    ($m:ident, $t:ty, $bits:ty, $conv:expr) => {
+        mod $m {
+            use super::*;
+            type U = UncertainN<$t, 4>;
+            type Op = fn(&[U], &[U], &mut [U]) -> Result<(), BatchError>;
 
-fn same<T: ricemath_float::Bits>(x: &UncertainN<T, 4>, y: &UncertainN<T, 4>) {
-    assert_eq!(x.nominal().bits(), y.nominal().bits(), "nominal");
-    for (a, b) in x.derivatives().iter().zip(y.derivatives()) {
-        assert_eq!(a.bits(), b.bits(), "derivative");
-    }
-    assert_eq!(x.variance().bits(), y.variance().bits(), "variance");
-    assert_eq!(x.std_dev().bits(), y.std_dev().bits(), "std_dev");
-    assert_eq!(format!("{x:?}"), format!("{y:?}"), "debug");
+            fn same(x: &U, y: &U) {
+                let b = |v: $t| <$bits>::from(v.to_bits());
+                assert_eq!(b(x.nominal()), b(y.nominal()), "nominal");
+                for (p, q) in x.derivatives().iter().zip(y.derivatives()) {
+                    assert_eq!(b(*p), b(*q), "derivative");
+                }
+                assert_eq!(b(x.variance()), b(y.variance()), "variance");
+                assert_eq!(b(x.std_dev()), b(y.std_dev()), "std_dev");
+                assert_eq!(format!("{x:?}"), format!("{y:?}"), "debug");
+            }
+
+            /// All operators and covariance functions over the lanes, against the scalar code.
+            pub(crate) fn check(pairs: &[(U, U)]) {
+                let a: Vec<U> = pairs.iter().map(|p| p.0).collect();
+                let b: Vec<U> = pairs.iter().map(|p| p.1).collect();
+                let ops: [(Op, fn(U, U) -> U); 4] = [
+                    (add_batch, |x, y| x + y),
+                    (sub_batch, |x, y| x - y),
+                    (mul_batch, |x, y| x * y),
+                    (div_batch, |x, y| x / y),
+                ];
+                for (batch, scalar) in ops {
+                    let mut out = vec![U::exact(7.0); a.len()];
+                    batch(&a, &b, &mut out).unwrap();
+                    for ((x, y), o) in a.iter().zip(&b).zip(&out) {
+                        same(o, &scalar(*x, *y));
+                    }
+                }
+                let mut cov = vec![9.0; a.len()];
+                covariance_batch(&a, &b, &mut cov).unwrap();
+                let mut var = vec![9.0; a.len()];
+                variance_batch(&a, &mut var).unwrap();
+                for (k, (x, y)) in a.iter().zip(&b).enumerate() {
+                    assert_eq!(cov[k].to_bits(), x.covariance(y).to_bits(), "covariance");
+                    assert_eq!(var[k].to_bits(), x.variance().to_bits(), "variance");
+                }
+            }
+
+            pub(crate) fn cases() {
+                let root = env!("CARGO_MANIFEST_DIR");
+                let text = std::fs::read_to_string(format!("{root}/tools/oracle/cases_arith.json"));
+                let json: Value = serde_json::from_str(&text.unwrap()).unwrap();
+                let mut used = 0;
+                let conv: fn(f64) -> $t = $conv;
+                for case in json["cases"].as_array().unwrap() {
+                    let nominals = case["nominals"].as_array().unwrap();
+                    if nominals.len() > 4 {
+                        continue;
+                    }
+                    let (mut nom, mut cov) = ([0.0; 4], [[0.0; 4]; 4]);
+                    for (i, row) in case["covariance"].as_array().unwrap().iter().enumerate() {
+                        nom[i] = conv(nominals[i].as_f64().unwrap());
+                        for (j, v) in row.as_array().unwrap().iter().enumerate() {
+                            cov[i][j] = conv(v.as_f64().unwrap());
+                        }
+                    }
+                    let Some(x) = U::correlated(nom, cov) else {
+                        continue;
+                    };
+                    used += 1;
+                    let two = U::exact(2.5);
+                    check(&[(x[0], x[1]), (x[1], x[0]), (x[0], x[0]), (x[0], two)]);
+                }
+                assert!(used > 0);
+            }
+
+            pub(crate) fn chunk_edges() {
+                let x = U::input(1, 1.5, 0.25).unwrap();
+                let y = U::input(2, -0.5, 0.125).unwrap();
+                for n in [0_usize, 1, 63, 64, 65, 200] {
+                    let pairs: Vec<(U, U)> = (0..n)
+                        .map(|k| {
+                            let s = (k % 7) as $t;
+                            (x * s + y, y - U::exact(s))
+                        })
+                        .collect();
+                    check(&pairs);
+                }
+            }
+
+            pub(crate) fn edge_lanes() {
+                let nan = <$t>::NAN;
+                let inf = <$t>::INFINITY;
+                let tiny = <$t>::from_bits(1);
+                let u = |n: usize, v: $t, s: $t| U::input(n, v, s).unwrap();
+                let x = u(0, 2.0, 0.5);
+                let values = [
+                    U::exact(nan),
+                    U::exact(inf),
+                    U::exact(-inf),
+                    U::exact(0.0),
+                    U::exact(-0.0),
+                    u(0, nan, 1.0),
+                    u(1, inf, 1.0),
+                    u(2, 3.0, tiny),
+                    u(3, 1.0, 0.0),
+                    x,
+                    x - x,
+                    x * U::exact(-0.0) + u(1, 1.0, 1.0),
+                ];
+                let mut pairs = Vec::new();
+                for p in &values {
+                    for q in &values {
+                        pairs.push((*p, *q));
+                    }
+                }
+                check(&pairs);
+            }
+        }
+    };
+}
+suite!(f64_lanes, f64, u64, |v| v);
+suite!(f32_lanes, f32, u32, |v| v as f32);
+
+#[test]
+fn cases_lanes_equal_scalar_f64() {
+    f64_lanes::cases();
 }
 
-mod ricemath_float {
-    pub trait Bits: ricemath_uncertain_float::Float {
-        fn bits(self) -> u64;
-    }
-    impl Bits for f64 {
-        fn bits(self) -> u64 {
-            self.to_bits()
+#[test]
+fn cases_lanes_equal_scalar_f32() {
+    f32_lanes::cases();
+}
+
+#[test]
+fn chunk_edges() {
+    f64_lanes::chunk_edges();
+    f32_lanes::chunk_edges();
+}
+
+#[test]
+fn edge_lanes() {
+    f64_lanes::edge_lanes();
+    f32_lanes::edge_lanes();
+}
+
+#[test]
+fn length_mismatch() {
+    type U = UncertainN<f64, 2>;
+    let lanes = |n: usize| vec![U::input(0, 1.0, 1.0).unwrap(); n];
+    let ops: [fn(&[U], &[U], &mut [U]) -> Result<(), BatchError>; 4] =
+        [add_batch, sub_batch, mul_batch, div_batch];
+    for (la, lb, lo) in [(3, 2, 3), (3, 3, 2), (2, 3, 4)] {
+        let want = Err(BatchError::LengthMismatch {
+            a: la,
+            b: lb,
+            out: lo,
+        });
+        for op in ops {
+            let mut out = vec![U::exact(5.0); lo];
+            assert_eq!(op(&lanes(la), &lanes(lb), &mut out), want);
+            assert!(out.iter().all(|v| *v == U::exact(5.0)));
         }
+        let mut out = vec![5.0; lo];
+        assert_eq!(covariance_batch(&lanes(la), &lanes(lb), &mut out), want);
+        assert!(out.iter().all(|v| *v == 5.0));
     }
-    impl Bits for f32 {
-        fn bits(self) -> u64 {
-            u64::from(self.to_bits())
-        }
-    }
+    let mut out = [5.0; 2];
+    let want = Err(BatchError::LengthMismatch { a: 3, b: 3, out: 2 });
+    assert_eq!(variance_batch(&lanes(3), &mut out), want);
+    assert_eq!(out, [5.0; 2]);
+    assert!(want.unwrap_err().to_string().contains("mismatch"));
+}
+
+#[test]
+fn kernel_name() {
+    assert_eq!(batch_kernel(), "scalar");
 }
