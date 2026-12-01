@@ -25,6 +25,24 @@ macro_rules! unary {
     ($($name:ident => $d:ident),+ $(,)?) => {$(
         #[doc = concat!("Returns `", stringify!($name), "(self)` with first-order propagation.")]
         /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+        ///
+        /// # Usage
+        /// Use for a unary mathematical transform of a fixed-size uncertain value.
+        /// The nominal follows the real function's domain; derivatives retain input
+        /// identity. Trigonometric arguments use radians and logarithms require
+        /// dimensionless values. Near singularities, check the linear approximation.
+        ///
+        /// # Examples
+        /// ```
+        /// use ricemath_uncertain::UncertainN;
+        /// let value = UncertainN::<f64, 1>::input(0, 0.5, 0.01).unwrap();
+        #[doc = concat!("let transformed = value.", stringify!($name), "();")]
+        /// assert_eq!(transformed.derivatives().len(), 1);
+        /// ```
+        ///
+        /// # See also
+        /// [`Self::input`] declares a measurement; [`Self::derivatives`] exposes
+        /// the propagated derivatives; [`Self::std_dev`] gives the uncertainty.
         pub fn $name(self) -> Self {
             let (value, derivative) = math::$d(self.nominal);
             self.unary(value, derivative)
