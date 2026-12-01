@@ -4,7 +4,7 @@ use crate::math::{Float, k};
 
 /// The four arithmetic operators of the batch API.
 #[derive(Clone, Copy, Debug)]
-pub(crate) enum Op {
+pub enum Op {
     Add,
     Sub,
     Mul,
@@ -35,13 +35,14 @@ pub(crate) fn nominal_and_factors<T: Float>(
 }
 
 /// Inputs of [`combine`] for one input index.
-pub(crate) struct Lane<'a, T> {
-    pub(crate) left: &'a [T],
-    pub(crate) right: &'a [T],
-    pub(crate) a_d: &'a [T],
-    pub(crate) b_d: &'a [T],
-    pub(crate) a_s: &'a [T],
-    pub(crate) b_s: &'a [T],
+#[derive(Debug)]
+pub struct Lane<'a, T> {
+    pub left: &'a [T],
+    pub right: &'a [T],
+    pub a_d: &'a [T],
+    pub b_d: &'a [T],
+    pub a_s: &'a [T],
+    pub b_s: &'a [T],
 }
 
 /// One input index of `UncertainN::combine` for every lane.

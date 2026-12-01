@@ -1,0 +1,105 @@
+//! Dispatch check: every batch lane equals the scalar operator bit for bit, whichever kernel runs.
+use ricemath_uncertain::{
+    BatchError, UncertainN, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
+    sub_batch, variance_batch,
+};
+
+macro_rules! suite {
+    ($m:ident, $t:ty) => {
+        mod $m {
+            use super::*;
+            type U = UncertainN<$t, 3>;
+            type Op = fn(&[U], &[U], &mut [U]) -> Result<(), BatchError>;
+
+            fn same(x: &U, y: &U) {
+                assert_eq!(x.nominal().to_bits(), y.nominal().to_bits(), "nominal");
+                for (p, q) in x.derivatives().iter().zip(y.derivatives()) {
+                    assert_eq!(p.to_bits(), q.to_bits(), "derivative");
+                }
+                assert_eq!(x.variance().to_bits(), y.variance().to_bits(), "variance");
+                assert_eq!(format!("{x:?}"), format!("{y:?}"), "debug");
+            }
+
+            fn check(pairs: &[(U, U)]) {
+                println!("kernel: {}", batch_kernel());
+                let a: Vec<U> = pairs.iter().map(|p| p.0).collect();
+                let b: Vec<U> = pairs.iter().map(|p| p.1).collect();
+                let ops: [(Op, fn(U, U) -> U); 4] = [
+                    (add_batch, |x, y| x + y),
+                    (sub_batch, |x, y| x - y),
+                    (mul_batch, |x, y| x * y),
+                    (div_batch, |x, y| x / y),
+                ];
+                for (batch, scalar) in ops {
+                    let mut out = vec![U::exact(7.0); a.len()];
+                    batch(&a, &b, &mut out).unwrap();
+                    for ((x, y), o) in a.iter().zip(&b).zip(&out) {
+                        same(o, &scalar(*x, *y));
+                    }
+                }
+                let mut cov = vec![9.0; a.len()];
+                covariance_batch(&a, &b, &mut cov).unwrap();
+                let mut var = vec![9.0; a.len()];
+                variance_batch(&a, &mut var).unwrap();
+                for (k, (x, y)) in a.iter().zip(&b).enumerate() {
+                    assert_eq!(cov[k].to_bits(), x.covariance(y).to_bits(), "covariance");
+                    assert_eq!(var[k].to_bits(), x.variance().to_bits(), "variance");
+                }
+            }
+
+            fn lane(k: usize) -> (U, U) {
+                let f = <$t>::from(u8::try_from(k % 11).unwrap());
+                let x = U::input(k % 3, 1.5 + f, 0.25).unwrap();
+                let y = U::input((k + 1) % 3, f - 4.0, 0.125).unwrap();
+                (x * U::exact(f - 2.0) + y, y - U::exact(f))
+            }
+
+            #[test]
+            fn dispatch_matches_scalar_operators() {
+                let pairs: Vec<(U, U)> = (0..200).map(lane).collect();
+                check(&pairs);
+            }
+
+            #[test]
+            fn odd_lane_counts() {
+                for n in 1..=17 {
+                    let pairs: Vec<(U, U)> = (0..n).map(lane).collect();
+                    check(&pairs);
+                }
+            }
+
+            #[test]
+            fn special_values() {
+                let (nan, inf, tiny) = (<$t>::NAN, <$t>::INFINITY, <$t>::from_bits(1));
+                let u = |n: usize, v: $t, s: $t| U::input(n, v, s).unwrap();
+                let x = u(0, 2.0, 0.5);
+                let values = [
+                    U::exact(nan),
+                    U::exact(inf),
+                    U::exact(-inf),
+                    U::exact(0.0),
+                    U::exact(-0.0),
+                    U::exact(<$t>::MAX),
+                    U::exact(tiny),
+                    u(0, nan, 1.0),
+                    u(1, inf, 1.0),
+                    u(2, 3.0, tiny),
+                    u(1, <$t>::MAX, <$t>::MAX),
+                    u(0, 1.0, 0.0),
+                    x,
+                    x - x,
+                    x * U::exact(-0.0) + u(1, 1.0, 1.0),
+                ];
+                let mut pairs = Vec::new();
+                for p in &values {
+                    for q in &values {
+                        pairs.push((*p, *q));
+                    }
+                }
+                check(&pairs);
+            }
+        }
+    };
+}
+suite!(f64_kernels, f64);
+suite!(f32_kernels, f32);
