@@ -120,10 +120,10 @@ func TestArithCancellationCorrelationAndMulDerivative(t *testing.T) {
 func TestOperatorForms(t *testing.T) {
 	x := mustNew(t, 6, 0.2)
 	y := mustNew(t, 2, 0.3)
-	checkBinary(t, x, y, 8, (Uncertain).Add, (Uncertain).AddFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Add(u) })
-	checkBinary(t, x, y, 4, (Uncertain).Sub, (Uncertain).SubFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Sub(u) })
-	checkBinary(t, x, y, 12, (Uncertain).Mul, (Uncertain).MulFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Mul(u) })
-	checkBinary(t, x, y, 3, (Uncertain).Div, (Uncertain).DivFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Div(u) })
+	checkBinary(t, x, y, 8, Uncertain.Add, Uncertain.AddFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Add(u) })
+	checkBinary(t, x, y, 4, Uncertain.Sub, Uncertain.SubFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Sub(u) })
+	checkBinary(t, x, y, 12, Uncertain.Mul, Uncertain.MulFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Mul(u) })
+	checkBinary(t, x, y, 3, Uncertain.Div, Uncertain.DivFloat, func(f float64, u Uncertain) Uncertain { return Exact(f).Div(u) })
 	if x.Neg().Nominal() != -6 || x.Neg().StdDev() != x.StdDev() {
 		t.Fatal("neg")
 	}
