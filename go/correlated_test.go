@@ -23,16 +23,18 @@ func roundTrip(t *testing.T, cov [][]float64) {
 	}
 	actual := CovarianceMatrix(values)
 	tolerance := specNumber(t, "relative tolerance ") * scale
-	for i, value := range values {
-		if value.Nominal() != nominals[i] {
+	for i, row := range cov {
+		if i >= len(values) || i >= len(actual) {
+			t.Fatal("covariance matrix dimension changed")
+			return
+		}
+		if values[i].Nominal() != nominals[i] {
 			t.Fatal("nominal changed")
 		}
-		if i >= len(cov) || i >= len(actual) {
-			t.Fatal("covariance matrix dimension changed")
-		}
-		for j, expected := range cov[i] {
+		for j, expected := range row {
 			if j >= len(actual[i]) {
 				t.Fatal("covariance row dimension changed")
+				return
 			}
 			if math.Abs(actual[i][j]-expected) > tolerance {
 				t.Fatalf("entry %d,%d: %v != %v", i, j, actual[i][j], expected)

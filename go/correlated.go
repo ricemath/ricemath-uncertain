@@ -51,18 +51,8 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 		}
 	}
 	tolerance := 1e-12 * scale
-	for i, row := range cov {
-		for j, other := range cov {
-			if j >= i {
-				break
-			}
-			if j >= len(row) || i >= len(other) {
-				return nil, ErrDimensionMismatch
-			}
-			if math.Abs(row[j]-other[i]) > tolerance {
-				return nil, ErrNotSymmetric
-			}
-		}
+	if err := checkSymmetry(cov, tolerance); err != nil {
+		return nil, err
 	}
 	lower := make([][]float64, n)
 	for i := range lower {
@@ -100,3 +90,20 @@ func cholesky(cov [][]float64) ([][]float64, error) {
 }
 
 func isFinite(value float64) bool { return !math.IsNaN(value) && !math.IsInf(value, 0) }
+
+func checkSymmetry(cov [][]float64, tolerance float64) error {
+	for i, row := range cov {
+		for j, other := range cov {
+			if j >= i {
+				break
+			}
+			if j >= len(row) || i >= len(other) {
+				return ErrDimensionMismatch
+			}
+			if math.Abs(row[j]-other[i]) > tolerance {
+				return ErrNotSymmetric
+			}
+		}
+	}
+	return nil
+}
