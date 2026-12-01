@@ -503,6 +503,26 @@ impl Uncertain {
 
     /// Returns `cbrt(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for a real cube root, including negative nominal values; use [`Self::sqrt`]
+    /// for a square root. Input units are cubed output units; the deviation uses input units.
+    /// Every finite real nominal has a real cube root, but the derivative at zero is
+    /// undefined, giving NaN uncertainty for values with tracked inputs.
+    /// Use this instead of [`Self::powf`] with a fractional exponent for negative inputs.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let volume = Uncertain::new(-1.0, 0.125).unwrap();
+    /// let length = Uncertain::cbrt(&volume);
+    /// assert_eq!(length.nominal(), -1.0);
+    /// assert!(length.std_dev() > 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::sqrt`] takes a square root; [`Self::powf`] uses a constant real exponent.
     #[must_use]
     pub fn cbrt(&self) -> Self {
         let (value, derivative) = crate::math::d_cbrt(self.nominal);
@@ -511,6 +531,26 @@ impl Uncertain {
 
     /// Returns `sin(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the sine of an angle; use [`Self::asin`] to recover an angle from a ratio.
+    /// The nominal and standard deviation are in radians, and the result is dimensionless.
+    /// Every finite real angle is valid. Convert degrees to radians before calling;
+    /// uncertainty propagation is a local linear approximation, including near extrema.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let angle = Uncertain::new(0.0, 0.125).unwrap();
+    /// let ratio = Uncertain::sin(&angle);
+    /// assert_eq!(ratio.nominal(), 0.0);
+    /// assert_eq!(ratio.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::asin`] is the principal inverse; [`Self::cos`] gives cosine;
+    /// [`Self::tan`] gives tangent.
     #[must_use]
     pub fn sin(&self) -> Self {
         let (value, derivative) = crate::math::d_sin(self.nominal);
@@ -519,6 +559,27 @@ impl Uncertain {
 
     /// Returns `cos(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the cosine of an angle; use [`Self::acos`] to recover an angle from a ratio.
+    /// The nominal and standard deviation are in radians, and the result is dimensionless.
+    /// Every finite real angle is valid. Convert degrees to radians before calling.
+    /// At a stationary point such as zero, the first-order uncertainty is zero even
+    /// when the input deviation is nonzero; this does not capture higher-order effects.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let angle = Uncertain::new(0.0, 0.125).unwrap();
+    /// let ratio = Uncertain::cos(&angle);
+    /// assert_eq!(ratio.nominal(), 1.0);
+    /// assert_eq!(ratio.std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::acos`] is the principal inverse; [`Self::sin`] gives sine;
+    /// [`Self::tan`] gives tangent.
     #[must_use]
     pub fn cos(&self) -> Self {
         let (value, derivative) = crate::math::d_cos(self.nominal);
@@ -527,6 +588,27 @@ impl Uncertain {
 
     /// Returns `tan(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the tangent of an angle; use [`Self::atan`] for its principal inverse.
+    /// The nominal and standard deviation are in radians, and the result is dimensionless.
+    /// The real function has poles at odd multiples of pi/2; these have no exact finite
+    /// binary64 representation. Convert degrees to radians and avoid applying the
+    /// linear approximation to an uncertainty interval near or across a pole.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let angle = Uncertain::new(0.0, 0.125).unwrap();
+    /// let slope = Uncertain::tan(&angle);
+    /// assert_eq!(slope.nominal(), 0.0);
+    /// assert_eq!(slope.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::atan`] is the principal inverse; [`Self::atan2`] uses two coordinates;
+    /// [`Self::sin`] gives sine.
     #[must_use]
     pub fn tan(&self) -> Self {
         let (value, derivative) = crate::math::d_tan(self.nominal);
@@ -535,6 +617,28 @@ impl Uncertain {
 
     /// Returns `asin(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the principal inverse sine of a dimensionless ratio in `[-1, 1]`;
+    /// use [`Self::atan2`] when two coordinates determine the quadrant.
+    /// The result and its deviation are in radians, not degrees.
+    /// The derivative is defined only for `-1 < x < 1`: endpoints give NaN uncertainty
+    /// for tracked inputs, and inputs outside the real domain give NaN nominals.
+    /// Near the endpoints, check whether a linear approximation is appropriate.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let ratio = Uncertain::new(0.0, 0.125).unwrap();
+    /// let angle = Uncertain::asin(&ratio);
+    /// assert_eq!(angle.nominal(), 0.0);
+    /// assert_eq!(angle.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::sin`] applies sine to radians; [`Self::acos`] gives inverse cosine;
+    /// [`Self::atan2`] retains quadrant information.
     #[must_use]
     pub fn asin(&self) -> Self {
         let (value, derivative) = crate::math::d_asin(self.nominal);
@@ -543,6 +647,28 @@ impl Uncertain {
 
     /// Returns `acos(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the principal inverse cosine of a dimensionless ratio in `[-1, 1]`;
+    /// use [`Self::atan2`] when two coordinates determine the quadrant.
+    /// The result and its deviation are in radians, not degrees.
+    /// The derivative is defined only for `-1 < x < 1`: endpoints give NaN uncertainty
+    /// for tracked inputs, and inputs outside the real domain give NaN nominals.
+    /// Near the endpoints, check whether a linear approximation is appropriate.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let ratio = Uncertain::new(0.0, 0.125).unwrap();
+    /// let angle = Uncertain::acos(&ratio);
+    /// assert_eq!(angle.nominal(), core::f64::consts::FRAC_PI_2);
+    /// assert_eq!(angle.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::cos`] applies cosine to radians; [`Self::asin`] gives inverse sine;
+    /// [`Self::atan2`] retains quadrant information.
     #[must_use]
     pub fn acos(&self) -> Self {
         let (value, derivative) = crate::math::d_acos(self.nominal);
@@ -551,6 +677,26 @@ impl Uncertain {
 
     /// Returns `atan(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the principal inverse tangent of a dimensionless slope.
+    /// Every finite real slope is valid; the result and its deviation are in radians.
+    /// Use [`Self::atan2`] with two coordinates to retain quadrant information instead
+    /// of dividing them first. Do not interpret the returned angle as degrees.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let slope = Uncertain::new(0.0, 0.125).unwrap();
+    /// let angle = Uncertain::atan(&slope);
+    /// assert_eq!(angle.nominal(), 0.0);
+    /// assert_eq!(angle.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::tan`] applies tangent to radians; [`Self::atan2`] uses two coordinates;
+    /// [`Self::asin`] inverts sine.
     #[must_use]
     pub fn atan(&self) -> Self {
         let (value, derivative) = crate::math::d_atan(self.nominal);
@@ -559,6 +705,27 @@ impl Uncertain {
 
     /// Returns `sinh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the hyperbolic sine of a dimensionless value; use [`Self::sin`] for
+    /// circular trigonometry. Every finite real input is in the real domain.
+    /// The input deviation and output are dimensionless. Large magnitudes can overflow
+    /// the nominal or derivative in binary64 arithmetic; do not assume a finite input
+    /// always gives a finite result.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let coordinate = Uncertain::new(0.0, 0.125).unwrap();
+    /// let value = Uncertain::sinh(&coordinate);
+    /// assert_eq!(value.nominal(), 0.0);
+    /// assert_eq!(value.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::asinh`] is the inverse; [`Self::cosh`] gives hyperbolic cosine;
+    /// [`Self::sin`] gives circular sine.
     #[must_use]
     pub fn sinh(&self) -> Self {
         let (value, derivative) = crate::math::d_sinh(self.nominal);
@@ -567,6 +734,27 @@ impl Uncertain {
 
     /// Returns `cosh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the hyperbolic cosine of a dimensionless value; use [`Self::cos`] for
+    /// circular trigonometry. Every finite real input is in the real domain.
+    /// The input deviation and output are dimensionless. Large magnitudes can overflow
+    /// binary64 arithmetic. At zero the derivative and first-order uncertainty are zero,
+    /// even with a nonzero input deviation; higher-order effects are not captured.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let coordinate = Uncertain::new(0.0, 0.125).unwrap();
+    /// let value = Uncertain::cosh(&coordinate);
+    /// assert_eq!(value.nominal(), 1.0);
+    /// assert_eq!(value.std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::acosh`] is the nonnegative inverse; [`Self::sinh`] gives hyperbolic sine;
+    /// [`Self::cos`] gives circular cosine.
     #[must_use]
     pub fn cosh(&self) -> Self {
         let (value, derivative) = crate::math::d_cosh(self.nominal);
@@ -575,6 +763,28 @@ impl Uncertain {
 
     /// Returns `tanh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for a bounded hyperbolic response to a dimensionless value; use
+    /// [`Self::atanh`] for its inverse. Every finite real input is in the real domain;
+    /// the input deviation and output are dimensionless.
+    /// At large magnitudes the nominal can round to a saturated value and the derivative
+    /// can underflow; a zero reported deviation there need not mean an exact input.
+    /// Do not substitute [`Self::tan`], which uses circular angles.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let drive = Uncertain::new(0.0, 0.125).unwrap();
+    /// let response = Uncertain::tanh(&drive);
+    /// assert_eq!(response.nominal(), 0.0);
+    /// assert_eq!(response.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::atanh`] is the inverse; [`Self::sinh`] gives hyperbolic sine;
+    /// [`Self::tan`] gives circular tangent.
     #[must_use]
     pub fn tanh(&self) -> Self {
         let (value, derivative) = crate::math::d_tanh(self.nominal);
@@ -583,6 +793,27 @@ impl Uncertain {
 
     /// Returns `asinh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the inverse hyperbolic sine of a dimensionless value, including
+    /// negative values; use [`Self::asin`] for inverse circular sine.
+    /// Every finite real input is valid, and the input deviation and output are
+    /// dimensionless. The output is a hyperbolic parameter, not an angle in degrees;
+    /// keep the input dimensionless rather than passing an unscaled physical quantity.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let ratio = Uncertain::new(0.0, 0.125).unwrap();
+    /// let coordinate = Uncertain::asinh(&ratio);
+    /// assert_eq!(coordinate.nominal(), 0.0);
+    /// assert_eq!(coordinate.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::sinh`] is the inverse; [`Self::acosh`] inverts hyperbolic cosine;
+    /// [`Self::asin`] inverts circular sine.
     #[must_use]
     pub fn asinh(&self) -> Self {
         let (value, derivative) = crate::math::d_asinh(self.nominal);
@@ -591,6 +822,28 @@ impl Uncertain {
 
     /// Returns `acosh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for the nonnegative inverse hyperbolic cosine of a dimensionless value
+    /// with nominal `x >= 1`; use [`Self::asinh`] for inverse hyperbolic sine.
+    /// The input deviation and output are dimensionless. At `x == 1` the nominal is
+    /// zero but tracked inputs have NaN uncertainty because the derivative is undefined.
+    /// Values below one give NaN nominals. Keep the nominal above one for a defined
+    /// derivative, and check the linear approximation when uncertainty approaches the boundary.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let ratio = Uncertain::new(1.0, 0.125).unwrap();
+    /// let coordinate = Uncertain::acosh(&ratio);
+    /// assert_eq!(coordinate.nominal(), 0.0);
+    /// assert!(coordinate.std_dev().is_nan());
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::cosh`] maps the result back; [`Self::asinh`] inverts hyperbolic sine;
+    /// [`Self::acos`] inverts circular cosine.
     #[must_use]
     pub fn acosh(&self) -> Self {
         let (value, derivative) = crate::math::d_acosh(self.nominal);
@@ -599,6 +852,28 @@ impl Uncertain {
 
     /// Returns `atanh(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for inverse hyperbolic tangent of a dimensionless value with `-1 < x < 1`;
+    /// use [`Self::atan`] for inverse circular tangent. Input deviation and output are
+    /// dimensionless. At `x == -1` or `x == 1` the nominal is infinite and tracked
+    /// inputs have NaN uncertainty; outside this interval the nominal is NaN.
+    /// Do not include the endpoints as regular inputs, and check the linear approximation
+    /// when the input uncertainty approaches either boundary.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let response = Uncertain::new(0.0, 0.125).unwrap();
+    /// let drive = Uncertain::atanh(&response);
+    /// assert_eq!(drive.nominal(), 0.0);
+    /// assert_eq!(drive.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::tanh`] is the inverse; [`Self::asinh`] inverts hyperbolic sine;
+    /// [`Self::atan`] inverts circular tangent.
     #[must_use]
     pub fn atanh(&self) -> Self {
         let (value, derivative) = crate::math::d_atanh(self.nominal);
@@ -607,6 +882,27 @@ impl Uncertain {
 
     /// Returns `abs(self)` with first-order uncertainty propagation.
     /// Undefined real derivatives propagate NaN; see `docs/derivatives.md`.
+    ///
+    /// # Usage
+    /// Use for a magnitude without changing the physical units; use [`Self::hypot`]
+    /// for the magnitude of two components. Every finite real nominal is valid, and
+    /// the deviation has the same units as the input and output.
+    /// At either signed zero the derivative is undefined, so tracked inputs give NaN
+    /// uncertainty. Near zero the local linear approximation does not capture the fold
+    /// in the distribution; away from zero the standard deviation is preserved.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    ///
+    /// let offset = Uncertain::new(-1.0, 0.125).unwrap();
+    /// let magnitude = Uncertain::abs(&offset);
+    /// assert_eq!(magnitude.nominal(), 1.0);
+    /// assert_eq!(magnitude.std_dev(), 0.125);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::hypot`] combines two components; [`Self::sqrt`] takes a square root.
     #[must_use]
     pub fn abs(&self) -> Self {
         let (value, derivative) = crate::math::d_abs(self.nominal);
