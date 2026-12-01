@@ -38,24 +38,6 @@ func CorrelatedN[T Float](nominals []T, cov [][]T) ([]UncertainN[T], bool) {
 	if len(cov) != n {
 		return nil, false
 	}
-	lower, ok := choleskyN(cov)
-	if !ok {
-		return nil, false
-	}
-	out := make([]UncertainN[T], n)
-	for i, v := range nominals {
-		out[i] = ExactN[T](n, v)
-		copy(out[i].derivatives, lower[i])
-		for j := range out[i].stdDevs {
-			out[i].stdDevs[j] = 1
-		}
-	}
-	return out, true
-}
-
-// choleskyN factors a finite symmetric positive semidefinite matrix.
-func choleskyN[T Float](cov [][]T) ([][]T, bool) {
-	n := len(cov)
 	var scale T
 	for _, row := range cov {
 		if len(row) != n {
@@ -73,9 +55,13 @@ func choleskyN[T Float](cov [][]T) ([][]T, bool) {
 		epsilon = k[T](0x1p-23)
 	}
 	tolerance := T(fmax(k[T](1e-12), T(64*epsilon)) * scale)
-	lower := make([][]T, n)
-	for i := range lower {
-		lower[i] = make([]T, n)
+	out := make([]UncertainN[T], n)
+	for i, nominal := range nominals {
+		out[i] = ExactN[T](n, nominal)
+		for j := range out[i].stdDevs {
+			out[i].stdDevs[j] = 1
+		}
+		row := out[i].derivatives
 		for j := 0; j <= i; j++ {
 			if lift(math.Abs, cov[i][j]-cov[j][i]) > tolerance {
 				return nil, false
@@ -84,28 +70,29 @@ func choleskyN[T Float](cov [][]T) ([][]T, bool) {
 			if i != j {
 				residual = T(T(0.5*cov[i][j]) + T(0.5*cov[j][i]))
 			}
+			other := out[j].derivatives
 			for k := 0; k < j; k++ {
-				residual -= T(lower[i][k] * lower[j][k])
+				residual -= T(row[k] * other[k])
 			}
 			if !isFinite(float64(residual)) || (i == j && residual < -tolerance) {
 				return nil, false
 			}
 			switch {
 			case i == j:
-				lower[i][j] = lift(math.Sqrt, fmax(residual, 0))
-			case lower[j][j] == 0:
+				row[j] = lift(math.Sqrt, fmax(residual, 0))
+			case other[j] == 0:
 				if lift(math.Abs, residual) > tolerance {
 					return nil, false
 				}
 			default:
-				lower[i][j] = residual / lower[j][j]
-				if !isFinite(float64(lower[i][j])) {
+				row[j] = residual / other[j]
+				if !isFinite(float64(row[j])) {
 					return nil, false
 				}
 			}
 		}
 	}
-	return lower, true
+	return out, true
 }
 
 // Nominal returns the central value.
