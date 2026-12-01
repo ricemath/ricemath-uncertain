@@ -10,6 +10,11 @@
 //! component c32 with route O value e and rounded-input f64 value c64 must satisfy
 //! |c32 - e| / s <= |c64 - e| / s + F * `f32::EPSILON`, with s = |e| (1 when e = 0) and
 //! F the "f32 rule factor" of docs/f32.md. U4 endpoints must give a NaN deviation.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::float_cmp,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_uncertain::UncertainN;
 use serde_json::Value;
 

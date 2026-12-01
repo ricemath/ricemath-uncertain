@@ -7,11 +7,28 @@
 //! invalid deviations and identity exhaustion return errors. Floating-point
 //! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
+#![expect(
+    clippy::indexing_slicing,
+    clippy::missing_panics_doc,
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
+#![cfg_attr(
+    test,
+    expect(
+        clippy::cognitive_complexity,
+        clippy::needless_pass_by_value,
+        clippy::undocumented_unsafe_blocks,
+        trivial_casts,
+        reason = "lint standard v1 baseline: refactory clears it"
+    )
+)]
+use core::ffi::{CStr, c_char, c_void};
+use core::panic::AssertUnwindSafe;
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
-use core::ffi::{CStr, c_char, c_void};
-use core::panic::AssertUnwindSafe;
 use std::panic::catch_unwind;
 
 /// Opaque C handle owning a value and its correlation information.
@@ -591,7 +608,15 @@ mod tests {
                 assert_eq!(out, mc_sentinel());
             }
             assert_eq!(
-                rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear), data, 1, 7, &raw mut out),
+                rm_uncertain_monte_carlo(
+                    inputs.as_ptr(),
+                    3,
+                    Some(linear),
+                    data,
+                    1,
+                    7,
+                    &raw mut out
+                ),
                 5
             );
             assert_eq!(out, mc_sentinel());
@@ -1036,7 +1061,10 @@ mod tests {
             assert_eq!(out, 123.0);
         }
         // SAFETY: out is writable; the panic is guarded before any write.
-        assert_eq!(unsafe { output(&raw mut out, || panic!("boundary probe")) }, 6);
+        assert_eq!(
+            unsafe { output(&raw mut out, || panic!("boundary probe")) },
+            6
+        );
         assert_eq!(out, 123.0);
     }
 

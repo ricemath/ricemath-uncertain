@@ -1,4 +1,9 @@
 //! Scalar libm boundary and analytic first derivatives, for `f32` and `f64`.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 #[cfg(feature = "alloc")]

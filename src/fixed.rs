@@ -1,4 +1,8 @@
 //! Fixed-size values for `no_std` without `alloc`: `f32` and `f64`, no allocation.
+#![expect(
+    clippy::indexing_slicing,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use crate::math::{self, Float, k};
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 

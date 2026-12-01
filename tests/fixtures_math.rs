@@ -1,4 +1,9 @@
 //! Validate oracle data only, without calling the library or requiring Python.
+#![expect(
+    clippy::cognitive_complexity,
+    clippy::too_many_lines,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use serde_json::Value;
 use std::collections::BTreeMap;
 

@@ -1,4 +1,13 @@
 //! Concurrent replay uses fresh, thread-local C handles for every case.
+#![expect(
+    clippy::cast_possible_truncation,
+    clippy::indexing_slicing,
+    clippy::items_after_statements,
+    clippy::panic,
+    clippy::undocumented_unsafe_blocks,
+    clippy::unwrap_used,
+    reason = "lint standard v1 baseline: refactory clears it"
+)]
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
