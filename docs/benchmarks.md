@@ -16,13 +16,15 @@ Batch child kernels: scalar kernel = scalar; SIMD kernel = x86-64-v3 avx2.
 
 | function | type | lanes | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |
 |---|---|---|---|---|---|---|
-| mul_batch | f64 | 1000 | 4.131 | 17.109 | 16.702 | 1.024 |
-| covariance_batch | f64 | 1000 | 2.726 | 8.788 | 8.035 | 1.094 |
-| mul_batch | f32 | 1000 | 5.405 | 11.792 | 10.793 | 1.093 |
-| covariance_batch | f32 | 1000 | 2.472 | 7.790 | 6.154 | 1.266 |
-| mul_batch | f64 | 100000 | 8.724 | 32.970 | 24.801 | 1.329 |
-| covariance_batch | f64 | 100000 | 5.282 | 13.543 | 11.709 | 1.157 |
-| mul_batch | f32 | 100000 | 6.992 | 15.477 | 12.916 | 1.198 |
-| covariance_batch | f32 | 100000 | 3.173 | 8.652 | 6.983 | 1.239 |
+| mul_batch | f64 | 1000 | 5.355 | 16.047 | 16.271 | 0.986 |
+| covariance_batch | f64 | 1000 | 4.188 | 8.529 | 7.732 | 1.103 |
+| mul_batch | f32 | 1000 | 8.931 | 11.090 | 11.086 | 1.000 |
+| covariance_batch | f32 | 1000 | 2.381 | 7.008 | 5.754 | 1.218 |
+| mul_batch | f64 | 100000 | 10.171 | 27.253 | 21.591 | 1.262 |
+| covariance_batch | f64 | 100000 | 4.567 | 12.430 | 11.207 | 1.109 |
+| mul_batch | f32 | 100000 | 5.889 | 13.966 | 13.885 | 1.006 |
+| covariance_batch | f32 | 100000 | 2.437 | 8.294 | 6.514 | 1.273 |
+
+The SIMD kernel is slower than the scalar kernel for: mul_batch f64 at 1000 lanes.
 
 Numbers vary per machine; the gate does not compare them. Every batch result equals the scalar operators bit for bit on every target. The libm functions remain scalar.
