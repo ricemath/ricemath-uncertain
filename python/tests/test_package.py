@@ -27,7 +27,10 @@ def test_stubs_and_version() -> None:
         if isinstance(node, ast.ClassDef):
             methods = {n.name: n for n in node.body if isinstance(n, ast.FunctionDef)}
             for method, declaration in methods.items():
-                assert list(inspect.signature(getattr(obj, method)).parameters) == [
+                member = getattr(obj, method)
+                if isinstance(member, property):
+                    member = member.fget
+                assert list(inspect.signature(member).parameters) == [
                     a.arg for a in declaration.args.args if a.arg != "cls"
                 ]
         else:

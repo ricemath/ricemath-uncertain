@@ -45,7 +45,8 @@ def load() -> c.CDLL:
         (
             (
                 "clone neg exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
-                "sinh cosh tanh asinh acosh atanh abs erf erfc gamma"
+                "sinh cosh tanh asinh acosh atanh "
+                "abs erf erfc gamma"
             ),
             [handle, output],
         ),
