@@ -170,3 +170,63 @@ func f32Factor(t *testing.T) float64 {
 	check(t, err == nil, err)
 	return factor
 }
+
+// Given independent inputs, both binary partials and their propagated variance
+// agree with numerical differentiation, including unused slots.
+func TestFixedIndependentPartials(t *testing.T) {
+	x, _ := InputN[float64](3, 0, 3.2, 0.2)
+	y, _ := InputN[float64](3, 1, 1.3, 0.4)
+	step, tol := specNumber(t, "use a step of "), specNumber(t, "and relative tolerance ")
+	for _, c := range []struct {
+		op  func(UncertainN[float64], UncertainN[float64]) UncertainN[float64]
+		ref func(float64, float64) float64
+	}{
+		{UncertainN[float64].Add, func(a, b float64) float64 { return a + b }},
+		{UncertainN[float64].Sub, func(a, b float64) float64 { return a - b }},
+		{UncertainN[float64].Mul, func(a, b float64) float64 { return a * b }},
+		{UncertainN[float64].Div, func(a, b float64) float64 { return a / b }},
+		{UncertainN[float64].Pow, math.Pow},
+		{UncertainN[float64].Atan2, math.Atan2},
+		{UncertainN[float64].Hypot, math.Hypot},
+	} {
+		v := c.op(x, y)
+		da := (c.ref(3.2+step, 1.3) - c.ref(3.2-step, 1.3)) / (2 * step)
+		db := (c.ref(3.2, 1.3+step) - c.ref(3.2, 1.3-step)) / (2 * step)
+		d := v.Derivatives()
+		check(t, math.Abs(d[0]-da) <= tol*math.Max(1, math.Abs(da)) && math.Abs(d[1]-db) <= tol*math.Max(1, math.Abs(db)) && d[2] == 0, d)
+		closeTo(t, v.Covariance(x), d[0]*0.2*0.2)
+		closeTo(t, v.Variance(), d[0]*d[0]*0.2*0.2+d[1]*d[1]*0.4*0.4)
+	}
+}
+
+// Given scaled nontrivial matrices, covariance round trips obey the core spec.
+func TestCorrelatedNScaledAndTolerance(t *testing.T) {
+	tol := specNumber(t, "tolerance ")
+	for _, scale := range []float64{1e-200, 1, 1e200} {
+		cov := [][]float64{{2 * scale, 0.3 * scale}, {0.3 * scale, 3 * scale}}
+		v, ok := CorrelatedN([]float64{1, 2}, cov)
+		check(t, ok, scale)
+		for i := range v {
+			for j := range v {
+				check(t, math.Abs(v[i].Covariance(v[j])-cov[i][j]) <= tol*3*scale, scale)
+			}
+		}
+		// The independent quadratic form checks a composed, correlated result.
+		closeTo(t, v[0].Add(v[1]).Variance()/scale, 2+0.6+3)
+	}
+	for _, delta := range []float64{tol / 2, 2 * tol} {
+		_, ok := CorrelatedN([]float64{0, 0}, [][]float64{{1, delta}, {0, 1}})
+		check(t, ok == (delta < tol), delta)
+	}
+	eps := float32(math.Nextafter32(1, 2) - 1)
+	_, ok := CorrelatedN([]float32{0, 0}, [][]float32{{1, 32 * eps}, {0, 1}})
+	check(t, ok, "f32 tolerance")
+	_, ok = CorrelatedN([]float32{0, 0}, [][]float32{{1, 128 * eps}, {0, 1}})
+	check(t, !ok, "f32 asymmetry")
+	v, ok := CorrelatedN([]float64{1, 2}, [][]float64{{2, 0.3}, {0.3, 3}})
+	check(t, ok, "matrix")
+	before := v[0].Variance()
+	v[1].derivatives[0] = 99
+	v[1].stdDevs[0] = 99
+	check(t, v[0].Variance() == before, "correlated rows alias")
+}
