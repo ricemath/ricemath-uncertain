@@ -113,6 +113,7 @@ func fixedScaled(a, e float64) float64 {
 }
 
 func TestReplayFixedF32(t *testing.T) {
+	number := func(raw any) float64 { value, err := fixture.Number(raw); check(t, err == nil, err); return value }
 	factor := mcSpec(t, "docs/f32.md", "f32 rule factor ")
 	normal := func(v float64) bool { return v == 0 || (math.Abs(v) >= 0x1p-126 && math.Abs(v) <= math.MaxFloat32) }
 	for _, kind := range []string{"arith", "math"} {
@@ -143,14 +144,9 @@ func TestReplayFixedF32(t *testing.T) {
 				continue
 			}
 			rounded := fixedComponents(t, c, func(v float64) float64 { return float64(float32(v)) })
-			expected := make([]float64, len(actual))
-			for j, raw := range append([]any{rows[i]["nominal"], rows[i]["std_dev"]}, rows[i]["derivatives"].([]any)...) {
-				var err error
-				expected[j], err = fixture.Number(raw)
-				check(t, err == nil, err)
-			}
-			for j, e := range expected {
-				scope = scope && normal(e) && isFinite(rounded[j])
+			expected := append([]any{rows[i]["nominal"], rows[i]["std_dev"]}, rows[i]["derivatives"].([]any)...)
+			for j, raw := range expected {
+				scope = scope && normal(number(raw)) && isFinite(rounded[j])
 			}
 			if !scope {
 				outOfScope++
@@ -158,7 +154,7 @@ func TestReplayFixedF32(t *testing.T) {
 			}
 			replayed++
 			for j, a := range actual {
-				delta, inputError := fixedScaled(a, expected[j]), fixedScaled(rounded[j], expected[j])
+				delta, inputError := fixedScaled(a, number(expected[j])), fixedScaled(rounded[j], number(expected[j]))
 				check(t, delta <= inputError+factor*0x1p-23, []any{kind, c.ID, j, delta, inputError})
 				if delta > maximum {
 					maximum = delta
