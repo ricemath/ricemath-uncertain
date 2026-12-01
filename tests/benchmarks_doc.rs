@@ -10,7 +10,7 @@ fn benchmark_document_has_all_measurements() {
     let rows: Vec<_> = doc
         .lines()
         .filter(|line| {
-            line.starts_with("| mul_batch |") || line.starts_with("| covariance_batch |")
+            line.starts_with('|') && !line.starts_with("| function |") && !line.starts_with("|---")
         })
         .collect();
     assert_eq!(rows.len(), 8);

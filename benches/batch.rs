@@ -180,21 +180,19 @@ fn child(quick: bool, scalar: bool) -> Result<(String, Vec<f64>)> {
 }
 
 fn features() -> Vec<&'static str> {
-    let mut features = vec!["scalar"];
-    #[cfg(target_arch = "x86_64")]
-    {
-        if std::is_x86_feature_detected!("avx2") {
-            features.push("avx2");
-        }
-        if std::is_x86_feature_detected!("fma") {
-            features.push("fma");
-        }
-    }
-    #[cfg(target_arch = "aarch64")]
-    if std::arch::is_aarch64_feature_detected!("neon") {
-        features.push("neon");
-    }
+    let features = [
+        ("scalar", true),
+        #[cfg(target_arch = "x86_64")]
+        ("avx2", std::is_x86_feature_detected!("avx2")),
+        #[cfg(target_arch = "x86_64")]
+        ("fma", std::is_x86_feature_detected!("fma")),
+        #[cfg(target_arch = "aarch64")]
+        ("neon", std::arch::is_aarch64_feature_detected!("neon")),
+    ];
     features
+        .into_iter()
+        .filter_map(|(name, supported)| supported.then_some(name))
+        .collect()
 }
 
 fn document(quick: bool, note: &str) -> Result<String> {
