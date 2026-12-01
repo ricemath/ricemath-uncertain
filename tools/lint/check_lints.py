@@ -10,8 +10,8 @@ import tempfile
 import tomllib
 from collections import Counter
 from collections.abc import Iterator
-from typing import Any
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP = {"target", ".git", "node_modules", "__pycache__"}
@@ -197,6 +197,19 @@ class Checker:
         except json.JSONDecodeError as error:
             self.fault("tools/lint/tsconfig.lint.json", str(error))
 
+    def rust_attributes(self, name: str, source: str) -> None:
+        """Count Rust expectations and reject attributes without reasons."""
+        # Attributes may span lines, including cfg_attr(..., expect(...)).
+        for attribute in re.findall(r"#\s*!?\s*\[([^\]]*)\]", source, re.DOTALL):
+            if re.search(r"\ballow\s*\(", attribute):
+                self.fault(name, "allow attribute is forbidden")
+            for match in re.finditer(r"\bexpect\s*\((.*?)\)", attribute, re.DOTALL):
+                arguments = match.group(1)
+                if not re.search(r'\breason\s*=\s*"', arguments):
+                    self.fault(name, "expect attribute needs a reason string")
+                lints = re.split(r"\breason\s*=", arguments, maxsplit=1)[0]
+                self.counts[name] += len([lint for lint in lints.split(",") if lint.strip()])
+
     def sources(self) -> None:
         """Check sources against lint standard v1."""
         for path in files(self.root):
@@ -205,18 +218,7 @@ class Checker:
                 continue
             source = path.read_text(encoding="utf-8")
             if path.suffix == ".rs":
-                # Attributes may span lines, including cfg_attr(..., expect(...)).
-                for attribute in re.findall(r"#\s*!?\s*\[([^\]]*)\]", source, re.DOTALL):
-                    if re.search(r"\ballow\s*\(", attribute):
-                        self.fault(name, "allow attribute is forbidden")
-                    for match in re.finditer(r"\bexpect\s*\((.*?)\)", attribute, re.DOTALL):
-                        arguments = match.group(1)
-                        if not re.search(r'\breason\s*=\s*"', arguments):
-                            self.fault(name, "expect attribute needs a reason string")
-                        lints = re.split(r"\breason\s*=", arguments, maxsplit=1)[0]
-                        self.counts[name] += len(
-                            [lint for lint in lints.split(",") if lint.strip()]
-                        )
+                self.rust_attributes(name, source)
             if path.suffix == ".py":
                 if re.search(r"#\s*noqa\b", source):
                     self.fault(name, "noqa comment is forbidden")
@@ -246,7 +248,8 @@ class Checker:
             if self.counts.get(name, 0) != baseline.get(name, 0):
                 self.fault(
                     name,
-                    f"exception count {self.counts.get(name, 0)} != baseline {baseline.get(name, 0)}",
+                    f"exception count {self.counts.get(name, 0)} "
+                    f"!= baseline {baseline.get(name, 0)}",
                 )
 
     def ruff(self) -> None:
