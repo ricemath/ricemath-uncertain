@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ctypes as c
 import operator
+from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from numbers import Real
 from typing import TYPE_CHECKING
@@ -32,11 +33,8 @@ class McResult:
         return abs(linear.std_dev - self.std_dev) <= rel_tol * self.std_dev
 
 
-class _CallbackFailure:
+class _CallbackFailure(AbstractContextManager["_CallbackFailure"]):
     error: BaseException | None = None
-
-    def __enter__(self) -> None:
-        pass
 
     def __exit__(self, _kind: object, error: BaseException | None, _tb: object) -> bool:
         if error is not None:
