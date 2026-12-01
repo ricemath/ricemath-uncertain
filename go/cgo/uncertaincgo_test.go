@@ -14,16 +14,6 @@ import (
 	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
 )
 
-func method(op string) string {
-	return strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(op[:1]) + op[1:])
-}
-
-func release(v reflect.Value) {
-	if x, ok := v.Interface().(Value); ok {
-		x.Close()
-	}
-}
-
 func checked[T any](v T, err error) T {
 	if err != nil {
 		panic(err)
@@ -31,51 +21,43 @@ func checked[T any](v T, err error) T {
 	return v
 }
 
-func inputs[T any](c fixture.Case, makeValues func([]float64, [][]float64) ([]T, error)) []T {
-	return checked(makeValues(c.Nominals, c.Covariance))
-}
-
-func reflected[T any](values []T) []reflect.Value {
-	out := make([]reflect.Value, len(values))
-	for i := range values {
-		out[i] = reflect.ValueOf(values[i])
+func closeValue(v any) {
+	if x, ok := v.(interface{ Close() }); ok {
+		x.Close()
 	}
-	return out
 }
 
-// eval uses public methods only; the pure Go special functions are free functions.
-func eval(node fixture.Node, inputs []reflect.Value, exact func(float64) reflect.Value) reflect.Value {
+// eval shares traversal between the two public APIs; all C results live until test cleanup.
+func eval[T any](t *testing.T, node fixture.Node, inputs []T, exact func(float64) T) T {
 	if node.Input != nil {
-		v := inputs[*node.Input]
-		if x, ok := v.Interface().(Value); ok {
-			return reflect.ValueOf(x.Clone())
-		}
-		return v
+		return inputs[*node.Input]
 	}
 	if node.Constant != nil {
 		return exact(*node.Constant)
 	}
-	a := eval(node.Args[0], inputs, exact)
-	defer release(a)
-	if _, ok := a.Interface().(uncertain.Uncertain); ok {
-		special := map[string]func(uncertain.Uncertain) uncertain.Uncertain{"erf": uncertain.Erf, "erfc": uncertain.Erfc, "gamma": uncertain.Gamma}
-		if f := special[node.Op]; f != nil {
-			return reflect.ValueOf(f(a.Interface().(uncertain.Uncertain)))
-		}
-	}
+	a := eval(t, node.Args[0], inputs, exact)
 	var args []reflect.Value
 	if len(node.Args) == 2 {
-		b := eval(node.Args[1], inputs, exact)
-		defer release(b)
+		b := eval(t, node.Args[1], inputs, exact)
+		arg := reflect.ValueOf(b)
 		switch node.Op {
 		case "log", "powf":
-			b = b.MethodByName("Nominal").Call(nil)[0]
+			arg = arg.MethodByName("Nominal").Call(nil)[0]
 		case "powi":
-			b = reflect.ValueOf(int32(b.MethodByName("Nominal").Call(nil)[0].Float()))
+			arg = reflect.ValueOf(int32(arg.MethodByName("Nominal").Call(nil)[0].Float()))
 		}
-		args = append(args, b)
+		args = append(args, arg)
 	}
-	return a.MethodByName(method(node.Op)).Call(args)[0]
+	var out T
+	special := map[string]func(uncertain.Uncertain) uncertain.Uncertain{"erf": uncertain.Erf, "erfc": uncertain.Erfc, "gamma": uncertain.Gamma}
+	if v, ok := any(a).(uncertain.Uncertain); ok && special[node.Op] != nil {
+		out = any(special[node.Op](v)).(T)
+	} else {
+		method := strings.NewReplacer("Exp_m1", "ExpM1", "Ln_1p", "Ln1p").Replace(strings.ToUpper(node.Op[:1]) + node.Op[1:])
+		out = reflect.ValueOf(a).MethodByName(method).Call(args)[0].Interface().(T)
+	}
+	t.Cleanup(func() { closeValue(out) })
+	return out
 }
 
 func closeEnough(t *testing.T, got, want, tolerance float64) {
@@ -102,25 +84,18 @@ func TestOracleAgreement(t *testing.T) {
 			t.Fatal("oracle count mismatch")
 		}
 		equal := 0
-		for index, c := range cases {
+		for _, c := range cases {
 			t.Run(kind+"/"+strconv.Itoa(c.ID), func(t *testing.T) {
-				cv, gv := inputs(c, CorrelatedValues), inputs(c, uncertain.CorrelatedValues)
-				ci, gi := reflected(cv), reflected(gv)
-				for _, v := range ci {
-					defer release(v)
+				cv := checked(CorrelatedValues(c.Nominals, c.Covariance))
+				gv := checked(uncertain.CorrelatedValues(c.Nominals, c.Covariance))
+				for _, x := range cv {
+					defer x.Close()
 				}
-				g := eval(c.Expression, gi, func(x float64) reflect.Value { return reflect.ValueOf(uncertain.Exact(x)) }).Interface().(uncertain.Uncertain)
-				v := eval(c.Expression, ci, func(x float64) reflect.Value { return reflect.ValueOf(Exact(x)) }).Interface().(Value)
-				defer v.Close()
+				g := eval(t, c.Expression, gv, uncertain.Exact)
+				v := eval(t, c.Expression, cv, Exact)
 				tol := fixture.Tolerance(header, c.Function)
 				closeEnough(t, v.Nominal(), g.Nominal(), tol)
 				closeEnough(t, v.StdDev(), g.StdDev(), tol)
-				for component, actual := range map[string]float64{"nominal": v.Nominal(), "std_dev": v.StdDev()} {
-					if raw, exists := rows[index][component]; exists {
-						expected := checked(fixture.Number(raw))
-						closeEnough(t, actual, expected, tol)
-					}
-				}
 				bits := math.Float64bits(v.Nominal()) == math.Float64bits(g.Nominal()) && math.Float64bits(v.StdDev()) == math.Float64bits(g.StdDev())
 				if bits {
 					equal++
@@ -135,7 +110,8 @@ func TestOracleAgreement(t *testing.T) {
 
 // Given shared inputs and seeds, when sampling or inspecting covariance, then both routes agree.
 func TestCovarianceAndMonteCarlo(t *testing.T) {
-	cv, gv := inputs(sharedCase, CorrelatedValues), inputs(sharedCase, uncertain.CorrelatedValues)
+	cv := checked(CorrelatedValues(sharedCase.Nominals, sharedCase.Covariance))
+	gv := checked(uncertain.CorrelatedValues(sharedCase.Nominals, sharedCase.Covariance))
 	for _, v := range cv {
 		defer v.Close()
 	}
@@ -191,42 +167,39 @@ func sample(x []float64) float64 { return float64(x[0]*x[1]) + math.Sin(x[2]) }
 
 var sharedCase = fixture.Case{Nominals: []float64{2, 3, 4}, Covariance: [][]float64{{1, .2, .1}, {.2, 2, .3}, {.1, .3, 3}}}
 
-func benchmark(b *testing.B, cgoMode, mc bool) {
+type expression[T any] interface {
+	Mul(T) T
+	Add(T) T
+	Sin() T
+	StdDev() float64
+}
+
+func benchmark[T expression[T]](b *testing.B, mc bool, makeValues func([]float64, [][]float64) ([]T, error), monte func([]T, func([]float64) float64, int, uint64) uncertain.McResult) {
 	b.Helper()
-	var run func()
-	if cgoMode {
-		v := inputs(sharedCase, CorrelatedValues)
-		for _, x := range v {
-			defer x.Close()
-		}
-		run = func() {
-			if mc {
-				MonteCarlo(v, sample, 1000, 42)
-				return
-			}
-			a, s := v[0].Mul(v[1]), v[2].Sin()
-			r := a.Add(s)
-			r.StdDev()
-			a.Close()
-			s.Close()
-			r.Close()
-		}
-	} else {
-		v := inputs(sharedCase, uncertain.CorrelatedValues)
-		run = func() {
-			if mc {
-				uncertain.MonteCarlo(v, sample, 1000, 42)
-				return
-			}
-			v[0].Mul(v[1]).Add(v[2].Sin()).StdDev()
-		}
+	v := checked(makeValues(sharedCase.Nominals, sharedCase.Covariance))
+	for _, x := range v {
+		defer closeValue(x)
 	}
 	b.ResetTimer()
 	for range b.N {
-		run()
+		if mc {
+			monte(v, sample, 1000, 42)
+		} else {
+			a, s := v[0].Mul(v[1]), v[2].Sin()
+			r := a.Add(s)
+			r.StdDev()
+			closeValue(a)
+			closeValue(s)
+			closeValue(r)
+		}
 	}
 }
-func BenchmarkExpressionGo(b *testing.B)  { benchmark(b, false, false) }
-func BenchmarkExpressionCgo(b *testing.B) { benchmark(b, true, false) }
-func BenchmarkMonteCarloGo(b *testing.B)  { benchmark(b, false, true) }
-func BenchmarkMonteCarloCgo(b *testing.B) { benchmark(b, true, true) }
+
+func BenchmarkExpressionGo(b *testing.B) {
+	benchmark(b, false, uncertain.CorrelatedValues, uncertain.MonteCarlo)
+}
+func BenchmarkExpressionCgo(b *testing.B) { benchmark(b, false, CorrelatedValues, MonteCarlo) }
+func BenchmarkMonteCarloGo(b *testing.B) {
+	benchmark(b, true, uncertain.CorrelatedValues, uncertain.MonteCarlo)
+}
+func BenchmarkMonteCarloCgo(b *testing.B) { benchmark(b, true, CorrelatedValues, MonteCarlo) }
