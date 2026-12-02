@@ -14,3 +14,4 @@ The cache-adjusted gate rerun is progressing through the cached Rust checks. The
 The cache-adjusted gate rerun has again passed host/no_std checks and reached QEMU ARM batch tests. No new source changes or test failures; waiting for the full gate result.
 The writable-cache rerun passed staticcheck and golangci-lint with zero issues. Go race tests and benchmarks are running before the Python checks; the cache failure is resolved without changing the gate.
 Go race-test compilation is still running without output or errors, using the fresh writable cache. Waiting for the gate; no further implementation edits are needed.
+Go race tests passed (main package 49.566 seconds, cgo 4.607 seconds), and benchmarks passed. Cross-platform Go builds are running before final Python lint and package tests.
