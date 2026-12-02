@@ -53,7 +53,7 @@ def load() -> c.CDLL:
         ),
         ("add sub mul div pow atan2 hypot", [handle, handle, output]),
         ("nominal std_dev variance", [handle, doubles]),
-        ("covariance correlation", [handle, handle, doubles]),
+        ("covariance correlation derivative", [handle, handle, doubles]),
         ("log powf", [handle, double, output]),
         ("powi", [handle, c.c_int32, output]),
         ("correlated_values", [doubles, doubles, size, handles]),
