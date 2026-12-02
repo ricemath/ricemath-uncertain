@@ -15,3 +15,4 @@ Running tools/gate.sh; fix any fmt/clippy/test failures next.
 - 2026-12-02T07:03:53Z launcher: no commit for 60 s; 1067 s elapsed. Files changed so far: docs/worker-notes/demand-f9d2f8cbb5a54cfb9878e726d46320dc.md, python/pyo3/ricemath_uncertain_pyo3.pyi, python/pyo3/src/errors.rs, python/pyo3/src/value.rs, python/pyo3/tests/test_derivative.py.
 - 2026-12-02T07:05:24Z launcher: no commit for 60 s; 1159 s elapsed. Files changed so far: docs/worker-notes/demand-f9d2f8cbb5a54cfb9878e726d46320dc.md, python/pyo3/ricemath_uncertain_pyo3.pyi, python/pyo3/src/errors.rs, python/pyo3/src/value.rs, python/pyo3/tests/test_derivative.py.
 - 2026-12-02T07:06:25Z launcher: no commit for 60 s; 1219 s elapsed. Files changed so far: docs/worker-notes/demand-f9d2f8cbb5a54cfb9878e726d46320dc.md, python/pyo3/ricemath_uncertain_pyo3.pyi, python/pyo3/src/errors.rs, python/pyo3/src/value.rs, python/pyo3/tests/test_derivative.py.
+Gate green (pyo3: 178 passed). Done.
