@@ -21,13 +21,13 @@ impl Drop for Handle {
 macro_rules! call {
     ($function:ident($($arg:expr),* $(,)?)) => {{
         let mut out = Default::default();
-        assert_eq!(unsafe { $function($($arg,)* &mut out) }, RM_UNCERTAIN_OK);
+        assert_eq!(unsafe { $function($($arg,)* &raw mut out) }, RM_UNCERTAIN_OK);
         out
     }};
 }
 fn derivative(value: &Handle, input: &Handle) -> (i32, f64) {
     let mut out = -12345.0;
-    let status = unsafe { rm_uncertain_derivative(value.0, input.0, &mut out) };
+    let status = unsafe { rm_uncertain_derivative(value.0, input.0, &raw mut out) };
     (status, out)
 }
 fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
@@ -119,7 +119,10 @@ fn core_derivative(value: &Uncertain, input: &Uncertain) -> f64 {
 fn rows(source: &str) -> (Value, Vec<Value>) {
     let mut lines = source.lines();
     let header = serde_json::from_str(lines.next().unwrap()).unwrap();
-    (header, lines.map(|l| serde_json::from_str(l).unwrap()).collect())
+    (
+        header,
+        lines.map(|l| serde_json::from_str(l).unwrap()).collect(),
+    )
 }
 fn same(a: f64, b: f64) -> bool {
     a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
@@ -127,7 +130,11 @@ fn same(a: f64, b: f64) -> bool {
 fn close(actual: f64, expected: &Value, tolerance: f64) -> bool {
     let expected: f64 = expected.as_str().unwrap().parse().unwrap();
     if !expected.is_finite() {
-        return if expected.is_nan() { actual.is_nan() } else { actual == expected };
+        return if expected.is_nan() {
+            actual.is_nan()
+        } else {
+            actual == expected
+        };
     }
     let scale = if expected == 0.0 { 1.0 } else { expected.abs() };
     actual.is_finite() && (actual - expected).abs() / scale <= tolerance
@@ -162,18 +169,12 @@ fn diagonal_cases_match_routes_o_x_and_core() {
             if !diagonal || (0..n).any(|i| covariance[i][i] == 0.0) {
                 continue;
             }
-            let core_inputs = correlated_values(&nominals, &covariance).unwrap();
             let inputs = c_inputs(&nominals, &covariance);
             let value = evaluate_c(&case["expression"], &inputs);
-            let core_value = {
-                // Rebuild the core value from the same expression through the C result's nominal.
-                // Bit-equality route: compare against the core derivatives of the C value's clone.
-                let _ = &core_inputs;
-                ()
-            };
-            let _ = core_value;
             let (o_row, x_row) = (&o_rows[index], &x_rows[index]);
-            if case["undefined_derivative"] == true || o_row["o_outcome"].as_str().is_some_and(|s| s != "values") {
+            if case["undefined_derivative"] == true
+                || o_row["o_outcome"].as_str().is_some_and(|s| s != "values")
+            {
                 continue;
             }
             let tol_o = o_header["tolerance_rel_by_function"]
@@ -205,9 +206,6 @@ fn diagonal_cases_match_routes_o_x_and_core() {
 
 #[test]
 fn bit_equal_to_core_chain_rule() {
-    let x = Uncertain::new(3.0, 0.4).unwrap();
-    let y = Uncertain::new(2.0, 0.3).unwrap();
-    let core = (x.clone() * y.clone()).sin() + x.clone().exp();
     let covariance = vec![vec![0.16, 0.0], vec![0.0, 0.09]];
     let cx = c_inputs(&[3.0, 2.0], &covariance);
     let cx_core = correlated_values(&[3.0, 2.0], &covariance).unwrap();
@@ -215,8 +213,7 @@ fn bit_equal_to_core_chain_rule() {
         {"op": "sin", "args": [{"op": "mul", "args": [{"input": 0}, {"input": 1}]}]},
         {"op": "exp", "args": [{"input": 0}]}]});
     let value = evaluate_c(&expr, &cx);
-    let core_value =
-        (cx_core[0].clone() * cx_core[1].clone()).sin() + cx_core[0].clone().exp();
+    let core_value = (cx_core[0].clone() * cx_core[1].clone()).sin() + cx_core[0].clone().exp();
     for i in 0..2 {
         let (status, got) = derivative(&value, &cx[i]);
         assert_eq!(status, RM_UNCERTAIN_OK);
@@ -226,7 +223,6 @@ fn bit_equal_to_core_chain_rule() {
     let hx = Handle(call!(rm_uncertain_new(3.0, 0.4)));
     let (status, got) = derivative(&hx, &hx);
     assert_eq!((status, got), (RM_UNCERTAIN_OK, 1.0));
-    let _ = core;
 }
 
 #[test]
@@ -236,19 +232,37 @@ fn not_an_input_null_and_unchanged_output() {
     let exact = Handle(call!(rm_uncertain_exact(7.0)));
     let sum = Handle(call!(rm_uncertain_add(x.0, y.0)));
     assert_eq!(derivative(&x, &sum), (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0));
-    assert_eq!(derivative(&x, &exact), (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0));
+    assert_eq!(
+        derivative(&x, &exact),
+        (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0)
+    );
     // An input of a correlated, non-diagonal set depends on several inputs.
     let cov = vec![vec![1.0, 0.5], vec![0.5, 1.0]];
     let set = c_inputs(&[1.0, 2.0], &cov);
-    assert_eq!(derivative(&set[0], &set[1]), (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0));
-    assert_eq!(derivative(&set[1], &set[1]), (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0));
+    assert_eq!(
+        derivative(&set[0], &set[1]),
+        (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0)
+    );
+    assert_eq!(
+        derivative(&set[1], &set[1]),
+        (RM_UNCERTAIN_NOT_AN_INPUT, -12345.0)
+    );
     // A value without a pair for the input gives zero.
     assert_eq!(derivative(&y, &x), (RM_UNCERTAIN_OK, 0.0));
     let mut out = 5.0;
     unsafe {
-        assert_eq!(rm_uncertain_derivative(core::ptr::null(), x.0, &mut out), RM_UNCERTAIN_NULL_POINTER);
-        assert_eq!(rm_uncertain_derivative(x.0, core::ptr::null(), &mut out), RM_UNCERTAIN_NULL_POINTER);
-        assert_eq!(rm_uncertain_derivative(x.0, x.0, core::ptr::null_mut()), RM_UNCERTAIN_NULL_POINTER);
+        assert_eq!(
+            rm_uncertain_derivative(core::ptr::null(), x.0, &raw mut out),
+            RM_UNCERTAIN_NULL_POINTER
+        );
+        assert_eq!(
+            rm_uncertain_derivative(x.0, core::ptr::null(), &raw mut out),
+            RM_UNCERTAIN_NULL_POINTER
+        );
+        assert_eq!(
+            rm_uncertain_derivative(x.0, x.0, core::ptr::null_mut()),
+            RM_UNCERTAIN_NULL_POINTER
+        );
     }
     assert_eq!(out, 5.0);
 }
