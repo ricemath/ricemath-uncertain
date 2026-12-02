@@ -4,3 +4,4 @@ I will inspect existing markers, replace or insert the block, then review the di
 The README had no prior progress markers, so I inserted the supplied block after its first heading; next I am checking the exact diff and gate scope.
 The project gate passed formatting, Clippy, Rust docs, C/JS/Python/shell lint and is running fixture and workspace checks; the README diff remains scoped to the requested block.
 - 2026-12-02T07:54:36Z launcher: no commit for 60 s; 123 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-bd5b1490b49b429ba1880ddd6d3f1dee.md.
+- 2026-12-02T07:55:37Z launcher: no commit for 60 s; 185 s elapsed. Files changed so far: README.md, docs/worker-notes/demand-bd5b1490b49b429ba1880ddd6d3f1dee.md.
