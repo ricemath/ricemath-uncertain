@@ -25,7 +25,8 @@ def _number(text: str) -> float:
 def _same(actual: float, wanted: float, tolerance: float) -> bool:
     if math.isnan(wanted) or math.isinf(wanted):
         return math.isnan(actual) if math.isnan(wanted) else actual == wanted
-    return abs(actual - wanted) <= tolerance * max(abs(wanted), 1e-300) or abs(actual - wanted) <= 1e-300
+    gap = abs(actual - wanted)
+    return gap <= tolerance * abs(wanted) or gap <= 1e-300
 
 
 def test_derivative_against_route_o() -> None:
