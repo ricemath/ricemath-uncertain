@@ -144,8 +144,8 @@ pub unsafe extern "C" fn rm_uncertain_derivative(
         Ok(partial / d)
     });
     match result {
-        // SAFETY: out is non-null, aligned and writable.
         Ok(Ok(derivative)) => {
+            // SAFETY: out is non-null, aligned and writable.
             unsafe { out.write(derivative) };
             RM_UNCERTAIN_OK
         }
