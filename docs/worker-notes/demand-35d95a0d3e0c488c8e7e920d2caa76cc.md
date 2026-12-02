@@ -3,3 +3,4 @@ Read repository scope, provenance, and gate requirements before changing code.
 Add the requested focused tests first and verify that the current implementation fails them.
 Run focused checks and the project gate; record results and any blockers here.
 Added focused tests first; initial collection requires building the absent C shared library. Native derivative ABI is already declared. Route O has explicit nonfinite/undefined outcomes without derivative arrays; tests will distinguish these from numeric derivative cases.
+Built the native library and confirmed all 14 focused tests fail on the original Python implementation. Implemented derivative, status 10 mapping/export/stub, and both power operators; all 14 focused tests now pass in 0.23 s. Running lint and the full gate next.

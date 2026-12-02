@@ -123,6 +123,32 @@ class Uncertain:
     def __rtruediv__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
         return self._binary(other, "div", reverse=True)
 
+    def __pow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
+        """Raise to an uncertain or scalar exponent without modular arithmetic."""
+        if modulo is not None:
+            message = "modular power is not supported for Uncertain"
+            raise TypeError(message)
+        if isinstance(other, Uncertain):
+            return self.pow(other)
+        if isinstance(other, int) and -(2**31) <= other < 2**31:
+            return self.powi(other)
+        if isinstance(other, (int, float)):
+            return self.powf(float(other))
+        return NotImplemented
+
+    def __rpow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
+        """Raise a scalar base to this uncertain exponent."""
+        if modulo is not None:
+            message = "modular power is not supported for Uncertain"
+            raise TypeError(message)
+        if not isinstance(other, (int, float)):
+            return NotImplemented
+        temporary = Uncertain.exact(float(other))
+        try:
+            return temporary.pow(self)
+        finally:
+            temporary._dispose()
+
     def __neg__(self) -> Uncertain:
         return self._call("neg", self._handle)
 
@@ -164,6 +190,12 @@ class Uncertain:
         result: Uncertain = cls.__new__(cls)
         result._attach(handle)
         return result
+
+    def derivative(self, input: Uncertain) -> float:  # noqa: A002 - public keyword name
+        """Return sensitivity to a value depending on exactly one independent input."""
+        result = c.c_double()
+        check(lib.rm_uncertain_derivative(self._handle, input._handle, c.byref(result)))
+        return result.value
 
     def covariance(self, b: Uncertain) -> float:
         """Return covariance with another value."""
