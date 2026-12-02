@@ -9,3 +9,4 @@ Go test ./... passes including cgo; golangci-lint reports zero issues. Full gate
 Full Go suite and lint remain green; whitespace check passes. Gate passed workspace tests and docs, and is now checking no_std and feature combinations.
 Gate passed no_std, alloc-only, documentation, forced scalar batch tests, and aarch64 lint/build; aarch64 tests under QEMU are running next.
 - 2026-12-02T06:48:27Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/worker-notes/demand-e80b7faaef4f4e77bd106df13d613081.md, go/batch.go, go/batch_test.go.
+Gate passed Rust/C/wasm and Go build/format checks, then stopped because staticcheck tried a read-only home cache. Rerunning unchanged gate with XDG and golangci caches directed to writable /tmp.
