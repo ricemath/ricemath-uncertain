@@ -53,6 +53,8 @@ def test_derivative_identities_and_errors() -> None:
     assert x.derivative(x) == 1.0
     assert (3.0 * x).derivative(x) == 3.0
     assert x.derivative(y) == 0.0
+    assert (3.0 * x).derivative(3.0 * x) == 1.0
+    assert x.derivative(x.copy()) == 1.0
     assert u.Uncertain.exact(7.0).derivative(x) == 0.0
     for invalid in (x + y, u.Uncertain.exact(2.0)):
         with pytest.raises(u.NotAnInputError) as error:
@@ -74,11 +76,12 @@ def _same_bits(actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncert
 
 
 @pytest.mark.parametrize(
-    "exponent", [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0]
+    "exponent", [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0, True, False]
 )
-def test_power_scalar_bits(exponent: float) -> None:
+@pytest.mark.parametrize("nominal", [1.0, 1.25, -1.25])
+def test_power_scalar_bits(exponent: float, nominal: float) -> None:
     """Given scalar exponents, when powered, then the selected named method has equal bits."""
-    x = u.Uncertain(1.0, 0.1)
+    x = u.Uncertain(nominal, 0.1)
     expected = (
         x.powi(exponent)
         if isinstance(exponent, int) and -(2**31) <= exponent < 2**31
@@ -101,6 +104,8 @@ def test_power_rejects_modulo_and_wrong_types() -> None:
     x = u.Uncertain(2.0, 0.1)
     with pytest.raises(TypeError):
         pow(x, 3, 5)
+    with pytest.raises(TypeError):
+        x.__rpow__(2, 5)
     for other in ("2", 1j, object(), None):
         assert x.__pow__(other) is NotImplemented
         assert x.__rpow__(other) is NotImplemented
