@@ -16,3 +16,4 @@ The writable-cache rerun passed staticcheck and golangci-lint with zero issues. 
 Go race-test compilation is still running without output or errors, using the fresh writable cache. Waiting for the gate; no further implementation edits are needed.
 Go race tests passed (main package 49.566 seconds, cgo 4.607 seconds), and benchmarks passed. Cross-platform Go builds are running before final Python lint and package tests.
 Go cross builds passed. Python lint/format passed for all 28 files, and all 132 ctypes tests passed in 4.68 seconds. The gate is now building and checking the pyo3 package as its final step.
+Complete: the full gate exited 0 with final line 'gate: green' using XDG_CACHE_HOME=/tmp/uncertain-pyo3-derivative-cache. All 178 pyo3 tests passed in 1.75 seconds, including derivative oracle/power checks and stub signatures; no implementation work remains.
