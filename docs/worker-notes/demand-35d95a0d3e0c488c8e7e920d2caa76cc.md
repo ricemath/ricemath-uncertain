@@ -3,3 +3,4 @@ Reproduce the reported refurb failure using the declared project gate.
 Fix issues within the five package files and derivative test, preserving generated fixtures.
 Run focused checks and tools/gate.sh, and record the final outcome here.
 The merged implementation is present; all 40 derivative/power tests pass in 0.28 s. Checking refurb and the package lint steps next.
+Refurb reports two simplifications in the allowed _value.py and one in out-of-scope _mc.py. Removed redundant ctypes slice conversion and used chain.from_iterable for covariance flattening; full gate is running.
