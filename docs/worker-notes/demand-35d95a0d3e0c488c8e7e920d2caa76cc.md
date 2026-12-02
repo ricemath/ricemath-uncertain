@@ -1,3 +1,4 @@
 I will inspect the merged derivative and power implementation and reproduce the reported refurb failure.
 I will keep changes within the authorized Python package and test paths, apart from this required record.
 I will run the focused Python checks and the repository gate, then record their results.
+Focused derivative tests passed (40 cases); refurb identified a redundant-cast report caused by the scalar-power test annotating integer parameters as float. Corrected the annotation to int | float and will recheck lint and the gate.
