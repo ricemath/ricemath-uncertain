@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"math/rand/v2"
 	"testing"
 
 	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
@@ -80,13 +79,13 @@ func checkBatchLanes[T Float](t *testing.T, a, b []Fixed[T]) {
 
 func testBatchSeeded[T Float](t *testing.T) {
 	t.Helper()
-	random := rand.New(rand.NewPCG(17, 29)) //nolint:gosec // Seeded test inputs must be reproducible.
+	random := newMcRng(17)
 	for dimension := 1; dimension <= 4; dimension++ {
 		for _, length := range []int{0, 1, 63, 64, 65, 130} {
 			a, b := make([]Fixed[T], length), make([]Fixed[T], length)
 			for i := range a {
-				x, _ := InputN(dimension, i%dimension, T(random.NormFloat64()), T(random.Float64()))
-				y, _ := InputN(dimension, (i+1)%dimension, T(random.NormFloat64()), T(random.Float64()))
+				x, _ := InputN(dimension, i%dimension, T(random.normal()), T(random.uniform()))
+				y, _ := InputN(dimension, (i+1)%dimension, T(random.normal()), T(random.uniform()))
 				a[i], b[i] = x.Add(y), x.Sub(y)
 				switch i % 11 {
 				case 0:
