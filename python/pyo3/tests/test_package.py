@@ -14,7 +14,7 @@ def test_public_stubs() -> None:
     """When public API is inspected, then its stub names every parameter."""
     tree = ast.parse((PACKAGE / "ricemath_uncertain_pyo3.pyi").read_text())
     definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
-    public = {name for name in dir(native) if not name.startswith("_")}
+    public = set(native.__all__) - {"__version__"}
     assert public == set(definitions)
     for name in ("Uncertain", "covariance", "correlation"):
         node = definitions[name]
