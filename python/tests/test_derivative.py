@@ -19,7 +19,9 @@ def test_diagonal_oracle_derivatives() -> None:
     checked = 0
     for filename, case in load_cases():
         covariance = case["covariance"]
-        if any(value != 0 for i, row in enumerate(covariance) for j, value in enumerate(row) if i != j):
+        if any(
+            value != 0 for i, row in enumerate(covariance) for j, value in enumerate(row) if i != j
+        ):
             continue
         header, rows = fixtures[filename]
         reference = rows[case["id"]]
@@ -28,6 +30,11 @@ def test_diagonal_oracle_derivatives() -> None:
             for i, nominal in enumerate(case["nominals"])
         ]
         result = evaluate(case["expression"], inputs)
+        if "derivatives" not in reference:
+            assert reference["o_outcome"] in {"undefined_derivative", "nonfinite_nominal"}
+            assert math.isnan(result.std_dev)
+            assert result.nominal == float(reference["nominal"])
+            continue
         tolerance = header.get("tolerance_rel_by_function", {}).get(
             reference.get("function"), header["tolerance_rel"]
         )
@@ -57,16 +64,26 @@ def test_derivative_identities_and_errors() -> None:
 
 def _same_bits(actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncertain]) -> None:
     for field in ("nominal", "std_dev", "variance"):
-        assert struct.pack("!d", getattr(actual, field)) == struct.pack("!d", getattr(expected, field))
+        assert struct.pack("!d", getattr(actual, field)) == struct.pack(
+            "!d", getattr(expected, field)
+        )
     for value in inputs:
-        assert struct.pack("!d", actual.derivative(value)) == struct.pack("!d", expected.derivative(value))
+        assert struct.pack("!d", actual.derivative(value)) == struct.pack(
+            "!d", expected.derivative(value)
+        )
 
 
-@pytest.mark.parametrize("exponent", [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0])
+@pytest.mark.parametrize(
+    "exponent", [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0]
+)
 def test_power_scalar_bits(exponent: int | float) -> None:
     """Given scalar exponents, when powered, then the selected named method has equal bits."""
     x = u.Uncertain(1.0, 0.1)
-    expected = x.powi(exponent) if isinstance(exponent, int) and -(2**31) <= exponent < 2**31 else x.powf(float(exponent))
+    expected = (
+        x.powi(exponent)
+        if isinstance(exponent, int) and -(2**31) <= exponent < 2**31
+        else x.powf(float(exponent))
+    )
     _same_bits(x**exponent, expected, [x])
 
 
