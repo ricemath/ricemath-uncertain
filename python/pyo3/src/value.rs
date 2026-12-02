@@ -32,10 +32,10 @@ impl Uncertain {
 #[pymethods]
 impl Uncertain {
     #[new]
-    fn new(py: Python<'_>, nominal: f64, std_dev: f64) -> PyResult<Self> {
+    fn new(nominal: f64, std_dev: f64) -> PyResult<Self> {
         CoreValue::new(nominal, std_dev)
             .map(Self)
-            .map_err(|e| super::errors::convert(py, e))
+            .map_err(super::errors::convert)
     }
     #[staticmethod]
     fn exact(value: f64) -> Self {
