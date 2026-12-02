@@ -6,3 +6,4 @@ Read scalar Fixed methods, Rust batch length errors, replay helpers, and Go lint
 Confirmed missing-symbol failure before implementation. Batch package tests now pass; all-package run initially lacks the C static library, which the running project gate builds. Go lint and full gate are running.
 Lint found only the deliberate seeded PRNG; added the required explained gosec exception. Strengthened the first seeded lane to guarantee an undefined derivative/NaN even for length one; gate built the C library, and all-package Go tests are rerunning.
 Go test ./... passes including cgo; golangci-lint reports zero issues. Full gate is progressing through Rust workspace tests; no additional implementation changes are needed.
+Full Go suite and lint remain green; whitespace check passes. Gate passed workspace tests and docs, and is now checking no_std and feature combinations.
