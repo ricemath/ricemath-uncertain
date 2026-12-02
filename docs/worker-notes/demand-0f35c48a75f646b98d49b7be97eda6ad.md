@@ -4,3 +4,4 @@ I will preserve the existing acceptance tests and run focused checks followed by
 Reproduced all four reported Ruff errors; removed invalid stub suppressions and renamed the derivative parameter consistently to input_. Focused lint passes; checking the installed wheel and rebuilding through the gate next.
 The initial focused test could not import the extension because no wheel was installed. The offline wheel build is now running, followed by derivative and signature tests; the full project gate has also started.
 The pyo3 lint and formatting checks pass. The gate passed workspace clippy, lint-standard checks and rustdoc-section checks; offline native compilation continues with no reported failures.
+The offline wheel built successfully; all 8 focused derivative/power and package-signature tests passed in 0.22 seconds. The full gate passed oracle header/count checks and is running workspace tests.
