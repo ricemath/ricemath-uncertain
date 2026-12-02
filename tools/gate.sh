@@ -282,4 +282,31 @@ else
   echo "SKIPPED: pytest is not installed; Python package tests"
 fi
 
-printf '\nGATE GREEN\n'
+step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
+if ! have python3 >/dev/null; then
+  echo "SKIPPED: python3 is not installed; pyo3 package"
+else
+  PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
+  if [ ! -f "$PY_INC/Python.h" ]; then
+    echo "SKIPPED: Python.h is missing; pyo3 package"
+  elif ! have maturin >/dev/null; then
+    echo "SKIPPED: maturin is not installed; pyo3 package"
+  else
+    (
+      export CARGO_TARGET_DIR="$PWD/target/pyo3"
+      cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+      cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+      cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+      python3 -c 'import shutil; shutil.rmtree("target/pyo3/wheels", ignore_errors=True); shutil.rmtree("target/pyo3/site", ignore_errors=True)'
+      maturin build --offline --locked --release -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+      python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
+      if python3 -c 'import pytest' >/dev/null 2>&1; then
+        PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+      else
+        echo "SKIPPED: pytest is not installed; pyo3 package tests"
+      fi
+    )
+  fi
+fi
+
+printf '\ngate: green\n'
