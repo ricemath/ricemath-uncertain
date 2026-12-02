@@ -41,6 +41,10 @@ class VarIdExhaustedError(UncertainError):
     """Independent input identities exhausted."""
 
 
+class NotAnInputError(UncertainError):
+    """Value does not depend on exactly one independent input."""
+
+
 _MESSAGES = {
     1: "standard deviation must be nonnegative and not NaN",
     2: "covariance dimensions do not match nominal values",
@@ -48,6 +52,7 @@ _MESSAGES = {
     4: "covariance matrix is not symmetric",
     8: "covariance matrix is not positive semidefinite",
     9: "independent input identities exhausted",
+    10: "value does not depend on exactly one independent input",
 }
 _ERRORS = dict(
     zip(
@@ -59,6 +64,7 @@ _ERRORS = dict(
             NotSymmetricError,
             NotPositiveSemidefiniteError,
             VarIdExhaustedError,
+            NotAnInputError,
         ),
         strict=True,
     )

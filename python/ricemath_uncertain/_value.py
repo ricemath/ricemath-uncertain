@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes as c
 import weakref
 from functools import partial
+from itertools import chain
 from numbers import Real
 from typing import TYPE_CHECKING
 
@@ -123,6 +124,32 @@ class Uncertain:
     def __rtruediv__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
         return self._binary(other, "div", reverse=True)
 
+    def __pow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
+        """Raise to an uncertain or scalar exponent without modular arithmetic."""
+        if modulo is not None:
+            message = "modular power is not supported for Uncertain"
+            raise TypeError(message)
+        if isinstance(other, Uncertain):
+            return self.pow(other)
+        if isinstance(other, int) and -(2**31) <= other < 2**31:
+            return self.powi(other)
+        if isinstance(other, (int, float)):
+            return self.powf(float(other))
+        return NotImplemented
+
+    def __rpow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
+        """Raise a scalar base to this uncertain exponent."""
+        if modulo is not None:
+            message = "modular power is not supported for Uncertain"
+            raise TypeError(message)
+        if not isinstance(other, (int, float)):
+            return NotImplemented
+        temporary = Uncertain.exact(float(other))
+        try:
+            return temporary.pow(self)
+        finally:
+            temporary._dispose()
+
     def __neg__(self) -> Uncertain:
         return self._call("neg", self._handle)
 
@@ -164,6 +191,12 @@ class Uncertain:
         result: Uncertain = cls.__new__(cls)
         result._attach(handle)
         return result
+
+    def derivative(self, input_: Uncertain) -> float:
+        """Return sensitivity to a value depending on exactly one independent input."""
+        result = c.c_double()
+        check(lib.rm_uncertain_derivative(self._handle, input_._handle, c.byref(result)))
+        return result.value
 
     def covariance(self, b: Uncertain) -> float:
         """Return covariance with another value."""
@@ -213,7 +246,7 @@ class _Functions(Uncertain):
         if len(cov) != n or any(len(row) != n for row in cov):
             raise DimensionMismatchError(2)
         handles = (c.c_void_p * n)()
-        flat = (c.c_double * (n * n))(*(entry for row in cov for entry in row))
+        flat = (c.c_double * (n * n))(*chain.from_iterable(cov))
         check(lib.rm_uncertain_correlated_values((c.c_double * n)(*nominals), flat, n, handles))
         return [cls._owned(c.c_void_p(handle)) for handle in handles]
 
@@ -232,4 +265,4 @@ def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
     output = (c.c_double * (n * n))()
     handles = (c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values))
     check(lib.rm_uncertain_covariance_matrix(handles, n, output))
-    return [list(output[i * n : (i + 1) * n]) for i in range(n)]
+    return [output[i * n : (i + 1) * n] for i in range(n)]

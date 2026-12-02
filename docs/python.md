@@ -55,6 +55,8 @@ objects and numbers rather than status/output-pointer pairs.
 | `-`, reflected `-` | `sub` | Subtraction with an uncertain value or real scalar |
 | `*`, reflected `*` | `mul` | Multiplication with an uncertain value or real scalar |
 | `/`, reflected `/` | `div` | Division with an uncertain value or real scalar |
+| `x ** exponent` | `powi`, `powf`, `pow` | An int in the i32 range uses `powi`; other int or float uses `powf(float(exponent))`; `Uncertain` uses `pow`; modulo raises `TypeError` |
+| `a ** x` (reflected `**`) | `exact`, `pow` | An int or float base uses `Uncertain.exact(float(a)).pow(x)`; modulo raises `TypeError` |
 | Unary `-` | `neg` | Negation |
 | `abs(x)`, `x.abs()` | `abs` | Absolute value |
 | `x.exp()`, `x.exp2()`, `x.exp_m1()` | `exp`, `exp2`, `exp_m1` | Exponentials |
@@ -67,10 +69,11 @@ objects and numbers rather than status/output-pointer pairs.
 | `x.asinh()`, `x.acosh()`, `x.atanh()` | `asinh`, `acosh`, `atanh` | Inverse hyperbolic functions |
 | `x.powf(exponent)` | `powf` | Constant real exponent |
 | `x.powi(exponent)` | `powi` | Constant signed 32-bit integer exponent; otherwise `OverflowError` |
-| `x.pow(y)` | `pow` | Uncertain exponent (use this method rather than `**`) |
+| `x.pow(y)` | `pow` | Uncertain exponent |
 | `x.atan2(y)`, `x.hypot(y)` | `atan2`, `hypot` | Two uncertain operands |
 | `x.covariance(y)`, `covariance(x, y)` | `covariance` | Covariance float |
 | `x.correlation(y)`, `correlation(x, y)` | `correlation` | Correlation float; NaN if either deviation is zero |
+| `x.derivative(input)` | `derivative` | Float sensitivity to one independent input; raises `NotAnInputError` if the argument does not depend on exactly one input |
 | `erf(x)`, `erfc(x)`, `gamma(x)` | `erf`, `erfc`, `gamma` | Uncertain math results |
 | `correlated_values(nominals, cov)` | `correlated_values` | List of inputs from a square covariance matrix (nested rows) |
 | `covariance_matrix(values)` | `covariance_matrix` | Nested list in input order |
@@ -92,6 +95,7 @@ Errors retain `.status` and `.status_name`, resolved with
 | `UncertainError` | 5 `null_pointer`, 6 `panic`, 7 `unknown_error`; any unmapped nonzero status | Base class and fallback native error |
 | `NotPositiveSemidefiniteError` | 8 `not_positive_semidefinite` | Indefinite covariance matrix |
 | `VarIdExhaustedError` | 9 `var_id_exhausted` | Independent input identities exhausted |
+| `NotAnInputError` | 10 `not an input` | Value does not depend on exactly one independent input |
 | `LibraryNotFoundError` | No C status (loader error) | `OSError` subclass; library could not be loaded |
 
 Floating-point domain errors can return NaN or infinity without raising a status
