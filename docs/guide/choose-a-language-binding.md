@@ -57,8 +57,15 @@ cargo build --release -p ricemath-uncertain-capi
 ```
 
 The [C example](../../capi/examples/example.c) is the document's calculation
-example. Compile it with the document's link commands, replacing `prog.c` with
-`capi/examples/example.c`. Expected output, copied unchanged:
+example. Save that example as `prog.c`, then use the documented static link
+command:
+
+```sh
+cc -std=c99 -I capi/include prog.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o prog
+./prog
+```
+
+Expected output, copied unchanged:
 
 ```text
 x * y: 6 1.47309198626562
