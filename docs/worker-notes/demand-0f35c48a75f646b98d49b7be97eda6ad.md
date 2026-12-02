@@ -8,3 +8,4 @@ The offline wheel built successfully; all 8 focused derivative/power and package
 Workspace tests and 91 doctests passed; the regenerated validation report matched the committed report. The gate is now checking no_std and the remaining binding/platform steps.
 The gate passed no_std host tests, alloc-only tests, documentation, microcontroller builds and forced-scalar batch tests. ARM target SIMD checks are running; no failures have appeared.
 ARM clippy/build and all QEMU SIMD/batch tests passed. The full gate has reached Monte Carlo feature validation before the C, WebAssembly, Go and Python binding steps.
+Monte Carlo checks, C smoke/header/examples and WebAssembly checks passed. WebAssembly replay compared 67,254 values with zero differences; Go checks are now running.
