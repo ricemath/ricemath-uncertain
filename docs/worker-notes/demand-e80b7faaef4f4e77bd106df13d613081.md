@@ -14,3 +14,4 @@ Gate baseline rejects new lint exceptions even when explained. Reused the existi
 Updated Go tests pass (6.824 seconds for package tests); gate rerun is validating the exception-free test implementation with cached builds.
 Exception-free tests pass the repository lint baseline. Gate has repeated host checks successfully and is finishing QEMU before final Go lint, race tests, and benchmarks.
 - 2026-12-02T06:51:30Z launcher: no commit for 60 s; 515 s elapsed. Files changed so far: docs/worker-notes/demand-e80b7faaef4f4e77bd106df13d613081.md, go/batch.go, go/batch_test.go.
+Gate passed all architecture/C/wasm checks and Go formatting/staticcheck/golangci-lint (zero issues); final race tests and one-iteration benchmarks are running. Final whitespace check is clean.
