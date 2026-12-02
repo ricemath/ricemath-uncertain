@@ -1,4 +1,5 @@
-use pyo3::prelude::*;
+use crate::errors::NotAnInputError;
+use pyo3::{exceptions::PyTypeError, prelude::*, types::PyInt};
 use ricemath_uncertain::Uncertain as CoreValue;
 
 #[pyclass(frozen, name = "Uncertain", module = "ricemath_uncertain_pyo3")]
@@ -24,6 +25,46 @@ impl Uncertain {
             op(&rhs, &self.0)
         } else {
             op(&self.0, &rhs)
+        };
+        Ok(Py::new(py, Self(value))?.into_any())
+    }
+
+    /// Raises `base` to `exponent`; `reverse` makes `other` the base.
+    fn power(
+        &self,
+        other: &Bound<'_, PyAny>,
+        modulo: Option<&Bound<'_, PyAny>>,
+        reverse: bool,
+    ) -> PyResult<Py<PyAny>> {
+        let py = other.py();
+        if modulo.is_some() {
+            return Err(PyTypeError::new_err(
+                "pow() with a modulo is not supported for Uncertain",
+            ));
+        }
+        let value = if let Ok(value) = other.extract::<PyRef<'_, Self>>() {
+            if reverse {
+                value.0.pow(&self.0)
+            } else {
+                self.0.pow(&value.0)
+            }
+        } else if other.is_instance_of::<PyInt>() {
+            if reverse {
+                CoreValue::exact(other.extract::<f64>()?).pow(&self.0)
+            } else if let Ok(exponent) = other.extract::<i32>() {
+                self.0.powi(exponent)
+            } else {
+                self.0.powf(other.extract::<f64>()?)
+            }
+        } else if other.is_instance(&py.import("numbers")?.getattr("Real")?)? {
+            let number = other.extract::<f64>()?;
+            if reverse {
+                CoreValue::exact(number).pow(&self.0)
+            } else {
+                self.0.powf(number)
+            }
+        } else {
+            return Ok(py.NotImplemented());
         };
         Ok(Py::new(py, Self(value))?.into_any())
     }
@@ -112,6 +153,37 @@ impl $class {
     fn __rmul__(&self, other: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         self.binary(other, |a, b| a * b, true)
     }
+    fn derivative(&self, input_: &Self) -> PyResult<f64> {
+        let mut pairs = input_.0.derivatives();
+        let (Some((id, d)), None) = (pairs.next(), pairs.next()) else {
+            return Err(NotAnInputError::new_err(
+                "derivative needs a value with exactly one input",
+            ));
+        };
+        if d == 0.0 {
+            return Err(NotAnInputError::new_err("the input has a zero derivative"));
+        }
+        let own = self
+            .0
+            .derivatives()
+            .find(|(other, _)| *other == id)
+            .map_or(0.0, |(_, value)| value);
+        Ok(own / d)
+    }
+    fn __pow__(
+        &self,
+        other: &Bound<'_, PyAny>,
+        modulo: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        self.power(other, modulo, false)
+    }
+    fn __rpow__(
+        &self,
+        other: &Bound<'_, PyAny>,
+        modulo: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        self.power(other, modulo, true)
+    }
     fn __truediv__(&self, other: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         self.binary(other, |a, b| a / b, false)
     }
@@ -124,8 +196,8 @@ impl $class {
 // The class identifier comes from the call site so pyo3 retains its generated-code spans.
 mod generated {
     use super::{
-        Bound, CoreValue, IntoPyObject, Py, PyAny, PyAnyMethods, PyResult, Python, Uncertain,
-        pymethods,
+        Bound, CoreValue, IntoPyObject, NotAnInputError, Py, PyAny, PyAnyMethods, PyResult, Python,
+        Uncertain, pymethods,
     };
     methods! { Uncertain;
         exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan sinh cosh tanh
