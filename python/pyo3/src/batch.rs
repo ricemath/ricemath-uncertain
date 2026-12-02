@@ -2,6 +2,7 @@ use pyo3::{
     buffer::{Element, PyBuffer},
     exceptions::PyBufferError,
     prelude::*,
+    types::{PyMemoryView, PySlice},
 };
 use ricemath_uncertain::{BatchError, UncertainN};
 
