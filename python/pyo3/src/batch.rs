@@ -9,7 +9,8 @@ type Buf<'a, 'py> = (&'static str, &'a Bound<'py, PyAny>);
 
 fn open<T: Element>(name: &str, obj: &Bound<'_, PyAny>, writable: bool) -> PyResult<PyBuffer<T>> {
     let problem = |text: &str| PyBufferError::new_err(format!("{name}: {text}"));
-    let buffer = PyBuffer::<T>::get(obj).map_err(|error| problem(&format!("wrong format for this call: {error}")))?;
+    let buffer = PyBuffer::<T>::get(obj)
+        .map_err(|error| problem(&format!("wrong format for this call: {error}")))?;
     if !buffer.is_c_contiguous() {
         return Err(problem("not C-contiguous"));
     }
