@@ -1,6 +1,6 @@
 use crate::value::Uncertain;
 use pyo3::{prelude::*, types::PyTuple};
-use std::cell::RefCell;
+use core::cell::RefCell;
 
 #[pyclass(frozen, eq, get_all, module = "ricemath_uncertain_pyo3")]
 #[derive(Debug, PartialEq)]
@@ -60,6 +60,7 @@ fn call(f: &Bound<'_, PyAny>, sample: &[f64], failure: &RefCell<Option<PyErr>>) 
 }
 
 #[pyfunction]
+#[expect(clippy::needless_pass_by_value, reason = "pyo3 extracts owned arguments")]
 pub(crate) fn monte_carlo(
     inputs: Vec<PyRef<'_, Uncertain>>,
     f: &Bound<'_, PyAny>,
