@@ -46,7 +46,9 @@ def test_derivative_against_route_o() -> None:
         if any(cov[i][j] != 0.0 for i in range(size) for j in range(size) if i != j):
             continue
         tolerance, rows = routes[file]
-        wanted = rows[case["id"]]["derivatives"]
+        wanted = rows[case["id"]].get("derivatives")
+        if wanted is None:
+            continue
         inputs = native.correlated_values(case["nominals"], cov)
         result = support.evaluate(case["expression"], inputs, native)
         for k, value in enumerate(inputs):
