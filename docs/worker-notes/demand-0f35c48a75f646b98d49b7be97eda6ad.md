@@ -7,3 +7,4 @@ The pyo3 lint and formatting checks pass. The gate passed workspace clippy, lint
 The offline wheel built successfully; all 8 focused derivative/power and package-signature tests passed in 0.22 seconds. The full gate passed oracle header/count checks and is running workspace tests.
 Workspace tests and 91 doctests passed; the regenerated validation report matched the committed report. The gate is now checking no_std and the remaining binding/platform steps.
 The gate passed no_std host tests, alloc-only tests, documentation, microcontroller builds and forced-scalar batch tests. ARM target SIMD checks are running; no failures have appeared.
+ARM clippy/build and all QEMU SIMD/batch tests passed. The full gate has reached Monte Carlo feature validation before the C, WebAssembly, Go and Python binding steps.
