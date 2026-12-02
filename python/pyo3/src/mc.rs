@@ -1,6 +1,6 @@
 use crate::value::Uncertain;
-use pyo3::{prelude::*, types::PyTuple};
 use core::cell::RefCell;
+use pyo3::{prelude::*, types::PyTuple};
 
 #[pyclass(frozen, eq, get_all, module = "ricemath_uncertain_pyo3")]
 #[derive(Debug, PartialEq)]
@@ -66,7 +66,10 @@ pub(crate) fn monte_carlo(
     samples: usize,
     seed: u64,
 ) -> PyResult<McResult> {
-    let core: Vec<_> = inputs.into_iter().map(|value| value.core().clone()).collect();
+    let core: Vec<_> = inputs
+        .into_iter()
+        .map(|value| value.core().clone())
+        .collect();
     let failure = RefCell::new(None);
     let result = ricemath_uncertain::monte_carlo(&core, |v| call(f, v, &failure), samples, seed);
     if let Some(error) = failure.into_inner() {

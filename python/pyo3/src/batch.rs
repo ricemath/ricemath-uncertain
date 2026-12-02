@@ -32,9 +32,18 @@ macro_rules! lanes {
             ) -> Result<(), BatchError>,
         ) -> PyResult<()> {
             let [a_n, a_s, b_n, b_s, o_n, o_s] = args;
-            let (a_n, a_s) = (open::<$t>(a_n.0, a_n.1, false)?, open::<$t>(a_s.0, a_s.1, false)?);
-            let (b_n, b_s) = (open::<$t>(b_n.0, b_n.1, false)?, open::<$t>(b_s.0, b_s.1, false)?);
-            let (o_n, o_s) = (open::<$t>(o_n.0, o_n.1, true)?, open::<$t>(o_s.0, o_s.1, true)?);
+            let (a_n, a_s) = (
+                open::<$t>(a_n.0, a_n.1, false)?,
+                open::<$t>(a_s.0, a_s.1, false)?,
+            );
+            let (b_n, b_s) = (
+                open::<$t>(b_n.0, b_n.1, false)?,
+                open::<$t>(b_s.0, b_s.1, false)?,
+            );
+            let (o_n, o_s) = (
+                open::<$t>(o_n.0, o_n.1, true)?,
+                open::<$t>(o_s.0, o_s.1, true)?,
+            );
             let lengths = [
                 a_n.item_count(),
                 a_s.item_count(),
@@ -60,8 +69,16 @@ macro_rules! lanes {
                 let mut out = a.clone();
                 op(&a, &b, &mut out).ok()?;
                 let nan = |ok: &bool, v: $t| if *ok { v } else { <$t>::NAN };
-                let nominal: Vec<$t> = out.iter().zip(&valid).map(|(o, ok)| nan(ok, o.nominal())).collect();
-                let spread: Vec<$t> = out.iter().zip(&valid).map(|(o, ok)| nan(ok, o.std_dev())).collect();
+                let nominal: Vec<$t> = out
+                    .iter()
+                    .zip(&valid)
+                    .map(|(o, ok)| nan(ok, o.nominal()))
+                    .collect();
+                let spread: Vec<$t> = out
+                    .iter()
+                    .zip(&valid)
+                    .map(|(o, ok)| nan(ok, o.std_dev()))
+                    .collect();
                 let flags: Vec<i32> = valid.iter().map(|&ok| i32::from(!ok)).collect();
                 Some((nominal, spread, flags))
             });
