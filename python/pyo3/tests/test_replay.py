@@ -128,7 +128,11 @@ def test_batch_against_cases() -> None:
             )
             for column, value in zip(columns, values, strict=True):
                 column.append(value)
-        out = [array("d", [0.0] * len(group)), array("d", [0.0] * len(group)), array("i", [0] * len(group))]
+        out = [
+            array("d", [0.0] * len(group)),
+            array("d", [0.0] * len(group)),
+            array("i", [0] * len(group)),
+        ]
         getattr(native, f"{op}_batch")(*columns, *out)
         for k, (case, line) in enumerate(group):
             assert out[2][k] == 0, f"{op} case {case['id']}: status"

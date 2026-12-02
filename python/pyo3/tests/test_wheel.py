@@ -31,10 +31,11 @@ def test_wheel_content() -> None:
     """Given the wheel, when listed, then it holds the module, the stub and py.typed."""
     with zipfile.ZipFile(wheel()) as archive:
         names = archive.namelist()
-    assert any(re.fullmatch(r"ricemath_uncertain_pyo3(/__init__)?\..*(so|pyd)", n) or
-               re.fullmatch(r"ricemath_uncertain_pyo3/.*\.(so|pyd)", n) for n in names), names
-    assert any(n.endswith(("ricemath_uncertain_pyo3.pyi", "ricemath_uncertain_pyo3/__init__.pyi"))
-               for n in names), names
+    assert any(re.fullmatch(r"ricemath_uncertain_pyo3(/.*)?\.(abi3\.)?(so|pyd)", n) for n in names)
+    assert any(
+        n.endswith(("ricemath_uncertain_pyo3.pyi", "ricemath_uncertain_pyo3/__init__.pyi"))
+        for n in names
+    ), names
     assert any(n.endswith("py.typed") for n in names), names
 
 

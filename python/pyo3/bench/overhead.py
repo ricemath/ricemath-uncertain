@@ -61,11 +61,15 @@ def main() -> None:
     print("|---|---|---|---|")
     for name, c, p in zip(names, ctypes_ns, pyo3_ns, strict=True):
         print(f"| {name} | {c:.1f} | {p:.1f} | {c / p:.2f} |")
-    print(f"| mul_batch, {lanes} lanes (ns per lane; loop of x * y vs batch) "
-          f"| {loop_ns:.1f} | {batch_ns:.1f} | {loop_ns / batch_ns:.2f} |")
+    print(
+        f"| mul_batch, {lanes} lanes (ns per lane; loop of x * y vs batch) "
+        f"| {loop_ns:.1f} | {batch_ns:.1f} | {loop_ns / batch_ns:.2f} |"
+    )
     print()
-    print(f"Machine: {platform.machine()}, Python {platform.python_version()}, "
-          f"batch kernel {pyo.batch_kernel()}")
+    print(
+        f"Machine: {platform.machine()}, Python {platform.python_version()}, "
+        f"batch kernel {pyo.batch_kernel()}"
+    )
     sys.stdout.flush()
 
 
