@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes as c
 import weakref
 from functools import partial
+from itertools import chain
 from numbers import Real
 from typing import TYPE_CHECKING
 
@@ -245,7 +246,7 @@ class _Functions(Uncertain):
         if len(cov) != n or any(len(row) != n for row in cov):
             raise DimensionMismatchError(2)
         handles = (c.c_void_p * n)()
-        flat = (c.c_double * (n * n))(*(entry for row in cov for entry in row))
+        flat = (c.c_double * (n * n))(*chain.from_iterable(cov))
         check(lib.rm_uncertain_correlated_values((c.c_double * n)(*nominals), flat, n, handles))
         return [cls._owned(c.c_void_p(handle)) for handle in handles]
 
@@ -264,4 +265,4 @@ def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]:
     output = (c.c_double * (n * n))()
     handles = (c.c_void_p * n)(*(c.c_void_p.from_param(value) for value in values))
     check(lib.rm_uncertain_covariance_matrix(handles, n, output))
-    return [list(output[i * n : (i + 1) * n]) for i in range(n)]
+    return [output[i * n : (i + 1) * n] for i in range(n)]
