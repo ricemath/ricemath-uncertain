@@ -121,12 +121,12 @@ def test_buffer_errors() -> None:
     """Given unusable buffers, when run, then BufferError names the buffer and nothing is written."""
     columns = lanes(4)
 
-    def run(*, replace: dict[int, object]) -> None:
+    def run(*, replace: dict[int, object], named: int | None = None) -> None:
         buffers = [*columns, *outputs(4)]
         for index, value in replace.items():
             buffers[index] = value
         marker = [bytes(buffer) for buffer in buffers]
-        with pytest.raises(BufferError, match=NAMES[min(replace)]):
+        with pytest.raises(BufferError, match=NAMES[min(replace) if named is None else named]):
             native.add_batch(*buffers)
         assert [bytes(buffer) for buffer in buffers] == marker
 
@@ -136,7 +136,7 @@ def test_buffer_errors() -> None:
     run(replace={6: memoryview(array("i", [0] * 4)).toreadonly()})
     run(replace={6: array("d", [0.0] * 4)})
     run(replace={2: array("f", columns[2])})
-    run(replace={0: array("f", columns[0]), 1: array("f", columns[1])})
+    run(replace={0: array("f", columns[0]), 1: array("f", columns[1])}, named=2)
 
 
 def test_kernel_name() -> None:
