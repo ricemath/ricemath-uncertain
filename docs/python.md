@@ -4,8 +4,8 @@
 
 Parts 1 to 4 of the ctypes binding are done: loading and ownership, the whole C
 API, equal-bit replay, thread checks and this checked example. The package is
-not published and there is no wheel. A compiled pyo3 package follows in
-`python/pyo3/`.
+not published. The compiled pyo3 package in `python/pyo3/` is done too: full API,
+typed errors, batch functions, equal-bit replay, wheel test and overhead benchmark.
 
 ## Why ctypes
 
@@ -133,6 +133,43 @@ compare mean, deviation, interval bounds and sample count. The nonlinear
 callbacks use the C library math so their transcendental values use Rust
 `libm` too. Python `math` functions may differ in the last bit; equal-bit replay
 does not promise identical results for callbacks using a different math library.
+
+## pyo3 package
+
+`python/pyo3/` holds a second binding: the module `ricemath_uncertain_pyo3`, written with pyo3. It
+has its own `Cargo.lock` and is not in the workspace; the library itself still depends on `libm`
+only.
+
+Build an abi3 wheel for Python 3.11 and newer:
+
+```sh
+maturin build --offline --release -m python/pyo3/Cargo.toml
+```
+
+It has the same names, parameters and exception classes as the ctypes package. Values of the two
+packages do not mix: pass a value only to the package that made it.
+
+The batch functions `add_batch`, `sub_batch`, `mul_batch` and `div_batch` take seven buffers: four
+input columns, two output columns and a status buffer. They use the buffer protocol with the
+formats `d`, `f` and `i`. numpy arrays work through it; numpy is not needed.
+
+Equal bits: `python/pyo3/tests/test_replay.py` replays every oracle case, the four Monte Carlo runs
+and the two-input arithmetic cases as batch lanes against `RICEMATH_UNCERTAIN_CORE`. All bits equal
+the Rust core.
+
+Overhead, measured with `python/pyo3/bench/overhead.py` (the batch row is in ns per lane, as a
+Python loop of `x * y` against `mul_batch`):
+
+| function | ctypes ns/call | pyo3 ns/call | ratio |
+|---|---|---|---|
+| Uncertain(2, 0.3) | 4720.4 | 298.5 | 15.81 |
+| x * y | 6435.1 | 309.6 | 20.78 |
+| x.sin() | 5117.9 | 209.7 | 24.40 |
+| mul_batch, 10000 lanes (loop of x * y vs batch) | 298.6 | 125.2 | 2.38 |
+
+Machine: x86_64, Python 3.14.4, batch kernel x86-64-v3 avx2
+
+The numbers vary per machine and the gate does not compare them.
 
 ## Example
 
