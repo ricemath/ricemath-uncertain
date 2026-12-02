@@ -93,10 +93,10 @@ def test_pow_operator() -> None:
     assert _bits(2.0**y) == _bits(native.Uncertain.exact(2.0).pow(y))
     assert _bits(2**y) == _bits(native.Uncertain.exact(2.0).pow(y))
     with pytest.raises(TypeError):
-        pow(x, 2, 5)
+        x.__pow__(2, 5)
     with pytest.raises(TypeError):
-        x ** "a"
+        _ = x ** "a"  # type: ignore[operator]  # pyright: ignore[reportOperatorIssue]
     with pytest.raises(TypeError):
-        "a" ** x
+        _ = "a" ** x  # type: ignore[operator]  # pyright: ignore[reportOperatorIssue]
     assert x.__pow__("a") is NotImplemented
     assert x.__rpow__("a") is NotImplemented
