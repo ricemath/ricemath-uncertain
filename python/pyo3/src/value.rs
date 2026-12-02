@@ -31,9 +31,9 @@ impl Uncertain {
 
 // One `#[pymethods]` block only (no `multiple-pymethods` feature), so the macro wraps it.
 macro_rules! methods {
-    ($($unary:ident)+) => {
+    ($class:ident; $($unary:ident)+) => {
 #[pymethods]
-impl Uncertain {
+impl $class {
     $(fn $unary(&self) -> Self {
         Self(self.0.$unary())
     })+
@@ -121,13 +121,13 @@ impl Uncertain {
 }
     };
 }
-// The pyo3 glue that a macro expands calls unsafe code without its own allow.
+// The class identifier comes from the call site so pyo3 retains its generated-code spans.
 mod generated {
     use super::{
         Bound, CoreValue, IntoPyObject, Py, PyAny, PyAnyMethods, PyResult, Python, Uncertain,
         pymethods,
     };
-    methods! {
+    methods! { Uncertain;
         exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan sinh cosh tanh
         asinh acosh atanh abs
     }
