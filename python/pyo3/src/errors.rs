@@ -32,6 +32,7 @@ macro_rules! errors {
             base.setattr("status", 7)?;
             base.setattr("status_name", "panic")?;
             m.add("UncertainError", base)?;
+            m.add("LengthMismatchError", m.py().get_type::<LengthMismatchError>())?;
             $(let class = m.py().get_type::<$class>();
             class.setattr("status", $status)?;
             class.setattr("status_name", $name)?;
