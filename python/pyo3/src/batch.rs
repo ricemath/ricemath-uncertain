@@ -132,7 +132,7 @@ macro_rules! batch_functions {
                 ("out_nominal", out_nominal),
                 ("out_std_dev", out_std_dev),
             ];
-            if PyBuffer::<f64>::get(a_nominal).is_ok() {
+            if open::<f64>("a_nominal", a_nominal, false).is_ok() {
                 lanes_f64(a_nominal.py(), args, &status, ricemath_uncertain::$name::<f64, 2>)
             } else {
                 lanes_f32(a_nominal.py(), args, &status, ricemath_uncertain::$name::<f32, 2>)

@@ -87,12 +87,13 @@ def test_invalid_deviation(name: str, column: int, bad: float) -> None:
 
 
 @pytest.mark.parametrize("name", OPS)
-def test_float32(name: str) -> None:
+@pytest.mark.parametrize("count", [0, 1, 63, 64, 65, 1000])
+def test_float32(name: str, count: int) -> None:
     """Given f32 lanes, when run, then they agree with f64 lanes within the f32 rule."""
-    single = [array("f", column) for column in lanes(200)]
-    out32 = outputs(200, "f")
+    single = [array("f", column) for column in lanes(count)]
+    out32 = outputs(count, "f")
     getattr(native, name)(*single, *out32)
-    out64 = outputs(200)
+    out64 = outputs(count)
     getattr(native, name)(*(array("d", column) for column in single), *out64)
     eps = 2.0**-23
     for index in (0, 1):
@@ -131,6 +132,8 @@ def test_buffer_errors() -> None:
         assert [bytes(buffer) for buffer in buffers] == marker
 
     run(replace={4: bytes(32)})
+    run(replace={4: bytes()})
+    run(replace={6: memoryview(array("i")).toreadonly()})
     run(replace={5: memoryview(array("d", [0.0] * 4)).toreadonly()})
     run(replace={4: memoryview(array("d", [0.0] * 8))[::2]})
     run(replace={6: memoryview(array("i", [0] * 4)).toreadonly()})
