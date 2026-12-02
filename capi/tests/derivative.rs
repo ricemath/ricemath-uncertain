@@ -1,51 +1,54 @@
 //! `rm_uncertain_derivative` against the oracle routes O and X and the core.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::undocumented_unsafe_blocks,
-    clippy::unwrap_used,
-    clippy::float_cmp,
-    reason = "test code at the C boundary"
-)]
 use ricemath_uncertain::{Uncertain, correlated_values};
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
+type R<T> = Result<T, Box<dyn std::error::Error>>;
+fn some<T>(option: Option<T>) -> R<T> {
+    option.ok_or_else(|| "missing value".into())
+}
+fn at(items: &[Handle], i: usize) -> R<&Handle> {
+    some(items.get(i))
+}
+
 struct Handle(*mut RmUncertain);
 impl Drop for Handle {
     fn drop(&mut self) {
+        // SAFETY: this wrapper uniquely owns the live handle.
         unsafe { rm_uncertain_free(self.0) };
     }
 }
 macro_rules! call {
     ($function:ident($($arg:expr),* $(,)?)) => {{
         let mut out = Default::default();
-        assert_eq!(unsafe { $function($($arg,)* &raw mut out) }, RM_UNCERTAIN_OK);
+        // SAFETY: inputs are live owned handles or readable arrays; out is writable.
+        let status = unsafe { $function($($arg,)* &raw mut out) };
+        assert_eq!(status, RM_UNCERTAIN_OK);
         out
     }};
 }
 fn derivative(value: &Handle, input: &Handle) -> (i32, f64) {
     let mut out = -12345.0;
+    // SAFETY: both handles are live; out is writable.
     let status = unsafe { rm_uncertain_derivative(value.0, input.0, &raw mut out) };
     (status, out)
 }
 fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
     let matrix: Vec<_> = covariance.iter().flatten().copied().collect();
     let mut out = vec![core::ptr::null_mut(); nominals.len()];
-    assert_eq!(
-        unsafe {
-            rm_uncertain_correlated_values(
-                nominals.as_ptr(),
-                matrix.as_ptr(),
-                nominals.len(),
-                out.as_mut_ptr(),
-            )
-        },
-        RM_UNCERTAIN_OK
-    );
+    // SAFETY: input arrays have n and n*n entries; out has n writable slots.
+    let status = unsafe {
+        rm_uncertain_correlated_values(
+            nominals.as_ptr(),
+            matrix.as_ptr(),
+            nominals.len(),
+            out.as_mut_ptr(),
+        )
+    };
+    assert_eq!(status, RM_UNCERTAIN_OK);
     out.into_iter().map(Handle).collect()
 }
+type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
 fn evaluate_c(node: &Value, inputs: &[Handle]) -> Handle {
     if let Some(i) = node["input"].as_u64() {
         return Handle(call!(rm_uncertain_clone(inputs[i as usize].0)));
