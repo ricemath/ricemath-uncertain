@@ -170,7 +170,6 @@ impl $class {
             .map_or(0.0, |(_, value)| value);
         Ok(own / d)
     }
-    #[pyo3(signature = (other, modulo=None))]
     fn __pow__(
         &self,
         other: &Bound<'_, PyAny>,
@@ -178,7 +177,6 @@ impl $class {
     ) -> PyResult<Py<PyAny>> {
         self.power(other, modulo, false)
     }
-    #[pyo3(signature = (other, modulo=None))]
     fn __rpow__(
         &self,
         other: &Bound<'_, PyAny>,
