@@ -1,5 +1,26 @@
 # ricemath-uncertain
 
+<!-- factory-progress:start -->
+## Factory progress
+
+Updated: 2026-12-02 07:46:18 UTC
+Development branch: `dev-003`
+Commits main..dev-003: 42
+Commits to the 500 close: 458
+
+| Done | Ready | Blocked | In work |
+| ---: | ---: | ---: | ---: |
+| 66 | 2 | 2 | 1 |
+
+Last 10 merged tasks:
+- None recorded.
+
+In work now:
+- `UNCERTAIN-PYO3-PACKAGE-DERIVATIVE-AND-POW-OPERATOR`
+
+Last cycle close: none recorded.
+<!-- factory-progress:end -->
+
 Compute measurement uncertainty and error propagation in Rust for engineers and scientists, using GUM first-order propagation with correlation tracking and JCGM 101 Monte Carlo propagation of distributions.
 
 ## What you can compute
