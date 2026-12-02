@@ -10,3 +10,4 @@ Expanded focused coverage to negative/non-unit bases, bool exponents, copied/sca
 Gate continues successfully through workspace tests, documentation, no_std/alloc configurations, microcontroller builds, and scalar SIMD checks. Waiting for cross-platform and binding checks before finalizing.
 AArch64 tests under qemu and feature-enabled Monte Carlo checks are passing; the full gate remains running without further failures.
 Gate passed Monte Carlo checks, C smoke/header/example checks, and WebAssembly/JavaScript checks including all 4542 oracle cases with zero differences. Go and Python package gate steps are next.
+Gate stopped at Go staticcheck because its default cache directory is read-only. Rerunning with XDG_CACHE_HOME in /tmp, leaving repository settings unchanged.
