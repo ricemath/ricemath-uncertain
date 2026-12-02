@@ -210,12 +210,12 @@ static void test_statuses(void)
 {
     const char *names[] = {"ok", "invalid_std_dev", "dimension_mismatch",
         "non_finite_covariance", "not_symmetric", "null_pointer", "panic",
-        "unknown_error", "not_positive_semidefinite", "var_id_exhausted"};
+        "unknown_error", "not_positive_semidefinite", "var_id_exhausted", "not an input"};
     const int32_t codes[] = {RM_UNCERTAIN_OK, RM_UNCERTAIN_INVALID_STD_DEV,
         RM_UNCERTAIN_DIMENSION_MISMATCH, RM_UNCERTAIN_NON_FINITE_COVARIANCE,
         RM_UNCERTAIN_NOT_SYMMETRIC, RM_UNCERTAIN_NULL_POINTER, RM_UNCERTAIN_PANIC,
         RM_UNCERTAIN_UNKNOWN_ERROR, RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE,
-        RM_UNCERTAIN_VAR_ID_EXHAUSTED};
+        RM_UNCERTAIN_VAR_ID_EXHAUSTED, RM_UNCERTAIN_NOT_AN_INPUT};
     size_t i;
     for (i = 0; i < sizeof names / sizeof names[0]; ++i) {
         check(codes[i] == (int32_t)i, names[i], "status code");
@@ -250,6 +250,19 @@ int main(void)
     test_correlated(x, y);
     test_errors(x);
     test_statuses();
+    {
+        rm_uncertain *prod = NULL;
+        double d = -1.0;
+        check(rm_uncertain_mul(x, y, &prod) == 0, "derivative product", "status");
+        check(rm_uncertain_derivative(prod, x, &d) == 0 && d == 2.0,
+              "derivative", "d(x*y)/dx = y");
+        d = -1.0;
+        check(rm_uncertain_derivative(x, prod, &d) == RM_UNCERTAIN_NOT_AN_INPUT && d == -1.0,
+              "derivative two-input", "status 10");
+        check(rm_uncertain_derivative(x, exact, &d) == RM_UNCERTAIN_NOT_AN_INPUT && d == -1.0,
+              "derivative exact", "status 10");
+        rm_uncertain_free(prod);
+    }
     rm_uncertain_free(exact);
     rm_uncertain_free(clone);
     rm_uncertain_free(x);
