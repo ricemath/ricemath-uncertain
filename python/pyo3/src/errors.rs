@@ -1,7 +1,19 @@
-use pyo3::{exceptions::PyException, prelude::*};
+use pyo3::{
+    exceptions::{PyException, PyValueError},
+    prelude::*,
+};
 use ricemath_uncertain::UncertainError as CoreError;
 
 pyo3::create_exception!(ricemath_uncertain_pyo3, UncertainError, PyException);
+pyo3::create_exception!(ricemath_uncertain_pyo3, LengthMismatchError, PyValueError);
+
+/// Builds the batch length error; `lengths` is kept as an attribute.
+pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
+    let error = LengthMismatchError::new_err(format!("batch length mismatch: {lengths:?}"));
+    // The attribute is set on a fresh exception object, so the call cannot fail in practice.
+    drop(error.value(py).setattr("lengths", lengths));
+    error
+}
 
 macro_rules! errors {
     ($($variant:ident, $class:ident, $status:literal, $name:literal);+ $(;)?) => {
