@@ -9,3 +9,4 @@ Full gate rejected a noqa comment under the repository lint policy. Removed the 
 Expanded focused coverage to negative/non-unit bases, bool exponents, copied/scaled inputs, and reverse modulo rejection: 40 tests pass in 0.26 s. Gate has passed lint, oracle headers, workspace replay tests, and native derivative tests; remaining feature/platform/package checks continue.
 Gate continues successfully through workspace tests, documentation, no_std/alloc configurations, microcontroller builds, and scalar SIMD checks. Waiting for cross-platform and binding checks before finalizing.
 AArch64 tests under qemu and feature-enabled Monte Carlo checks are passing; the full gate remains running without further failures.
+Gate passed Monte Carlo checks, C smoke/header/example checks, and WebAssembly/JavaScript checks including all 4542 oracle cases with zero differences. Go and Python package gate steps are next.
