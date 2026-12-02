@@ -89,7 +89,7 @@ def test_monte_carlo_equal_bits_pyo3() -> None:
 
 
 def _two_input_cases() -> list[tuple[dict, dict]]:
-    """Select (case, core line) of arithmetic cases with two independent inputs and one operation."""
+    """Select (case, core line) of two-input arithmetic cases."""
     lines = {(line["file"], line["id"]): line for line in case_lines()}
     chosen = []
     for file, case in support.load_cases():

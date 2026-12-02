@@ -2,7 +2,6 @@
 
 import re
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -13,7 +12,11 @@ def test_quick_benchmark() -> None:
     """Given --quick, when run, then it ends in under 10 s with header, 4 rows, Machine line."""
     start = time.monotonic()
     done = subprocess.run(
-        [sys.executable, str(BENCH), "--quick"], capture_output=True, text=True, check=True
+        ["/usr/bin/env", "python3", "overhead.py", "--quick"],
+        capture_output=True,
+        text=True,
+        check=True,
+        cwd=BENCH.parent,
     )
     assert time.monotonic() - start < 10
     lines = done.stdout.splitlines()
