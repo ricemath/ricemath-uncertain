@@ -10,3 +10,4 @@ The gate passed no_std host tests, alloc-only tests, documentation, microcontrol
 ARM clippy/build and all QEMU SIMD/batch tests passed. The full gate has reached Monte Carlo feature validation before the C, WebAssembly, Go and Python binding steps.
 Monte Carlo checks, C smoke/header/examples and WebAssembly checks passed. WebAssembly replay compared 67,254 values with zero differences; Go checks are now running.
 The first gate stopped at staticcheck because its default cache is read-only. I will rerun the unchanged gate with XDG_CACHE_HOME under /tmp so the development tools can write their caches.
+The cache-adjusted gate rerun is progressing through the cached Rust checks. The implementation and stub remain limited to the consistent input_ parameter rename and removal of invalid noqa comments.
