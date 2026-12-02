@@ -82,6 +82,7 @@ statuses! {
     RM_UNCERTAIN_UNKNOWN_ERROR = 7, c"unknown_error", "Unrecognized core error.";
     RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE = 8, c"not_positive_semidefinite", "Indefinite covariance matrix." => NotPositiveSemidefinite;
     RM_UNCERTAIN_VAR_ID_EXHAUSTED = 9, c"var_id_exhausted", "Input identities exhausted." => VarIdExhausted;
+    RM_UNCERTAIN_NOT_AN_INPUT = 10, c"not an input", "Value does not depend on exactly one independent input.";
 }
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
@@ -109,6 +110,46 @@ unsafe fn output<T>(out: *mut T, operation: impl FnOnce() -> Result<T, Uncertain
         }
         Ok(Err(error)) => error_status(error),
         Err(status) => status,
+    }
+}
+
+/// Derivative of `value` with respect to `input`, which must depend on exactly one
+/// independent input with a nonzero sensitivity; otherwise status 10 is returned.
+/// Errors and caught panics leave output unchanged; null pointers return status 5.
+/// # Safety
+/// Pointers must be null or live handles; output must be null or aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_derivative(
+    value: *const RmUncertain,
+    input: *const RmUncertain,
+    out: *mut f64,
+) -> i32 {
+    if value.is_null() || input.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: handles are live for the call; output write happens after borrows end.
+    let result = guarded(|| unsafe {
+        let (value, input) = (&(*value).0, &(*input).0);
+        let mut pairs = input.derivatives();
+        let (Some((id, d)), 1) = (pairs.next(), pairs.len() + 1) else {
+            return Err(RM_UNCERTAIN_NOT_AN_INPUT);
+        };
+        if d == 0.0 {
+            return Err(RM_UNCERTAIN_NOT_AN_INPUT);
+        }
+        let partial = value
+            .derivatives()
+            .find(|(key, _)| *key == id)
+            .map_or(0.0, |(_, derivative)| derivative);
+        Ok(partial / d)
+    });
+    match result {
+        Ok(Ok(derivative)) => {
+            // SAFETY: out is non-null, aligned and writable.
+            unsafe { out.write(derivative) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(status)) | Err(status) => status,
     }
 }
 

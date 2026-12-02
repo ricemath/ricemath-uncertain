@@ -59,6 +59,7 @@ export declare const STATUS: Readonly<{
   UNKNOWN_ERROR: 7;
   NOT_POSITIVE_SEMIDEFINITE: 8;
   VAR_ID_EXHAUSTED: 9;
+  NOT_AN_INPUT: 10;
 }>;
 export interface McResult {
   samples: number;
