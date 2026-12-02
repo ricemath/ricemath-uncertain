@@ -18,10 +18,6 @@ support = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(support)
 
 
-def _number(text: str) -> float:
-    return float(text)
-
-
 def _same(actual: float, wanted: float, tolerance: float) -> bool:
     if math.isnan(wanted) or math.isinf(wanted):
         return math.isnan(actual) if math.isnan(wanted) else actual == wanted
@@ -57,7 +53,7 @@ def test_derivative_against_route_o() -> None:
             except native.NotAnInputError:
                 assert cov[k][k] == 0.0, f"{file} case {case['id']} input {k}"
                 continue
-            assert _same(actual, _number(wanted[k]), tolerance), (
+            assert _same(actual, float(wanted[k]), tolerance), (
                 f"{file} case {case['id']} input {k}: {actual} != {wanted[k]}"
             )
             checked += 1
@@ -68,10 +64,11 @@ def test_derivative_basics() -> None:
     """Given inputs, when derivative is taken, then exact values and errors follow."""
     x = native.Uncertain(2.0, 0.5)
     y = native.Uncertain(1.0, 0.1)
-    assert x.derivative(x) == 1.0
+    assert x.derivative(input_=x) == 1.0
+    assert x.derivative(2.0 * x) == 0.5
     assert (3.0 * x).derivative(x) == 3.0
     assert y.derivative(x) == 0.0
-    for bad in ((x + y), native.Uncertain.exact(1.0)):
+    for bad in ((x + y), 0.0 * x, native.Uncertain.exact(1.0)):
         with pytest.raises(native.NotAnInputError):
             x.derivative(bad)
     assert issubclass(native.NotAnInputError, native.UncertainError)
@@ -86,12 +83,16 @@ def test_pow_operator() -> None:
     x = native.Uncertain(2.0, 0.5)
     y = native.Uncertain(1.5, 0.1)
     assert _bits(x**3) == _bits(x.powi(3))
+    assert _bits(x.__pow__(3, None)) == _bits(x.powi(3))
+    assert _bits(y.__rpow__(2, None)) == _bits(native.Uncertain.exact(2.0).pow(y))
     assert _bits(x**-2) == _bits(x.powi(-2))
     assert _bits(x**2.5) == _bits(x.powf(2.5))
     assert _bits(x ** (2**40)) == _bits(x.powf(float(2**40)))
     assert _bits(x**y) == _bits(x.pow(y))
     assert _bits(2.0**y) == _bits(native.Uncertain.exact(2.0).pow(y))
     assert _bits(2**y) == _bits(native.Uncertain.exact(2.0).pow(y))
+    with pytest.raises(TypeError):
+        x.__rpow__(2, 5)  # pyright: ignore[reportCallIssue, reportArgumentType]
     with pytest.raises(TypeError):
         x.__pow__(2, 5)  # pyright: ignore[reportCallIssue, reportArgumentType]
     with pytest.raises(TypeError):
