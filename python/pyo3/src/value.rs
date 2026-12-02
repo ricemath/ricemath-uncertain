@@ -1,9 +1,5 @@
-use pyo3::{
-    exceptions::PyTypeError,
-    prelude::*,
-    types::PyInt,
-};
 use crate::errors::NotAnInputError;
+use pyo3::{exceptions::PyTypeError, prelude::*, types::PyInt};
 use ricemath_uncertain::Uncertain as CoreValue;
 
 #[pyclass(frozen, name = "Uncertain", module = "ricemath_uncertain_pyo3")]
@@ -202,8 +198,8 @@ impl $class {
 // The class identifier comes from the call site so pyo3 retains its generated-code spans.
 mod generated {
     use super::{
-        Bound, CoreValue, IntoPyObject, Py, PyAny, PyAnyMethods, PyResult, Python, Uncertain,
-        pymethods, NotAnInputError,
+        Bound, CoreValue, IntoPyObject, NotAnInputError, Py, PyAny, PyAnyMethods, PyResult, Python,
+        Uncertain, pymethods,
     };
     methods! { Uncertain;
         exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan sinh cosh tanh
