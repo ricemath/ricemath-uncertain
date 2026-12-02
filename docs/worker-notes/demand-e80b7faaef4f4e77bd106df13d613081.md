@@ -12,3 +12,4 @@ Gate passed no_std, alloc-only, documentation, forced scalar batch tests, and aa
 Gate passed Rust/C/wasm and Go build/format checks, then stopped because staticcheck tried a read-only home cache. Rerunning unchanged gate with XDG and golangci caches directed to writable /tmp.
 Gate baseline rejects new lint exceptions even when explained. Reused the existing Monte Carlo seeded generator for test inputs instead, removing the exception and dependency on math/rand/v2; rerunning tests and the gate with writable lint caches.
 Updated Go tests pass (6.824 seconds for package tests); gate rerun is validating the exception-free test implementation with cached builds.
+Exception-free tests pass the repository lint baseline. Gate has repeated host checks successfully and is finishing QEMU before final Go lint, race tests, and benchmarks.
