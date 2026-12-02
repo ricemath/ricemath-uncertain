@@ -56,5 +56,6 @@ def test_document_covers_sections_and_public_names() -> None:
     for section in sections:
         assert f"\n## {section}\n" in document
     api = document.split("\n## API\n", 1)[1].split("\n## Ownership\n", 1)[0]
-    for name in u.__all__:
+    # Inspect runtime exports; the public typing stub does not declare __all__.
+    for name in vars(u)["__all__"]:
         assert any(line.startswith("|") and name in line for line in api.splitlines()), name
