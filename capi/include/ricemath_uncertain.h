@@ -9,7 +9,7 @@
  * use it after freeing it. Cloning preserves correlations.
  * Status table: 0 ok; 1 invalid_std_dev; 2 dimension_mismatch;
  * 3 non_finite_covariance; 4 not_symmetric; 5 null_pointer; 6 panic;
- * 7 unknown_error; 8 not_positive_semidefinite; 9 var_id_exhausted.
+ * 7 unknown_error; 8 not_positive_semidefinite; 9 var_id_exhausted; 10 not an input.
  * On an error nothing is written. Null input or output pointers give status 5,
  * except rm_uncertain_free(NULL), which does nothing.
  * Inputs must be live handles or aligned, readable arrays of the stated size;
@@ -41,6 +41,7 @@ typedef struct rm_uncertain_mc_result {
 #define RM_UNCERTAIN_UNKNOWN_ERROR 7
 #define RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE 8
 #define RM_UNCERTAIN_VAR_ID_EXHAUSTED 9
+#define RM_UNCERTAIN_NOT_AN_INPUT 10
 
 #ifdef __cplusplus
 extern "C" {
@@ -59,6 +60,7 @@ int32_t rm_uncertain_div(const rm_uncertain *a, const rm_uncertain *b, rm_uncert
 int32_t rm_uncertain_nominal(const rm_uncertain *x, double *out); /* Nominal value. */
 int32_t rm_uncertain_std_dev(const rm_uncertain *x, double *out); /* Standard deviation. */
 int32_t rm_uncertain_variance(const rm_uncertain *x, double *out); /* Variance. */
+int32_t rm_uncertain_derivative(const rm_uncertain *value, const rm_uncertain *input, double *out); /* d value / d input; input needs exactly one independent input, else status 10. */
 int32_t rm_uncertain_covariance(const rm_uncertain *a, const rm_uncertain *b, double *out); /* Covariance. */
 int32_t rm_uncertain_correlation(const rm_uncertain *a, const rm_uncertain *b, double *out); /* Correlation; NaN for zero deviation. */
 int32_t rm_uncertain_exp(const rm_uncertain *x, rm_uncertain **out); /* Natural exponential. */
