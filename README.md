@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 07:46:18 UTC
+Updated: 2026-12-02 14:10:12 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 42
-Commits to the 500 close: 458
+Commits main..dev-003: 45
+Commits to the 500 close: 455
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 66 | 2 | 2 | 1 |
+| 69 | 1 | 2 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `UNCERTAIN-PYO3-PACKAGE-DERIVATIVE-AND-POW-OPERATOR`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
