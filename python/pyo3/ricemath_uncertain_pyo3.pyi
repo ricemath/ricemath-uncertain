@@ -1,6 +1,10 @@
+from collections.abc import Buffer, Callable, Sequence
 from types import NotImplementedType
 
 __version__: str
+
+class LengthMismatchError(ValueError):
+    lengths: tuple[int, int, int, int, int, int, int]
 
 class UncertainError(Exception):
     status: int
@@ -37,3 +41,63 @@ class Uncertain:
 
 def covariance(a: Uncertain, b: Uncertain) -> float: ...
 def correlation(a: Uncertain, b: Uncertain) -> float: ...
+def erf(x: Uncertain) -> Uncertain: ...
+def erfc(x: Uncertain) -> Uncertain: ...
+def gamma(x: Uncertain) -> Uncertain: ...
+def correlated_values(
+    nominals: Sequence[float], cov: Sequence[Sequence[float]]
+) -> list[Uncertain]: ...
+def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]: ...
+
+class McResult:
+    mean: float
+    std_dev: float
+    low: float
+    high: float
+    samples: int
+    def __init__(self, mean: float, std_dev: float, low: float, high: float, samples: int) -> None: ...
+    def agrees_with(self, linear: Uncertain, rel_tol: float) -> bool: ...
+
+def monte_carlo(
+    inputs: Sequence[Uncertain],
+    f: Callable[[tuple[float, ...]], float],
+    samples: int,
+    seed: int,
+) -> McResult: ...
+def add_batch(
+    a_nominal: Buffer,
+    a_std_dev: Buffer,
+    b_nominal: Buffer,
+    b_std_dev: Buffer,
+    out_nominal: Buffer,
+    out_std_dev: Buffer,
+    out_status: Buffer,
+) -> None: ...
+def sub_batch(
+    a_nominal: Buffer,
+    a_std_dev: Buffer,
+    b_nominal: Buffer,
+    b_std_dev: Buffer,
+    out_nominal: Buffer,
+    out_std_dev: Buffer,
+    out_status: Buffer,
+) -> None: ...
+def mul_batch(
+    a_nominal: Buffer,
+    a_std_dev: Buffer,
+    b_nominal: Buffer,
+    b_std_dev: Buffer,
+    out_nominal: Buffer,
+    out_std_dev: Buffer,
+    out_status: Buffer,
+) -> None: ...
+def div_batch(
+    a_nominal: Buffer,
+    a_std_dev: Buffer,
+    b_nominal: Buffer,
+    b_std_dev: Buffer,
+    out_nominal: Buffer,
+    out_std_dev: Buffer,
+    out_status: Buffer,
+) -> None: ...
+def batch_kernel() -> str: ...
