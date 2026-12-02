@@ -2,3 +2,4 @@ I will inspect the merged derivative and power implementation and reproduce the 
 I will keep changes within the authorized Python package and test paths, apart from this required record.
 I will run the focused Python checks and the repository gate, then record their results.
 Focused derivative tests passed (40 cases); refurb identified a redundant-cast report caused by the scalar-power test annotating integer parameters as float. Corrected the annotation to int | float and will recheck lint and the gate.
+Ruff rejects int | float as redundant under Python numeric typing. Kept the float annotation and removed the unnecessary test-side conversion; powf accepts scalar integers through ctypes. The full gate is running.
