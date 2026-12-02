@@ -293,7 +293,7 @@ else
     echo "SKIPPED: maturin is not installed; pyo3 package"
   else
     (
-      export CARGO_TARGET_DIR="$PWD/target/pyo3"
+      export CARGO_TARGET_DIR="$PWD/target/pyo3" CARGO_BUILD_JOBS=2
       cargo fmt --manifest-path python/pyo3/Cargo.toml --check
       cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
       cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml

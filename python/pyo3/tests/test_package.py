@@ -43,24 +43,12 @@ def test_package_lock() -> None:
     manifest = tomllib.loads((PACKAGE / "Cargo.toml").read_text())
     assert native.__version__ == manifest["package"]["version"]
     lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text())
-    allowed = [
-        "libm",
-        "heck",
-        "libc",
-        "once_cell",
-        "portable-atomic",
-        "proc-macro2",
-        "pyo3",
-        "pyo3-build-config",
-        "pyo3-ffi",
-        "pyo3-macros",
-        "pyo3-macros-backend",
-        "quote",
-        "syn",
-        "target-lexicon",
-        "unicode-ident",
-    ]
-    assert {p["name"] for p in lock["package"] if "source" in p} == set(allowed)
+    allowed = (
+        "libm heck libc once_cell portable-atomic proc-macro2 pyo3",
+        "pyo3-build-config pyo3-ffi pyo3-macros pyo3-macros-backend quote syn",
+        "target-lexicon unicode-ident",
+    )
+    assert {p["name"] for p in lock["package"] if "source" in p} == set(" ".join(allowed).split())
     root = tomllib.loads((PACKAGE.parents[1] / "Cargo.toml").read_text())
     assert root["workspace"]["exclude"] == ["python/pyo3"]
 
@@ -78,7 +66,7 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
     )
     result = subprocess.run(
-        ["bash", "-c", prefix + step], capture_output=True, text=True, check=True
+        ["/bin/bash"], input=prefix + step, capture_output=True, text=True, check=True
     )
     assert result.stdout.count("SKIPPED:") == 1
     assert f"SKIPPED: {missing}" in result.stdout
