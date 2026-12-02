@@ -8,10 +8,25 @@ import (
 
 // Seed values: zeros, signed zero, subnormals, large values, negative std dev, NaN, infinities.
 var fuzzSeeds = [][2]float64{
-	{0, 0}, {math.Copysign(0, -1), 0}, {1, 0}, {1, 1}, {-1, 0.5}, {2.5, 0.25},
-	{5e-324, 5e-324}, {-5e-324, 1e-310}, {1e308, 1e307}, {-1e308, 1e-300},
-	{1, -1}, {0, -0.5}, {math.NaN(), 1}, {1, math.NaN()}, {math.Inf(1), 1},
-	{math.Inf(-1), 0}, {1, math.Inf(1)}, {0, math.Inf(1)}, {math.MaxFloat64, math.MaxFloat64},
+	{0, 0},
+	{math.Copysign(0, -1), 0},
+	{1, 0},
+	{1, 1},
+	{-1, 0.5},
+	{2.5, 0.25},
+	{5e-324, 5e-324},
+	{-5e-324, 1e-310},
+	{1e308, 1e307},
+	{-1e308, 1e-300},
+	{1, -1},
+	{0, -0.5},
+	{math.NaN(), 1},
+	{1, math.NaN()},
+	{math.Inf(1), 1},
+	{math.Inf(-1), 0},
+	{1, math.Inf(1)},
+	{0, math.Inf(1)},
+	{math.MaxFloat64, math.MaxFloat64},
 }
 
 // sameBits reports bit equality, treating any two NaN values as equal.
@@ -123,7 +138,7 @@ func FuzzUnary(f *testing.F) {
 		"Asin": Uncertain.Asin, "Acos": Uncertain.Acos, "Atan": Uncertain.Atan, "Sinh": Uncertain.Sinh,
 		"Cosh": Uncertain.Cosh, "Tanh": Uncertain.Tanh, "Asinh": Uncertain.Asinh, "Acosh": Uncertain.Acosh,
 		"Atanh": Uncertain.Atanh, "Abs": Uncertain.Abs, "Erf": Erf, "Erfc": Erfc, "Gamma": Gamma,
-		"Log": func(u Uncertain) Uncertain { return u.Log(3) },
+		"Log":  func(u Uncertain) Uncertain { return u.Log(3) },
 		"Powi": func(u Uncertain) Uncertain { return u.Powi(3) },
 		"Powf": func(u Uncertain) Uncertain { return u.Powf(1.5) },
 	}
