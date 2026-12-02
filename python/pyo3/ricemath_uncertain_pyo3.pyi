@@ -79,12 +79,14 @@ def correlated_values(
 def covariance_matrix(values: Sequence[Uncertain]) -> list[list[float]]: ...
 
 class McResult:
+    def __init__(
+        self, mean: float, std_dev: float, low: float, high: float, samples: int
+    ) -> None: ...
     mean: float
     std_dev: float
     low: float
     high: float
     samples: int
-    def __init__(self, mean: float, std_dev: float, low: float, high: float, samples: int) -> None: ...
     def agrees_with(self, linear: Uncertain, rel_tol: float) -> bool: ...
 
 def monte_carlo(
