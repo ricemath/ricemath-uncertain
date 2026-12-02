@@ -29,8 +29,35 @@ impl Uncertain {
     }
 }
 
+// One `#[pymethods]` block only (no `multiple-pymethods` feature), so the macro wraps it.
+macro_rules! methods {
+    ($($unary:ident)+) => {
 #[pymethods]
 impl Uncertain {
+    $(fn $unary(&self) -> Self {
+        Self(self.0.$unary())
+    })+
+    fn __abs__(&self) -> Self {
+        Self(self.0.abs())
+    }
+    fn log(&self, base: f64) -> Self {
+        Self(self.0.log(base))
+    }
+    fn powf(&self, exponent: f64) -> Self {
+        Self(self.0.powf(exponent))
+    }
+    fn powi(&self, exponent: i32) -> Self {
+        Self(self.0.powi(exponent))
+    }
+    fn pow(&self, other: &Self) -> Self {
+        Self(self.0.pow(&other.0))
+    }
+    fn atan2(&self, other: &Self) -> Self {
+        Self(self.0.atan2(&other.0))
+    }
+    fn hypot(&self, other: &Self) -> Self {
+        Self(self.0.hypot(&other.0))
+    }
     #[new]
     fn new(nominal: f64, std_dev: f64) -> PyResult<Self> {
         CoreValue::new(nominal, std_dev)
@@ -91,6 +118,44 @@ impl Uncertain {
     fn __rtruediv__(&self, other: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         self.binary(other, |a, b| a / b, true)
     }
+}
+    };
+}
+methods! {
+    exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan sinh cosh tanh
+    asinh acosh atanh abs
+}
+
+impl Uncertain {
+    pub(crate) fn core(&self) -> &CoreValue {
+        &self.0
+    }
+}
+
+macro_rules! special {
+    ($($name:ident)+) => {$(
+        #[pyfunction]
+        pub(crate) fn $name(x: &Uncertain) -> Uncertain {
+            Uncertain(ricemath_uncertain::$name(&x.0))
+        }
+    )+};
+}
+special! { erf erfc gamma }
+
+#[pyfunction]
+pub(crate) fn correlated_values(
+    nominals: Vec<f64>,
+    cov: Vec<Vec<f64>>,
+) -> PyResult<Vec<Uncertain>> {
+    ricemath_uncertain::correlated_values(&nominals, &cov)
+        .map(|values| values.into_iter().map(Uncertain).collect())
+        .map_err(super::errors::convert)
+}
+
+#[pyfunction]
+pub(crate) fn covariance_matrix(values: Vec<PyRef<'_, Uncertain>>) -> Vec<Vec<f64>> {
+    let core: Vec<CoreValue> = values.iter().map(|v| v.0.clone()).collect();
+    ricemath_uncertain::covariance_matrix(&core)
 }
 
 #[pyfunction]
