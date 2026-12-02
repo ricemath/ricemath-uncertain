@@ -17,3 +17,4 @@ Exception-free tests pass the repository lint baseline. Gate has repeated host c
 Gate passed all architecture/C/wasm checks and Go formatting/staticcheck/golangci-lint (zero issues); final race tests and one-iteration benchmarks are running. Final whitespace check is clean.
 Race tests pass (Go package 43.560 seconds), and benchmarks pass. Gate is performing its final Go cross-build checks; implementation and fixtures remain unchanged.
 Go cross-builds passed. Gate continues with existing Python binding checks: ctypes tests passed (92 tests); pyo3 lint/build/tests are compiling.
+COMPLETE: full tools/gate.sh exited 0 with its existing final line "gate: green", including Go lint, race tests, benchmarks, cross-builds, and all binding checks. Added only go/batch.go, go/batch_test.go, and this required worker record; fixtures and generators were untouched.
