@@ -11,6 +11,22 @@ type Buf<'a, 'py> = (&'static str, &'a Bound<'py, PyAny>);
 fn open<T: Element>(name: &str, obj: &Bound<'_, PyAny>, writable: bool) -> PyResult<PyBuffer<T>> {
     let problem = |text: &str| PyBufferError::new_err(format!("{name}: {text}"));
     let buffer = PyBuffer::<T>::get(obj)
+        .or_else(|error| {
+            let view = PyMemoryView::from(obj)?;
+            if view.getattr("nbytes")?.extract::<usize>()? != 0 {
+                return Err(error);
+            }
+            if writable && view.getattr("readonly")?.extract::<bool>()? {
+                return Err(problem("read-only output buffer"));
+            }
+            // Empty arrays can expose unaligned sentinel pointers. An aligned empty
+            // view of the same format validates the type without accessing any lane.
+            let py = obj.py();
+            let format = view.getattr("format")?.extract::<String>()?;
+            let storage = py.import("array")?.getattr("array")?.call1((format, [0]))?;
+            let empty = PyMemoryView::from(&storage)?.get_item(PySlice::new(py, 0, 0, 1))?;
+            PyBuffer::<T>::get(&empty)
+        })
         .map_err(|error| problem(&format!("wrong format for this call: {error}")))?;
     if !buffer.is_c_contiguous() {
         return Err(problem("not C-contiguous"));
