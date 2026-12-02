@@ -132,7 +132,7 @@ def test_buffer_errors() -> None:
         assert [bytes(buffer) for buffer in buffers] == marker
 
     run(replace={4: bytes(32)})
-    run(replace={4: bytes()})
+    run(replace={4: b""})
     run(replace={6: memoryview(array("i")).toreadonly()})
     run(replace={5: memoryview(array("d", [0.0] * 4)).toreadonly()})
     run(replace={4: memoryview(array("d", [0.0] * 8))[::2]})
