@@ -1,6 +1,7 @@
 use pyo3::{
     exceptions::{PyException, PyValueError},
     prelude::*,
+    types::PyTuple,
 };
 use ricemath_uncertain::UncertainError as CoreError;
 
@@ -10,8 +11,11 @@ pyo3::create_exception!(ricemath_uncertain_pyo3, LengthMismatchError, PyValueErr
 /// Builds the batch length error; `lengths` is kept as an attribute.
 pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
     let error = LengthMismatchError::new_err(format!("batch length mismatch: {lengths:?}"));
-    // The attribute is set on a fresh exception object, so the call cannot fail in practice.
-    drop(error.value(py).setattr("lengths", lengths));
+    if let Err(failure) =
+        PyTuple::new(py, lengths).and_then(|lengths| error.value(py).setattr("lengths", lengths))
+    {
+        return failure;
+    }
     error
 }
 
