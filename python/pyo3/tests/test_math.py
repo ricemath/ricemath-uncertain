@@ -6,10 +6,29 @@ import pytest
 import ricemath_uncertain as ctypes
 import ricemath_uncertain_pyo3 as native
 
-UNARY = (
-    "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan sinh cosh tanh "
-    "asinh atanh abs"
-).split()
+UNARY = [
+    "exp",
+    "exp2",
+    "exp_m1",
+    "ln",
+    "ln_1p",
+    "log10",
+    "log2",
+    "sqrt",
+    "cbrt",
+    "sin",
+    "cos",
+    "tan",
+    "asin",
+    "acos",
+    "atan",
+    "sinh",
+    "cosh",
+    "tanh",
+    "asinh",
+    "atanh",
+    "abs",
+]
 COV = [[0.04, 0.012], [0.012, 0.09]]
 
 
@@ -57,7 +76,10 @@ def test_acosh_and_binary() -> None:
 @pytest.mark.parametrize("name", ["erf", "erfc", "gamma"])
 def test_special(name: str) -> None:
     """Given Uncertain(0.5, 0.1), when a special function runs, then the bits match ctypes."""
-    same(getattr(native, name)(native.Uncertain(0.5, 0.1)), getattr(ctypes, name)(ctypes.Uncertain(0.5, 0.1)))
+    same(
+        getattr(native, name)(native.Uncertain(0.5, 0.1)),
+        getattr(ctypes, name)(ctypes.Uncertain(0.5, 0.1)),
+    )
 
 
 def test_correlated_and_matrix() -> None:
@@ -69,7 +91,9 @@ def test_correlated_and_matrix() -> None:
         same(x, y)
     matrix = native.covariance_matrix([*mine, mine[0] + mine[1]])
     expected = ctypes.covariance_matrix([*theirs, theirs[0] + theirs[1]])
-    assert [[bits(v) for v in row] for row in matrix] == [[bits(v) for v in row] for row in expected]
+    assert [[bits(v) for v in row] for row in matrix] == [
+        [bits(v) for v in row] for row in expected
+    ]
     assert native.covariance_matrix([]) == ctypes.covariance_matrix([]) == []
     assert native.correlated_values([], []) == []
 

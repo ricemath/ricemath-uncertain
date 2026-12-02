@@ -106,7 +106,7 @@ def test_float32(name: str) -> None:
 @pytest.mark.parametrize("name", OPS)
 @pytest.mark.parametrize("short", range(7))
 def test_length_mismatch(name: str, short: int) -> None:
-    """Given unequal lengths, when run, then LengthMismatchError is raised and nothing is written."""
+    """Given unequal lengths, when run, then LengthMismatchError leaves buffers unchanged."""
     buffers = [*lanes(4), *outputs(4)]
     buffers[short] = buffers[short][:3]
     marker = [bytes(buffer) for buffer in buffers]
@@ -118,7 +118,7 @@ def test_length_mismatch(name: str, short: int) -> None:
 
 
 def test_buffer_errors() -> None:
-    """Given unusable buffers, when run, then BufferError names the buffer and nothing is written."""
+    """Given unusable buffers, when run, then BufferError names it and leaves buffers unchanged."""
     columns = lanes(4)
 
     def run(*, replace: dict[int, object], named: int | None = None) -> None:
