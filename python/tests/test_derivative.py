@@ -76,7 +76,7 @@ def _same_bits(actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncert
 @pytest.mark.parametrize(
     "exponent", [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0]
 )
-def test_power_scalar_bits(exponent: int | float) -> None:
+def test_power_scalar_bits(exponent: float) -> None:
     """Given scalar exponents, when powered, then the selected named method has equal bits."""
     x = u.Uncertain(1.0, 0.1)
     expected = (
