@@ -6,3 +6,5 @@ Focused retained tests pass; Vulture's findings are stub-body false positives. A
 Expanded focused checks pass (4 tests, 0.19 s); Ruff check/format pass. Vulture no longer reports the three retained signature findings; the full project gate is running.
 Vulture scanning python/pyo3 passes at 100% confidence, and the gate has passed initial lint and core checks; waiting for the remaining statistical and cross-language checks.
 - 2026-12-02T12:03:51Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: README.md, capi/include/ricemath_uncertain.h, capi/src/lib.rs, capi/tests/derivative.rs, capi/tests/smoke.c, docs/c-api.md, docs/guide/choose-a-language-binding.md, docs/guide/index.md, docs/python.md, docs/worker-notes/demand-0f35c48a75f646b98d49b7be97eda6ad.md, go/batch.go, go/batch_test.go.
+The full gate has passed Rust feature/no_std checks and is progressing through C and other language checks; no failure has appeared and no implementation change is needed.
+The gate stopped at Go staticcheck because its default cache is read-only in the sandbox. Retrying with XDG_CACHE_HOME and GOLANGCI_LINT_CACHE under writable /tmp; source scope is unchanged.
