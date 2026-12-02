@@ -31,7 +31,8 @@ LD_LIBRARY_PATH=target/release ./prog
 Names follow `rm_uncertain_<name>`, using the Rust method name for methods.
 Arithmetic uses `add`, `sub`, `mul`, `div` and `neg`; the header lists every call.
 `new` creates an independent input from a nominal value and standard deviation;
-`exact` creates a value with zero uncertainty. `correlated_values` takes `n`
+`exact` creates a value with zero uncertainty. `derivative(value, input, out)`
+writes the derivative of `value` with respect to a one-input `input` (status 10 otherwise). `correlated_values` takes `n`
 nominals and a row-major `n * n` covariance matrix, then writes `n` handles.
 `covariance_matrix` takes `n` handles (`rm_uncertain *const *`) and writes the
 row-major `n * n` covariance matrix; null `values`, null `out` or a null element
@@ -63,6 +64,7 @@ but retain the original handle so that it can still be freed.
 | `RM_UNCERTAIN_UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error |
 | `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix |
 | `RM_UNCERTAIN_VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted |
+| `RM_UNCERTAIN_NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input |
 
 `rm_uncertain_status_name` returns `unknown` for an unrecognized status code.
 That function and `rm_uncertain_version` return immutable, NUL-terminated strings
