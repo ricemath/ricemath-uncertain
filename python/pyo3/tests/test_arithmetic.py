@@ -3,7 +3,6 @@
 import copy
 import math
 import operator
-import random
 import struct
 
 import pytest
@@ -24,10 +23,15 @@ def same(a: object, b: object) -> None:
 
 def test_arithmetic() -> None:
     """Given example and seeded pairs, when operated on, then bits match ctypes."""
-    rng = random.Random(1201)
-    pairs = [(3.0, 0.4, 2.0, 0.3)] + [
-        (rng.uniform(-20, 20), rng.random(), rng.uniform(1, 20), rng.random()) for _ in range(200)
-    ]
+    seed = 1201
+    pairs = [(3.0, 0.4, 2.0, 0.3)]
+    for _ in range(200):
+        values = []
+        for _ in range(4):
+            seed = (6364136223846793005 * seed + 1) % (2**64)
+            values.append(seed / 2**64)
+        x, sx, y, sy = values
+        pairs.append((40 * x - 20, sx, 1 + 19 * y, sy))
     for x, sx, y, sy in pairs:
         a, b = native.Uncertain(x, sx), native.Uncertain(y, sy)
         c, d = ctypes.Uncertain(x, sx), ctypes.Uncertain(y, sy)
