@@ -13,3 +13,4 @@ Gate passed Monte Carlo checks, C smoke/header/example checks, and WebAssembly/J
 Gate stopped at Go staticcheck because its default cache directory is read-only. Rerunning with XDG_CACHE_HOME in /tmp, leaving repository settings unchanged.
 The cache-adjusted gate is progressing through the previously passing checks. Also running the complete ctypes Python suite against generated core replay output to cover all package callers.
 Complete ctypes suite: 131 passed, 1 failed in 5.82 s. Existing documentation coverage requires the new NotAnInputError export in docs/python.md, explicitly forbidden by this task. Recorded NEEDS_OWNER.json requesting a minimal documentation scope expansion rather than weakening exports or tests. No protected documentation changed.
+Writable temporary cache resolved the Go staticcheck failure (0 issues). Waiting for the gate to finish so the handoff records its final result alongside the documentation scope blocker.
