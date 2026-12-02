@@ -8,6 +8,8 @@ use ricemath_uncertain::UncertainError as CoreError;
 pyo3::create_exception!(ricemath_uncertain_pyo3, UncertainError, PyException);
 pyo3::create_exception!(ricemath_uncertain_pyo3, LengthMismatchError, PyValueError);
 
+pyo3::create_exception!(ricemath_uncertain_pyo3, NotAnInputError, UncertainError);
+
 /// Builds the batch length error; `lengths` is kept as an attribute.
 pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
     let error = LengthMismatchError::new_err(format!("batch length mismatch: {lengths:?}"));
@@ -36,6 +38,7 @@ macro_rules! errors {
             base.setattr("status", 7)?;
             base.setattr("status_name", "panic")?;
             m.add("UncertainError", base)?;
+            m.add("NotAnInputError", m.py().get_type::<NotAnInputError>())?;
             m.add("LengthMismatchError", m.py().get_type::<LengthMismatchError>())?;
             $(let class = m.py().get_type::<$class>();
             class.setattr("status", $status)?;
