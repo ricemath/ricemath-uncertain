@@ -9,3 +9,4 @@ Workspace tests and 91 doctests passed; the regenerated validation report matche
 The gate passed no_std host tests, alloc-only tests, documentation, microcontroller builds and forced-scalar batch tests. ARM target SIMD checks are running; no failures have appeared.
 ARM clippy/build and all QEMU SIMD/batch tests passed. The full gate has reached Monte Carlo feature validation before the C, WebAssembly, Go and Python binding steps.
 Monte Carlo checks, C smoke/header/examples and WebAssembly checks passed. WebAssembly replay compared 67,254 values with zero differences; Go checks are now running.
+The first gate stopped at staticcheck because its default cache is read-only. I will rerun the unchanged gate with XDG_CACHE_HOME under /tmp so the development tools can write their caches.
