@@ -160,9 +160,9 @@ fn propagation_fixture_records_sources_and_input_types() {
         assert!(t == "f32" || t == "f64");
         if t == "f32" {
             for i in c["inputs"].as_array().unwrap() {
-                let x: f64 = i["nominal"].as_str().unwrap().parse().unwrap();
-                #[expect(clippy::cast_possible_truncation, reason = "checks f32 rounding")]
-                let r = f64::from(x as f32);
+                let text = i["nominal"].as_str().unwrap();
+                let x: f64 = text.parse().unwrap();
+                let r = f64::from(text.parse::<f32>().unwrap());
                 assert_eq!(x, r);
             }
         }
