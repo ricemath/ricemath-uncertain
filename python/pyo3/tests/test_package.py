@@ -2,9 +2,11 @@
 
 import ast
 import inspect
+import subprocess
 import tomllib
 from pathlib import Path
 
+import pytest
 import ricemath_uncertain_pyo3 as native
 
 PACKAGE = Path(__file__).resolve().parents[1]
@@ -25,7 +27,7 @@ def test_public_stubs() -> None:
     for node in definitions["Uncertain"].body:
         if isinstance(node, ast.FunctionDef) and node.name != "__init__":
             attr = getattr(native.Uncertain, node.name)
-            if not isinstance(attr, property):
+            if callable(attr):
                 assert list(inspect.signature(attr).parameters) == [
                     arg.arg for arg in node.args.args
                 ]
@@ -41,7 +43,7 @@ def test_package_lock() -> None:
     manifest = tomllib.loads((PACKAGE / "Cargo.toml").read_text())
     assert native.__version__ == manifest["package"]["version"]
     lock = tomllib.loads((PACKAGE / "Cargo.lock").read_text())
-    assert {p["name"] for p in lock["package"] if "source" in p} == {
+    allowed = [
         "libm",
         "heck",
         "libc",
@@ -57,6 +59,27 @@ def test_package_lock() -> None:
         "syn",
         "target-lexicon",
         "unicode-ident",
-    }
+    ]
+    assert {p["name"] for p in lock["package"] if "source" in p} == set(allowed)
     root = tomllib.loads((PACKAGE.parents[1] / "Cargo.toml").read_text())
     assert root["workspace"]["exclude"] == ["python/pyo3"]
+
+
+@pytest.mark.parametrize("missing", ["python3", "Python.h", "maturin"])
+def test_gate_skip(missing: str, tmp_path: Path) -> None:
+    """Given missing tools, when the new step runs, then it skips once and stays green."""
+    gate = (PACKAGE.parents[1] / "tools/gate.sh").read_text()
+    step = gate[gate.index('step "Python: pyo3 package') :]
+    if missing != "Python.h":
+        (tmp_path / "Python.h").touch()
+    prefix = (
+        "set -eu; step() { :; }; "
+        f'have() {{ test "$1" != "{missing}"; }}; '
+        f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
+    )
+    result = subprocess.run(
+        ["bash", "-c", prefix + step], capture_output=True, text=True, check=True
+    )
+    assert result.stdout.count("SKIPPED:") == 1
+    assert f"SKIPPED: {missing}" in result.stdout
+    assert result.stdout.splitlines()[-1] == "gate: green"

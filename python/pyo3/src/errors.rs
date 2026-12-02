@@ -8,15 +8,14 @@ macro_rules! errors {
         $(pyo3::create_exception!(ricemath_uncertain_pyo3, $class, UncertainError);)+
 
         pub(crate) fn convert(error: CoreError) -> PyErr {
-            let exception = match error {
+            match error {
                 $(CoreError::$variant => $class::new_err(error.to_string()),)+
                 _ => UncertainError::new_err(error.to_string()),
-            };
-            // Class attributes supply stable statuses even for directly created exceptions.
-            exception
+            }
         }
 
         pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+            // Class attributes also cover directly created exceptions.
             let base = m.py().get_type::<UncertainError>();
             base.setattr("status", 7)?;
             base.setattr("status_name", "panic")?;
