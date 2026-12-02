@@ -13,3 +13,4 @@ The first gate stopped at staticcheck because its default cache is read-only. I 
 The cache-adjusted gate rerun is progressing through the cached Rust checks. The implementation and stub remain limited to the consistent input_ parameter rename and removal of invalid noqa comments.
 The cache-adjusted gate rerun has again passed host/no_std checks and reached QEMU ARM batch tests. No new source changes or test failures; waiting for the full gate result.
 The writable-cache rerun passed staticcheck and golangci-lint with zero issues. Go race tests and benchmarks are running before the Python checks; the cache failure is resolved without changing the gate.
+Go race-test compilation is still running without output or errors, using the fresh writable cache. Waiting for the gate; no further implementation edits are needed.
