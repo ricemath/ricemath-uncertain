@@ -48,6 +48,7 @@ name = "batch"
 harness = false
 
 [workspace]
+exclude = ["python/pyo3"]
 members = ["examples/no_std_check", "capi", "wasm"]
 
 [lints]
