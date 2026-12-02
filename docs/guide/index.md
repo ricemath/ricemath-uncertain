@@ -4,6 +4,8 @@ Pages that answer one task each. Grouped like the [README](../../README.md#what-
 
 ## Pages
 
+- [Choose a language binding](choose-a-language-binding.md): compare Rust, C, Python ctypes, pyo3, Go, cgo and WebAssembly.
+
 - [Propagate measurement uncertainty](propagate-measurement-uncertainty.md): add, subtract, multiply and divide uncertain values and keep correlations.
 - [Compute covariance and correlated inputs](compute-covariance-and-correlated-inputs.md): covariance, correlation and `correlated_values` with Cholesky factorization.
 - [Propagate uncertainty through math functions](propagate-uncertainty-through-math-functions.md): logarithm, power, trigonometry, `erf`, `erfc` and `gamma`.
@@ -15,6 +17,7 @@ Pages that answer one task each. Grouped like the [README](../../README.md#what-
 
 | Question or synonym | Page |
 |---|---|
+| Language binding, Rust, C, ctypes, pyo3, Go, cgo, JavaScript, WebAssembly | [Choose a language binding](choose-a-language-binding.md) |
 | Error propagation, measurement uncertainty, GUM first order, `+ - * /` | [Propagate measurement uncertainty](propagate-measurement-uncertainty.md) |
 | Covariance, correlation coefficient, covariance matrix, `correlated_values`, Cholesky | [Covariance and correlated inputs](compute-covariance-and-correlated-inputs.md) |
 | `ln`, `log10`, `sqrt`, `powf`, `sin`, `atan2`, `erf`, `erfc`, `gamma` | [Math functions](propagate-uncertainty-through-math-functions.md) |
