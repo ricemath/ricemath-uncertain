@@ -191,10 +191,10 @@ class Uncertain:
         result._attach(handle)
         return result
 
-    def derivative(self, input: Uncertain) -> float:  # noqa: A002 - public keyword name
+    def derivative(self, input_: Uncertain) -> float:
         """Return sensitivity to a value depending on exactly one independent input."""
         result = c.c_double()
-        check(lib.rm_uncertain_derivative(self._handle, input._handle, c.byref(result)))
+        check(lib.rm_uncertain_derivative(self._handle, input_._handle, c.byref(result)))
         return result.value
 
     def covariance(self, b: Uncertain) -> float:
