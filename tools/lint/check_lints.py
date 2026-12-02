@@ -166,6 +166,15 @@ class Checker:
             )
             if not match or significant(match.group()) != significant(table):
                 self.fault("Cargo.toml", f"{heading} text differs from standard v1")
+        name = "python/pyo3/Cargo.toml"
+        local = TABLES.replace("workspace.lints", "lints").replace(
+            "[lints.rust]\n", '[lints.rust]\nunsafe_code = "forbid"\n'
+        )
+        actual = self.read(name)
+        if self.toml(name).get("lints") != tomllib.loads(local)["lints"]:
+            self.fault(name, "excluded package lint tables differ from standard v1")
+        if significant(actual[actual.find("[lints.rust]") :]) != significant(local):
+            self.fault(name, "excluded package lint table text differs from standard v1")
         members = manifest.get("workspace", {}).get("members", [])
         manifests = {"Cargo.toml"}
         for member in members:
@@ -357,6 +366,7 @@ def self_test(root: Path) -> list[str]:
                 ),
             ),
         ]
+        mutations.append(("python/pyo3/Cargo.toml", mutations[1][1]))
         for name, mutate in mutations:
             path = copy / name
             original = path.read_text(encoding="utf-8")
