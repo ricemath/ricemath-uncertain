@@ -43,7 +43,7 @@ func sameOrZero(a, b float64) bool { return (a == 0 && b == 0) || sameBits(a, b)
 // validStd is the domain of New: a deviation that is not NaN and not negative.
 func validStd(s float64) bool { return !math.IsNaN(s) && s >= 0 }
 
-func mustNew(t *testing.T, n, s float64) Uncertain {
+func fuzzNew(t *testing.T, n, s float64) Uncertain {
 	t.Helper()
 	u, err := New(n, s)
 	if err != nil {
@@ -90,7 +90,7 @@ func FuzzArith(f *testing.F) {
 		if !validStd(s1) || !validStd(s2) {
 			t.Skip("deviation outside the domain of New")
 		}
-		x, y := mustNew(t, n1, s1), mustNew(t, n2, s2)
+		x, y := fuzzNew(t, n1, s1), fuzzNew(t, n2, s2)
 		if d := x.Sub(x).StdDev(); d != 0 {
 			t.Fatalf("x.Sub(x).StdDev() = %v, want 0", d)
 		}
@@ -146,7 +146,7 @@ func FuzzUnary(f *testing.F) {
 		if !validStd(s) {
 			t.Skip("deviation outside the domain of New")
 		}
-		x := mustNew(t, n, s)
+		x := fuzzNew(t, n, s)
 		for name, m := range methods {
 			out := m(x)
 			ds := out.Derivatives()
@@ -179,7 +179,7 @@ func FuzzFixed(f *testing.F) {
 		if !validStd(s1) || !validStd(s2) {
 			t.Skip("deviation outside the domain of New")
 		}
-		x, y := mustNew(t, n1, s1), mustNew(t, n2, s2)
+		x, y := fuzzNew(t, n1, s1), fuzzNew(t, n2, s2)
 		fx, ok1 := InputN[float64](2, 0, n1, s1)
 		fy, ok2 := InputN[float64](2, 1, n2, s2)
 		if !ok1 || !ok2 {
