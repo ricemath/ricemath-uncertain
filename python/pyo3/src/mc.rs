@@ -60,14 +60,13 @@ fn call(f: &Bound<'_, PyAny>, sample: &[f64], failure: &RefCell<Option<PyErr>>) 
 }
 
 #[pyfunction]
-#[expect(clippy::needless_pass_by_value, reason = "pyo3 extracts owned arguments")]
 pub(crate) fn monte_carlo(
     inputs: Vec<PyRef<'_, Uncertain>>,
     f: &Bound<'_, PyAny>,
     samples: usize,
     seed: u64,
 ) -> PyResult<McResult> {
-    let core: Vec<_> = inputs.iter().map(|value| value.core().clone()).collect();
+    let core: Vec<_> = inputs.into_iter().map(|value| value.core().clone()).collect();
     let failure = RefCell::new(None);
     let result = ricemath_uncertain::monte_carlo(&core, |v| call(f, v, &failure), samples, seed);
     if let Some(error) = failure.into_inner() {
