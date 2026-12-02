@@ -11,3 +11,4 @@ Gate passed no_std, alloc-only, documentation, forced scalar batch tests, and aa
 - 2026-12-02T06:48:27Z launcher: no commit for 60 s; 332 s elapsed. Files changed so far: docs/worker-notes/demand-e80b7faaef4f4e77bd106df13d613081.md, go/batch.go, go/batch_test.go.
 Gate passed Rust/C/wasm and Go build/format checks, then stopped because staticcheck tried a read-only home cache. Rerunning unchanged gate with XDG and golangci caches directed to writable /tmp.
 Gate baseline rejects new lint exceptions even when explained. Reused the existing Monte Carlo seeded generator for test inputs instead, removing the exception and dependency on math/rand/v2; rerunning tests and the gate with writable lint caches.
+Updated Go tests pass (6.824 seconds for package tests); gate rerun is validating the exception-free test implementation with cached builds.
