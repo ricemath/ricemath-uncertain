@@ -153,8 +153,8 @@ impl $class {
     fn __rmul__(&self, other: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         self.binary(other, |a, b| a * b, true)
     }
-    fn derivative(&self, input: &Self) -> PyResult<f64> {
-        let mut pairs = input.0.derivatives();
+    fn derivative(&self, input_: &Self) -> PyResult<f64> {
+        let mut pairs = input_.0.derivatives();
         let (Some((id, d)), None) = (pairs.next(), pairs.next()) else {
             return Err(NotAnInputError::new_err(
                 "derivative needs a value with exactly one input",
