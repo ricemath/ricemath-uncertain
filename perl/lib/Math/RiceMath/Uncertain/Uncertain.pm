@@ -30,10 +30,7 @@ sub new {
     return $value;
 }
 
-sub exact {
-    my ( $class, $value ) = @_;
-    return bless { nominal => $value, derivatives => [], std_devs => [] }, $class;
-}
+sub exact { return bless { nominal => $_[1], derivatives => [], std_devs => [] }, $_[0] }
 sub nominal     { my ($self) = @_; return $self->{nominal} }
 sub derivatives { my ($self) = @_; return $self->{derivatives} }
 
