@@ -17,7 +17,8 @@ sub new {
 }
 
 package Math::RiceMath::Uncertain::Uncertain;
-use POSIX ();
+use POSIX      ();
+use List::Util qw(max);
 use Exporter 'import';
 our @EXPORT_OK = qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 
@@ -52,18 +53,13 @@ sub variance { my ($self) = @_; return covariance( $self, $self ) }
 
 sub _scaled_covariance {
     my ( $a, $b, $sa, $sb ) = @_;
-    my ( $i, $j, $sum ) = ( 0, 0, 0 );
-    while ( $i < @{ $a->{derivatives} } && $j < @{ $b->{derivatives} } ) {
-        my $cmp = Math::BigInt->new( $a->{derivatives}[$i][0]{value} )
-            ->bcmp( $b->{derivatives}[$j][0]{value} );
-        if    ( $cmp < 0 ) { $i++ }
-        elsif ( $cmp > 0 ) { $j++ }
-        else {
-            $sum += ( $a->{derivatives}[$i][1] * $a->{std_devs}[$i] / $sa )
-                * ( $b->{derivatives}[$j][1] * $b->{std_devs}[$j] / $sb );
-            $i++;
-            $j++;
-        }
+    my %indices = map { $b->{derivatives}[$_][0]{value} => $_ } 0 .. $#{ $b->{derivatives} };
+    my $sum     = 0;
+    for my $i ( 0 .. $#{ $a->{derivatives} } ) {
+        my $j = $indices{ $a->{derivatives}[$i][0]{value} };
+        next if !defined $j;
+        $sum += ( $a->{derivatives}[$i][1] * $a->{std_devs}[$i] / $sa )
+            * ( $b->{derivatives}[$j][1] * $b->{std_devs}[$j] / $sb );
     }
     return $sum;
 }
@@ -77,26 +73,21 @@ sub correlation {
 
 sub covariance_matrix {
     my ($values) = @_;
-    my @out;
-    for my $i ( 0 .. $#{$values} ) {
-        for my $j ( 0 .. $i ) {
-            $out[$i][$j] = $out[$j][$i] = covariance( $values->[$i], $values->[$j] );
-        }
-    }
-    return \@out;
+    return [
+        map {
+            my $a = $_;
+            [ map { covariance( $a, $_ ) } @{$values} ]
+        } @{$values}
+    ];
 }
 sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
 
 sub _cholesky {
-    my ($cov) = @_;
-    my $scale = 0;
-    for my $row ( @{$cov} ) {
-        for my $v ( @{$row} ) {
-            _fail('NonFiniteCovariance') if !POSIX::isfinite($v);
-            $scale = abs($v)             if abs($v) > $scale;
-        }
-    }
-    my $tol = 1e-12 * $scale;
+    my ($cov)   = @_;
+    my @entries = map { @{$_} } @{$cov};
+    _fail('NonFiniteCovariance') if grep { !POSIX::isfinite($_) } @entries;
+    my $scale = max( 0, map { abs($_) } @entries );
+    my $tol   = 1e-12 * $scale;
     for my $i ( 0 .. $#{$cov} ) {
         for my $j ( 0 .. $i - 1 ) {
             _fail('NotSymmetric') if abs( $cov->[$i][$j] - $cov->[$j][$i] ) > $tol;
@@ -165,14 +156,13 @@ sub _digamma {
 sub _special {
     my ( $value, $name ) = @_;
     my $x = $value->{nominal};
-    my ( $y, $d );
+    my $y = POSIX->can( $name eq 'gamma' ? 'tgamma' : $name )->($x);
+    my $d;
     if ( $name eq 'gamma' ) {
-        $y = POSIX::tgamma($x);
         $d = POSIX::exp( POSIX::lgamma($x) ) * _digamma($x);
         $d = -$d if POSIX::signbit($y);
     }
     else {
-        $y = $name eq 'erf' ? POSIX::erf($x) : POSIX::erfc($x);
         $d = 2 / sqrt( 4 * atan2( 1, 1 ) ) * POSIX::exp( -$x * $x );
         $d = -$d if $name eq 'erfc';
     }
