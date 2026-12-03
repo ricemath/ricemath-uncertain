@@ -323,17 +323,21 @@ else
   for f in $perl_files; do
     perl -Iperl/lib -c "$f"
   done
-  if have podchecker >/dev/null; then
+  if phave podchecker; then
     for f in $(find perl -type f -name '*.pm' | sort); do
       podchecker -warnings -warnings "$f"
     done
+  else
+    echo "SKIPPED: podchecker is not installed" >&2
   fi
 fi
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-if have perl >/dev/null; then
-  if have perlcritic >/dev/null; then
+if phave perl; then
+  if phave perlcritic; then
     perlcritic --profile perl/.perlcriticrc $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+  else
+    echo "SKIPPED: perlcritic is not installed" >&2
   fi
   if grep -rnE '## *no critic' perl | grep -vE '## *no critic *\([A-Za-z:]+\) -- .+'; then
     echo "FAIL: a no critic line has no named policy and reason"
@@ -342,17 +346,19 @@ if have perl >/dev/null; then
 fi
 
 step "Perl: perltidy -st shows no change"
-if have perltidy >/dev/null; then
+if phave perltidy; then
   for f in $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort); do
     perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
   done
+else
+  echo "SKIPPED: perltidy is not installed" >&2
 fi
 
 step "Perl: tests under prove"
-if ! have perl >/dev/null; then
-  :
+if ! phave perl; then
+  echo "SKIPPED: perl is not installed" >&2
 elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-  echo "SKIPPED: Perl module Test2::V0 is not installed"
+  echo "SKIPPED: Perl module Test2::V0 is not installed" >&2
 else
   prove -I perl/lib -r perl/t
 fi
