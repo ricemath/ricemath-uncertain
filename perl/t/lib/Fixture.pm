@@ -7,7 +7,7 @@ use POSIX ();
 our @EXPORT_OK = qw(rows number close_enough);
 sub number {
     my ($v) = @_;
-    return undef if !defined($v) || $v eq '-';
+    return if !defined($v) || $v eq '-';
     return POSIX::nan() if lc($v) eq 'nan';
     return -POSIX::HUGE_VAL() if lc($v) eq '-inf';
     return POSIX::HUGE_VAL() if lc($v) eq 'inf';
@@ -15,6 +15,7 @@ sub number {
 }
 sub rows {
     my ($path) = @_;
+    ## no critic (InputOutput::RequireBriefOpen) -- Stream fixture rows without loading the file.
     open my $fh, '<', $path or croak "cannot open $path: $!";
     my (@columns, @out);
     while (my $line = <$fh>) {
@@ -30,14 +31,14 @@ sub rows {
     return \@out;
 }
 sub close_enough {
-    my ($a, $b, $scale, $tolerance) = @_;
-    $b = number($b);
-    return POSIX::isnan($a) if POSIX::isnan($b);
-    return $a == $b if !POSIX::isfinite($b);
-    $scale //= abs($b) > 1 ? abs($b) : 1;
+    my ($actual, $expected, $scale, $tolerance) = @_;
+    $expected = number($expected);
+    return POSIX::isnan($actual) if POSIX::isnan($expected);
+    return $actual == $expected if !POSIX::isfinite($expected);
+    $scale //= abs($expected) > 1 ? abs($expected) : 1;
     # docs/core-spec.md, analytic and matrix round-trip tolerance.
     $tolerance //= 1e-12;
-    return abs($a - $b) <= $tolerance * $scale;
+    return abs($actual - $expected) <= $tolerance * $scale;
 }
 1;
 __END__

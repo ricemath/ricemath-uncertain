@@ -12,13 +12,13 @@ our @EXPORT_OK = qw(VarId Uncertain UncertainError covariance correlation covari
 sub VarId { return 'Math::RiceMath::Uncertain::VarId' }
 sub Uncertain { return 'Math::RiceMath::Uncertain::Uncertain' }
 sub UncertainError { return 'Math::RiceMath::Uncertain::UncertainError' }
-sub covariance { return Math::RiceMath::Uncertain::Uncertain::covariance(@_) }
-sub correlation { return Math::RiceMath::Uncertain::Uncertain::correlation(@_) }
-sub covariance_matrix { return Math::RiceMath::Uncertain::Uncertain::covariance_matrix(@_) }
-sub correlated_values { return Math::RiceMath::Uncertain::Uncertain::correlated_values(@_) }
-sub erf { return Math::RiceMath::Uncertain::Uncertain::erf(@_) }
-sub erfc { return Math::RiceMath::Uncertain::Uncertain::erfc(@_) }
-sub gamma { return Math::RiceMath::Uncertain::Uncertain::gamma(@_) }
+sub covariance { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::covariance(@args) }
+sub correlation { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::correlation(@args) }
+sub covariance_matrix { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::covariance_matrix(@args) }
+sub correlated_values { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::correlated_values(@args) }
+sub erf { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::erf(@args) }
+sub erfc { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::erfc(@args) }
+sub gamma { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::gamma(@args) }
 
 1;
 
