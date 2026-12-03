@@ -1,8 +1,0 @@
-UNCERTAIN-PERL-1: pure-Perl dist perl/, lint configs and Perl gate steps
-
-Adds Math::RiceMath::Uncertain dist files, perl/t/00-dist.t, four Perl steps
-in tools/gate.sh and an AGENTS.md quality item. The gate ends with
-"gate: green" (no "GATE GREEN" line exists), so the steps sit before that line.
-No public function is touched in this row.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
