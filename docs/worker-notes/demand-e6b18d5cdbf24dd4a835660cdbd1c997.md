@@ -20,3 +20,4 @@ Writable cache settings resolved the gate blocker: Go staticcheck and golangci-l
 The full gate is still progressing through remaining checks; no implementation changes are pending.
 The full gate is still progressing through remaining checks; no implementation changes are pending.
 The gate rerun stopped; inspect the returned failure before deciding whether an authorized fix is needed.
+- 2026-12-03T09:17:03Z launcher: no commit for 60 s; 1448 s elapsed. Files changed so far: docs/worker-notes/demand-e6b18d5cdbf24dd4a835660cdbd1c997.md, perl/MANIFEST, perl/lib/Math/RiceMath/Uncertain.pm, perl/lib/Math/RiceMath/Uncertain/Error.pm, perl/lib/Math/RiceMath/Uncertain/Uncertain.pm, perl/t/12-uncertain.t, perl/t/lib/Fixture.pm.
