@@ -97,7 +97,7 @@ for my $t (0,-0.5,POSIX::nan()) {
 my $zero = McResult->new(std_dev=>0);
 ok($zero->agrees_with(Uncertain->new(0,0),0),"zero spread agreement");
 ok(!$zero->agrees_with(Uncertain->new(0,2),0.5),"zero spread disagreement");
-ok(!$mc->agrees_with(Uncertain->new(0,POSIX::nan())->sqrt(),0.5),"NaN disagreement");
+ok(!McResult->new(std_dev=>POSIX::nan())->agrees_with(Uncertain->new(0,2),0.5),"NaN disagreement");
 # Given normal inputs, when linear and exponential functions run, then Rust bounds hold.
 my $bc = correlated_values([1,-0.5],[[0.04,0.012],[0.012,0.09]]);
 $r = monte_carlo([Uncertain->new(2,0.3),@{$bc}],sub {3*$_[0][0]-2*$_[0][1]+0.5*$_[0][2]+1},setting("linear sample count"),setting("seed value"));
