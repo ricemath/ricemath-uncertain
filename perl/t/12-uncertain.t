@@ -13,6 +13,7 @@ use Math::RiceMath::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
+sub close { my ( $a, $b, @bounds ) = @_; ok( close_enough( $a, $b, @bounds ), 'Rust tolerance' ); return }
 
 # Given overlapping sorted identities, when merged in either order, then only shared inputs count.
 my @basis   = map { $u->new( 0, $_ ) } ( 2, 3, 4 );
@@ -94,9 +95,8 @@ for my $m (@matrices) {
     }
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
-            ok( close_enough( $out->[$i][$j], $m->[$i][$j], $scale ), 'matrix round trip' );
-            ok( close_enough( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale ),
-                'pair covariance' );
+            close( $out->[$i][$j], $m->[$i][$j], $scale );
+            close( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale );
         }
     }
     $count++;
