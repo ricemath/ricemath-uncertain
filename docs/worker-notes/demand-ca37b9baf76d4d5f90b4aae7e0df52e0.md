@@ -4,3 +4,4 @@ Changes will stay in tests and this required work record; fixtures and API sourc
 I will run focused C API tests and tools/gate.sh before handing in.
 Implemented source/header name extraction, including existing export macros, and positive, missing, extra, and parser edge cases; next run formatting and focused tests.
 Focused tests passed (4 tests, 0.21 s). Clippy found two std/core error-trait imports; corrected them and started the full gate.
+The corrected test passes workspace clippy with warnings denied; the gate has passed repository lint and C checks and is running the Rust test suite.
