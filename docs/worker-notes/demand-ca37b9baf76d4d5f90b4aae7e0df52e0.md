@@ -9,3 +9,4 @@ Full gate is progressing through workspace Rust tests; formatting, clippy, repos
 Workspace tests, no-default-features tests, alloc-only checks, and documentation passed; gate is continuing through platform kernels and remaining integration checks.
 Rust checks and C integration checks passed, including release Monte Carlo, C smoke, C++ header syntax, and linked examples; waiting for the final Go gate steps.
 Gate reached Go staticcheck but its default cache is read-only. Re-running the unchanged gate with XDG_CACHE_HOME under target/ to keep tool caches writable.
+Gate rerun with a writable cache has passed workspace tests again and is progressing through feature checks; no source changes were needed for the cache failure.
