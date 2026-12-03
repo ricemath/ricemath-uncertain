@@ -13,6 +13,7 @@ import struct
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import mpmath as mp
 
@@ -25,9 +26,9 @@ RULE = (
     "eps = 2^-23 (f32) or 2^-52 (f64); gradients use |gradient| as scale"
 )
 
-Vec = list[mp.mpf]
-Func = Callable[[Vec], mp.mpf]
-Grad = Callable[[Vec], list]
+Num = Any  # an mpmath mpf value (mp.mpf is an instance factory, not a type)
+Vec = list[Num]
+Func = Callable[[Vec], Num]
 
 
 def f32(x: float) -> float:
@@ -35,23 +36,23 @@ def f32(x: float) -> float:
     return struct.unpack("f", struct.pack("f", x))[0]
 
 
-def s(x: mp.mpf) -> str:
+def s(x: Num) -> str:
     """Format a number with the working digits."""
-    return mp.nstr(x, DIGITS, strip_zeros=False) if x != 0 else "0.0"
+    return str(mp.nstr(x, DIGITS, strip_zeros=False)) if x != 0 else "0.0"
 
 
-def one_over(d: mp.mpf, dd: list) -> list:
+def one_over(d: Num, dd: list) -> list:
     """Return the derivatives of 1/D given the derivatives of D."""
     return [-v / d**2 for v in dd]
 
 
-def void(x: mp.mpf, rl: mp.mpf, rg: mp.mpf, slip: mp.mpf) -> mp.mpf:
+def void(x: Num, rl: Num, rg: Num, slip: Num) -> Num:
     """Void fraction with slip."""
     r = (1 - x) / x * rg / rl
     return 1 / (1 + slip * r)
 
 
-def void_grad(x: mp.mpf, rl: mp.mpf, rg: mp.mpf, slip: mp.mpf) -> list:
+def void_grad(x: Num, rl: Num, rg: Num, slip: Num) -> list:
     """Gradient of the void fraction with respect to x, rl, rg and slip."""
     r = (1 - x) / x * rg / rl
     q = (1 + slip * r) ** 2
@@ -59,7 +60,7 @@ def void_grad(x: mp.mpf, rl: mp.mpf, rg: mp.mpf, slip: mp.mpf) -> list:
     return [-slip * dr[0] / q, -slip * dr[1] / q, -slip * dr[2] / q, -r / q]
 
 
-def _hv(v: Vec) -> mp.mpf:
+def _hv(v: Vec) -> Num:
     return void(v[0], v[1], v[2], 1)
 
 
@@ -68,7 +69,7 @@ def _hv_g(v: Vec) -> list:
     return [g[0], g[1], g[2], 0, 0, 0]
 
 
-def _dens(v: Vec) -> mp.mpf:
+def _dens(v: Vec) -> Num:
     return 1 / (v[0] / v[2] + (1 - v[0]) / v[1])
 
 
@@ -78,7 +79,7 @@ def _dens_g(v: Vec) -> list:
     return one_over(d, dd)
 
 
-def _mca(v: Vec) -> mp.mpf:
+def _mca(v: Vec) -> Num:
     return 1 / (v[0] / v[4] + (1 - v[0]) / v[3])
 
 
@@ -88,7 +89,7 @@ def _mca_g(v: Vec) -> list:
     return one_over(d, dd)
 
 
-def _lm(v: Vec) -> mp.mpf:
+def _lm(v: Vec) -> Num:
     return (
         ((1 - v[0]) / v[0]) ** mp.mpf("0.9")
         * (v[2] / v[1]) ** mp.mpf("0.5")
@@ -109,7 +110,7 @@ def _lm_g(v: Vec) -> list:
     return [f * d for d in dl]
 
 
-def _slipv(v: Vec) -> mp.mpf:
+def _slipv(v: Vec) -> Num:
     return void(v[0], v[1], v[2], v[5])
 
 
@@ -299,11 +300,11 @@ def build_cases() -> list:
     return [*_case_basic(mp.mpf), *_case_edge(mp.mpf), steam()]
 
 
-def central(f: Func, v: Vec, i: int) -> mp.mpf:
+def central(f: Func, v: Vec, i: int) -> Num:
     """Central-difference derivative of f with respect to input i."""
     h = mp.mpf("1e-12") * (abs(v[i]) if v[i] != 0 else 1)
-    hi = list(v)
-    lo = list(v)
+    hi = v.copy()
+    lo = v.copy()
     hi[i] += h
     lo[i] -= h
     return (f(hi) - f(lo)) / (2 * h)
@@ -318,7 +319,7 @@ def _check_routes(label: str, names: list, f: Func, gr: list, v: Vec) -> None:
             raise SystemExit(msg)
 
 
-def _quad(gr_a: list, cov: list, gr_b: list, n: int) -> mp.mpf:
+def _quad(gr_a: list, cov: list, gr_b: list, n: int) -> Num:
     """Return gr_a * cov * gr_b."""
     return sum(gr_a[i] * cov[i][j] * gr_b[j] for i in range(n) for j in range(n))
 
@@ -349,7 +350,7 @@ def run_case(case: dict) -> dict:
     """Compute one case with both routes and return its fixture entry."""
     r32 = case["dtype"] == "f32"
 
-    def cv(q: object) -> mp.mpf:
+    def cv(q: Any) -> Num:  # noqa: ANN401 - raw fixture literal (str or float)
         return mp.mpf(f32(float(q))) if r32 else mp.mpf(float(q))
 
     names = [n for n, _, _ in case["inputs"]]
