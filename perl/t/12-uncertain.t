@@ -14,6 +14,18 @@ use Math::RiceMath::Uncertain
 my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
 
+# Given overlapping sorted identities, when merged in either order, then only shared inputs count.
+my @basis = map { $u->new( 0, $_ ) } ( 2, 3, 4 );
+my @overlap = map {
+    bless { nominal => 0,
+        derivatives => [ map { $basis[$_]{derivatives}[0] } @{$_} ],
+        std_devs => [ map { $basis[$_]{std_devs}[0] } @{$_} ] }, $u
+} ( [ 0, 1 ], [ 1, 2 ] );
+is( covariance( @overlap ), 9, 'sparse covariance forward' );
+is( covariance( reverse @overlap ), 9, 'sparse covariance reverse' );
+is( covariance( $overlap[0], $overlap[0] ), 13, 'sparse covariance self' );
+$count++;
+
 # Given generated tabular text, when read, then headers, comments and sentinels survive.
 my ( $tfh, $path ) = tempfile( UNLINK => 1 );
 print {$tfh} "# generated in memory\nvalue\toptional\n", POSIX::nan(), "\t-\ninf\t-inf\n";
