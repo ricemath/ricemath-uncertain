@@ -1,5 +1,0 @@
-UNCERTAIN-CI-RUNS-THE-GATE-SCRIPT: worker notes, failing test not reproduced
-
-No source change. The gate stops at the missing perlcritic, perltidy and go; Rust tests pass.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
