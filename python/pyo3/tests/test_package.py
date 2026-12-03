@@ -59,19 +59,25 @@ def test_package_lock() -> None:
 
 @pytest.mark.parametrize("missing", ["python3", "Python.h", "maturin"])
 def test_gate_skip(missing: str, tmp_path: Path) -> None:
-    """Given missing tools, when the new step runs, then it skips once and stays green."""
+    """Given a missing prerequisite, when the gate checks, then it fails clearly and never skips."""
     gate = (PACKAGE.parents[1] / "tools/gate.sh").read_text()
-    step = gate[gate.index('step "Python: pyo3 package') :]
+    # Only the prerequisite block: from the helpers to just before the pytest module check.
+    checks = gate[: gate.index("python3 -c 'import pytest'")]
     if missing != "Python.h":
         (tmp_path / "Python.h").touch()
     prefix = (
-        "set -eu; step() { :; }; "
-        f'have() {{ test "$1" != "{missing}"; }}; '
+        "set -eu; "
+        f'command() {{ [ "$2" != "{missing}" ]; }}; '
+        'rustup() { printf "%s\\n" thumbv7em-none-eabihf aarch64-unknown-linux-gnu '
+        "wasm32-unknown-unknown; }; "
+        '[() { if [ "$1" = -d ]; then return 0; fi; builtin [ "$@"; }; '
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
     )
     result = subprocess.run(
-        ["/bin/bash"], input=prefix + step, capture_output=True, text=True, check=True
+        ["/bin/bash"], input=prefix + checks, capture_output=True, text=True, check=False
     )
-    assert result.stdout.count("SKIPPED:") == 1
-    assert f"SKIPPED: {missing}" in result.stdout
-    assert result.stdout.splitlines()[-1] == "gate: green"
+    output = result.stdout + result.stderr
+    assert result.returncode == 1
+    assert "SKIPPED" not in output
+    assert "gate: ERROR: required" in output
+    assert missing in output

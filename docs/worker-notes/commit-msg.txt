@@ -1,0 +1,3 @@
+gate: Perl steps fail instead of SKIPPED; test_gate_skip checks failure
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
