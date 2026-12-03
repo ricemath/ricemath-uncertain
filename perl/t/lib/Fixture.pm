@@ -43,3 +43,5 @@ sub close_enough {
     return abs( $actual - $expected ) <= $tolerance * $scale;
 }
 1;
+
+=for comment Tabular oracle parsing and Rust-tolerance comparisons.

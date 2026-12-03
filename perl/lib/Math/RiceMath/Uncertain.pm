@@ -25,16 +25,15 @@ Math::RiceMath::Uncertain - pure-Perl port of the ricemath uncertain crate
 
 =head1 DESCRIPTION
 
-Core-only pure Perl. Exports C<VarId>, C<Uncertain>, C<UncertainError> name classes.
-C<Uncertain-E<gt>new(nominal,std_dev)> creates an input; C<exact(value)> a constant.
-C<nominal>, C<derivatives>, C<std_dev>, C<variance> inspect values. Fields:
-C<nominal>, sorted C<derivatives> pairs, parallel C<std_devs>; C<VarId-E<gt>new>
-allocates an exact unsigned C<value>. C<covariance(a,b)> sums shared variance;
-C<correlation(a,b)> normalizes it (NaN at zero deviation). C<covariance_matrix(values)>
-returns all pairs. C<correlated_values(nominals,cov)> factors a finite symmetric
-positive semidefinite matrix. C<erf(value)>, C<erfc(value)>, C<gamma(value)> propagate
-analytic slopes (NaN if undefined). C<Error-E<gt>new(kind)> constructs Rust errors;
-C<kind>, C<message> inspect them; C<throw> throws. Subclasses infer their kind and stringify.
+Core-only pure Perl. C<VarId>, C<Uncertain>, C<UncertainError> name classes.
+C<new(nominal,std_dev)> creates an input; C<exact(value)> a constant. Accessors:
+C<nominal>, C<derivatives>, C<std_dev>, C<variance>. Fields: C<nominal>, sorted
+C<derivatives> pairs, parallel C<std_devs>; C<VarId-E<gt>new> allocates unsigned C<value>.
+C<covariance(a,b)> sums shared variance; C<correlation(a,b)> normalizes it (NaN at zero).
+C<covariance_matrix(values)> returns all pairs; C<correlated_values(nominals,cov)>
+factors finite symmetric positive semidefinite matrices. C<erf(value)>, C<erfc(value)>,
+C<gamma(value)> propagate slopes (NaN if undefined). Errors: C<new(kind)>, C<kind>,
+C<message>, C<throw>; subclasses infer their kind and stringify to Rust Display text.
 
 =head1 LICENSE
 

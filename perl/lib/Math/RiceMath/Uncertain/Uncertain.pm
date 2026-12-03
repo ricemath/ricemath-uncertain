@@ -165,3 +165,5 @@ sub erf   { my ($value) = @_; return _special( $value, 'erf' ) }
 sub erfc  { my ($value) = @_; return _special( $value, 'erfc' ) }
 sub gamma { my ($value) = @_; return _special( $value, 'gamma' ) }
 1;
+
+=for comment API documentation: Math::RiceMath::Uncertain.

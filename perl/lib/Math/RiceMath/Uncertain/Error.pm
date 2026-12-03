@@ -30,3 +30,5 @@ for my $kind ( keys %messages ) {
         = ('Math::RiceMath::Uncertain::UncertainError');
 }
 1;
+
+=for comment API documentation: Math::RiceMath::Uncertain.
