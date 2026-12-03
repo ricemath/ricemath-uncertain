@@ -201,6 +201,38 @@ fn extra_declaration_is_rejected() {
     );
 }
 
+// Given a new C export, when the header is unchanged, then its missing declaration is reported.
+#[test]
+fn new_export_is_rejected() -> Result<(), Box<dyn core::error::Error>> {
+    let mut exports = collect_exports(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"))?;
+    compare(&exports, HEADER)?;
+    exports.extend(rust_exports(
+        r#"pub unsafe extern "C" fn newly_added_export() {}"#,
+    ));
+    assert_eq!(
+        compare(&exports, HEADER),
+        Err(String::from(
+            "C header/export mismatch\nmissing from header: [\"newly_added_export\"]\nheader declarations without exports: []"
+        ))
+    );
+    Ok(())
+}
+
+// Given missing and stale declarations, when compared, then both sorted differences are reported.
+#[test]
+fn missing_and_extra_declarations_are_reported_together() {
+    let exports = BTreeSet::from(["z_missing", "present", "a_missing"].map(String::from));
+    assert_eq!(
+        compare(
+            &exports,
+            "void z_stale(void); void present(void); void a_stale(void);"
+        ),
+        Err(String::from(
+            "C header/export mismatch\nmissing from header: [\"a_missing\", \"z_missing\"]\nheader declarations without exports: [\"a_stale\", \"z_stale\"]"
+        ))
+    );
+}
+
 #[test]
 fn parsers_ignore_comments_strings_and_callbacks() {
     assert_eq!(
@@ -211,6 +243,8 @@ fn parsers_ignore_comments_strings_and_callbacks() {
         pub extern "C" fn direct() {}
         pub unsafe extern "C" fn checked() {}
         unsafe extern "C" fn callback() {}
+        pub extern "Rust" fn rust_abi() {}
+        export!(generic_export, f64, op; "doc");
         unary!(unary_export, f64, op; "doc");
         binary!(binary_export, f64, op; "doc");
         math_unary! { math_export => op, }
@@ -220,6 +254,7 @@ fn parsers_ignore_comments_strings_and_callbacks() {
             [
                 "direct",
                 "checked",
+                "generic_export",
                 "unary_export",
                 "binary_export",
                 "math_export"
