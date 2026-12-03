@@ -11,6 +11,7 @@ my ($core_tolerance) = do { local $/ = undef; <$spec_fh> }
     =~ /relative \s+ tolerance \s+ (\S+)/x;
 close $spec_fh;
 our @EXPORT_OK = qw(rows number close_enough);
+
 sub number {
     my ($v) = @_;
     return                    if !defined($v) || $v eq '-';
@@ -19,6 +20,7 @@ sub number {
     return POSIX::HUGE_VAL()  if lc($v) eq 'inf' || lc($v) eq '+inf';
     return 0 + $v;
 }
+
 sub rows {
     my ($path) = @_;
     open my $fh, '<', $path or croak "cannot open $path: $!";
@@ -35,12 +37,14 @@ sub rows {
     close $fh;
     return \@out;
 }
+
 sub close_enough {
     my ( $actual, $expected, $scale, $tolerance ) = @_;
     $expected = number($expected);
     return POSIX::isnan($actual) if POSIX::isnan($expected);
     return $actual == $expected  if !POSIX::isfinite($expected);
     $scale //= abs($expected) > 1 ? abs($expected) : 1;
+
     # docs/core-spec.md, analytic and matrix round-trip tolerance.
     $tolerance //= $core_tolerance;
     return abs( $actual - $expected ) <= $tolerance * $scale;
