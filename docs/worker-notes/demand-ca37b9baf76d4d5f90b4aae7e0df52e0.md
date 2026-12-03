@@ -14,3 +14,5 @@ The cache-adjusted gate has reached Go lint again; all preceding checks passed a
 Go lint passed with zero issues using the writable cache; the gate is running its final race-detector tests and benchmark pass.
 Go race-detector tests and benchmarks passed; the gate is finishing its cross-platform Go builds.
 Cross-platform Go builds are still running without reported errors; requested header/export tests remain complete and passing.
+Go cross-platform builds passed, as did 132 Python ctypes tests. The gate also includes the PyO3 package and is building and testing it now.
+Completed: tools/gate.sh is green with XDG_CACHE_HOME under target/. All four new tests pass; unavailable optional tools/targets were skipped by the gate. Only the test file and this work record were changed.
