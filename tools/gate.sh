@@ -56,8 +56,8 @@ cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
 for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
 for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
 if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
-clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC;
-cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES;
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES
 step "JavaScript lint v1"
 for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort); do node --check "$f"; done
 tsc -p tools/lint/tsconfig.lint.json
@@ -94,18 +94,20 @@ step "cargo doc, warnings are errors"
 RUSTDOCFLAGS="-D warnings" cargo doc --offline $J --workspace --no-deps
 
 step "no_std build for a microcontroller target (thumbv7em-none-eabihf)"
-  cargo build --offline $J --no-default-features --target thumbv7em-none-eabihf
-  cargo build --offline $J -p no-std-check --target thumbv7em-none-eabihf
+cargo build --offline $J --no-default-features --target thumbv7em-none-eabihf
+cargo build --offline $J -p no-std-check --target thumbv7em-none-eabihf
+
 
 step "SIMD: batch tests with the scalar kernel forced"
 RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-uncertain --test batch --test batch_kernels
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
-  cargo clippy --offline --locked $J -p ricemath-uncertain --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
-  cargo build --offline --locked $J -p ricemath-uncertain --lib --no-default-features --target aarch64-unknown-linux-gnu
+cargo clippy --offline --locked $J -p ricemath-uncertain --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+cargo build --offline --locked $J -p ricemath-uncertain --lib --no-default-features --target aarch64-unknown-linux-gnu
 
 step "SIMD: aarch64 batch tests under qemu-user"
-  CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-uncertain --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-uncertain --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
+
 
 step "feature mc: clippy, doc, and tests in debug and release"
 cargo clippy --offline $J --features mc --all-targets -- -D warnings
@@ -114,68 +116,69 @@ cargo test --offline $J --features mc
 cargo test --offline $J --release --features mc --test mc
 
 step "no_std build for a target without an operating system (wasm32-unknown-unknown)"
-  cargo build --offline $J -p no-std-check --target wasm32-unknown-unknown
+cargo build --offline $J -p no-std-check --target wasm32-unknown-unknown
 
 step "C library: release build"
 cargo build --offline $J --release -p ricemath-uncertain-capi
 mkdir -p target/capi
 
 step "C library: C99 smoke test"
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/smoke
-  target/capi/smoke
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/tests/smoke.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/smoke
+target/capi/smoke
 
 step "C library: header is valid C++11"
-  printf '#include "ricemath_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
+printf '#include "ricemath_uncertain.h"\n' | c++ -std=c++11 -Wall -Wextra -Werror -fsyntax-only -I capi/include -x c++ -
 
 step "C library: example of docs/c-api.md, static and shared library, output as in the document"
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/example
-  cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_uncertain_capi -o target/capi/example-shared
-  awk '
-    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
-    marker && $0 == "```text" { block = 1; next }
-    block && $0 == "```" { exit }
-    block { print }
-  ' docs/c-api.md > target/capi/example.expected
-  test -s target/capi/example.expected
-  target/capi/example > target/capi/example.actual
-  diff -u target/capi/example.expected target/capi/example.actual
-  LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
-  diff -u target/capi/example.expected target/capi/example-shared.actual
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/capi/example
+cc -std=c99 -Wall -Wextra -Werror -pedantic -I capi/include capi/examples/example.c -L target/release -lricemath_uncertain_capi -o target/capi/example-shared
+awk '
+  $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+  marker && $0 == "```text" { block = 1; next }
+  block && $0 == "```" { exit }
+  block { print }
+' docs/c-api.md > target/capi/example.expected
+test -s target/capi/example.expected
+target/capi/example > target/capi/example.actual
+diff -u target/capi/example.expected target/capi/example.actual
+LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
+diff -u target/capi/example.expected target/capi/example-shared.actual
 
 WASM=target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
 
 step "wasm module: release build and clippy for wasm32-unknown-unknown, every function of the C header exported (Node)"
-  cargo build --offline $J --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
-  cargo clippy --offline $J --target wasm32-unknown-unknown -p ricemath-uncertain-wasm -- -D warnings
-  node tools/wasm/exports.mjs "$WASM"
+cargo build --offline $J --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
+cargo clippy --offline $J --target wasm32-unknown-unknown -p ricemath-uncertain-wasm -- -D warnings
+node tools/wasm/exports.mjs "$WASM"
 
 step "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)"
 node tools/wasm/check-dts.mjs "$WASM"
 
 step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)"
-  cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |
-    node tools/wasm/replay.mjs "$WASM"
+cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |
+  node tools/wasm/replay.mjs "$WASM"
 
 step "wasm module: example of docs/wasm.md under Node, output as in the document and as the C example"
-  mkdir -p target/wasm
-  awk '
-    $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
-    marker && $0 == "```text" { block = 1; next }
-    block && $0 == "```" { exit }
-    block { print }
-  ' docs/wasm.md > target/wasm/example.expected
-  awk '
-    $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
-    marker && $0 == "```text" { block = 1; next }
-    block && $0 == "```" { exit }
-    block { print }
-  ' docs/c-api.md > target/wasm/c-example.expected
-  test -s target/wasm/example.expected
-  test -s target/wasm/c-example.expected
-  node wasm/js/example.mjs "$WASM" > target/wasm/example.actual
-  diff -u target/wasm/example.expected target/wasm/example.actual
-  head -n 6 target/wasm/example.actual > target/wasm/example.c-part
-  diff -u target/wasm/c-example.expected target/wasm/example.c-part
+mkdir -p target/wasm
+awk '
+  $0 == "<!-- expected output of wasm/js/example.mjs -->" { marker = 1; next }
+  marker && $0 == "```text" { block = 1; next }
+  block && $0 == "```" { exit }
+  block { print }
+' docs/wasm.md > target/wasm/example.expected
+awk '
+  $0 == "<!-- expected output of capi/examples/example.c -->" { marker = 1; next }
+  marker && $0 == "```text" { block = 1; next }
+  block && $0 == "```" { exit }
+  block { print }
+' docs/c-api.md > target/wasm/c-example.expected
+test -s target/wasm/example.expected
+test -s target/wasm/c-example.expected
+node wasm/js/example.mjs "$WASM" > target/wasm/example.actual
+diff -u target/wasm/example.expected target/wasm/example.actual
+head -n 6 target/wasm/example.actual > target/wasm/example.c-part
+diff -u target/wasm/c-example.expected target/wasm/example.c-part
+
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
@@ -189,13 +192,13 @@ test ! -e go/go.sum
 )
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do
-    out=$("$tool" -l go)
-    if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
+  out=$("$tool" -l go)
+  if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
 done
 step "Go: staticcheck and golangci-lint"
 for tool in staticcheck golangci-lint; do
-    if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...);
-    else (cd go && golangci-lint run ./...); fi
+  if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...);
+  else (cd go && golangci-lint run ./...); fi
 done
 step "Go: tests with the race detector, benchmarks once"
 (
@@ -212,21 +215,22 @@ step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
-  mkdir -p target/python
-  cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/python/core_results.jsonl
-  PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/tests
+mkdir -p target/python
+cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/python/core_results.jsonl
+PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/tests
 
 
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
-    (
-      export CARGO_TARGET_DIR="$PWD/target/pyo3" CARGO_BUILD_JOBS=2
-      cargo fmt --manifest-path python/pyo3/Cargo.toml --check
-      cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
-      cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
-      python3 -c 'import shutil; shutil.rmtree("target/pyo3/wheels", ignore_errors=True); shutil.rmtree("target/pyo3/site", ignore_errors=True)'
-      maturin build --offline --locked --release -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
-      python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
-        PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
-    )
+  (
+    export CARGO_TARGET_DIR="$PWD/target/pyo3" CARGO_BUILD_JOBS=2
+    cargo fmt --manifest-path python/pyo3/Cargo.toml --check
+    cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
+    cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
+    python3 -c 'import shutil; shutil.rmtree("target/pyo3/wheels", ignore_errors=True); shutil.rmtree("target/pyo3/site", ignore_errors=True)'
+    maturin build --offline --locked --release -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+    python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
+      PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+  )
+
 
 printf '\ngate: green\n'
