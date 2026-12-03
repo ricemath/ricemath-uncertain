@@ -22,7 +22,7 @@ sub exact {
 
 sub input {
     my ( $class, $n, $index, $nominal, $std_dev ) = @_;
-    return undef if $index < 0 || $index >= $n || POSIX::isnan($std_dev) || $std_dev < 0;
+    return if $index < 0 || $index >= $n || POSIX::isnan($std_dev) || $std_dev < 0;
     my $v = $class->exact( $n, $nominal );
     $v->{derivatives}[$index] = 1;
     $v->{std_devs}[$index]    = $std_dev;
@@ -32,10 +32,10 @@ sub input {
 sub correlated {
     my ( $class, $nominals, $cov ) = @_;
     my $n = @{$nominals};
-    return undef if @{$cov} != $n || grep { @{$_} != $n } @{$cov};
+    return if @{$cov} != $n || grep { @{$_} != $n } @{$cov};
     ## no critic (Subroutines::ProtectPrivateSubs) -- Reuse the f64 Cholesky implementation of the same crate.
     my $lower = eval { Math::RiceMath::Uncertain::Uncertain::_cholesky($cov) };
-    return undef if !defined $lower;
+    return if !defined $lower;
     return [
         map {
             $class->new(
@@ -90,11 +90,11 @@ sub _unary {
 }
 
 sub _combine {
-    my ( $self, $rhs, $value, $left, $right ) = @_;
+    my ( $self, $rhs, $value, $slope_a, $slope_b ) = @_;
     my $out = ref($self)->exact( scalar @{ $self->{derivatives} }, $value );
     for my $i ( 0 .. $#{ $self->{derivatives} } ) {
         my ( $a, $b ) = ( $self->{derivatives}[$i], $rhs->{derivatives}[$i] );
-        $out->{derivatives}[$i] = ( $a == 0 ? 0 : $left * $a ) + ( $b == 0 ? 0 : $right * $b );
+        $out->{derivatives}[$i] = ( $a == 0 ? 0 : $slope_a * $a ) + ( $b == 0 ? 0 : $slope_b * $b );
         $out->{std_devs}[$i]    = $a == 0 ? $rhs->{std_devs}[$i] : $self->{std_devs}[$i];
     }
     return $out;
@@ -174,6 +174,7 @@ sub powf {
 }
 sub powi { my ( $self, $exponent ) = @_; return $self->powf($exponent) }
 
+## no critic (Subroutines::ProhibitBuiltinHomonyms) -- Preserve the Rust log method name.
 sub log {
     my ( $self, $base ) = @_;
     my $x = $self->{nominal};
