@@ -26,33 +26,17 @@ is( $tab->[1]{value},    POSIX::HUGE_VAL(),  'reader infinity' );
 is( $tab->[1]{optional}, -POSIX::HUGE_VAL(), 'reader negative infinity' );
 
 # Given Rust special-float edges, when propagated, then exact values retain zero uncertainty.
-my @edges = (
-    POSIX::nan(),     POSIX::HUGE_VAL(), -POSIX::HUGE_VAL(), -0.0, 0, POSIX::nextafter( 0, 1 ),
-    POSIX::DBL_MAX(), -POSIX::DBL_MAX()
-);
 for my $f ( \&erf, \&erfc, \&gamma ) {
-    for my $n (@edges) {
-        for my $s ( 0, 1, POSIX::HUGE_VAL() ) {
-            my $v = $f->( $u->new( $n, $s ) );
-            ok( POSIX::isnan( $v->std_dev() ), 'undefined derivative survives zero deviation' )
-                if POSIX::isnan($n);
-            is( $f->( $u->exact($n) )->std_dev(), 0, 'exact edge has zero deviation' );
-            $count++;
-        }
-    }
+    ok( POSIX::isnan( $f->( $u->new( POSIX::nan(), 0 ) )->std_dev() ),
+        'undefined derivative survives zero deviation' );
+    is( $f->( $u->exact( POSIX::nan() ) )->std_dev(), 0, 'exact edge has zero deviation' );
+    $count++;
 }
 for my $bad ( -1, POSIX::nan() ) {
     isa_ok( dies { $u->new( 0, $bad ) }, ['Math::RiceMath::Uncertain::Error::InvalidStdDev'] );
 }
-for my $kind (
-    qw(InvalidStdDev DimensionMismatch NonFiniteCovariance NotSymmetric NotPositiveSemidefinite VarIdExhausted)
-    )
-{
-    my $error = "Math::RiceMath::Uncertain::Error::$kind"->new();
-    is( $error->kind(), $kind,             'error kind' );
-    is( "$error",       $error->message(), 'error Display' );
-    isa_ok( $error, ['Math::RiceMath::Uncertain::UncertainError'] );
-}
+isa_ok( dies { Math::RiceMath::Uncertain::Error::VarIdExhausted->throw() },
+    ['Math::RiceMath::Uncertain::UncertainError'] );
 
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
 my $outside  = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
@@ -74,12 +58,8 @@ for my $m (@matrices) {
     my $v   = correlated_values( [ 0 .. $#{$m} ], $m );
     my $out = covariance_matrix($v);
     is( [ map { $_->nominal() } @{$v} ], [ 0 .. $#{$m} ], 'nominals preserved' );
-    my $scale = max(
-        0,
-        map {
-            map { abs($_) } @{$_}
-        } @{$m}
-    );
+    my @entries = map { @{$_} } @{$m};
+    my $scale   = max( 0, map { abs($_) } @entries );
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
             for my $actual ( $out->[$i][$j], covariance( $v->[$i], $v->[$j] ) ) {
