@@ -192,10 +192,6 @@ Math::RiceMath::Uncertain::Uncertain - correlated first-order values
 
 =head1 DESCRIPTION
 
-Constructors C<new(nominal,std_dev)> and C<exact(value)> create measured and exact
-values. Accessors C<nominal>, C<derivatives>, C<std_dev> and C<variance> inspect
-C<nominal>, sorted C<derivatives> pairs and parallel C<std_devs> hash fields.
-C<VarId-E<gt>new> allocates an exact unsigned identity in its C<value> field.
-See L<Math::RiceMath::Uncertain> for the seven exported functions.
+See L<Math::RiceMath::Uncertain> for constructors, fields and exported functions.
 
 =cut
