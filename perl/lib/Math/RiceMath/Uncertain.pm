@@ -1,10 +1,7 @@
 package Math::RiceMath::Uncertain;
-
 use strict;
 use warnings;
-
 use Exporter 'import';
-
 our $VERSION = '0.1.0';
 use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
@@ -14,9 +11,7 @@ our @EXPORT_OK
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
 sub Uncertain      { return 'Math::RiceMath::Uncertain::Uncertain' }
 sub UncertainError { return 'Math::RiceMath::Uncertain::UncertainError' }
-
 1;
-
 __END__
 
 =head1 NAME
