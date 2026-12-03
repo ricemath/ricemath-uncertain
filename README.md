@@ -175,6 +175,7 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 - C: [C library and C99 header](docs/c-api.md) in [capi/](capi/).
 - JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
 - Go: [standard-library-only Go module](go/) ports the public API.
+- Perl: [docs/perl.md](docs/perl.md) describes the pure-Perl dist in [perl/](perl/).
 
 ## Python
 
