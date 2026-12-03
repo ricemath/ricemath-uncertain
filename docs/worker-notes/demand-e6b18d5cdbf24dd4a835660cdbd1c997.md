@@ -1,4 +1,4 @@
-# Worker notes: demand-e6b18d5cdbf24dd4a835660cdbd1c997
-
-- 2026-12-03T08:54:25Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
-- 2026-12-03T08:55:29Z launcher: no commit for 60 s; 155 s elapsed. Files changed so far: docs/worker-notes/demand-e6b18d5cdbf24dd4a835660cdbd1c997.md.
+Implement the authorized Perl error classes, fixture helper, and uncertain API port.
+Read the plan, Rust implementation and existing tests to preserve behavior and tolerances.
+Write Perl replay tests first, then implement only the named Perl files.
+Run focused Perl tests and the repository gate; leave git writes to the launcher.
