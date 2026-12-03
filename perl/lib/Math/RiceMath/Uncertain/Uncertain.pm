@@ -130,19 +130,17 @@ sub correlated_values {
     _fail('DimensionMismatch') if @{$cov} != @{$nominals} || grep { @{$_} != @{$nominals} } @{$cov};
     my $lower  = _cholesky($cov);
     my @inputs = map { __PACKAGE__->new( 0, 1 ) } @{$nominals};
-    return [
-        map {
-            my $i       = $_;
-            my @indices = grep { $lower->[$i][$_] != 0 } 0 .. $i;
-            bless {
-                nominal     => $nominals->[$i],
-                derivatives =>
-                    [ map { [ $inputs[$_]{derivatives}[0][0], $lower->[$i][$_] ] } @indices ],
-                std_devs => [ (1) x @indices ]
-                },
-                __PACKAGE__;
-        } 0 .. $#{$nominals}
-    ];
+    my @out;
+    for my $i ( 0 .. $#{$nominals} ) {
+        my $v = __PACKAGE__->exact( $nominals->[$i] );
+        for my $j ( 0 .. $i ) {
+            next if $lower->[$i][$j] == 0;
+            push @{ $v->{derivatives} }, [ $inputs[$j]{derivatives}[0][0], $lower->[$i][$j] ];
+            push @{ $v->{std_devs} },    1;
+        }
+        push @out, $v;
+    }
+    return \@out;
 }
 
 sub _digamma {
