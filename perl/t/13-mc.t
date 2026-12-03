@@ -41,6 +41,29 @@ while (@blocks) {
         ## no critic (Subroutines::ProtectPrivateSubs) -- Pin unsigned stream digits before floating conversion.
         is( "" . Math::RiceMath::Uncertain::Mc::_next($rng), $bits, "u64 stream seed $seed" );
     }
+    for my $kind ( 1, 2 ) {
+        my @expected = map {s/_//xgr} $arrays[$kind] =~ /([\d_]+)/xg;
+        my @draws;
+        if ( $kind == 1 ) {
+            ## no critic (Subroutines::ProtectPrivateSubs) -- Rust pins the uniform conversion separately.
+            my $uniform = Math::RiceMath::Uncertain::Mc::_rng_new($seed);
+            ## no critic (Subroutines::ProtectPrivateSubs) -- Check uniforms before host transcendental math.
+            @draws = map { Math::RiceMath::Uncertain::Mc::_uniform($uniform) } @expected;
+        }
+        else {
+            monte_carlo(
+                [ Uncertain->new( 0, 1 ) ],
+                sub { push @draws, $_[0][0]; return $_[0][0] },
+                scalar @expected, $seed
+            );
+        }
+        for my $bits (@expected) {
+            my $actual = shift @draws;
+            my $want   = unpack q{d}, pack q{Q}, $bits;
+            if ( $kind == 1 ) { is( $actual, $want, "exact uniform seed $seed" ) }
+            else { ok( abs( $actual - $want ) <= $tol * abs($want), "normal seed $seed" ) }
+        }
+    }
     my ($summary) = $block =~ /\[r.mean,\s*r.std_dev,\s*r.low,\s*r.high\].*?\[([^\]]+)\]/xs;
     my @expected  = map {s/_//xgr} $summary =~ /([\d_]+)/xg;
     my $r         = monte_carlo( [ Uncertain->new( 3, 2 ) ], sub { 2 * $_[0][0] - 1 }, 16, $seed );
@@ -157,6 +180,13 @@ isnt(
     "different seeds"
 );
 $count++;
-diag("Replayed $count rows");
+my $error  = bless {}, q{Math::RiceMath::Uncertain::Error::NonFiniteCovariance};
+my $thrown = dies {
+    monte_carlo( [], sub { die $error }, 2, 0 )
+};
+is( $thrown, $error, "callback error propagates unchanged" );
+$r = monte_carlo( [], sub { POSIX::nan() }, 2, 0 );
+ok( POSIX::isnan( $r->{$_} ), "NaN output $_" ) for qw(mean std_dev low high);
+diag("Replayed $count rows, plus uniform and normal stream pins and callback edges");
 done_testing;
 1;
