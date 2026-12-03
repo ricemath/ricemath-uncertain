@@ -180,7 +180,7 @@ isnt(
     "different seeds"
 );
 $count++;
-my $error  = bless {}, q{Math::RiceMath::Uncertain::Error::NonFiniteCovariance};
+my $error  = q{Math::RiceMath::Uncertain::Error::NonFiniteCovariance}->new();
 my $thrown = dies {
     monte_carlo( [], sub { croak $error }, 2, 0 )
 };
