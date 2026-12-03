@@ -14,7 +14,7 @@ our @EXPORT_OK = qw(rows number close_enough);
 
 sub number {
     my ($v) = @_;
-    return                    if !defined($v) || $v eq '-';
+    return if !defined($v) || $v eq '-';
     return 0 + $v;
 }
 

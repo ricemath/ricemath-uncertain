@@ -5,6 +5,7 @@ use Test2::V0;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use POSIX      ();
+use List::Util qw(max);
 use JSON::PP   qw(decode_json);
 use Carp       qw(croak);
 use File::Temp qw(tempfile);
@@ -54,12 +55,17 @@ for my $kind (
 }
 
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
-my $outside = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
-my @matrices = ( [], [ [0] ], [ [4] ],
+my $outside  = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
+my @matrices = (
+    [],
+    [ [0] ],
+    [ [4] ],
     [ [ 4, 2, -2 ], [ 2, 10, 5 ], [ -2, 5, 21 ] ],
-    [ [ 4, 0, 0 ], [ 0, 9, 9 ], [ 0, 9, 25 ] ],
-    [ [ 4, 0 ], [ 0, -2e-12 ] ], [ [ 0, 0 ], [ 1e-12, 1 ] ],
-    [ [ 0, 1e-12 ], [ 1e-12, 1 ] ] );
+    [ [ 4, 0,  0 ], [ 0, 9,  9 ], [  0, 9, 25 ] ],
+    [ [ 4, 0 ],     [ 0,     -2e-12 ] ],
+    [ [ 0, 0 ],     [ 1e-12,  1 ] ],
+    [ [ 0, 1e-12 ], [ 1e-12,  1 ] ]
+);
 for my $s ( 1, 1e-200, 1e200 ) {
     push @matrices, [ [ 4 * $s, 2 * $s ], [ 2 * $s, 9 * $s ] ],
         [ [ 4 * $s, -2 * $s ], [ -2 * $s, $s ] ], [ [ 0, 0 ], [ 0, $s ] ];
@@ -68,15 +74,17 @@ for my $m (@matrices) {
     my $v   = correlated_values( [ 0 .. $#{$m} ], $m );
     my $out = covariance_matrix($v);
     is( [ map { $_->nominal() } @{$v} ], [ 0 .. $#{$m} ], 'nominals preserved' );
-    my $scale = 0;
-    for my $row ( @{$m} ) {
-        for ( @{$row} ) { $scale = abs($_) if abs($_) > $scale }
-    }
+    my $scale = max(
+        0,
+        map {
+            map { abs($_) } @{$_}
+        } @{$m}
+    );
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
-            ok( close_enough( $out->[$i][$j], $m->[$i][$j], $scale ), 'matrix tolerance' );
-            ok( close_enough( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale ),
-                'covariance tolerance' );
+            for my $actual ( $out->[$i][$j], covariance( $v->[$i], $v->[$j] ) ) {
+                ok( close_enough( $actual, $m->[$i][$j], $scale ), 'matrix tolerance' );
+            }
         }
     }
     $count++;
@@ -84,9 +92,9 @@ for my $m (@matrices) {
 
 # Given invalid matrices, when constructed, then the Rust variant is thrown.
 for my $case (
-    [ [ [ 1, 0 ], [ 0, -$outside ] ], 'NotPositiveSemidefinite' ],
+    [ [ [ 1, 0 ], [ 0, -$outside ] ],       'NotPositiveSemidefinite' ],
     [ [ [ 0, $outside ], [ $outside, 1 ] ], 'NotPositiveSemidefinite' ],
-    [ [], 'DimensionMismatch' ],
+    [ [],                                   'DimensionMismatch' ],
     [ [ [1], [0] ], 'DimensionMismatch' ],
     [ [ [ 1,            1 ], [ 0, 1 ] ],                 'NotSymmetric' ],
     [ [ [ -1,           0 ], [ 0, 1 ] ],                 'NotPositiveSemidefinite' ],
