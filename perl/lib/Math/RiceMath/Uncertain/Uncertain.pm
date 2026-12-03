@@ -11,9 +11,7 @@ sub new {
     my ($class) = @_;
     Math::RiceMath::Uncertain::Error::VarIdExhausted->throw()
         if $next_id >= Math::BigInt->new('18446744073709551615');
-    my $id = bless { value => $next_id->bstr() }, $class;
-    $next_id->binc();
-    return $id;
+    return bless { value => ( $next_id++ )->bstr() }, $class;
 }
 
 package Math::RiceMath::Uncertain::Uncertain;
@@ -73,12 +71,11 @@ sub correlation {
 
 sub covariance_matrix {
     my ($values) = @_;
-    return [
-        map {
-            my $a = $_;
-            [ map { covariance( $a, $_ ) } @{$values} ]
-        } @{$values}
-    ];
+    my @out;
+    for my $a ( @{$values} ) {
+        push @out, [ map { covariance( $a, $_ ) } @{$values} ];
+    }
+    return \@out;
 }
 sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
 
@@ -89,9 +86,7 @@ sub _cholesky {
     my $scale = max( 0, map { abs($_) } @entries );
     my $tol   = 1e-12 * $scale;
     for my $i ( 0 .. $#{$cov} ) {
-        for my $j ( 0 .. $i - 1 ) {
-            _fail('NotSymmetric') if abs( $cov->[$i][$j] - $cov->[$j][$i] ) > $tol;
-        }
+        _fail('NotSymmetric') if grep { abs( $cov->[$i][$_] - $cov->[$_][$i] ) > $tol } 0 .. $i - 1;
     }
     my @lower = map { [ (0) x @{$cov} ] } @{$cov};
     for my $i ( 0 .. $#{$cov} ) {
@@ -157,15 +152,11 @@ sub _special {
     my ( $value, $name ) = @_;
     my $x = $value->{nominal};
     my $y = POSIX->can( $name eq 'gamma' ? 'tgamma' : $name )->($x);
-    my $d;
-    if ( $name eq 'gamma' ) {
-        $d = POSIX::exp( POSIX::lgamma($x) ) * _digamma($x);
-        $d = -$d if POSIX::signbit($y);
-    }
-    else {
-        $d = 2 / sqrt( 4 * atan2( 1, 1 ) ) * POSIX::exp( -$x * $x );
-        $d = -$d if $name eq 'erfc';
-    }
+    my $d
+        = $name eq 'gamma'
+        ? POSIX::exp( POSIX::lgamma($x) ) * _digamma($x)
+        : 2 / sqrt( 4 * atan2( 1, 1 ) ) * POSIX::exp( -$x * $x );
+    $d = -$d if $name eq 'erfc' || ( $name eq 'gamma' && POSIX::signbit($y) );
     my $out = __PACKAGE__->exact($y);
     $out->{derivatives} = [ map { [ $_->[0], $_->[1] * $d ] } @{ $value->{derivatives} } ];
     $out->{std_devs}    = [ @{ $value->{std_devs} } ];
@@ -179,9 +170,5 @@ __END__
 =head1 NAME
 
 Math::RiceMath::Uncertain::Uncertain - correlated first-order values
-
-=head1 DESCRIPTION
-
-See L<Math::RiceMath::Uncertain> for constructors, fields and exported functions.
 
 =cut

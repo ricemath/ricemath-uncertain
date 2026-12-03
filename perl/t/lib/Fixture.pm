@@ -53,10 +53,4 @@ __END__
 
 Fixture - tabular oracle reader and numeric comparisons
 
-=head1 DESCRIPTION
-
-C<rows(path)> returns tab-separated rows as hash references, skipping comments.
-C<number(text)> parses numbers, nan, signed inf and a dash (undef).
-C<close_enough(actual,expected,scale,tolerance)> uses core-spec or supplied bounds.
-
 =cut

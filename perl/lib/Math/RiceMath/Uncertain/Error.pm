@@ -40,11 +40,4 @@ __END__
 
 Math::RiceMath::Uncertain::Error - typed Rust uncertainty errors
 
-=head1 DESCRIPTION
-
-C<new(kind)> constructs an error; each Rust unit-variant subclass infers its kind.
-C<kind> and C<message> expose the variant and Rust Display text; C<throw> throws
-an object and stringification returns its message. All six variants inherit
-through C<Math::RiceMath::Uncertain::UncertainError>.
-
 =cut
