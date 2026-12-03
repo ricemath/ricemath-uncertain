@@ -12,8 +12,14 @@
  *   imports: WebAssembly.Imports) => Promise<WebAssembly.Instance |
  *   WebAssembly.WebAssemblyInstantiatedSource>} Instantiate
  * @typedef {(...args: number[]) => number} ScalarExport
- * @typedef {{
+ * @typedef {WebAssembly.Exports & {
  *   memory: WebAssembly.Memory,
+ *   rm_uncertain_free: (pointer: number) => void,
+ *   rm_uncertain_status_name: (status: number) => number,
+ *   rm_uncertain_version: () => number,
+ *   rm_uncertain_correlated_values: (inputs: number, matrix: number,
+ *     count: number, out: number) => number,
+ *   rm_uncertain_covariance_matrix: (inputs: number, count: number, out: number) => number,
  *   rm_wasm_alloc: (size: number) => number,
  *   rm_wasm_free: (pointer: number, size: number) => void,
  *   rm_wasm_monte_carlo: (inputs: number, count: number, callback: number,
@@ -22,7 +28,7 @@
  *   rm_wasm_libm_ln: (x: number) => number,
  *   rm_wasm_libm_sin: (x: number) => number,
  *   rm_wasm_libm_cos: (x: number) => number,
- * } & Record<`rm_uncertain_${string}`, ScalarExport>} WasmState
+ * }} WasmState
  */
 const stateKey = Symbol('module');
 const handleKey = Symbol('handle');
@@ -87,7 +93,7 @@ function handle(state, value) {
  */
 function call(state, name, args, owned = true) {
   return area(state, 8, (out) => {
-    check(state, state[`rm_uncertain_${name}`](...args, out));
+    check(state, /** @type {ScalarExport} */ (state[`rm_uncertain_${name}`])(...args, out));
     return owned ? /** @type {UncertainValue} */ (new Uncertain(state, new DataView(state.memory.buffer).getUint32(out, true)))
       : new DataView(state.memory.buffer).getFloat64(out, true);
   });
@@ -102,6 +108,7 @@ export class Uncertain {
     this[handleKey] = 0;
   }
 }
+// These tables install the methods described by PublicUncertain on every owned value.
 const unary = {
   clone: 'clone', neg: 'neg', exp: 'exp', exp2: 'exp2', expM1: 'exp_m1',
   ln: 'ln', ln1p: 'ln_1p', log10: 'log10', log2: 'log2', sqrt: 'sqrt', cbrt: 'cbrt',
