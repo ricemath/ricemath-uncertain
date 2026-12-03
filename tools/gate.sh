@@ -333,7 +333,7 @@ else
         printf '%s\n' "$pod_output" >&2
         exit 1
       }
-      if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+      if printf '%s\n' "$pod_output" | grep -Eq '\*\*\* (ERROR|WARNING)'; then
         printf '%s\n' "$pod_output" >&2
         exit 1
       fi

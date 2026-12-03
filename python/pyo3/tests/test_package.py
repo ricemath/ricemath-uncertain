@@ -68,6 +68,7 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
         "set -eu; step() { :; }; "
         f'have() {{ test "$1" != "{missing}"; }}; '
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
+        'podchecker() { printf "%s\\n" "perl/lib/Math/RiceMath/Uncertain/Error.pm pod syntax OK."; }; '
     )
     result = subprocess.run(
         ["/bin/bash"], input=prefix + step, capture_output=True, text=True, check=True
