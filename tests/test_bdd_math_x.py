@@ -26,7 +26,6 @@ skip_reason = route_x.skip_reason
 
 OracleData = dict[str, Any]
 ReplayErrors = list[tuple[int, str, mp.mpf, float]]
-RuleBounds = list[tuple[dict[str, Any], mp.mpf, str]]
 
 scenarios("features/math_x.feature")
 
@@ -47,17 +46,12 @@ def routes() -> OracleData:
     return {"cases": cases, "header": x[0], "xs": x[1:], "os": o[1:]}
 
 
-# Metadata inspection shares its setup with the independent Rust header checks.
+# Inspection and verification share the same read-only metadata checks.
 @when("the route X metadata is inspected")
-def inspect_metadata(data: OracleData) -> None:
-    """Check that both routes contain one row for each case."""
-    assert len(data["cases"]) == len(data["xs"]) == len(data["os"])
-
-
-# The header check protects the schema version, denominator and tolerance ceiling.
 @then("the version and tight tolerances are valid")
 def header(data: OracleData) -> None:
     """Validate the route version, comparison rule and tolerance bounds."""
+    assert len(data["cases"]) == len(data["xs"]) == len(data["os"])
     h = data["header"]
     assert h["version"] == "3"
     assert h["comparison"] == COMPARISON
@@ -162,22 +156,17 @@ def rejected(failure: subprocess.CompletedProcess[str]) -> None:
     assert ", O=" in failure.stderr
 
 
-# Direct boundary probes isolate the inclusive numerical and cancellation limits.
-@when("the derivative rule boundaries are checked", target_fixture="bounds")
-def boundaries() -> RuleBounds:
-    """Build independent probes at the inclusive derivative rule boundaries."""
+# Boundary inspection and verification reuse the same independent probes.
+@when("the derivative rule boundaries are checked")
+@then("the inclusive bounds pass and larger errors have no rule")
+def bounded() -> None:
+    """Check inclusive bounds and reject larger or nominal discrepancies."""
     gamma = {"function": "gamma", "nominals": [1]}
     tanh = {"function": "tanh", "nominals": [1]}
-    return [
+    bounds = [
         (gamma, mp.mpf("1e-6"), "numerical_derivative"),
         (tanh, mp.mpf(2) ** -50, "derivative_cancellation"),
     ]
-
-
-# Above-bound candidates and all nominal candidates must remain unexplained.
-@then("the inclusive bounds pass and larger errors have no rule")
-def bounded(bounds: RuleBounds) -> None:
-    """Check inclusive bounds and reject larger or nominal discrepancies."""
     for case, bound, reason in bounds:
         for component in ("d0", "std_dev"):
             assert skip_reason(case, component, mp.mpf(1), mp.mpf(1), bound, mp.mpf(1)) == reason
@@ -208,17 +197,12 @@ def cap_rejected(cap_error: str) -> None:
     assert cap_error == "Skip row limit exceeded for exp: 9/80"
 
 
-# Reading the generated report permits an exhaustive audit against the fixture.
-@when("the generated report is read", target_fixture="report")
-def read_report() -> str:
-    """Read the generated math oracle report for comparison with the fixtures."""
-    return (ROOT / "docs/oracle-math.md").read_text()
-
-
-# Each actual skip must be visible with its original X and independent O value.
+# Reading and verification share the exhaustive report audit against the fixtures.
+@when("the generated report is read")
 @then("the replay contract and each reason with both values are present")
-def report_complete(data: OracleData, report: str) -> None:
+def report_complete(data: OracleData) -> None:
     """Require the report to show each skip reason and both oracle values."""
+    report = (ROOT / "docs/oracle-math.md").read_text()
     assert "## Replay contract" in report
     for x, o in zip(data["xs"], data["os"], strict=False):
         for component, reason in x["x_skip"].items():
