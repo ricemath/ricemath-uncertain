@@ -350,7 +350,7 @@ def run_case(case: dict) -> dict:
     """Compute one case with both routes and return its fixture entry."""
     r32 = case["dtype"] == "f32"
 
-    def cv(q: Any) -> Num:  # noqa: ANN401 - raw fixture literal (str or float)
+    def cv(q: str | float) -> Num:  # raw fixture literal
         return mp.mpf(f32(float(q))) if r32 else mp.mpf(float(q))
 
     names = [n for n, _, _ in case["inputs"]]
