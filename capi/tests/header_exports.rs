@@ -72,7 +72,8 @@ fn rust_exports(source: &str) -> BTreeSet<String> {
     let tokens = tokens(source);
     let words: Vec<_> = tokens.iter().map(String::as_str).collect();
     let mut names = BTreeSet::new();
-    for (offset, word) in words.iter().enumerate() {
+    // Visit every token, including literal exports inside statuses!.
+    for offset in 0..words.len() {
         let tail = words.get(offset..).unwrap_or_default();
         match tail {
             ["pub", "extern", "\"C\"", "fn", name, "(", ..]
@@ -87,10 +88,7 @@ fn rust_exports(source: &str) -> BTreeSet<String> {
                 for entry in entries
                     .split(|token| *token == "}")
                     .next()
-                    .into_iter()
-                    .flatten()
-                    .copied()
-                    .collect::<Vec<_>>()
+                    .unwrap_or_default()
                     .windows(3)
                 {
                     if let [name, "=", ">"] = entry {
@@ -100,8 +98,6 @@ fn rust_exports(source: &str) -> BTreeSet<String> {
             }
             _ => {}
         }
-        // The loop visits every token, including literal exports inside statuses!.
-        let _ = word;
     }
     names
 }
@@ -165,7 +161,7 @@ const HEADER: &str = include_str!("../include/ricemath_uncertain.h");
 
 // Given the current source and header, when names are compared, then both sets agree.
 #[test]
-fn header_matches_exports() -> Result<(), Box<dyn std::error::Error>> {
+fn header_matches_exports() -> Result<(), Box<dyn core::error::Error>> {
     let exports = collect_exports(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"))?;
     assert!(!exports.is_empty(), "no C exports found");
     compare(&exports, HEADER)?;
@@ -174,7 +170,7 @@ fn header_matches_exports() -> Result<(), Box<dyn std::error::Error>> {
 
 // Given a header copy, when any one declaration is removed, then comparison fails with its name.
 #[test]
-fn missing_declaration_is_rejected() -> Result<(), Box<dyn std::error::Error>> {
+fn missing_declaration_is_rejected() -> Result<(), Box<dyn core::error::Error>> {
     let exports = collect_exports(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"))?;
     for name in &exports {
         let altered = HEADER
