@@ -24,12 +24,15 @@ sub throw   { my ( $class, @args ) = @_; croak $class->new(@args) }
 
 package Math::RiceMath::Uncertain::UncertainError;
 use parent -norequire, 'Math::RiceMath::Uncertain::Error';
+
 package Math::RiceMath::Uncertain::Error;
+
 # Install the six unit-variant subclasses without separate module files.
-for my $kind (keys %messages) {
+for my $kind ( keys %messages ) {
     ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Set only the known variant inheritance slots.
     no strict 'refs';
-    @{"Math::RiceMath::Uncertain::Error::${kind}::ISA"} = ('Math::RiceMath::Uncertain::UncertainError');
+    @{"Math::RiceMath::Uncertain::Error::${kind}::ISA"}
+        = ('Math::RiceMath::Uncertain::UncertainError');
 }
 1;
 __END__
