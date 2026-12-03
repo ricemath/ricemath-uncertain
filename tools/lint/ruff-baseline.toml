@@ -2,7 +2,6 @@ extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
 "tests/test_bdd_math_replay.py" = ["ANN001", "ANN201", "D103", "S603", "S607"]
-"tests/test_bdd_math_x.py" = ["ANN001", "ANN201", "ARG001", "B905", "D103", "E402", "E501", "PLW1510", "S603"]
 "tools/lint/check_lints.py" = ["S603"]
 "tools/oracle/compare_math_routes.py" = ["ANN001", "ANN201", "B905", "C901", "D103", "E501", "EXE001", "PLC0415", "PLR0911"]
 "tools/oracle/gen_cases_arith.py" = ["ANN001", "ANN002", "ANN201", "ANN202", "B905", "D103", "EXE001", "S311"]
