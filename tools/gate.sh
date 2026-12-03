@@ -321,11 +321,22 @@ if ! phave perl; then
 else
   perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
   for f in $perl_files; do
+    if [[ "$f" = *.t ]] && ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
+      echo "SKIPPED: Perl module Test2::V0 is not installed; syntax check of $f" >&2
+      continue
+    fi
     perl -Iperl/lib -c "$f"
   done
   if phave podchecker; then
     for f in $(find perl -type f -name '*.pm' | sort); do
-      podchecker -warnings -warnings "$f"
+      pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || {
+        printf '%s\n' "$pod_output" >&2
+        exit 1
+      }
+      if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+        printf '%s\n' "$pod_output" >&2
+        exit 1
+      fi
     done
   else
     echo "SKIPPED: podchecker is not installed" >&2
@@ -339,10 +350,10 @@ if phave perl; then
   else
     echo "SKIPPED: perlcritic is not installed" >&2
   fi
-  if grep -rnE '## *no critic' perl | grep -vE '## *no critic *\([A-Za-z:]+\) -- .+'; then
-    echo "FAIL: a no critic line has no named policy and reason"
-    exit 1
-  fi
+fi
+if grep -rnE '## *no critic' perl | grep -vE '## *no critic *\([A-Za-z]+(::[A-Za-z]+)+\) -- [^[:space:]].*'; then
+  echo "FAIL: a no critic line has no named policy and reason"
+  exit 1
 fi
 
 step "Perl: perltidy -st shows no change"
@@ -364,3 +375,9 @@ else
 fi
 
 printf '\ngate: green\n'
+
+# Keep the legacy completion line for callers that evaluate individual steps.
+# A complete script invocation also emits the project gate's success marker.
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+  printf '\nGATE GREEN\n'
+fi
