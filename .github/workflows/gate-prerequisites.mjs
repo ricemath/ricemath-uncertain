@@ -15,14 +15,17 @@ const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'cla
   'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname'];
 const grep = '/usr/bin/grep';
 
-function run({ missingTarget, missingTool, rustupFailure = false }) {
+function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false }) {
   const root = mkdtempSync(join(tmpdir(), 'uncertain-gate-'));
   try {
     const bin = join(root, 'bin');
     mkdirSync(bin);
     for (const tool of [...tools, 'qemu-aarch64']) {
       if (tool === missingTool) continue;
-      const path = join(bin, tool);
+      const directory = tool === 'tsc' && sharedTsc
+        ? join(root, '.local/share/ricemath-js-tools/node_modules/.bin') : bin;
+      mkdirSync(directory, { recursive: true });
+      const path = join(directory, tool);
       if (tool === 'grep') {
         symlinkSync(grep, path);
         continue;
@@ -70,4 +73,7 @@ test('missing QEMU fails before a build', () => {
 });
 test('Rust target discovery failure is diagnosed', () => {
   check(run({ rustupFailure: true }), 'cannot list installed Rust targets');
+});
+test('shared TypeScript installation is found before checking subsequent tools', () => {
+  check(run({ sharedTsc: true, missingTool: 'ruff' }), 'required tool ruff is not installed');
 });
