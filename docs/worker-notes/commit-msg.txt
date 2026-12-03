@@ -1,0 +1,7 @@
+UNCERTAIN-CI-RUNS-THE-GATE-SCRIPT: worker notes, perlcritic missing on this machine
+
+The gate stops with "required tool perlcritic is not installed". The gate, the
+prerequisite tests and the CI setup script already agree on perlcritic, so this
+is a machine fault, not a repository fault. No source change.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
