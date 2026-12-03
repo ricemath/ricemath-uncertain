@@ -236,32 +236,20 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 
 
 step "Perl: perl -c and podchecker (perl/)"
-if ! phave perl; then
-  echo "SKIPPED: perl is not installed" >&2
-else
-  perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
-  for f in $perl_files; do
-    if [[ "$f" = *.t ]] && ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-      echo "SKIPPED: Perl module Test2::V0 is not installed; syntax check of $f" >&2
-      continue
-    fi
-    perl -Iperl/lib -c "$f"
-  done
-  if phave podchecker; then
-    for f in $(find perl -type f -name '*.pm' | sort); do
-      pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || {
-        printf '%s\n' "$pod_output" >&2
-        exit 1
-      }
-      if printf '%s\n' "$pod_output" | grep -Eq '\*\*\* (ERROR|WARNING)'; then
-        printf '%s\n' "$pod_output" >&2
-        exit 1
-      fi
-    done
-  else
-    echo "SKIPPED: podchecker is not installed" >&2
+perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+for f in $perl_files; do
+  perl -Iperl/lib -c "$f"
+done
+for f in $(find perl -type f -name '*.pm' | sort); do
+  pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || {
+    printf '%s\n' "$pod_output" >&2
+    exit 1
+  }
+  if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+    printf '%s\n' "$pod_output" >&2
+    exit 1
   fi
-fi
+done
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
 perlcritic --profile perl/.perlcriticrc $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
