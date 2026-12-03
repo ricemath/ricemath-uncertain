@@ -33,9 +33,8 @@ allocates an exact unsigned C<value>. C<covariance(a,b)> sums shared variance;
 C<correlation(a,b)> normalizes it (NaN at zero deviation). C<covariance_matrix(values)>
 returns all pairs. C<correlated_values(nominals,cov)> factors a finite symmetric
 positive semidefinite matrix. C<erf(value)>, C<erfc(value)>, C<gamma(value)> propagate
-analytic slopes (NaN if undefined). C<Error-E<gt>new(kind)>, C<kind>, C<message>,
-C<throw> construct, inspect and throw Rust variants; subclasses infer their kind
-and stringify to the Rust Display text.
+analytic slopes (NaN if undefined). C<Error-E<gt>new(kind)> constructs Rust errors;
+C<kind>, C<message> inspect them; C<throw> throws. Subclasses infer their kind and stringify.
 
 =head1 LICENSE
 
