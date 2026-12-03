@@ -31,9 +31,3 @@ for my $kind ( keys %messages ) {
         = ('Math::RiceMath::Uncertain::UncertainError');
 }
 1;
-__END__
-=head1 NAME
-
-Math::RiceMath::Uncertain::Error - typed Rust uncertainty errors
-
-=cut

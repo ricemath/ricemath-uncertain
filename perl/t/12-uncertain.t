@@ -53,8 +53,8 @@ for my $s ( 1, 1e-200, 1e200 ) {
         [ [ 4 * $s, -2 * $s ], [ -2 * $s, $s ] ], [ [ 0, 0 ], [ 0, $s ] ];
 }
 for my $m (@matrices) {
-    my $v   = correlated_values( [ 0 .. $#{$m} ], $m );
-    my $out = covariance_matrix($v);
+    my $v       = correlated_values( [ 0 .. $#{$m} ], $m );
+    my $out     = covariance_matrix($v);
     my @entries = map { @{$_} } @{$m};
     my $scale   = max( 0, map { abs($_) } @entries );
     for my $i ( 0 .. $#{$m} ) {

@@ -44,9 +44,3 @@ sub close_enough {
     return abs( $actual - $expected ) <= $tolerance * $scale;
 }
 1;
-__END__
-=head1 NAME
-
-Fixture - tabular oracle reader and numeric comparisons
-
-=cut
