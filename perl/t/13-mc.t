@@ -182,7 +182,7 @@ isnt(
 $count++;
 my $error  = bless {}, q{Math::RiceMath::Uncertain::Error::NonFiniteCovariance};
 my $thrown = dies {
-    monte_carlo( [], sub { die $error }, 2, 0 )
+    monte_carlo( [], sub { croak $error }, 2, 0 )
 };
 is( $thrown, $error, "callback error propagates unchanged" );
 $r = monte_carlo( [], sub { POSIX::nan() }, 2, 0 );
