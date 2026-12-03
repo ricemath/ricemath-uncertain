@@ -60,7 +60,7 @@ The gate (`tools/gate.sh`) runs these Perl steps:
 
 Write a lint exception only in this form:
 
-```perl
+```text
 ## no critic (Policy::Name) -- reason
 ```
 
