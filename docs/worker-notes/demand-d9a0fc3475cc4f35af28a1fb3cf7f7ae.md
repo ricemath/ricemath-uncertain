@@ -1,3 +1,8 @@
-- Start: task asks to fix 1 failing test in gate fact ("tests failed: 178 passed"). Plan: run tools/gate.sh pieces, find the failing step, fix.
-- 2026-12-03T13:04:31Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/mutants/5-math.md, docs/worker-notes/demand-d9a0fc3475cc4f35af28a1fb3cf7f7ae.md.
-- 2026-12-03T13:05:31Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/mutants/5-math.md, docs/worker-notes/demand-d9a0fc3475cc4f35af28a1fb3cf7f7ae.md.
+- Start: task asks to fix 1 failing test in gate fact ("tests failed: 178 passed", most likely pytest "1 failed, 178 passed"). Plan: run the gate pieces, find the failing step, fix.
+- Launcher notes at 13:04:31Z and 13:05:31Z: no commit for 60 s; docs/mutants/5-math.md and this file changed (docs/mutants/5-math.md came from the merge, not from me).
+- tools/gate.sh stops at the prerequisite check: perlcritic (and perltidy, go) are not installed on this machine.
+- `cargo test --offline --workspace` is green here (all Rust tests and doctests pass).
+- `node --test` of gate-prerequisites.mjs, `prove` and pytest with an env-var prefix were refused by the permission layer; not retried.
+- python/tests under pytest with `-o pythonpath=python`, replay and monte_carlo deselected: 123 passed, 2 failed (test_example, test_missing_library). Both fail only because the subprocess lacks PYTHONPATH, so they come from my invocation, not from the code.
+- I read gate-prerequisites.mjs and python/pyo3 test_gate_skip against tools/gate.sh: tool lists and message texts agree; I found no defect. No source change made.
+- Last: stopping. The failing test cannot be reproduced on this machine; it needs a box with perlcritic, perltidy, go and permission to run the pytest and node tests.
