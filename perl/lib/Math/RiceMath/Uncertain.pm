@@ -7,27 +7,13 @@ use Exporter 'import';
 
 our $VERSION = '0.1.0';
 use Math::RiceMath::Uncertain::Error;
-use Math::RiceMath::Uncertain::Uncertain;
+use Math::RiceMath::Uncertain::Uncertain
+    qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 our @EXPORT_OK
     = qw(VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
 sub Uncertain      { return 'Math::RiceMath::Uncertain::Uncertain' }
 sub UncertainError { return 'Math::RiceMath::Uncertain::UncertainError' }
-sub covariance  { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::covariance(@args) }
-sub correlation { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::correlation(@args) }
-
-sub covariance_matrix {
-    my @args = @_;
-    return Math::RiceMath::Uncertain::Uncertain::covariance_matrix(@args);
-}
-
-sub correlated_values {
-    my @args = @_;
-    return Math::RiceMath::Uncertain::Uncertain::correlated_values(@args);
-}
-sub erf   { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::erf(@args) }
-sub erfc  { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::erfc(@args) }
-sub gamma { my @args = @_; return Math::RiceMath::Uncertain::Uncertain::gamma(@args) }
 
 1;
 
