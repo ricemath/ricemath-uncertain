@@ -45,6 +45,16 @@ for my $kind (
 }
 
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
+my $outside = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
+for my $m ( [ [ 1, 0 ], [ 0, -$outside ] ], [ [ 0, $outside ], [ $outside, 1 ] ] ) {
+    isa_ok( dies { correlated_values( [ 0, 0 ], $m ) },
+        ['Math::RiceMath::Uncertain::Error::NotPositiveSemidefinite'] );
+}
+for my $m ( [ [ 4, 0 ], [ 0, -2e-12 ] ], [ [ 0, 0 ], [ 1e-12, 1 ] ],
+    [ [ 0, 1e-12 ], [ 1e-12, 1 ] ] )
+{
+    ok( lives { correlated_values( [ 0, 0 ], $m ) }, 'Rust tolerance boundary accepted' );
+}
 my @matrices = ( [], [ [0] ], [ [4] ], [ [ 4, 2, -2 ], [ 2, 10, 5 ], [ -2, 5, 21 ] ] );
 for my $s ( 1, 1e-200, 1e200 ) {
     push @matrices, [ [ 4 * $s, 2 * $s ], [ 2 * $s, 9 * $s ] ],
@@ -60,6 +70,8 @@ for my $m (@matrices) {
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
             ok( close_enough( $out->[$i][$j], $m->[$i][$j], $scale ), 'matrix round trip' );
+            ok( close_enough( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale ),
+                'pair covariance' );
         }
     }
     $count++;
