@@ -1,6 +1,8 @@
 package Math::RiceMath::Uncertain::Error;
 use strict;
 use warnings;
+use Carp qw(croak);
+## no critic (Modules::ProhibitMultiplePackages) -- Variant classes share their Rust module file.
 use overload '""' => 'message', fallback => 1;
 my %messages = (
     InvalidStdDev => 'standard deviation must be nonnegative and not NaN',
@@ -15,24 +17,24 @@ sub new {
     $kind //= (split /::/x, $class)[-1];
     return bless {kind => $kind, message => $messages{$kind}}, $class;
 }
-sub kind { return $_[0]->{kind} }
-sub message { return $_[0]->{message} }
-sub throw { my ($class, @args) = @_; die $class->new(@args) }
+sub kind { my ($self) = @_; return $self->{kind} }
+sub message { my ($self) = @_; return $self->{message} }
+sub throw { my ($class, @args) = @_; croak $class->new(@args) }
 # Each unit Rust variant has its own catchable class and no payload fields.
 package Math::RiceMath::Uncertain::UncertainError;
-our @ISA = ('Math::RiceMath::Uncertain::Error');
+use parent -norequire, 'Math::RiceMath::Uncertain::Error';
 package Math::RiceMath::Uncertain::Error::InvalidStdDev;
-our @ISA = ('Math::RiceMath::Uncertain::UncertainError');
+use parent -norequire, 'Math::RiceMath::Uncertain::UncertainError';
 package Math::RiceMath::Uncertain::Error::DimensionMismatch;
-our @ISA = ('Math::RiceMath::Uncertain::UncertainError');
+use parent -norequire, 'Math::RiceMath::Uncertain::UncertainError';
 package Math::RiceMath::Uncertain::Error::NonFiniteCovariance;
-our @ISA = ('Math::RiceMath::Uncertain::UncertainError');
+use parent -norequire, 'Math::RiceMath::Uncertain::UncertainError';
 package Math::RiceMath::Uncertain::Error::NotSymmetric;
-our @ISA = ('Math::RiceMath::Uncertain::UncertainError');
+use parent -norequire, 'Math::RiceMath::Uncertain::UncertainError';
 package Math::RiceMath::Uncertain::Error::NotPositiveSemidefinite;
-our @ISA = ('Math::RiceMath::Uncertain::UncertainError');
+use parent -norequire, 'Math::RiceMath::Uncertain::UncertainError';
 package Math::RiceMath::Uncertain::Error::VarIdExhausted;
-our @ISA = ('Math::RiceMath::Uncertain::UncertainError');
+use parent -norequire, 'Math::RiceMath::Uncertain::UncertainError';
 1;
 __END__
 =head1 NAME

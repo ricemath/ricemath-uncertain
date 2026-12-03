@@ -1,3 +1,5 @@
+package Math::RiceMath::Uncertain::Uncertain;
+## no critic (Modules::ProhibitMultiplePackages) -- VarId belongs to the same Rust module.
 package Math::RiceMath::Uncertain::VarId;
 use strict;
 use warnings;
@@ -21,8 +23,8 @@ sub new {
     return bless {nominal => $nominal, derivatives => [[Math::RiceMath::Uncertain::VarId->new(), 1]], std_devs => [$std_dev]}, $class;
 }
 sub exact { my ($class, $value) = @_; return bless {nominal => $value, derivatives => [], std_devs => []}, $class }
-sub nominal { return $_[0]->{nominal} }
-sub derivatives { return $_[0]->{derivatives} }
+sub nominal { my ($self) = @_; return $self->{nominal} }
+sub derivatives { my ($self) = @_; return $self->{derivatives} }
 sub std_dev {
     my ($self) = @_;
     my $norm = 0;
@@ -32,7 +34,7 @@ sub std_dev {
     }
     return $norm;
 }
-sub variance { return covariance($_[0], $_[0]) }
+sub variance { my ($self) = @_; return covariance($self, $self) }
 sub _scaled_covariance {
     my ($a, $b, $sa, $sb) = @_;
     my ($i, $j, $sum) = (0,0,0);
@@ -47,7 +49,7 @@ sub _scaled_covariance {
     }
     return $sum;
 }
-sub covariance { return _scaled_covariance($_[0], $_[1], 1, 1) }
+sub covariance { my ($a, $b) = @_; return _scaled_covariance($a, $b, 1, 1) }
 sub correlation {
     my ($a, $b) = @_;
     my ($sa, $sb) = ($a->std_dev(), $b->std_dev());
@@ -61,7 +63,7 @@ sub covariance_matrix {
     } }
     return \@out;
 }
-sub _fail { my ($kind) = @_; "Math::RiceMath::Uncertain::Error::$kind"->throw() }
+sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
 sub _cholesky {
     my ($cov) = @_;
     my $scale = 0;
@@ -70,9 +72,11 @@ sub _cholesky {
         $scale = abs($v) if abs($v) > $scale;
     } }
     my $tol = 1e-12 * $scale;
+    for my $i (0 .. $#{$cov}) { for my $j (0 .. $i-1) {
+        _fail('NotSymmetric') if abs($cov->[$i][$j] - $cov->[$j][$i]) > $tol;
+    } }
     my @lower = map { [(0) x @{$cov}] } @{$cov};
     for my $i (0 .. $#{$cov}) { for my $j (0 .. $i) {
-        _fail('NotSymmetric') if abs($cov->[$i][$j] - $cov->[$j][$i]) > $tol;
         my $r = $i == $j ? $cov->[$i][$i] : 0.5*$cov->[$i][$j] + 0.5*$cov->[$j][$i];
         for my $k (0 .. $j-1) { $r -= $lower[$i][$k] * $lower[$j][$k] }
         _fail('NotPositiveSemidefinite') if !POSIX::isfinite($r);
@@ -92,13 +96,13 @@ sub correlated_values {
     my ($nominals, $cov) = @_;
     _fail('DimensionMismatch') if @{$cov} != @{$nominals} || grep { @{$_} != @{$nominals} } @{$cov};
     my $lower = _cholesky($cov);
-    my @bases = map { __PACKAGE__->new(0,1) } @{$nominals};
+    my @inputs = map { __PACKAGE__->new(0,1) } @{$nominals};
     my @out;
     for my $i (0 .. $#{$nominals}) {
         my $v = __PACKAGE__->exact($nominals->[$i]);
         for my $j (0 .. $i) {
             next if $lower->[$i][$j] == 0;
-            push @{$v->{derivatives}}, [$bases[$j]{derivatives}[0][0], $lower->[$i][$j]];
+            push @{$v->{derivatives}}, [$inputs[$j]{derivatives}[0][0], $lower->[$i][$j]];
             push @{$v->{std_devs}}, 1;
         }
         push @out, $v;
@@ -134,9 +138,9 @@ sub _special {
     }
     return bless {nominal => $y, derivatives => [map { [$_->[0], $_->[1]*$d] } @{$value->{derivatives}}], std_devs => [@{$value->{std_devs}}]}, __PACKAGE__;
 }
-sub erf { return _special($_[0], 'erf') }
-sub erfc { return _special($_[0], 'erfc') }
-sub gamma { return _special($_[0], 'gamma') }
+sub erf { my ($value) = @_; return _special($value, 'erf') }
+sub erfc { my ($value) = @_; return _special($value, 'erfc') }
+sub gamma { my ($value) = @_; return _special($value, 'gamma') }
 1;
 __END__
 =head1 NAME
