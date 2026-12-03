@@ -2,8 +2,14 @@ package Fixture;
 use strict;
 use warnings;
 use Exporter 'import';
-use Carp  qw(croak);
-use POSIX ();
+use Carp           qw(croak);
+use POSIX          ();
+use File::Basename qw(dirname);
+my $spec_path = dirname(__FILE__) . '/../../../docs/core-spec.md';
+open my $spec_fh, '<', $spec_path or croak "cannot open $spec_path: $!";
+my @spec_lines = <$spec_fh>;
+close $spec_fh;
+my ($core_tolerance) = join( '', @spec_lines ) =~ /relative \s+ tolerance \s+ (\S+)/x;
 our @EXPORT_OK = qw(rows number close_enough);
 
 sub number {
@@ -41,7 +47,7 @@ sub close_enough {
     $scale //= abs($expected) > 1 ? abs($expected) : 1;
 
     # docs/core-spec.md, analytic and matrix round-trip tolerance.
-    $tolerance //= 1e-12;
+    $tolerance //= $core_tolerance;
     return abs( $actual - $expected ) <= $tolerance * $scale;
 }
 1;
