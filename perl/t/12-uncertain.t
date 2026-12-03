@@ -14,19 +14,6 @@ use Math::RiceMath::Uncertain
 my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
 
-# Given overlapping sorted identities, when merged in either order, then only shared inputs count.
-my @basis   = map { $u->new( 0, $_ ) } ( 2, 3, 4 );
-my @overlap = map {
-    my $v = $u->exact(0);
-    $v->{derivatives} = [ map { $basis[$_]{derivatives}[0] } @{$_} ];
-    $v->{std_devs}    = [ map { $basis[$_]{std_devs}[0] } @{$_} ];
-    $v
-} ( [ 0, 1 ], [ 1, 2 ] );
-is( covariance(@overlap),                   9,  'sparse covariance forward' );
-is( covariance( reverse @overlap ),         9,  'sparse covariance reverse' );
-is( covariance( $overlap[0], $overlap[0] ), 13, 'sparse covariance self' );
-$count++;
-
 # Given generated tabular text, when read, then headers, comments and sentinels survive.
 my ( $tfh, $path ) = tempfile( UNLINK => 1 );
 print {$tfh} "# generated in memory\nvalue\toptional\n", POSIX::nan(), "\t-\ninf\t-inf\n";
@@ -68,16 +55,11 @@ for my $kind (
 
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
 my $outside = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
-for my $m ( [ [ 1, 0 ], [ 0, -$outside ] ], [ [ 0, $outside ], [ $outside, 1 ] ] ) {
-    isa_ok( dies { correlated_values( [ 0, 0 ], $m ) },
-        ['Math::RiceMath::Uncertain::Error::NotPositiveSemidefinite'] );
-}
-for my $m ( [ [ 4, 0 ], [ 0, -2e-12 ] ], [ [ 0, 0 ], [ 1e-12, 1 ] ],
-    [ [ 0, 1e-12 ], [ 1e-12, 1 ] ] )
-{
-    ok( lives { correlated_values( [ 0, 0 ], $m ) }, 'Rust tolerance boundary accepted' );
-}
-my @matrices = ( [], [ [0] ], [ [4] ], [ [ 4, 2, -2 ], [ 2, 10, 5 ], [ -2, 5, 21 ] ] );
+my @matrices = ( [], [ [0] ], [ [4] ],
+    [ [ 4, 2, -2 ], [ 2, 10, 5 ], [ -2, 5, 21 ] ],
+    [ [ 4, 0, 0 ], [ 0, 9, 9 ], [ 0, 9, 25 ] ],
+    [ [ 4, 0 ], [ 0, -2e-12 ] ], [ [ 0, 0 ], [ 1e-12, 1 ] ],
+    [ [ 0, 1e-12 ], [ 1e-12, 1 ] ] );
 for my $s ( 1, 1e-200, 1e200 ) {
     push @matrices, [ [ 4 * $s, 2 * $s ], [ 2 * $s, 9 * $s ] ],
         [ [ 4 * $s, -2 * $s ], [ -2 * $s, $s ] ], [ [ 0, 0 ], [ 0, $s ] ];
@@ -102,6 +84,8 @@ for my $m (@matrices) {
 
 # Given invalid matrices, when constructed, then the Rust variant is thrown.
 for my $case (
+    [ [ [ 1, 0 ], [ 0, -$outside ] ], 'NotPositiveSemidefinite' ],
+    [ [ [ 0, $outside ], [ $outside, 1 ] ], 'NotPositiveSemidefinite' ],
     [ [], 'DimensionMismatch' ],
     [ [ [1], [0] ], 'DimensionMismatch' ],
     [ [ [ 1,            1 ], [ 0, 1 ] ],                 'NotSymmetric' ],

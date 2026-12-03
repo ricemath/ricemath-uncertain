@@ -15,17 +15,16 @@ our @EXPORT_OK = qw(rows number close_enough);
 sub number {
     my ($v) = @_;
     return                    if !defined($v) || $v eq '-';
-    return POSIX::nan()       if lc($v) eq 'nan';
-    return -POSIX::HUGE_VAL() if lc($v) eq '-inf';
-    return POSIX::HUGE_VAL()  if lc($v) eq 'inf' || lc($v) eq '+inf';
     return 0 + $v;
 }
 
 sub rows {
     my ($path) = @_;
     open my $fh, '<', $path or croak "cannot open $path: $!";
+    my @lines = <$fh>;
+    close $fh;
     my ( @columns, @out );
-    while ( my $line = <$fh> ) {
+    for my $line (@lines) {
         next if $line =~ /\A\#/x;
         chomp $line;
         my @fields = split /\t/x, $line, -1;
@@ -34,7 +33,6 @@ sub rows {
         @row{@columns} = map { /\A(?:nan|[+-]?inf|-)\z/ix ? number($_) : $_ } @fields;
         push @out, \%row;
     }
-    close $fh;
     return \@out;
 }
 
