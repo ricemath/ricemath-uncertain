@@ -235,68 +235,42 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
-# Perl steps test tools with command -v and print SKIPPED lines on stderr, so the
-# pyo3 gate-skip test, which runs this tail with a stubbed have, counts only its own line.
-phave() { command -v "$1" >/dev/null 2>&1; }
+# A missing Perl tool or module fails the gate with a clear message; no step is skipped.
+for tool in perl podchecker perlcritic perltidy prove; do
+  require_tool "$tool"
+done
+perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is not installed"
 
 step "Perl: perl -c and podchecker (perl/)"
-if ! phave perl; then
-  echo "SKIPPED: perl is not installed" >&2
-else
-  perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
-  for f in $perl_files; do
-    if [[ "$f" = *.t ]] && ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-      echo "SKIPPED: Perl module Test2::V0 is not installed; syntax check of $f" >&2
-      continue
-    fi
-    perl -Iperl/lib -c "$f"
-  done
-  if phave podchecker; then
-    for f in $(find perl -type f -name '*.pm' | sort); do
-      pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || {
-        printf '%s\n' "$pod_output" >&2
-        exit 1
-      }
-      if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
-        printf '%s\n' "$pod_output" >&2
-        exit 1
-      fi
-    done
-  else
-    echo "SKIPPED: podchecker is not installed" >&2
+perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+for f in $perl_files; do
+  perl -Iperl/lib -c "$f"
+done
+for f in $(find perl -type f -name '*.pm' | sort); do
+  pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || {
+    printf '%s\n' "$pod_output" >&2
+    exit 1
+  }
+  if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+    printf '%s\n' "$pod_output" >&2
+    exit 1
   fi
-fi
+done
 
 step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-if phave perl; then
-  if phave perlcritic; then
-    perlcritic --profile perl/.perlcriticrc $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
-  else
-    echo "SKIPPED: perlcritic is not installed" >&2
-  fi
-fi
+perlcritic --profile perl/.perlcriticrc $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 if grep -rnE '## *no critic' perl | grep -vE '## *no critic *\([A-Za-z]+(::[A-Za-z]+)+\) -- [^[:space:]].*'; then
   echo "FAIL: a no critic line has no named policy and reason"
   exit 1
 fi
 
 step "Perl: perltidy -st shows no change"
-if phave perltidy; then
-  for f in $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort); do
-    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
-  done
-else
-  echo "SKIPPED: perltidy is not installed" >&2
-fi
+for f in $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort); do
+  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+done
 
 step "Perl: tests under prove"
-if ! phave perl; then
-  echo "SKIPPED: perl is not installed" >&2
-elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
-  echo "SKIPPED: Perl module Test2::V0 is not installed" >&2
-else
-  prove -I perl/lib -r perl/t
-fi
+prove -I perl/lib -r perl/t
 
 printf '\ngate: green\n'
 

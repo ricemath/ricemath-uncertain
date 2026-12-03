@@ -1,0 +1,4 @@
+- Made every Perl SKIPPED path in tools/gate.sh a hard failure (require_tool for perl, podchecker, perlcritic, perltidy, prove; fail if Test2::V0 is missing).
+- Added the Perl packages to .github/workflows/gate-setup.sh so CI has them.
+- Rewrote test_gate_skip: it runs the prerequisite block with one tool hidden and expects exit 1, a "gate: ERROR: required" message and no SKIPPED.
+- Not run: the focused pytest call needed a permission prompt, so it was skipped.
