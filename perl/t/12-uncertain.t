@@ -20,7 +20,7 @@ print {$tfh} "# generated in memory\nvalue\toptional\n", POSIX::nan(), "\t-\ninf
 close $tfh;
 my $tab = rows($path);
 ok( POSIX::isnan( Fixture::number( $tab->[0]{value} ) ), 'reader NaN' );
-is( $tab->[0]{optional},                    undef,              'reader missing' );
+is( $tab->[0]{optional}, undef,              'reader missing' );
 is( $tab->[1]{value},    POSIX::HUGE_VAL(),  'reader infinity' );
 is( $tab->[1]{optional}, -POSIX::HUGE_VAL(), 'reader negative infinity' );
 
@@ -45,7 +45,7 @@ for my $kind (
 }
 
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
-my @matrices = ( [], [ [0] ], [ [4] ], [[4,2,-2],[2,10,5],[-2,5,21]] );
+my @matrices = ( [], [ [0] ], [ [4] ], [ [ 4, 2, -2 ], [ 2, 10, 5 ], [ -2, 5, 21 ] ] );
 for my $s ( 1, 1e-200, 1e200 ) {
     push @matrices, [ [ 4 * $s, 2 * $s ], [ 2 * $s, 9 * $s ] ],
         [ [ 4 * $s, -2 * $s ], [ -2 * $s, $s ] ], [ [ 0, 0 ], [ 0, $s ] ];
@@ -83,8 +83,9 @@ for my $case (
 }
 for my $s ( 0.3, 1e-200, 1e200 ) {
     my $x = $u->new( 2, $s );
-    ok( close_enough( correlation( $x, $x ), 1 ), 'scaled correlation' );
-    ok(close_enough(correlation(erf($u->new(0,$s)),erfc($x)),0), 'disjoint transformed inputs');
+    ok( close_enough( correlation( $x,                      $x ),       1 ), 'scaled correlation' );
+    ok( close_enough( correlation( erf( $u->new( 0, $s ) ), erfc($x) ), 0 ),
+        'disjoint transformed inputs' );
     is( covariance( $x, $u->new( 2, $s ) ), 0, 'independent covariance' );
     ok( POSIX::isnan( correlation( $x, $u->exact(0) ) ), 'exact correlation undefined' );
     $count++;
