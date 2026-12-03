@@ -10,3 +10,5 @@ t/lib/Fixture.pm
 t/12-uncertain.t
 lib/Math/RiceMath/Uncertain/Mc.pm
 t/13-mc.t
+lib/Math/RiceMath/Uncertain/Fixed.pm
+t/14-fixed.t
