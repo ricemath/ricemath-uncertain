@@ -42,3 +42,4 @@
 5. Keep builds small (`nice -n 10`, `-j 2`). Run no other project's tests.
 6. Do not publish, push, or create remote repositories. The owner does the first publish.
 7. The Go module `go/` ports the public API with the Go standard library only (no `require`, no `go.sum`); Go rows edit only `go/` (the document row also `docs/go.md` and `README.md`), may add up to 6 new files, keep the Go steps of `tools/gate.sh` green, write a lint exception only as `//nolint:<linter> // reason`, and write `float64(x*y) + z` where a product feeds a sum.
+8. The Perl dist `perl/` (Math::RiceMath::Uncertain) is a pure-Perl port with no runtime dependency outside the Perl core (tests use Test2::V0); Perl rows edit only `perl/` (the document row also `docs/perl.md` and `README.md`), add at most 6 new files, keep the Perl steps of `tools/gate.sh` green, and write a lint exception only as `## no critic (Policy::Name) -- reason`.
