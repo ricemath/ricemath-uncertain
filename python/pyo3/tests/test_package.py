@@ -70,7 +70,7 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
         f'command() {{ [ "$2" != "{missing}" ]; }}; '
         'rustup() { printf "%s\\n" thumbv7em-none-eabihf aarch64-unknown-linux-gnu '
         "wasm32-unknown-unknown; }; "
-        '[() { if [ "$1" = -d ]; then return 0; fi; builtin [ "$@"; }; '
+        '[() { if builtin [ "$1" = -d ]; then return 0; fi; builtin [ "$@"; }; '
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
     )
     result = subprocess.run(
