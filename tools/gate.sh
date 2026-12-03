@@ -311,9 +311,13 @@ fi
 
 PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
+# Perl steps test tools with command -v and print SKIPPED lines on stderr, so the
+# pyo3 gate-skip test, which runs this tail with a stubbed have, counts only its own line.
+phave() { command -v "$1" >/dev/null 2>&1; }
+
 step "Perl: perl -c and podchecker (perl/)"
-if ! have perl >/dev/null; then
-  echo "SKIPPED: perl is not installed"
+if ! phave perl; then
+  echo "SKIPPED: perl is not installed" >&2
 else
   perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
   for f in $perl_files; do
