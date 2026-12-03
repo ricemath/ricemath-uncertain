@@ -1,13 +1,3 @@
-package Math::RiceMath::Uncertain::McResult;
-use strict;
-use warnings;
-sub new { my ( $class, %fields ) = @_; return bless \%fields, $class }
-
-sub agrees_with {
-    my ( $self, $linear, $rel_tol ) = @_;
-    return abs( $linear->std_dev() - $self->{std_dev} ) <= $rel_tol * $self->{std_dev};
-}
-
 package Math::RiceMath::Uncertain::Mc;
 use strict;
 use warnings;
@@ -18,8 +8,8 @@ our @EXPORT_OK = qw(monte_carlo);
 
 # Scoped integer arithmetic wraps modulo 2^64 without conversion to floating point.
 # Shifts outside this scope are logical, including for words with the top bit set.
-sub _mul { use integer; return $_[0] * $_[1] }
-sub _add { use integer; return $_[0] + $_[1] }
+sub _mul { my ( $a, $b ) = @_; use integer; return $a * $b }
+sub _add { my ( $a, $b ) = @_; use integer; return $a + $b }
 
 sub _rotate {
     my ( $word, $n ) = @_;
@@ -90,6 +80,7 @@ sub monte_carlo {
         samples => $samples,
         map { $_ => POSIX::nan() } qw(mean std_dev low high)
     );
+    ## no critic (Subroutines::ProtectPrivateSubs) -- Reuse the crate-equivalent Cholesky factorization.
     my $lower
         = eval { Math::RiceMath::Uncertain::Uncertain::_cholesky( covariance_matrix($inputs) ) };
     return $result if !$lower || $samples == 0;
@@ -116,6 +107,17 @@ sub monte_carlo {
     $result->{high} = $ys[ _rank( $samples, 975 ) ];
     return $result;
 }
+## no critic (Modules::ProhibitMultiplePackages) -- The Rust module includes its result type.
+package Math::RiceMath::Uncertain::McResult;
+use strict;
+use warnings;
+sub new { my ( $class, %fields ) = @_; return bless \%fields, $class }
+
+sub agrees_with {
+    my ( $self, $linear, $rel_tol ) = @_;
+    return abs( $linear->std_dev() - $self->{std_dev} ) <= $rel_tol * $self->{std_dev};
+}
+
 1;
 __END__
 

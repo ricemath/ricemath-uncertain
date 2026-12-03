@@ -28,15 +28,17 @@ my $count = 0;
 # Given Rust stream pins, when replayed, then integer digits match exactly.
 # Floating summaries use the Rust statistical tolerance: Perl uses host libm.
 my $rust   = source("src/mc.rs");
-my @blocks = $rust =~ /let\s+seed\s*=\s*([\d_]+)(?:u64|_u64);(.*?)(?=\n        \})/xsg;
+my @blocks = $rust =~ /let\s+seed\s*=\s*([\d_]+)(?:u64|_u64);(.*?)(?=\n[ ]{8}\})/xsg;
 while (@blocks) {
     my ( $seed, $block ) = splice @blocks, 0, 2;
     $seed =~ s/_//xg;
     my @arrays = $block =~ /let\s+expected\s*=\s*\[(.*?)\];/xsg;
-    my $rng    = Math::RiceMath::Uncertain::Mc::_rng_new($seed);
-    my @bits   = $arrays[0] =~ /([\d_]+)/xg;
+    ## no critic (Subroutines::ProtectPrivateSubs) -- Replay the Rust unit tests of the internal generator.
+    my $rng  = Math::RiceMath::Uncertain::Mc::_rng_new($seed);
+    my @bits = $arrays[0] =~ /([\d_]+)/xg;
     for my $bits (@bits) {
         $bits =~ s/_//xg;
+        ## no critic (Subroutines::ProtectPrivateSubs) -- Pin unsigned stream digits before floating conversion.
         is( "" . Math::RiceMath::Uncertain::Mc::_next($rng), $bits, "u64 stream seed $seed" );
     }
     my ($summary) = $block =~ /\[r.mean,\s*r.std_dev,\s*r.low,\s*r.high\].*?\[([^\]]+)\]/xs;
