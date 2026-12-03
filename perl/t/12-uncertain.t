@@ -7,7 +7,7 @@ use lib "$FindBin::Bin/lib";
 use POSIX ();
 use JSON::PP qw(decode_json);
 use Carp qw(croak);
-use Fixture qw(rows number close_enough);
+use Fixture qw(rows close_enough);
 use Math::RiceMath::Uncertain qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 my $u = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
@@ -50,7 +50,7 @@ my $cases = decode_json(do { local $/ = undef; <$cfh> })->{cases};
 close $cfh;
 for my $route (qw(o x)) {
     open my $fh, '<', "$FindBin::Bin/../../tests/fixtures/math_$route.jsonl" or croak $!;
-    my $header = decode_json(<$fh>);
+    my $header = decode_json(scalar <$fh>);
     while (my $line = <$fh>) {
         my $r = decode_json($line);
         my $c = $cases->[$r->{id}];
@@ -61,7 +61,7 @@ for my $route (qw(o x)) {
         my $tol = $header->{tolerance_rel_by_function}{$r->{function}} // $header->{tolerance_rel};
         for my $field (qw(nominal std_dev)) {
             next if $route eq 'x' && $r->{x_skip}{$field};
-            my $b = number($r->{$field});
+            my $b = Fixture::number($r->{$field});
             ok(close_enough($v->$field(), $b, $b == 0 ? 1 : abs($b), $tol), "$route $r->{id} $field");
         }
         $count++;
