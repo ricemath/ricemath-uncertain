@@ -6,3 +6,5 @@ Tests written first and fail on missing Fixture module as expected; port now fol
 Focused replay now passes 407 cases (757 assertions) across both oracle routes and Rust matrix cases; fixing lint findings and expanding boundary and helper coverage next.
 Full gate is running; Perl lint passes after typed-error inheritance and explicit argument fixes. Tightened symmetry error precedence and added singular, scaled, NaN and reader checks.
 Perl suite passes 411 replay rows; added Gram-matrix, opposite-slope and exact Cholesky tolerance boundary checks. Gate has passed initial lint and Rust core tests and continues through platform configurations.
+Expanded Perl suite passes 864 assertions in six seconds, with 411 replay rows. POD and lint are clean; exact tolerance boundary tests pass. Gate continues through alloc/no-std checks.
+Manual special-float probes agree with the Rust nominal and U4 contracts; no implementation failures found. Waiting for the required full gate to finish its remaining feature/platform and language checks.
