@@ -18,6 +18,8 @@ sub new {
 
 package Math::RiceMath::Uncertain::Uncertain;
 use POSIX ();
+use Exporter 'import';
+our @EXPORT_OK = qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 
 sub new {
     my ( $class, $nominal, $std_dev ) = @_;
