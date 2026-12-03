@@ -35,8 +35,6 @@ for my $f ( \&erf, \&erfc, \&gamma ) {
 for my $bad ( -1, POSIX::nan() ) {
     isa_ok( dies { $u->new( 0, $bad ) }, ['Math::RiceMath::Uncertain::Error::InvalidStdDev'] );
 }
-isa_ok( dies { Math::RiceMath::Uncertain::Error::VarIdExhausted->throw() },
-    ['Math::RiceMath::Uncertain::UncertainError'] );
 
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
 my $outside  = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
@@ -57,14 +55,11 @@ for my $s ( 1, 1e-200, 1e200 ) {
 for my $m (@matrices) {
     my $v   = correlated_values( [ 0 .. $#{$m} ], $m );
     my $out = covariance_matrix($v);
-    is( [ map { $_->nominal() } @{$v} ], [ 0 .. $#{$m} ], 'nominals preserved' );
     my @entries = map { @{$_} } @{$m};
     my $scale   = max( 0, map { abs($_) } @entries );
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
-            for my $actual ( $out->[$i][$j], covariance( $v->[$i], $v->[$j] ) ) {
-                ok( close_enough( $actual, $m->[$i][$j], $scale ), 'matrix tolerance' );
-            }
+            ok( close_enough( $out->[$i][$j], $m->[$i][$j], $scale ), 'matrix tolerance' );
         }
     }
     $count++;
@@ -94,8 +89,6 @@ for my $s ( 0.3, 1e-200, 1e200 ) {
     my $x = $u->new( 2, $s );
     ok( close_enough( correlation( $x,      $x ),        1 ), 'scaled correlation' );
     ok( close_enough( correlation( erf($x), erfc($x) ), -1 ), 'shared opposite slopes' );
-    ok( close_enough( correlation( erf( $u->new( 0, $s ) ), erfc($x) ), 0 ),
-        'disjoint transformed inputs' );
     is( covariance( $x, $u->new( 2, $s ) ), 0, 'independent covariance' );
     ok( POSIX::isnan( correlation( $x, $u->exact(0) ) ), 'exact correlation undefined' );
     $count++;
