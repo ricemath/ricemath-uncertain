@@ -36,12 +36,19 @@ is( $tab->[0]{optional}, undef,              'reader missing' );
 is( $tab->[1]{value},    POSIX::HUGE_VAL(),  'reader infinity' );
 is( $tab->[1]{optional}, -POSIX::HUGE_VAL(), 'reader negative infinity' );
 
-# Given special-float edges, when propagated, then U4 and exact-value rules hold.
+# Given Rust special-float edges, when propagated, then exact values retain zero uncertainty.
+my @edges = ( POSIX::nan(), POSIX::HUGE_VAL(), -POSIX::HUGE_VAL(), -0.0, 0,
+    POSIX::nextafter( 0, 1 ), POSIX::DBL_MAX(), -POSIX::DBL_MAX() );
 for my $f ( \&erf, \&erfc, \&gamma ) {
-    my $v = $f->( $u->new( POSIX::nan(), 0 ) );
-    ok( POSIX::isnan( $v->std_dev() ), 'undefined derivative survives zero deviation' );
-    is( $f->( $u->exact( POSIX::nan() ) )->std_dev(), 0, 'exact edge has zero deviation' );
-    $count++;
+    for my $n (@edges) {
+        for my $s ( 0, 1, POSIX::HUGE_VAL() ) {
+            my $v = $f->( $u->new( $n, $s ) );
+            ok( POSIX::isnan( $v->std_dev() ), 'undefined derivative survives zero deviation' )
+                if POSIX::isnan($n);
+            is( $f->( $u->exact($n) )->std_dev(), 0, 'exact edge has zero deviation' );
+            $count++;
+        }
+    }
 }
 for my $bad ( -1, POSIX::nan() ) {
     isa_ok( dies { $u->new( 0, $bad ) }, ['Math::RiceMath::Uncertain::Error::InvalidStdDev'] );
@@ -75,6 +82,7 @@ for my $s ( 1, 1e-200, 1e200 ) {
 for my $m (@matrices) {
     my $v     = correlated_values( [ 0 .. $#{$m} ], $m );
     my $out   = covariance_matrix($v);
+    is( [ map { $_->nominal() } @{$v} ], [ 0 .. $#{$m} ], 'nominals preserved' );
     my $scale = 0;
     for my $row ( @{$m} ) {
         for ( @{$row} ) { $scale = abs($_) if abs($_) > $scale }
