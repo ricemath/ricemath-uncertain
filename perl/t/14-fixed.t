@@ -45,7 +45,7 @@ for my $kind (qw(arith math)) {
             my @units = map { UncertainN->input(4, $_, $nom[$_], 1) } 0 .. $#{$case->{nominals}};
             my $d = evaluate($case->{expression}, \@units)->derivatives();
             my @got = ($v->nominal(), $v->std_dev(), @{$d}[0 .. $#units]);
-            my @want = ($row->{nominal}, $row->{std_dev}, @{$row->{derivatives}});
+            my @want = ($row->{nominal}, $row->{std_dev}, @{$row->{derivatives} // []});
             my @names = ('nominal', 'std_dev', map { "d$_" } 0 .. $#units);
             my $tol = $header->{tolerance_rel_by_function}{$case->{function} // q{}} // $header->{tolerance_rel};
             if ($case->{undefined_derivative}) {
