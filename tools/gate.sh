@@ -309,4 +309,48 @@ else
   fi
 fi
 
+PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
+
+step "Perl: perl -c and podchecker (perl/)"
+if ! have perl >/dev/null; then
+  echo "SKIPPED: perl is not installed"
+else
+  perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+  for f in $perl_files; do
+    perl -Iperl/lib -c "$f"
+  done
+  if have podchecker >/dev/null; then
+    for f in $(find perl -type f -name '*.pm' | sort); do
+      podchecker -warnings -warnings "$f"
+    done
+  fi
+fi
+
+step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
+if have perl >/dev/null; then
+  if have perlcritic >/dev/null; then
+    perlcritic --profile perl/.perlcriticrc $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
+  fi
+  if grep -rnE '## *no critic' perl | grep -vE '## *no critic *\([A-Za-z:]+\) -- .+'; then
+    echo "FAIL: a no critic line has no named policy and reason"
+    exit 1
+  fi
+fi
+
+step "Perl: perltidy -st shows no change"
+if have perltidy >/dev/null; then
+  for f in $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort); do
+    perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
+  done
+fi
+
+step "Perl: tests under prove"
+if ! have perl >/dev/null; then
+  :
+elif ! perl -MTest2::V0 -e1 >/dev/null 2>&1; then
+  echo "SKIPPED: Perl module Test2::V0 is not installed"
+else
+  prove -I perl/lib -r perl/t
+fi
+
 printf '\ngate: green\n'
