@@ -39,7 +39,6 @@ sub close_enough {
     return $actual == $expected  if !POSIX::isfinite($expected);
     $scale //= abs($expected) > 1 ? abs($expected) : 1;
 
-    # docs/core-spec.md, analytic and matrix round-trip tolerance.
     $tolerance //= $core_tolerance;
     return abs( $actual - $expected ) <= $tolerance * $scale;
 }

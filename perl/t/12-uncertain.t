@@ -126,4 +126,3 @@ sub replay_math {
 replay_math($_) for qw(o x);
 diag("Replayed $count rows");
 done_testing;
-1;
