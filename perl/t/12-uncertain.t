@@ -14,7 +14,7 @@ use Math::RiceMath::Uncertain
 my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
 
-sub close {
+sub check_close {
     my ( $a, $b, @bounds ) = @_;
     ok( close_enough( $a, $b, @bounds ), 'Rust tolerance' );
     return;
@@ -100,8 +100,8 @@ for my $m (@matrices) {
     }
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
-            close( $out->[$i][$j],                   $m->[$i][$j], $scale );
-            close( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale );
+            check_close( $out->[$i][$j],                   $m->[$i][$j], $scale );
+            check_close( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale );
         }
     }
     $count++;
