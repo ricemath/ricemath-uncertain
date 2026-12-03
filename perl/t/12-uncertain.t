@@ -120,7 +120,8 @@ for my $case (
 }
 for my $s ( 0.3, 1e-200, 1e200 ) {
     my $x = $u->new( 2, $s );
-    ok( close_enough( correlation( $x,                      $x ),       1 ), 'scaled correlation' );
+    ok( close_enough( correlation( $x,      $x ),        1 ), 'scaled correlation' );
+    ok( close_enough( correlation( erf($x), erfc($x) ), -1 ), 'shared opposite slopes' );
     ok( close_enough( correlation( erf( $u->new( 0, $s ) ), erfc($x) ), 0 ),
         'disjoint transformed inputs' );
     is( covariance( $x, $u->new( 2, $s ) ), 0, 'independent covariance' );
