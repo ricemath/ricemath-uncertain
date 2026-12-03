@@ -4,3 +4,7 @@ lib/Math/RiceMath/Uncertain.pm
 Makefile.PL
 MANIFEST
 t/00-dist.t
+lib/Math/RiceMath/Uncertain/Error.pm
+lib/Math/RiceMath/Uncertain/Uncertain.pm
+t/lib/Fixture.pm
+t/12-uncertain.t
