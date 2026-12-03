@@ -34,6 +34,9 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
+step "gate prerequisite regression tests"
+node --test .github/workflows/gate-prerequisites.mjs
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
@@ -48,15 +51,13 @@ python3 -I tools/lint/check_fn_docs.py
 step "C lint v1"
 C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
 [ -n "$C_FILES" ] || fail "no C files found for C lint"
-{
-  W="-Wall -Wextra -Wpedantic -Werror"
-  cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
-  for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
-  for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
-  if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
-  clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC;
-  cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES;
-}
+W="-Wall -Wextra -Wpedantic -Werror"
+cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
+for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
+for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
+if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
+clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC;
+cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES;
 step "JavaScript lint v1"
 for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort); do node --check "$f"; done
 tsc -p tools/lint/tsconfig.lint.json
@@ -179,29 +180,23 @@ step "wasm module: example of docs/wasm.md under Node, output as in the document
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
 export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
 step "Go: build, vet, standard library only (go/)"
-{
-  test ! -e go/go.sum
-  ! grep -q '^require' go/go.mod
-  (
-    cd go
-    go build ./...
-    go vet ./...
-  )
-}
+test ! -e go/go.sum
+! grep -q '^require' go/go.mod
+(
+  cd go
+  go build ./...
+  go vet ./...
+)
 step "Go: gofumpt -l and goimports -l print nothing"
-{
-  for tool in gofumpt goimports; do
-      out=$("$tool" -l go)
-      if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-  done
-}
+for tool in gofumpt goimports; do
+    out=$("$tool" -l go)
+    if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
+done
 step "Go: staticcheck and golangci-lint"
-{
-  for tool in staticcheck golangci-lint; do
-      if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...);
-      else (cd go && golangci-lint run ./...); fi
-  done
-}
+for tool in staticcheck golangci-lint; do
+    if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...);
+    else (cd go && golangci-lint run ./...); fi
+done
 step "Go: tests with the race detector, benchmarks once"
 (
   cd go
@@ -209,17 +204,13 @@ step "Go: tests with the race detector, benchmarks once"
   CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...
 )
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
-{
-  for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
-    (cd go && export CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}"; go build ./...; if [ "$GOARCH" = s390x ]; then go vet ./...; fi)
-  done
-}
+for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
+  (cd go && export CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}"; go build ./...; if [ "$GOARCH" = s390x ]; then go vet ./...; fi)
+done
 
 step "Python: ruff check and ruff format --check (python/)"
-{
-  ruff check --config tools/lint/ruff.toml python
-  ruff format --config tools/lint/ruff.toml --check python
-}
+ruff check --config tools/lint/ruff.toml python
+ruff format --config tools/lint/ruff.toml --check python
 step "Python: package tests under pytest (ctypes over the C library)"
   mkdir -p target/python
   cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/python/core_results.jsonl
