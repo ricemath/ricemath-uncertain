@@ -15,14 +15,17 @@ my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
 
 # Given overlapping sorted identities, when merged in either order, then only shared inputs count.
-my @basis = map { $u->new( 0, $_ ) } ( 2, 3, 4 );
+my @basis   = map { $u->new( 0, $_ ) } ( 2, 3, 4 );
 my @overlap = map {
-    bless { nominal => 0,
+    bless {
+        nominal     => 0,
         derivatives => [ map { $basis[$_]{derivatives}[0] } @{$_} ],
-        std_devs => [ map { $basis[$_]{std_devs}[0] } @{$_} ] }, $u
+        std_devs    => [ map { $basis[$_]{std_devs}[0] } @{$_} ]
+        },
+        $u
 } ( [ 0, 1 ], [ 1, 2 ] );
-is( covariance( @overlap ), 9, 'sparse covariance forward' );
-is( covariance( reverse @overlap ), 9, 'sparse covariance reverse' );
+is( covariance(@overlap),                   9,  'sparse covariance forward' );
+is( covariance( reverse @overlap ),         9,  'sparse covariance reverse' );
 is( covariance( $overlap[0], $overlap[0] ), 13, 'sparse covariance self' );
 $count++;
 
@@ -37,8 +40,10 @@ is( $tab->[1]{value},    POSIX::HUGE_VAL(),  'reader infinity' );
 is( $tab->[1]{optional}, -POSIX::HUGE_VAL(), 'reader negative infinity' );
 
 # Given Rust special-float edges, when propagated, then exact values retain zero uncertainty.
-my @edges = ( POSIX::nan(), POSIX::HUGE_VAL(), -POSIX::HUGE_VAL(), -0.0, 0,
-    POSIX::nextafter( 0, 1 ), POSIX::DBL_MAX(), -POSIX::DBL_MAX() );
+my @edges = (
+    POSIX::nan(),     POSIX::HUGE_VAL(), -POSIX::HUGE_VAL(), -0.0, 0, POSIX::nextafter( 0, 1 ),
+    POSIX::DBL_MAX(), -POSIX::DBL_MAX()
+);
 for my $f ( \&erf, \&erfc, \&gamma ) {
     for my $n (@edges) {
         for my $s ( 0, 1, POSIX::HUGE_VAL() ) {
@@ -80,8 +85,8 @@ for my $s ( 1, 1e-200, 1e200 ) {
         [ [ 4 * $s, -2 * $s ], [ -2 * $s, $s ] ], [ [ 0, 0 ], [ 0, $s ] ];
 }
 for my $m (@matrices) {
-    my $v     = correlated_values( [ 0 .. $#{$m} ], $m );
-    my $out   = covariance_matrix($v);
+    my $v   = correlated_values( [ 0 .. $#{$m} ], $m );
+    my $out = covariance_matrix($v);
     is( [ map { $_->nominal() } @{$v} ], [ 0 .. $#{$m} ], 'nominals preserved' );
     my $scale = 0;
     for my $row ( @{$m} ) {
@@ -129,7 +134,6 @@ sub replay_math {
     open my $cfh, '<', "$FindBin::Bin/../../tools/oracle/cases_math.json" or croak $!;
     my $cases = decode_json( do { local $/ = undef; <$cfh> } )->{cases};
     close $cfh;
-
     ## no critic (InputOutput::RequireBriefOpen) -- Stream oracle rows while replaying them.
     open my $fh, '<', "$FindBin::Bin/../../tests/fixtures/math_$route.jsonl" or croak $!;
     my $header = decode_json( scalar <$fh> );

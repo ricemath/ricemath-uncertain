@@ -6,7 +6,6 @@ use warnings;
 use Math::BigInt;
 use Math::RiceMath::Uncertain::Error;
 my $next_id = Math::BigInt->new(0);
-
 sub new {
     my ($class) = @_;
     Math::RiceMath::Uncertain::Error::VarIdExhausted->throw()
@@ -15,12 +14,10 @@ sub new {
     $next_id->binc();
     return $id;
 }
-
 package Math::RiceMath::Uncertain::Uncertain;
 use POSIX ();
 use Exporter 'import';
 our @EXPORT_OK = qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
-
 sub new {
     my ( $class, $nominal, $std_dev ) = @_;
     Math::RiceMath::Uncertain::Error::InvalidStdDev->throw()
@@ -31,14 +28,12 @@ sub new {
         std_devs    => [$std_dev]
     }, $class;
 }
-
 sub exact {
     my ( $class, $value ) = @_;
     return bless { nominal => $value, derivatives => [], std_devs => [] }, $class;
 }
 sub nominal     { my ($self) = @_; return $self->{nominal} }
 sub derivatives { my ($self) = @_; return $self->{derivatives} }
-
 sub std_dev {
     my ($self) = @_;
     my $norm = 0;
@@ -50,7 +45,6 @@ sub std_dev {
     return $norm;
 }
 sub variance { my ($self) = @_; return covariance( $self, $self ) }
-
 sub _scaled_covariance {
     my ( $a, $b, $sa, $sb ) = @_;
     my ( $i, $j, $sum ) = ( 0, 0, 0 );
@@ -69,13 +63,11 @@ sub _scaled_covariance {
     return $sum;
 }
 sub covariance { my ( $a, $b ) = @_; return _scaled_covariance( $a, $b, 1, 1 ) }
-
 sub correlation {
     my ( $a,  $b )  = @_;
     my ( $sa, $sb ) = ( $a->std_dev(), $b->std_dev() );
     return $sa == 0 || $sb == 0 ? POSIX::nan() : _scaled_covariance( $a, $b, $sa, $sb );
 }
-
 sub covariance_matrix {
     my ($values) = @_;
     my @out;
@@ -87,7 +79,6 @@ sub covariance_matrix {
     return \@out;
 }
 sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
-
 sub _cholesky {
     my ($cov) = @_;
     my $scale = 0;
@@ -124,7 +115,6 @@ sub _cholesky {
     }
     return \@lower;
 }
-
 sub correlated_values {
     my ( $nominals, $cov ) = @_;
     _fail('DimensionMismatch') if @{$cov} != @{$nominals} || grep { @{$_} != @{$nominals} } @{$cov};
@@ -142,7 +132,6 @@ sub correlated_values {
     }
     return \@out;
 }
-
 sub _digamma {
     my ($x) = @_;
     return POSIX::nan()
@@ -155,20 +144,13 @@ sub _digamma {
     my $correction = 0;
     while ( $x < 16 ) { $correction -= 1 / $x; $x += 1 }
     my $z      = 1 / $x / $x;
-    my $series = $z * (
-        1 / 12 - $z * (
-            1 / 120 - $z * (
-                1 / 252 - $z * (
-                    1 / 240
-                        - $z
-                        * ( 1 / 132 - $z * ( 691 / 32760 - $z * ( 1 / 12 - $z * 3617 / 8160 ) ) )
-                )
-            )
-        )
-    );
+    my $series = 3617 / 8160;
+    for my $c ( 1 / 12, 691 / 32760, 1 / 132, 1 / 240, 1 / 252, 1 / 120, 1 / 12 ) {
+        $series = $c - $z * $series;
+    }
+    $series *= $z;
     return $correction + log($x) - 0.5 / $x - $series;
 }
-
 sub _special {
     my ( $value, $name ) = @_;
     my $x = $value->{nominal};
