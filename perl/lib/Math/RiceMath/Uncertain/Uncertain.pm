@@ -30,7 +30,7 @@ sub new {
     return $value;
 }
 
-sub exact { return bless { nominal => $_[1], derivatives => [], std_devs => [] }, $_[0] }
+sub exact       { return bless { nominal => $_[1], derivatives => [], std_devs => [] }, $_[0] }
 sub nominal     { my ($self) = @_; return $self->{nominal} }
 sub derivatives { my ($self) = @_; return $self->{derivatives} }
 
@@ -162,9 +162,3 @@ sub erf   { my ($value) = @_; return _special( $value, 'erf' ) }
 sub erfc  { my ($value) = @_; return _special( $value, 'erfc' ) }
 sub gamma { my ($value) = @_; return _special( $value, 'gamma' ) }
 1;
-__END__
-=head1 NAME
-
-Math::RiceMath::Uncertain::Uncertain - correlated first-order values
-
-=cut
