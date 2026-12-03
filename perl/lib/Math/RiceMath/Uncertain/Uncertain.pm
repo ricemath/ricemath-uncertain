@@ -117,13 +117,14 @@ sub correlated_values {
     my @ids   = map { Math::RiceMath::Uncertain::VarId->new() } @{$nominals};
     my @out;
     for my $i ( 0 .. $#{$nominals} ) {
-        my $v = __PACKAGE__->exact( $nominals->[$i] );
-        for my $j ( 0 .. $i ) {
-            next if $lower->[$i][$j] == 0;
-            push @{ $v->{derivatives} }, [ $ids[$j], $lower->[$i][$j] ];
-            push @{ $v->{std_devs} },    1;
-        }
-        push @out, $v;
+        my @columns = grep { $lower->[$i][$_] != 0 } 0 .. $i;
+        push @out,
+            bless {
+            nominal     => $nominals->[$i],
+            derivatives => [ map { [ $ids[$_], $lower->[$i][$_] ] } @columns ],
+            std_devs    => [ (1) x @columns ]
+            },
+            __PACKAGE__;
     }
     return \@out;
 }

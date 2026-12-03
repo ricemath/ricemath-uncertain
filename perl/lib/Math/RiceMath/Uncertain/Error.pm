@@ -2,7 +2,6 @@ package Math::RiceMath::Uncertain::Error;
 use strict;
 use warnings;
 use Carp qw(croak);
-## no critic (Modules::ProhibitMultiplePackages) -- Variant classes share their Rust module file.
 use overload '""' => 'message', fallback => 1;
 my %messages = (
     InvalidStdDev           => 'standard deviation must be nonnegative and not NaN',
@@ -22,10 +21,7 @@ sub kind    { my ($self) = @_; return $self->{kind} }
 sub message { my ($self) = @_; return $self->{message} }
 sub throw   { my ( $class, @args ) = @_; croak $class->new(@args) }
 
-package Math::RiceMath::Uncertain::UncertainError;
-use parent -norequire, 'Math::RiceMath::Uncertain::Error';
-
-package Math::RiceMath::Uncertain::Error;
+@Math::RiceMath::Uncertain::UncertainError::ISA = (__PACKAGE__);
 
 # Install the six unit-variant subclasses without separate module files.
 for my $kind ( keys %messages ) {

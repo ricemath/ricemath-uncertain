@@ -84,8 +84,10 @@ for my $case (
     [ [ [ 1,            0 ], [ 0, POSIX::HUGE_VAL() ] ], 'NonFiniteCovariance' ]
     )
 {
-    my $error = dies { correlated_values( [ 0, 0 ], $case->[0] ) };
-    isa_ok( $error, ["Math::RiceMath::Uncertain::Error::$case->[1]"] );
+    isa_ok(
+        dies { correlated_values( [ 0, 0 ], $case->[0] ) },
+        ["Math::RiceMath::Uncertain::Error::$case->[1]"]
+    );
     $count++;
 }
 for my $s ( 0.3, 1e-200, 1e200 ) {
@@ -100,8 +102,7 @@ for my $s ( 0.3, 1e-200, 1e200 ) {
 }
 
 # Given both committed oracle routes, when special functions run, then Rust tolerances hold.
-sub replay_math {
-    my ($route) = @_;
+for my $route (qw(o x)) {
     open my $cfh, '<', "$FindBin::Bin/../../tools/oracle/cases_math.json" or croak $!;
     my $cases = decode_json( do { local $/ = undef; <$cfh> } )->{cases};
     close $cfh;
@@ -126,9 +127,7 @@ sub replay_math {
         $count++;
     }
     close $fh;
-    return;
 }
-replay_math($_) for qw(o x);
 diag("Replayed $count rows");
 done_testing;
 1;
