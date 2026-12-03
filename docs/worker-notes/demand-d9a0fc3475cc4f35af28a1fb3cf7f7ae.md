@@ -1,4 +1,0 @@
-- Plan: find why tools/gate.sh is red ("required tool perlcritic is not installed") and fix the cause in the repo, not the gate.
-- Read tools/gate.sh, .github/workflows/gate-prerequisites.mjs and gate-setup.sh. The tool list, the node prerequisite tests and the CI setup (libperl-critic-perl) agree on perlcritic. No repo defect found.
-- `node --test` and `command -v` were refused by the sandbox (permission prompt), so I did not run them and did not retry.
-- Result: the red gate comes from perlcritic missing on this machine. I cannot install it (no network, no sudo). No source change; the gate is not weakened.
