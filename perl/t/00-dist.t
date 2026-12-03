@@ -8,17 +8,16 @@ use File::Find;
 use File::Spec;
 use FindBin;
 
-my $root = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
+my $root          = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $manifest_file = File::Spec->catfile( $root, 'MANIFEST' );
 
 open my $fh, '<', $manifest_file or croak "cannot open $manifest_file: $!";
-my @listed = grep { length } map { s/\s+.*\z//xr } <$fh>;
+my @listed = grep {length} map {s/\s+.*\z//xr} <$fh>;
 close $fh;
 
 my @found;
 find(
-    {
-        no_chdir => 1,
+    {   no_chdir => 1,
         wanted   => sub {
             return if -d $File::Find::name;
             my $rel = File::Spec->abs2rel( $File::Find::name, $root );
@@ -41,7 +40,7 @@ while ( my $line = <$cfh> ) {
 }
 close $cfh;
 
-require_ok('Math::RiceMath::Uncertain');
+ok( lives { require Math::RiceMath::Uncertain; }, 'module loads' );
 is( $Math::RiceMath::Uncertain::VERSION, $cargo_version, 'VERSION equals Cargo.toml version' );
 
 done_testing;
