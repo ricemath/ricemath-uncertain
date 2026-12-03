@@ -2,6 +2,15 @@
  * @typedef {import('./uncertain.d.ts').UncertainModule} UncertainModule
  * @typedef {import('./uncertain.d.ts').Uncertain} PublicUncertain
  * @typedef {Uncertain & PublicUncertain} UncertainValue
+ * @typedef {Uncertain & Record<string, (this: Uncertain) => UncertainValue>} UnaryPrototype
+ * @typedef {Uncertain & Record<string, (this: Uncertain) => number>} GetterPrototype
+ * @typedef {Uncertain & Record<string,
+ *   (this: Uncertain, b: PublicUncertain) => UncertainValue>} BinaryPrototype
+ * @typedef {Uncertain & Record<string,
+ *   (this: Uncertain, argument: number) => UncertainValue>} ScalarPrototype
+ * @typedef {(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module,
+ *   imports: WebAssembly.Imports) => Promise<WebAssembly.Instance |
+ *   WebAssembly.WebAssemblyInstantiatedSource>} Instantiate
  * @typedef {(...args: number[]) => number} ScalarExport
  * @typedef {{
  *   memory: WebAssembly.Memory,
@@ -83,8 +92,7 @@ function call(state, name, args, owned = true) {
       : new DataView(state.memory.buffer).getFloat64(out, true);
   });
 }
-/** An owned value; free every result explicitly. State and handle are internal.
- */
+/** An owned value; free every result explicitly. State and handle are internal. */
 export class Uncertain {
   /** @param {WasmState} state @param {number} pointer */
   constructor(state, pointer) { this[stateKey] = state; this[handleKey] = pointer; }
@@ -103,19 +111,19 @@ const unary = {
 };
 for (const [js, c] of Object.entries(unary)) {
   /** @returns {UncertainValue} */
-  /** @type {Uncertain & Record<string, (this: Uncertain) => UncertainValue | number>} */ (Uncertain.prototype)[js] = function () { return call(this[stateKey], c, [this[handleKey]]); };
+  /** @type {UnaryPrototype} */ (Uncertain.prototype)[js] = function () { return call(this[stateKey], c, [this[handleKey]]); };
 }
 for (const [js, c] of Object.entries({ nominal: 'nominal', stdDev: 'std_dev', variance: 'variance' })) {
   /** @returns {number} */
-  /** @type {Uncertain & Record<string, (this: Uncertain) => UncertainValue | number>} */ (Uncertain.prototype)[js] = function () { return call(this[stateKey], c, [this[handleKey]], false); };
+  /** @type {GetterPrototype} */ (Uncertain.prototype)[js] = function () { return call(this[stateKey], c, [this[handleKey]], false); };
 }
 for (const name of ['add', 'sub', 'mul', 'div', 'pow', 'atan2', 'hypot']) {
   /** @param {PublicUncertain} b @returns {UncertainValue} */
-  /** @type {Uncertain & Record<string, (this: Uncertain, b: PublicUncertain) => UncertainValue>} */ (Uncertain.prototype)[name] = function (b) { return call(this[stateKey], name, [this[handleKey], handle(this[stateKey], b)]); };
+  /** @type {BinaryPrototype} */ (Uncertain.prototype)[name] = function (b) { return call(this[stateKey], name, [this[handleKey], handle(this[stateKey], b)]); };
 }
 for (const name of ['log', 'powf', 'powi']) {
   /** @param {number} argument @returns {UncertainValue} */
-  /** @type {Uncertain & Record<string, (this: Uncertain, argument: number) => UncertainValue>} */ (Uncertain.prototype)[name] = function (argument) {
+  /** @type {ScalarPrototype} */ (Uncertain.prototype)[name] = function (argument) {
     if (name === 'powi' && (!Number.isInteger(argument) || argument < -2147483648 || argument > 2147483647)) {
       throw new RangeError('Exponent must be an i32 integer');
     }
@@ -127,10 +135,8 @@ for (const name of ['log', 'powf', 'powi']) {
  * @returns {Promise<UncertainModule>}
  */
 export async function load(source) {
-  /** @type {Map<number, (values: Float64Array) => number>} */
-  const callbacks = new Map();
-  /** @type {Map<number, unknown>} */
-  const errors = new Map();
+  const callbacks = /** @type {Map<number, (values: Float64Array) => number>} */ (new Map()),
+    errors = /** @type {Map<number, unknown>} */ (new Map());
   let nextCallback = 1;
   /** @param {number} id @param {number} ptr @param {number} n @returns {number} */
   const rm_wasm_host_call = (id, ptr, n) => {
@@ -144,8 +150,8 @@ export async function load(source) {
       return NaN;
     }
   };
-  /** @type {WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource} */
-  const result = await WebAssembly.instantiate(/** @type {BufferSource} */ (source), { env: { rm_wasm_host_call } });
+  // The two instantiate overloads return different shapes for bytes and compiled modules.
+  const result = await /** @type {Instantiate} */ (WebAssembly.instantiate)(source, { env: { rm_wasm_host_call } });
   const state = /** @type {WasmState} */ (/** @type {unknown} */ (
     (result instanceof WebAssembly.Instance ? result : result.instance).exports));
   return {
