@@ -1,6 +1,0 @@
-UNCERTAIN-CI-RUNS-THE-GATE-SCRIPT: worker notes, gate blocked by missing perlcritic
-
-The gate stops at "required tool perlcritic is not installed". The tool is
-missing on this machine; no source change is needed or made. Notes only.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
