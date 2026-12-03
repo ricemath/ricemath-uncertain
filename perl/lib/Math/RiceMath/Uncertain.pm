@@ -6,8 +6,10 @@ our $VERSION = '0.1.0';
 use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
+use Math::RiceMath::Uncertain::Mc qw(monte_carlo);
 our @EXPORT_OK
-    = qw(VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
+    = qw(McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
+sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
 sub Uncertain      { return 'Math::RiceMath::Uncertain::Uncertain' }
 sub UncertainError { return 'Math::RiceMath::Uncertain::UncertainError' }
@@ -24,6 +26,11 @@ Math::RiceMath::Uncertain - pure-Perl port of the ricemath uncertain crate
     print $Math::RiceMath::Uncertain::VERSION, "\n";
 
 =head1 DESCRIPTION
+
+C<monte_carlo(inputs, f, samples, seed)> propagates correlated normal draws.
+C<f> receives an array reference. C<McResult> names the summary class;
+C<new(%fields)> stores C<samples>, C<mean>, C<std_dev>, C<low>, C<high>.
+C<agrees_with(linear, rel_tol)> compares sample and linear standard deviations.
 
 Core-only pure Perl. C<VarId>, C<Uncertain>, C<UncertainError> name classes.
 C<new(nominal,std_dev)> creates an input; C<exact(value)> a constant. Accessors:
