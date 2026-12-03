@@ -102,7 +102,8 @@ for my $s ( 0.3, 1e-200, 1e200 ) {
 }
 
 # Given both committed oracle routes, when special functions run, then Rust tolerances hold.
-for my $route (qw(o x)) {
+sub replay_math {
+    my ($route) = @_;
     open my $cfh, '<', "$FindBin::Bin/../../tools/oracle/cases_math.json" or croak $!;
     my $cases = decode_json( do { local $/ = undef; <$cfh> } )->{cases};
     close $cfh;
@@ -127,7 +128,9 @@ for my $route (qw(o x)) {
         $count++;
     }
     close $fh;
+    return;
 }
+replay_math($_) for qw(o x);
 diag("Replayed $count rows");
 done_testing;
 1;

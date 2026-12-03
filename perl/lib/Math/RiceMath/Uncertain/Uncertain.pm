@@ -16,7 +16,7 @@ sub new {
 
 package Math::RiceMath::Uncertain::Uncertain;
 use POSIX      ();
-use List::Util qw(max);
+use List::Util qw(max reduce);
 use Exporter 'import';
 our @EXPORT_OK = qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 
@@ -39,13 +39,11 @@ sub derivatives { my ($self) = @_; return $self->{derivatives} }
 
 sub std_dev {
     my ($self) = @_;
-    my $norm = 0;
-    for my $i ( 0 .. $#{ $self->{derivatives} } ) {
-        my $term = $self->{derivatives}[$i][1] * $self->{std_devs}[$i];
-        $norm = POSIX::isnan($norm)
-            || POSIX::isnan($term) ? POSIX::nan() : POSIX::hypot( $norm, $term );
-    }
-    return $norm;
+    my @terms = map { $self->{derivatives}[$_][1] * $self->{std_devs}[$_] }
+        0 .. $#{ $self->{derivatives} };
+    return
+        reduce { POSIX::isnan($a) || POSIX::isnan($b) ? POSIX::nan() : POSIX::hypot( $a, $b ) } 0,
+        @terms;
 }
 sub variance { my ($self) = @_; return covariance( $self, $self ) }
 

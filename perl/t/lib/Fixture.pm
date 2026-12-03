@@ -12,11 +12,7 @@ my ($core_tolerance) = do { local $/ = undef; <$spec_fh> }
 close $spec_fh;
 our @EXPORT_OK = qw(rows number close_enough);
 
-sub number {
-    my ($v) = @_;
-    return if !defined($v) || $v eq '-';
-    return 0 + $v;
-}
+sub number { my ($v) = @_; return defined($v) && $v ne '-' ? 0 + $v : undef }
 
 sub rows {
     my ($path) = @_;
