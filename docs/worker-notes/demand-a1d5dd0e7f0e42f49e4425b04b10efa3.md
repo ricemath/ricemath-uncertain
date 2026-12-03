@@ -1,0 +1,1 @@
+Fix post-check findings in tools/oracle/gen_propagation.py: replaced mp.mpf annotations with a Num alias (Any), removed unused Grad, s() returns str(...), list(v) -> v.copy(). Ruff clean. Pyright not runnable here (permission). No MANIFEST entry for this generator, so no sha line to update.
