@@ -18,3 +18,5 @@ Final helper change passes the focused Perl suite and lint. The gate rerun has c
 Writable cache settings resolved the gate blocker: Go staticcheck and golangci-lint now report zero issues. Gate is running Go race tests before its final Perl stages.
 - 2026-12-03T09:13:59Z launcher: no commit for 61 s; 1265 s elapsed. Files changed so far: docs/worker-notes/demand-e6b18d5cdbf24dd4a835660cdbd1c997.md, perl/MANIFEST, perl/lib/Math/RiceMath/Uncertain.pm, perl/lib/Math/RiceMath/Uncertain/Error.pm, perl/lib/Math/RiceMath/Uncertain/Uncertain.pm, perl/t/12-uncertain.t, perl/t/lib/Fixture.pm.
 The full gate is still progressing through remaining checks; no implementation changes are pending.
+The full gate is still progressing through remaining checks; no implementation changes are pending.
+The gate rerun stopped; inspect the returned failure before deciding whether an authorized fix is needed.
