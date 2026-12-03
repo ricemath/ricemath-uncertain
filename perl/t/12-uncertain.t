@@ -15,7 +15,6 @@ use Math::RiceMath::Uncertain
 my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
 
-# Given generated tabular text, when read, then headers, comments and sentinels survive.
 my ( $tfh, $path ) = tempfile( UNLINK => 1 );
 print {$tfh} "# generated in memory\nvalue\toptional\n", POSIX::nan(), "\t-\ninf\t-inf\n";
 close $tfh;
@@ -25,7 +24,6 @@ is( $tab->[0]{optional}, undef,              'reader missing' );
 is( $tab->[1]{value},    POSIX::HUGE_VAL(),  'reader infinity' );
 is( $tab->[1]{optional}, -POSIX::HUGE_VAL(), 'reader negative infinity' );
 
-# Given Rust special-float edges, when propagated, then exact values retain zero uncertainty.
 for my $f ( \&erf, \&erfc, \&gamma ) {
     ok( POSIX::isnan( $f->( $u->new( POSIX::nan(), 0 ) )->std_dev() ),
         'undefined derivative survives zero deviation' );
@@ -36,7 +34,6 @@ for my $bad ( -1, POSIX::nan() ) {
     isa_ok( dies { $u->new( 0, $bad ) }, ['Math::RiceMath::Uncertain::Error::InvalidStdDev'] );
 }
 
-# Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
 my $outside  = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
 my @matrices = (
     [],
@@ -65,7 +62,6 @@ for my $m (@matrices) {
     $count++;
 }
 
-# Given invalid matrices, when constructed, then the Rust variant is thrown.
 for my $case (
     [ [ [ 1, 0 ], [ 0, -$outside ] ],       'NotPositiveSemidefinite' ],
     [ [ [ 0, $outside ], [ $outside, 1 ] ], 'NotPositiveSemidefinite' ],
