@@ -58,9 +58,9 @@ Fixture - tabular oracle reader and numeric comparisons
 
 =head1 DESCRIPTION
 
-C<rows(path)> skips comment lines, reads tab-separated headers and returns
-hash references; a dash means undef. C<number(text)> parses nan and signed inf.
-C<close_enough(actual, expected, scale, tolerance)> checks the core-spec bound;
-pass fixture header tolerances and a relative scale for math oracle rows.
+C<rows(path)> returns tab-separated rows as hash references, skipping comments.
+C<number(text)> parses numbers, nan, signed inf and a dash (undef).
+C<close_enough(actual,expected,scale,tolerance)> uses the core-spec bound by
+ default, or a supplied fixture tolerance and scale.
 
 =cut
