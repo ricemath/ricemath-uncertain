@@ -6,11 +6,11 @@ our $VERSION = '0.1.0';
 use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
-use Math::RiceMath::Uncertain::Mc qw(monte_carlo);
+use Math::RiceMath::Uncertain::Mc    qw(monte_carlo);
 use Math::RiceMath::Uncertain::Fixed ();
 our @EXPORT_OK
     = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
-sub UncertainN { return 'Math::RiceMath::Uncertain::UncertainN' }
+sub UncertainN     { return 'Math::RiceMath::Uncertain::UncertainN' }
 sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
 sub Uncertain      { return 'Math::RiceMath::Uncertain::Uncertain' }
