@@ -2,7 +2,8 @@
 # The gate: every check of the repository. Run from anywhere: nice -n 10 tools/gate.sh
 # Offline on purpose: nothing here may reach the network.
 set -euo pipefail
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/share/ricemath-js-tools/node_modules/.bin"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$HOME/perl5/bin"
+export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
@@ -17,7 +18,7 @@ for tool in rustup rustc cargo grep; do require_tool "$tool"; done
 for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown; do
   require_target "$target"
 done
-for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname; do
+for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove; do
   require_tool "$tool"
 done
 QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || fail "required tool qemu-aarch64-static or qemu-aarch64 is not installed"
@@ -25,6 +26,7 @@ QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || fail "requi
 PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 [ -f "$PY_INC/Python.h" ] || fail "required Python header $PY_INC/Python.h is missing"
 python3 -c 'import pytest' || fail "required Python module pytest is not installed"
+perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is not installed"
 cargo fmt --version >/dev/null || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null || fail "required Rust component clippy is not installed"
 printf '%s; %s\n' "$(rustc --version)" "$(cargo clippy --version)"
@@ -232,14 +234,6 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
       PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
   )
 
-
-PATH="$PATH:$HOME/perl5/bin"; export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
-
-# A missing Perl tool or module fails the gate with a clear message; no step is skipped.
-for tool in perl podchecker perlcritic perltidy prove; do
-  require_tool "$tool"
-done
-perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is not installed"
 
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)

@@ -74,10 +74,19 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
     )
     result = subprocess.run(
-        ["/bin/bash"], input=prefix + checks, capture_output=True, text=True, check=False
+        ["/bin/bash"],
+        input=prefix + checks,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=5,
     )
     output = result.stdout + result.stderr
     assert result.returncode == 1
     assert "SKIPPED" not in output
-    assert "gate: ERROR: required" in output
-    assert missing in output
+    expected = (
+        f"required Python header {tmp_path}/Python.h is missing"
+        if missing == "Python.h"
+        else f"required tool {missing} is not installed"
+    )
+    assert f"gate: ERROR: {expected}" in output
