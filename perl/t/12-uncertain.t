@@ -13,28 +13,18 @@ use Math::RiceMath::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 my $u     = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
-
-sub check_close {
-    my ( $a, $b, @bounds ) = @_;
-    ok( close_enough( $a, $b, @bounds ), 'Rust tolerance' );
-    return;
-}
-
 # Given overlapping sorted identities, when merged in either order, then only shared inputs count.
 my @basis   = map { $u->new( 0, $_ ) } ( 2, 3, 4 );
 my @overlap = map {
-    bless {
-        nominal     => 0,
-        derivatives => [ map { $basis[$_]{derivatives}[0] } @{$_} ],
-        std_devs    => [ map { $basis[$_]{std_devs}[0] } @{$_} ]
-        },
-        $u
+    my $v = $u->exact(0);
+    $v->{derivatives} = [ map { $basis[$_]{derivatives}[0] } @{$_} ];
+    $v->{std_devs} = [ map { $basis[$_]{std_devs}[0] } @{$_} ];
+    $v
 } ( [ 0, 1 ], [ 1, 2 ] );
 is( covariance(@overlap),                   9,  'sparse covariance forward' );
 is( covariance( reverse @overlap ),         9,  'sparse covariance reverse' );
 is( covariance( $overlap[0], $overlap[0] ), 13, 'sparse covariance self' );
 $count++;
-
 # Given generated tabular text, when read, then headers, comments and sentinels survive.
 my ( $tfh, $path ) = tempfile( UNLINK => 1 );
 print {$tfh} "# generated in memory\nvalue\toptional\n", POSIX::nan(), "\t-\ninf\t-inf\n";
@@ -44,7 +34,6 @@ ok( POSIX::isnan( Fixture::number( $tab->[0]{value} ) ), 'reader NaN' );
 is( $tab->[0]{optional}, undef,              'reader missing' );
 is( $tab->[1]{value},    POSIX::HUGE_VAL(),  'reader infinity' );
 is( $tab->[1]{optional}, -POSIX::HUGE_VAL(), 'reader negative infinity' );
-
 # Given Rust special-float edges, when propagated, then exact values retain zero uncertainty.
 my @edges = (
     POSIX::nan(),     POSIX::HUGE_VAL(), -POSIX::HUGE_VAL(), -0.0, 0, POSIX::nextafter( 0, 1 ),
@@ -73,7 +62,6 @@ for my $kind (
     is( "$error",       $error->message(), 'error Display' );
     isa_ok( $error, ['Math::RiceMath::Uncertain::UncertainError'] );
 }
-
 # Given Rust matrix cases, when factored, then their covariance round trips (core.rs).
 my $outside = POSIX::nextafter( 1e-12, POSIX::HUGE_VAL() );
 for my $m ( [ [ 1, 0 ], [ 0, -$outside ] ], [ [ 0, $outside ], [ $outside, 1 ] ] ) {
@@ -100,13 +88,13 @@ for my $m (@matrices) {
     }
     for my $i ( 0 .. $#{$m} ) {
         for my $j ( 0 .. $#{$m} ) {
-            check_close( $out->[$i][$j],                   $m->[$i][$j], $scale );
-            check_close( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale );
+            ok( close_enough( $out->[$i][$j], $m->[$i][$j], $scale ), 'matrix tolerance' );
+            ok( close_enough( covariance( $v->[$i], $v->[$j] ), $m->[$i][$j], $scale ),
+                'covariance tolerance' );
         }
     }
     $count++;
 }
-
 # Given invalid matrices, when constructed, then the Rust variant is thrown.
 for my $case (
     [ [], 'DimensionMismatch' ],
@@ -133,7 +121,6 @@ for my $s ( 0.3, 1e-200, 1e200 ) {
     ok( POSIX::isnan( correlation( $x, $u->exact(0) ) ), 'exact correlation undefined' );
     $count++;
 }
-
 # Given both committed oracle routes, when special functions run, then Rust tolerances hold.
 sub replay_math {
     my ($route) = @_;

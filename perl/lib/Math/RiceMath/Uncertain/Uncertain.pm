@@ -6,7 +6,6 @@ use warnings;
 use Math::BigInt;
 use Math::RiceMath::Uncertain::Error;
 my $next_id = Math::BigInt->new(0);
-
 sub new {
     my ($class) = @_;
     Math::RiceMath::Uncertain::Error::VarIdExhausted->throw()
@@ -15,30 +14,25 @@ sub new {
     $next_id->binc();
     return $id;
 }
-
 package Math::RiceMath::Uncertain::Uncertain;
 use POSIX ();
 use Exporter 'import';
 our @EXPORT_OK = qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
-
 sub new {
     my ( $class, $nominal, $std_dev ) = @_;
     Math::RiceMath::Uncertain::Error::InvalidStdDev->throw()
         if POSIX::isnan($std_dev) || $std_dev < 0;
-    return bless {
-        nominal     => $nominal,
-        derivatives => [ [ Math::RiceMath::Uncertain::VarId->new(), 1 ] ],
-        std_devs    => [$std_dev]
-    }, $class;
+    my $value = $class->exact($nominal);
+    $value->{derivatives} = [ [ Math::RiceMath::Uncertain::VarId->new(), 1 ] ];
+    $value->{std_devs} = [$std_dev];
+    return $value;
 }
-
 sub exact {
     my ( $class, $value ) = @_;
     return bless { nominal => $value, derivatives => [], std_devs => [] }, $class;
 }
 sub nominal     { my ($self) = @_; return $self->{nominal} }
 sub derivatives { my ($self) = @_; return $self->{derivatives} }
-
 sub std_dev {
     my ($self) = @_;
     my $norm = 0;
@@ -50,7 +44,6 @@ sub std_dev {
     return $norm;
 }
 sub variance { my ($self) = @_; return covariance( $self, $self ) }
-
 sub _scaled_covariance {
     my ( $a, $b, $sa, $sb ) = @_;
     my ( $i, $j, $sum ) = ( 0, 0, 0 );
@@ -69,13 +62,11 @@ sub _scaled_covariance {
     return $sum;
 }
 sub covariance { my ( $a, $b ) = @_; return _scaled_covariance( $a, $b, 1, 1 ) }
-
 sub correlation {
     my ( $a,  $b )  = @_;
     my ( $sa, $sb ) = ( $a->std_dev(), $b->std_dev() );
     return $sa == 0 || $sb == 0 ? POSIX::nan() : _scaled_covariance( $a, $b, $sa, $sb );
 }
-
 sub covariance_matrix {
     my ($values) = @_;
     my @out;
@@ -87,7 +78,6 @@ sub covariance_matrix {
     return \@out;
 }
 sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
-
 sub _cholesky {
     my ($cov) = @_;
     my $scale = 0;
@@ -124,25 +114,23 @@ sub _cholesky {
     }
     return \@lower;
 }
-
 sub correlated_values {
     my ( $nominals, $cov ) = @_;
     _fail('DimensionMismatch') if @{$cov} != @{$nominals} || grep { @{$_} != @{$nominals} } @{$cov};
     my $lower  = _cholesky($cov);
-    my @inputs = map { __PACKAGE__->new( 0, 1 ) } @{$nominals};
+    my @ids = map { Math::RiceMath::Uncertain::VarId->new() } @{$nominals};
     my @out;
     for my $i ( 0 .. $#{$nominals} ) {
         my $v = __PACKAGE__->exact( $nominals->[$i] );
         for my $j ( 0 .. $i ) {
             next if $lower->[$i][$j] == 0;
-            push @{ $v->{derivatives} }, [ $inputs[$j]{derivatives}[0][0], $lower->[$i][$j] ];
+            push @{ $v->{derivatives} }, [ $ids[$j], $lower->[$i][$j] ];
             push @{ $v->{std_devs} },    1;
         }
         push @out, $v;
     }
     return \@out;
 }
-
 sub _digamma {
     my ($x) = @_;
     return POSIX::nan()
@@ -162,7 +150,6 @@ sub _digamma {
     $series *= $z;
     return $correction + log($x) - 0.5 / $x - $series;
 }
-
 sub _special {
     my ( $value, $name ) = @_;
     my $x = $value->{nominal};
@@ -177,12 +164,10 @@ sub _special {
         $d = 2 / sqrt( 4 * atan2( 1, 1 ) ) * POSIX::exp( -$x * $x );
         $d = -$d if $name eq 'erfc';
     }
-    return bless {
-        nominal     => $y,
-        derivatives => [ map { [ $_->[0], $_->[1] * $d ] } @{ $value->{derivatives} } ],
-        std_devs    => [ @{ $value->{std_devs} } ]
-        },
-        __PACKAGE__;
+    my $out = __PACKAGE__->exact($y);
+    $out->{derivatives} = [ map { [ $_->[0], $_->[1] * $d ] } @{ $value->{derivatives} } ];
+    $out->{std_devs} = [ @{ $value->{std_devs} } ];
+    return $out;
 }
 sub erf   { my ($value) = @_; return _special( $value, 'erf' ) }
 sub erfc  { my ($value) = @_; return _special( $value, 'erfc' ) }
@@ -195,14 +180,10 @@ Math::RiceMath::Uncertain::Uncertain - correlated first-order values
 
 =head1 DESCRIPTION
 
-C<new(nominal, std_dev)> creates an independent input; C<exact(value)> a constant.
-Hash fields are C<nominal>, sorted C<derivatives> pairs and parallel C<std_devs>.
+Constructors C<new(nominal,std_dev)> and C<exact(value)> create measured and exact
+values. Accessors C<nominal>, C<derivatives>, C<std_dev> and C<variance> inspect
+C<nominal>, sorted C<derivatives> pairs and parallel C<std_devs> hash fields.
 C<VarId-E<gt>new> allocates an exact unsigned identity in its C<value> field.
-C<nominal>, C<derivatives>, C<std_dev> and C<variance> inspect a value.
-C<covariance(a,b)> merges shared identities; C<correlation(a,b)> normalizes them.
-C<covariance_matrix(values)> returns all pairs. C<correlated_values(nominals,cov)>
-factors a finite symmetric positive semidefinite matrix, accepting singular inputs.
-C<erf(value)>, C<erfc(value)> and C<gamma(value)> propagate their analytic slopes.
-All functions preserve input identities. Undefined slopes yield NaN uncertainty.
+See L<Math::RiceMath::Uncertain> for the seven exported functions.
 
 =cut
