@@ -91,6 +91,16 @@ is( UncertainN->correlated( [], [] ), [], 'empty basis' );
 my $copy = $x->derivatives();
 $copy->[0] = 99;
 is( $x->derivatives(), [ 1, 0, 0 ], 'accessor preserves value' );
+
+# Given inactive or undefined slopes, when combined, then Rust preserves their distinct behavior.
+my $z = UncertainN->input( 2, 0, 0, 0 )->sqrt();
+ok( POSIX::isnan( $z->std_dev() ), 'undefined active slope with zero deviation' );
+is( UncertainN->exact( 2, 0 )->sqrt()->std_dev(), 0, 'inactive singular slope' );
+my $huge = UncertainN->input( 2, 1, 1, POSIX::HUGE_VAL() );
+ok( POSIX::isnan( $z->add($huge)->std_dev() ), 'NaN dominates infinity' );
+my $large = UncertainN->input( 1, 0, 1, 1e200 );
+is( $large->std_dev(), 1e200, 'scaled norm avoids squaring overflow' );
+is( $large->mul(2)->div(2)->add(1)->sub(1)->std_dev(), 1e200, 'scalar arithmetic' );
 diag("Replayed $count oracle rows, plus fixed constructor and identity edges");
 done_testing;
 1;

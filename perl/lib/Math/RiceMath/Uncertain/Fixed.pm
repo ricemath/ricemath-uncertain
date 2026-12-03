@@ -1,3 +1,4 @@
+## no critic (Modules::ProhibitExcessMainComplexity) -- Declarative derivative tables contain independent short closures.
 package Math::RiceMath::Uncertain::Fixed;
 ## no critic (Modules::ProhibitMultiplePackages) -- The Rust fixed module defines UncertainN.
 package Math::RiceMath::Uncertain::UncertainN;
