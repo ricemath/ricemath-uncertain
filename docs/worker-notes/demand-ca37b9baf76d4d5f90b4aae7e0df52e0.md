@@ -6,3 +6,4 @@ Implemented source/header name extraction, including existing export macros, and
 Focused tests passed (4 tests, 0.21 s). Clippy found two std/core error-trait imports; corrected them and started the full gate.
 The corrected test passes workspace clippy with warnings denied; the gate has passed repository lint and C checks and is running the Rust test suite.
 Full gate is progressing through workspace Rust tests; formatting, clippy, repository lint, and C checks passed. No API or fixture files changed.
+Workspace tests, no-default-features tests, alloc-only checks, and documentation passed; gate is continuing through platform kernels and remaining integration checks.
