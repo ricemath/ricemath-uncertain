@@ -12,7 +12,6 @@ my %messages = (
     NotPositiveSemidefinite => 'covariance matrix is not positive semidefinite',
     VarIdExhausted          => 'independent input identities exhausted',
 );
-
 sub new {
     my ( $class, $kind ) = @_;
     $kind //= ( split /::/x, $class )[-1];
@@ -21,12 +20,9 @@ sub new {
 sub kind    { my ($self) = @_; return $self->{kind} }
 sub message { my ($self) = @_; return $self->{message} }
 sub throw   { my ( $class, @args ) = @_; croak $class->new(@args) }
-
 package Math::RiceMath::Uncertain::UncertainError;
 use parent -norequire, 'Math::RiceMath::Uncertain::Error';
-
 package Math::RiceMath::Uncertain::Error;
-
 # Install the six unit-variant subclasses without separate module files.
 for my $kind ( keys %messages ) {
     ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Set only the known variant inheritance slots.

@@ -7,11 +7,10 @@ use POSIX          ();
 use File::Basename qw(dirname);
 my $spec_path = dirname(__FILE__) . '/../../../docs/core-spec.md';
 open my $spec_fh, '<', $spec_path or croak "cannot open $spec_path: $!";
-my @spec_lines = <$spec_fh>;
+my ($core_tolerance) = do { local $/ = undef; <$spec_fh> }
+    =~ /relative \s+ tolerance \s+ (\S+)/x;
 close $spec_fh;
-my ($core_tolerance) = join( '', @spec_lines ) =~ /relative \s+ tolerance \s+ (\S+)/x;
 our @EXPORT_OK = qw(rows number close_enough);
-
 sub number {
     my ($v) = @_;
     return                    if !defined($v) || $v eq '-';
@@ -20,14 +19,11 @@ sub number {
     return POSIX::HUGE_VAL()  if lc($v) eq 'inf' || lc($v) eq '+inf';
     return 0 + $v;
 }
-
 sub rows {
     my ($path) = @_;
     open my $fh, '<', $path or croak "cannot open $path: $!";
-    my @lines = <$fh>;
-    close $fh;
     my ( @columns, @out );
-    for my $line (@lines) {
+    while ( my $line = <$fh> ) {
         next if $line =~ /\A\#/x;
         chomp $line;
         my @fields = split /\t/x, $line, -1;
@@ -36,16 +32,15 @@ sub rows {
         @row{@columns} = map { /\A(?:nan|[+-]?inf|-)\z/ix ? number($_) : $_ } @fields;
         push @out, \%row;
     }
+    close $fh;
     return \@out;
 }
-
 sub close_enough {
     my ( $actual, $expected, $scale, $tolerance ) = @_;
     $expected = number($expected);
     return POSIX::isnan($actual) if POSIX::isnan($expected);
     return $actual == $expected  if !POSIX::isfinite($expected);
     $scale //= abs($expected) > 1 ? abs($expected) : 1;
-
     # docs/core-spec.md, analytic and matrix round-trip tolerance.
     $tolerance //= $core_tolerance;
     return abs( $actual - $expected ) <= $tolerance * $scale;
@@ -60,7 +55,6 @@ Fixture - tabular oracle reader and numeric comparisons
 
 C<rows(path)> returns tab-separated rows as hash references, skipping comments.
 C<number(text)> parses numbers, nan, signed inf and a dash (undef).
-C<close_enough(actual,expected,scale,tolerance)> uses the core-spec bound by
- default, or a supplied fixture tolerance and scale.
+C<close_enough(actual,expected,scale,tolerance)> uses core-spec or supplied bounds.
 
 =cut
