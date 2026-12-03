@@ -7,7 +7,7 @@ use lib "$FindBin::Bin/lib";
 use POSIX ();
 use JSON::PP qw(decode_json);
 use Carp qw(croak);
-use Fixture qw(rows close_enough);
+use Fixture qw(rows number close_enough);
 use Math::RiceMath::Uncertain qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 my $u = 'Math::RiceMath::Uncertain::Uncertain';
 my $count = 0;
@@ -45,15 +45,25 @@ for my $s (0.3, 1e-200, 1e200) {
     $count++;
 }
 # Given both committed oracle routes, when special functions run, then Rust tolerances hold.
+open my $cfh, '<', "$FindBin::Bin/../../tools/oracle/cases_math.json" or croak $!;
+my $cases = decode_json(do { local $/ = undef; <$cfh> })->{cases};
+close $cfh;
 for my $route (qw(o x)) {
     open my $fh, '<', "$FindBin::Bin/../../tests/fixtures/math_$route.jsonl" or croak $!;
+    my $header = decode_json(<$fh>);
     while (my $line = <$fh>) {
         my $r = decode_json($line);
-        next if !$r->{function} || $r->{composed} || $r->{function} !~ /\A(?:erf|erfc|gamma)\z/x;
+        my $c = $cases->[$r->{id}];
+        next if $c->{composed} || $r->{function} !~ /\A(?:erf|erfc|gamma)\z/x;
+        next if $r->{"${route}_outcome"} ne 'values';
         my $f = __PACKAGE__->can($r->{function});
-        my $v = $f->($u->new($r->{inputs}[0]{nominal}, $r->{inputs}[0]{std_dev}));
-        ok(close_enough($v->nominal, $r->{nominal}), "$route $r->{id} nominal");
-        ok(close_enough($v->std_dev, $r->{std_dev}), "$route $r->{id} deviation");
+        my $v = $f->(correlated_values($c->{nominals}, $c->{covariance})->[0]);
+        my $tol = $header->{tolerance_rel_by_function}{$r->{function}} // $header->{tolerance_rel};
+        for my $field (qw(nominal std_dev)) {
+            next if $route eq 'x' && $r->{x_skip}{$field};
+            my $b = number($r->{$field});
+            ok(close_enough($v->$field(), $b, $b == 0 ? 1 : abs($b), $tol), "$route $r->{id} $field");
+        }
         $count++;
     }
     close $fh;
