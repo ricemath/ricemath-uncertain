@@ -1,0 +1,3 @@
+test_gate_skip: run only the pyo3 gate step, not the real Perl steps after it
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

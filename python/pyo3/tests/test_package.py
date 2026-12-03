@@ -61,7 +61,9 @@ def test_package_lock() -> None:
 def test_gate_skip(missing: str, tmp_path: Path) -> None:
     """Given missing tools, when the new step runs, then it skips once and stays green."""
     gate = (PACKAGE.parents[1] / "tools/gate.sh").read_text()
-    step = gate[gate.index('step "Python: pyo3 package') :]
+    start = gate.index('step "Python: pyo3 package')
+    # Stop at the next step: later Perl steps run real tools and are not this step.
+    step = gate[start : gate.index("\nPATH=", start)] + "\nprintf '\\ngate: green\\n'\n"
     if missing != "Python.h":
         (tmp_path / "Python.h").touch()
     prefix = (
