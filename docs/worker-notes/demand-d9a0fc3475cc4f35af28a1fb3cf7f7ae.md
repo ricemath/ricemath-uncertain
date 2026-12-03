@@ -1,0 +1,1 @@
+- Start: task asks to fix 1 failing test in gate fact ("tests failed: 178 passed"). Plan: run tools/gate.sh pieces, find the failing step, fix.
