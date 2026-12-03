@@ -23,7 +23,6 @@ sub throw   { my ( $class, @args ) = @_; croak $class->new(@args) }
 
 @Math::RiceMath::Uncertain::UncertainError::ISA = (__PACKAGE__);
 
-# Install the six unit-variant subclasses without separate module files.
 for my $kind ( keys %messages ) {
     ## no critic (TestingAndDebugging::ProhibitNoStrict) -- Set only the known variant inheritance slots.
     no strict 'refs';
