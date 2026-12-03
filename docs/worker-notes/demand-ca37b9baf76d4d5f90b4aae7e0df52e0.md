@@ -11,3 +11,4 @@ Rust checks and C integration checks passed, including release Monte Carlo, C sm
 Gate reached Go staticcheck but its default cache is read-only. Re-running the unchanged gate with XDG_CACHE_HOME under target/ to keep tool caches writable.
 Gate rerun with a writable cache has passed workspace tests again and is progressing through feature checks; no source changes were needed for the cache failure.
 The cache-adjusted gate has reached Go lint again; all preceding checks passed and the final tools are running.
+Go lint passed with zero issues using the writable cache; the gate is running its final race-detector tests and benchmark pass.
