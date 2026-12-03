@@ -41,7 +41,7 @@ def s(x: mp.mpf) -> str:
 
 
 def one_over(d: mp.mpf, dd: list) -> list:
-    """Derivatives of 1/D given derivatives of D."""
+    """Return the derivatives of 1/D given the derivatives of D."""
     return [-v / d**2 for v in dd]
 
 
@@ -309,12 +309,12 @@ def central(f: Func, v: Vec, i: int) -> mp.mpf:
     return (f(hi) - f(lo)) / (2 * h)
 
 
-def _check_routes(case_name: str, name: str, names: list, f: Func, gr: list, v: Vec) -> None:
+def _check_routes(label: str, names: list, f: Func, gr: list, v: Vec) -> None:
     """Fail when the analytic and the central-difference gradients disagree."""
     for i in range(len(v)):
         d = central(f, v, i)
         if abs(d - gr[i]) > mp.mpf("1e-18") * (abs(d) + abs(gr[i])) + mp.mpf("1e-40"):
-            msg = f"routes disagree: {case_name} {name} input {names[i]}: {gr[i]} vs {d}"
+            msg = f"routes disagree: {label} input {names[i]}: {gr[i]} vs {d}"
             raise SystemExit(msg)
 
 
@@ -323,8 +323,9 @@ def _quad(gr_a: list, cov: list, gr_b: list, n: int) -> mp.mpf:
     return sum(gr_a[i] * cov[i][j] * gr_b[j] for i in range(n) for j in range(n))
 
 
-def _result(name: str, f: Func, gr: list, v: Vec, sg: Vec, cov: list) -> dict:
-    """Build the result entry of one defined output."""
+def _result(name: str, f: Func, gr: list, state: tuple) -> dict:
+    """Build the result entry of one defined output; state is (v, sg, cov)."""
+    v, sg, cov = state
     n = len(v)
     rel_f64, rel_f32 = 16 * mp.mpf(2) ** -52 * (1 + n), 16 * mp.mpf(2) ** -23 * (1 + n)
     val = f(v)
@@ -367,8 +368,8 @@ def run_case(case: dict) -> dict:
             grads.append(None)
             undefined = True
             continue
-        _check_routes(case["name"], name, names, f, gr, v)
-        results.append(_result(name, f, gr, v, sg, cov))
+        _check_routes(f"{case['name']} {name}", names, f, gr, v)
+        results.append(_result(name, f, gr, (v, sg, cov)))
         grads.append(gr)
     m = len(results)
     covm = None
