@@ -12,7 +12,8 @@ const targets = ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu', 'wasm32-u
 const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy',
   'cppcheck', 'node', 'tsc', 'ruff', 'cc', 'c++', 'go', 'gofumpt', 'goimports',
   'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort',
-  'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname'];
+  'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname',
+  'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove'];
 const grep = '/usr/bin/grep';
 
 function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false }) {
