@@ -72,6 +72,8 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
         "wasm32-unknown-unknown; }; "
         '[() { if builtin [ "$1" = -d ]; then return 0; fi; builtin [ "$@"; }; '
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
+        'podchecker() { printf "%s\\n" '
+        '"perl/lib/Math/RiceMath/Uncertain/Error.pm pod syntax OK."; }; '
     )
     result = subprocess.run(
         ["/bin/bash"],
