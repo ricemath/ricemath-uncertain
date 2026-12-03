@@ -13,3 +13,4 @@ Gate rerun with a writable cache has passed workspace tests again and is progres
 The cache-adjusted gate has reached Go lint again; all preceding checks passed and the final tools are running.
 Go lint passed with zero issues using the writable cache; the gate is running its final race-detector tests and benchmark pass.
 Go race-detector tests and benchmarks passed; the gate is finishing its cross-platform Go builds.
+Cross-platform Go builds are still running without reported errors; requested header/export tests remain complete and passing.
