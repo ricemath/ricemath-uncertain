@@ -9,7 +9,7 @@ use Math::RiceMath::Uncertain::Uncertain
 use Math::RiceMath::Uncertain::Mc qw(monte_carlo);
 our @EXPORT_OK
     = qw(McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
-sub McResult { return 'Math::RiceMath::Uncertain::McResult' }
+sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
 sub Uncertain      { return 'Math::RiceMath::Uncertain::Uncertain' }
 sub UncertainError { return 'Math::RiceMath::Uncertain::UncertainError' }
