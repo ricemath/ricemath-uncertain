@@ -1,4 +1,4 @@
-"""Generate the scalar/handle MATLAB bindings from the public C header."""
+"""Generate the MATLAB bindings from the public C header."""
 
 import argparse
 import difflib
@@ -41,14 +41,16 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     files = {"miss_hit.cfg": "enable: false\n"}
     names, skipped, adapters, rows = [], [], [], []
     for name, signature in declarations:
-        if any(token in signature for token in ("size_t", "mc_fn", "const double *")):
-            skipped.append(name)
-            continue
+        vector_args = {
+            "correlated_values": ["nominals", "cov"],
+            "covariance_matrix": ["values"],
+            "monte_carlo": ["inputs", "f", "samples", "seed"],
+        }.get(name)
         params = signature.split(", ")
         special = name in {"free", "version", "status_name"}
         inputs = ([] if signature == "void" else params) if special else params[:-1]
         names.append(name)
-        args = [re.search(r"(\w+)$", param)[1] for param in inputs]
+        args = vector_args or [re.search(r"(\w+)$", param)[1] for param in inputs]
         help_inputs = "".join(
             f"%   {arg}: "
             + ("opaque handle ID (unitless).\n" if "rm_uncertain" in param
@@ -57,6 +59,11 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         )
         output_help = ("text" if name in {"version", "status_name"}
                        else "double array; value operations return owned handle IDs")
+        if vector_args:
+            help_inputs = "% Slice inputs: full real vectors; covariance is flattened row-major.\n"
+            output_help = ("column [mean; std_dev; low; high; samples]; f receives a column vector; "
+                           "seed accepts uint64" if name == "monte_carlo" else
+                           "column vector; covariance entries are row-major, handles are owned")
         files[f"+ricemath/+uncertain/{name}.m"] = (
             f"function result = {name}({', '.join(args)})\n"
             f"% {name.upper()} Call the C library {name} operation.\n"
@@ -67,7 +74,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"{COPYRIGHT}    result = ricemath_uncertain_call('{name}'"
             f"{''.join(', ' + arg for arg in args)});\nend\n"
         )
-        if not special:
+        if not special and not vector_args:
             adapters.append(adapter(name, params))
             rows.append(f'    {{"{name}", {len(inputs)}, call_{name}}},\n')
     files["ricemath_uncertain_mex_table.h"] = (
@@ -89,7 +96,9 @@ def main() -> int:
     options = parser.parse_args()
     files, names, skipped = generate()
     if options.list or options.list_skipped:
-        print("\n".join(skipped if options.list_skipped else names))
+        selected = skipped if options.list_skipped else names
+        if selected:
+            print("\n".join(selected))
         return 0
     existing = {str(path.relative_to(DEST)) for path in DEST.rglob("*") if path.is_file()}
     failed = False
