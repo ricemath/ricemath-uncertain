@@ -98,7 +98,8 @@ def main() -> int:
         before = path.read_text() if path.exists() else ""
         after = files.get(name, "")
         if options.check and (before != after or name not in files):
-            print("".join(difflib.unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),
+            print("".join(difflib.unified_diff(
+                before.splitlines(keepends=True), after.splitlines(keepends=True),
                                              fromfile=name, tofile=name + " (generated)")))
             print(f"Generated file mismatch: {name}")
             failed = True
