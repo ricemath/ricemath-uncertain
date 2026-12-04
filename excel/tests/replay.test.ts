@@ -42,17 +42,13 @@ for (const member of [
 }
 
 await test("Given an unset results path, when it is required, then it fails", (): void => {
-  assert.throws(
-    (): string => requireResultsPath({}),
-    /RICEMATH_UNCERTAIN_RESULTS is unset/,
-  );
+  assert.throws((): string => requireResultsPath({}), /RICEMATH_UNCERTAIN_RESULTS is unset/);
 });
 
 await test("Given a wrapper member without a custom function, then the check names it", (): void => {
-  assert.throws(
-    (): void => { requireCustomFunction("covarianceMatrix", new Set()); },
-    /missing custom function: covarianceMatrix/,
-  );
+  assert.throws((): void => {
+    requireCustomFunction("covarianceMatrix", new Set());
+  }, /missing custom function: covarianceMatrix/);
 });
 
 await test("Given a dash field, when bits are parsed, then it is none", (): void => {
@@ -66,25 +62,25 @@ await test("Given a dash field, when bits are parsed, then it is none", (): void
   assert.deepEqual(parseTabFixture("# skip\na\tb\n"), [["a", "b"]]);
 });
 
-interface Expr { op?: string; input?: number; args?: Expr[]
+interface Expr {
+  op?: string;
+  input?: number;
+  args?: Expr[];
 }
-
 interface OracleCase {
   id: number;
   nominals: number[];
   covariance: number[][];
   expression: Expr;
 }
-
 interface Summary {
   core: number;
   r: number;
   mc: number;
   matrices: number;
-  unary: { erf: number; erfc: number; gamma: number 
+  unary: { erf: number; erfc: number; gamma: number };
   unboundLines: number;
   unbound: Map<string, number>;
-};
 }
 
 const unary: Readonly<Record<string, (value: Uncertain) => Uncertain>> = {
@@ -108,7 +104,10 @@ function excelCode(status: number): "#NUM!" | "#VALUE!" {
 function assertExcelError(status: number, fn: () => void): void {
   const name = moduleApi().statusName(status);
   const message = `${excelCode(status)}: Input/value: ${name}`;
-  assert.throws(fn, (error: unknown): boolean => error instanceof Error && error.message === message);
+  assert.throws(
+    fn,
+    (error: unknown): boolean => error instanceof Error && error.message === message,
+  );
 }
 
 function reproduce(name: string, status: number): void {
@@ -117,8 +116,22 @@ function reproduce(name: string, status: number): void {
   }
   if (status === 2) functions.correlatedValues([0], []);
   else if (status === 3) functions.correlatedValues([0], [[Number.NaN]]);
-  else if (status === 4) functions.correlatedValues([0, 0], [[1, 0.5], [0.4, 1]]);
-  else if (status === 8) functions.correlatedValues([0, 0], [[1, 2], [2, 1]]);
+  else if (status === 4)
+    functions.correlatedValues(
+      [0, 0],
+      [
+        [1, 0.5],
+        [0.4, 1],
+      ],
+    );
+  else if (status === 8)
+    functions.correlatedValues(
+      [0, 0],
+      [
+        [1, 2],
+        [2, 1],
+      ],
+    );
   else throw new Error(`no error replay for ${name} status ${String(status)}`);
 }
 
@@ -148,7 +161,11 @@ function bump(map: Map<string, number>, name: string): void {
   map.set(name, (map.get(name) ?? 0) + 1);
 }
 
-function checkMatrix(actual: readonly (readonly number[])[], expected: readonly string[], label: string): void {
+function checkMatrix(
+  actual: readonly (readonly number[])[],
+  expected: readonly string[],
+  label: string,
+): void {
   const width = actual.length;
   assert.equal(expected.length, width * width, label);
   for (let row = 0; row < width; row += 1) {
@@ -170,7 +187,8 @@ function inputBlock(item: OracleCase, row: CoreResult): void {
     for (let i = 0; i < inputs.length; i += 1) {
       const input = inputs[i];
       const nominal = item.nominals[i];
-      if (input === undefined || nominal === undefined) throw new Error(`${row.file}:${String(row.id)}`);
+      if (input === undefined || nominal === undefined)
+        throw new Error(`${row.file}:${String(row.id)}`);
       assert.equal(numberToBits(input.nominal()), numberToBits(nominal));
     }
     const n = inputs.length;
@@ -224,7 +242,10 @@ const rBound = new Set([
   "gamma",
 ]);
 
-function replayUnaryBits(fn: (value: Uncertain) => Uncertain, fields: readonly (number | null)[]): void {
+function replayUnaryBits(
+  fn: (value: Uncertain) => Uncertain,
+  fields: readonly (number | null)[],
+): void {
   const [nominal, stdDev, expectedNominal, expectedStdDev] = fields;
   if (
     typeof nominal !== "number" ||
@@ -254,7 +275,9 @@ function replayR(row: RResult, summary: Summary): void {
   }
   const status = row.status ?? 0;
   if (status !== 0) {
-    assertExcelError(status, (): void => { reproduce(row.name, status); });
+    assertExcelError(status, (): void => {
+      reproduce(row.name, status);
+    });
     return;
   }
   const fn = unary[row.name];
@@ -269,7 +292,8 @@ function replayCore(row: CoreResult, item: OracleCase, summary: Summary): void {
   summary.matrices += 1;
   const op = item.expression.op;
   const arg = item.expression.args?.[0];
-  const plain = item.expression.args?.length === 1 && arg?.input !== undefined && arg.op === undefined;
+  const plain =
+    item.expression.args?.length === 1 && arg?.input !== undefined && arg.op === undefined;
   if (op !== undefined && plain && Object.hasOwn(unary, op)) {
     replayUnary(item, row, op);
     if (op === "erf" || op === "erfc" || op === "gamma") summary.unary[op] += 1;
@@ -313,7 +337,12 @@ setEngine(api);
 const loaded = api;
 const probe = loaded.exact(0);
 try {
-  for (const member of ["covariance", "correlation", "covarianceMatrix", "correlatedValues"] as const) {
+  for (const member of [
+    "covariance",
+    "correlation",
+    "covarianceMatrix",
+    "correlatedValues",
+  ] as const) {
     if (typeof loaded[member] !== "function") throw new Error(`missing custom function: ${member}`);
     requireCustomFunction(member, bound);
   }
@@ -326,7 +355,10 @@ try {
 }
 
 await test("Given an error status, when correlated values run, then Excel maps it", (): void => {
-  for (const status of [2, 3, 4, 8]) assertExcelError(status, (): void => { reproduce("correlated_values", status); });
+  for (const status of [2, 3, 4, 8])
+    assertExcelError(status, (): void => {
+      reproduce("correlated_values", status);
+    });
   assert.deepEqual(functions.correlatedValues([], []), []);
   assert.deepEqual(functions.covarianceMatrix([]), []);
 });
@@ -345,5 +377,30 @@ await test("Given an R value line, when erf runs, then the result bits match", (
       numberToBits(expected.stdDev()),
     ].join("\t");
     const summary = replayAll(parseResults(line));
-    assert.equal(summary.unary.er
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1237 bytes)
+    assert.equal(summary.unary.erf, 1);
+    assert.equal(summary.unboundLines, 0);
+  } finally {
+    expected.free();
+    input.free();
+  }
+});
+
+await test("Given the results file, when replay runs, then bound rows match bits", (): void => {
+  const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
+  for (const id of ["COVARIANCE_MATRIX", "CORRELATED_VALUES", "ERF", "ERFC", "GAMMA"]) {
+    assert.match(source, new RegExp(`@customfunction ${id}\\b`));
+  }
+  const summary = replayAll(readResults(resultsPath));
+  assert.ok(summary.core > 0, "results file has no core rows");
+  assert.ok(summary.matrices === summary.core);
+  assert.ok(summary.unary.erf > 0, "erf");
+  assert.ok(summary.unary.erfc > 0, "erfc");
+  assert.ok(summary.unary.gamma > 0, "gamma");
+  for (const name of ["erf", "erfc", "gamma", "covariance_matrix", "correlated_values"]) {
+    assert.equal(summary.unbound.get(name) ?? 0, 0, name);
+  }
+  const names = [...summary.unbound.keys()].sort().join(", ");
+  console.log(
+    `replay: core ${String(summary.core)}, r ${String(summary.r)}, mc ${String(summary.mc)}, matrices ${String(summary.matrices)}, unary erf ${String(summary.unary.erf)} erfc ${String(summary.unary.erfc)} gamma ${String(summary.unary.gamma)}, unbound lines ${String(summary.unboundLines)} (${names})`,
+  );
+});
