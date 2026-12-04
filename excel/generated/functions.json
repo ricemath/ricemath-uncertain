@@ -1,0 +1,141 @@
+{
+  "functions": [
+    {
+      "id": "COVARIANCE",
+      "name": "COVARIANCE",
+      "description": "Returns covariance contributed by shared independent inputs.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value, in its original units; no numeric range restriction.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value, in its original units; no numeric range restriction.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CORRELATION",
+      "name": "CORRELATION",
+      "description": "Returns the correlation coefficient, or NaN if either deviation is zero.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value, in its original units; no numeric range restriction.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value, possibly in different units; no numeric range restriction.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COVARIANCE_MATRIX",
+      "name": "COVARIANCE_MATRIX",
+      "description": "Returns the symmetric covariance matrix of the given values.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Uncertain values. Entry (i, j) has the unit of value i times the unit of value j. An empty list is allowed.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "CORRELATED_VALUES",
+      "name": "CORRELATED_VALUES",
+      "description": "Creates correlated inputs by a Cholesky factorization, including singular matrices.",
+      "parameters": [
+        {
+          "name": "nominals",
+          "description": "Nominal of each input, in that input's own unit. Any double is accepted.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Square n-by-n covariances. Entry (i, j) is in the unit of i times the unit of j and must be finite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "ERF",
+      "name": "ERF",
+      "description": "Returns the error function with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value. The derivative is defined for every finite argument.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ERFC",
+      "name": "ERFC",
+      "description": "Returns the complementary error function with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value. The derivative is defined for every finite argument.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "GAMMA",
+      "name": "GAMMA",
+      "description": "Returns the gamma function with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value. Nonpositive integers are poles, where the derivative is NaN.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    }
+  ]
+}
