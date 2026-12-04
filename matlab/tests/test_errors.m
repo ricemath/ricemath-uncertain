@@ -10,7 +10,7 @@ function test_errors()
     assert(strcmp(err.message, 'standard deviation must be nonnegative and not NaN'));
     assert(isequal(fieldnames(err)', {'status', 'kind_name', 'message'}));
     for index = 2:numel(kinds)
-        [r, err] = ricemath.uncertain.correlated_values([1, 2], cov{index + (index == 2) * 0});
+        [r, err] = ricemath.uncertain.correlated_values([1, 2], cov{index});
         check_error(r, err, codes(index), kinds{index});
     end
     [r, err] = ricemath.uncertain.new(1, 0.5);
