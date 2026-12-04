@@ -1,5 +1,60 @@
-function result = ricemath_uncertain_call(name, varargin)
-    % RICEMATH_UNCERTAIN_CALL Convert real inputs to double and broadcast their shapes.
+function [result, err] = ricemath_uncertain_call(name, varargin)
+    % RICEMATH_UNCERTAIN_CALL Call the gateway; a C status throws or fills err.
+    % One output: a C status throws ricemath:uncertain:<kind name>.
+    % Two outputs: result is [] and err holds status, kind_name, message and the
+    % set detail fields; err is [] on success. Argument errors always throw.
+    % Copyright (c) 2026 Kevin J. Rice
+    err = [];
+    try
+        result = call_core(name, varargin{:});
+    catch caught
+        status = status_of(caught.identifier);
+        if status == 0
+            rethrow(caught);
+        end
+        kind = caught.identifier(numel('ricemath:uncertain:') + 1:end);
+        message = display_text(kind, caught.message);
+        if nargout < 2
+            error(caught.identifier, '%s', message);
+        end
+        result = [];
+        err = struct('status', status, 'kind_name', kind, 'message', message);
+    end
+end
+
+function status = status_of(identifier)
+    % Return the C status code of a gateway error identifier, or 0 for none.
+    status = 0;
+    prefix = 'ricemath:uncertain:';
+    if strncmp(identifier, prefix, numel(prefix))
+        kind = identifier(numel(prefix) + 1:end);
+        for code = 1:10
+            if strcmp(strrep(ricemath_uncertain_mex('status_name', code), ' ', '_'), kind)
+                status = code;
+            end
+        end
+    end
+end
+
+function text = display_text(kind, fallback)
+    % Words of the Rust Display text for each core error kind.
+    kinds = {'invalid_std_dev', 'dimension_mismatch', 'non_finite_covariance', ...
+             'not_symmetric', 'not_positive_semidefinite', 'var_id_exhausted'};
+    texts = {'standard deviation must be nonnegative and not NaN', ...
+             'covariance dimensions do not match nominal values', ...
+             'covariance entries must be finite', ...
+             'covariance matrix is not symmetric', ...
+             'covariance matrix is not positive semidefinite', ...
+             'independent input identities exhausted'};
+    text = fallback;
+    position = find(strcmp(kinds, kind), 1);
+    if ~isempty(position)
+        text = texts{position};
+    end
+end
+
+function result = call_core(name, varargin)
+    % Convert real inputs to double and broadcast their shapes.
     % Handles are opaque IDs owned by the gateway; free them after use.
     % Copyright (c) 2026 Kevin J. Rice
     if any(strcmp(name, {'correlated_values', 'covariance_matrix', 'monte_carlo'}))

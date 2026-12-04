@@ -1,11 +1,12 @@
-function result = mul(a, b)
+function varargout = mul(a, b)
 % MUL Call the C library mul operation.
-% Usage: result = ricemath.uncertain.mul(a, b).
+% Usage: [result, err] = ricemath.uncertain.mul(a, b).
+% With one output a C status throws; with two, err holds the status, no throw.
 %   a: opaque handle ID (unitless).
 %   b: opaque handle ID (unitless).
 % Output: double array; value operations return owned handle IDs.
 % Free owned IDs with ricemath.uncertain.free; clones retain correlations.
 % Errors: ricemath:uncertain:<C status name>, or invalid_argument.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_uncertain_call('mul', a, b);
+    [varargout{1:max(nargout, 1)}] = ricemath_uncertain_call('mul', a, b);
 end

@@ -71,13 +71,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                            if name == "monte_carlo" else
                            "column vector; covariance entries are row-major, handles are owned")
         files[f"+ricemath/+uncertain/{name}.m"] = (
-            f"function result = {name}({', '.join(args)})\n"
+            f"function varargout = {name}({', '.join(args)})\n"
             f"% {name.upper()} Call the C library {name} operation.\n"
-            f"% Usage: result = ricemath.uncertain.{name}({', '.join(args)}).\n"
+            f"% Usage: [result, err] = ricemath.uncertain.{name}({', '.join(args)}).\n"
+            "% With one output a C status throws; with two, err holds the status, no throw.\n"
             f"{help_inputs}% Output: {output_help}.\n"
             "% Free owned IDs with ricemath.uncertain.free; clones retain correlations.\n"
             "% Errors: ricemath:uncertain:<C status name>, or invalid_argument.\n"
-            f"{COPYRIGHT}    result = ricemath_uncertain_call('{name}'"
+            f"{COPYRIGHT}    [varargout{{1:max(nargout, 1)}}] = ricemath_uncertain_call('{name}'"
             f"{''.join(', ' + arg for arg in args)});\nend\n"
         )
         if not special and not vector_args:
