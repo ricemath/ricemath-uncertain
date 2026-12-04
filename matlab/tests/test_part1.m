@@ -128,6 +128,8 @@ end
 %! % Given a partial array error, when calling again, then earlier live values still work.
 %! x = ricemath.uncertain.new([1, 2], 0.5);
 %! fail('ricemath.uncertain.new([3, 4], [0.5, -1])', 'invalid_std_dev');
+%! fail('ricemath.uncertain.powi(x, [1, 0.5])', 'int32');
+%! fail('ricemath.uncertain.clone([x(1), 0])', 'Unknown or freed handle');
 %! assert(ricemath.uncertain.nominal(x), [1, 2]);
 %! assert(ricemath.uncertain.std_dev(x), [0.5, 0.5]);
 %! ricemath.uncertain.free(x);
