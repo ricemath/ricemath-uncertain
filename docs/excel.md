@@ -25,9 +25,9 @@ not a complete workbook that can be pasted into Excel.
 | `UNCERTAIN.CORRELATION` | `a, b`: uncertain values, possibly in different units, no numeric range restriction. Returns a dimensionless coefficient; NaN if either deviation is zero. | `correlation` |
 | `UNCERTAIN.COVARIANCE_MATRIX` | `values`: list of uncertain values, including an empty list. Entry (i, j) has units of i times units of j; diagonal entries are variances. | `covariance_matrix` |
 | `UNCERTAIN.CORRELATED_VALUES` | `nominals`: n doubles, each in its input's unit, any double accepted. `cov`: finite square n-by-n covariance matrix, symmetric and positive semidefinite, in product units. Singular matrices and empty inputs are allowed. Returns n correlated uncertain values. | `correlated_values` |
-| `UNCERTAIN.ERF` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `Uncertain::erf` |
-| `UNCERTAIN.ERFC` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `Uncertain::erfc` |
-| `UNCERTAIN.GAMMA` | `value`: dimensionless uncertain value; nonpositive integers are poles with NaN derivative. Large arguments can overflow. Returns a dimensionless uncertain value. | `Uncertain::gamma` |
+| `UNCERTAIN.ERF` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `erf` |
+| `UNCERTAIN.ERFC` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `erfc` |
+| `UNCERTAIN.GAMMA` | `value`: dimensionless uncertain value; nonpositive integers are poles with NaN derivative. Large arguments can overflow. Returns a dimensionless uncertain value. | `gamma` |
 
 Values passed to a dispatch call must come from the same loaded module. Node
 callers must free every input and result, including each correlated input.
