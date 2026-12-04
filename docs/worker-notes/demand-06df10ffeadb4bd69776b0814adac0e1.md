@@ -7,3 +7,5 @@ Focused Octave run is active; miss_hit style, lint and metrics pass with the add
 Found that broadcasting by addition changes negative zero to positive zero; added a regression before correcting expansion. The timed test command omitted its results environment, so its oracle check could not run.
 Signed-zero regression failed before the fix; replaced additive broadcasting with repmat so inputs are copied bit-for-bit.
 Generator check passes on clean output and rejects changed and stale files in an isolated temporary directory. Full gate has reached cross-target SIMD tests.
+All eight Octave tests now pass, including signed-zero broadcasting; generated files remain unchanged and all MATLAB linters pass.
+Measured MATLAB steps: generator 0 s; miss_hit 2 s; C lint 3 s; build and Octave tests 7 s. Simulated absent Octave/mkoctfile/miss_hit prints SKIPPED and GATE GREEN.
