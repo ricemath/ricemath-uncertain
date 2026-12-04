@@ -6,7 +6,8 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/g
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+require_tool() { have "$1" || fail "required tool $1 is not installed"; }
 require_target() {
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
