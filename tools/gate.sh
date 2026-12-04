@@ -374,6 +374,43 @@ else
   prove -I perl/lib -r perl/t
 fi
 
+step "MATLAB: generated files match the C header"
+python3 -I tools/matlab/gen_mex.py --check
+step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
+python3 -I - <<'PYLINT'
+from pathlib import Path
+import re
+for path in Path("matlab").rglob("*.m"):
+    for line in path.read_text().splitlines():
+        if "mh:ignore_style" in line and not re.search(r"mh:ignore_style -- \S", line):
+            raise SystemExit(f"{path}: style suppression needs a reason")
+        if "pragma Justify" in line and not re.search(r'Justify\([^,]+, *"[^"]+", *"[^"\s][^"]*"\)', line):
+            raise SystemExit(f"{path}: metric suppression needs a reason")
+PYLINT
+for tool in mh_style mh_lint mh_metric; do
+  if have "$tool"; then
+    # Older miss_hit releases expose --ci only on mh_metric.
+    if "$tool" --help | grep -q -- '--ci'; then "$tool" --ci matlab/
+    else "$tool" --brief matlab/; fi
+  fi
+done
+step "MATLAB: MEX gateway C lint"
+if have mkoctfile; then
+  MATLAB_INC=(-Icapi/include -Imatlab/src -Imatlab/generated -isystem "$(mkoctfile -p OCTINCLUDEDIR)")
+  MATLAB_WARN=(-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer)
+  if have gcc; then gcc -std=c99 "${MATLAB_WARN[@]}" "${MATLAB_INC[@]}" -c matlab/src/mex_core.c -o /dev/null; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 "${MATLAB_INC[@]}"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated --includes-file=<(printf '%s\n' "$(mkoctfile -p OCTINCLUDEDIR)") matlab/src/mex_core.c; fi
+fi
+step "MATLAB: mkoctfile --mex build and Octave tests"
+if have octave && have mkoctfile; then
+  cargo build --offline --locked $J --release -p ricemath-uncertain-capi
+  mkdir -p target/matlab
+  CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_uncertain_mex.mex
+  cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/matlab/fixture_results.tsv
+  RICEMATH_UNCERTAIN_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
+
 printf '\ngate: green\n'
 
 # Keep the legacy completion line for callers that evaluate individual steps.
