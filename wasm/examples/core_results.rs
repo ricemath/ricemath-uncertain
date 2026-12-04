@@ -118,6 +118,56 @@ fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Vec<Vec<f64>> {
         .collect()
 }
 
+fn case_records(
+    case: &Value,
+    nominals: &[f64],
+    covariance: &[Vec<f64>],
+    inputs: &[Uncertain],
+    result: &Uncertain,
+) {
+    let expression = &case["expression"];
+    let op = expression["op"].as_str().unwrap();
+    let argument = evaluate_core(&expression["args"][0], inputs);
+    if ["erf", "erfc", "gamma"].contains(&op) {
+        record(
+            op,
+            &affine(core::slice::from_ref(&argument), inputs),
+            &[],
+            &affine(core::slice::from_ref(result), inputs),
+        );
+    } else {
+        record(op, &[], &[], &[]);
+    }
+    record(
+        "correlated_values",
+        &[nominals.to_vec()],
+        covariance,
+        &affine(&inputs, inputs),
+    );
+    let values: Vec<_> = core::iter::once(result.clone())
+        .chain(inputs.clone())
+        .collect();
+    record(
+        "covariance_matrix",
+        &affine(&values, inputs),
+        &[],
+        &covariance_matrix(&values),
+    );
+    for name in ["covariance", "correlation"] {
+        let number = if name == "covariance" {
+            ricemath_uncertain::covariance(&result, &inputs[0])
+        } else {
+            ricemath_uncertain::correlation(&result, &inputs[0])
+        };
+        record(
+            name,
+            &affine(core::slice::from_ref(result), inputs),
+            &affine(&[inputs[0].clone()], inputs),
+            &[vec![number]],
+        );
+    }
+}
+
 fn main() {
     let records = std::env::args().any(|arg| arg == "--xll-records");
     let mut count = 0;
@@ -139,47 +189,7 @@ fn main() {
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let result = evaluate_core(&case["expression"], &inputs);
             if records {
-                let expression = &case["expression"];
-                let op = expression["op"].as_str().unwrap();
-                let argument = evaluate_core(&expression["args"][0], &inputs);
-                if ["erf", "erfc", "gamma"].contains(&op) {
-                    record(
-                        op,
-                        &affine(&[argument.clone()], &inputs),
-                        &[],
-                        &affine(&[result.clone()], &inputs),
-                    );
-                } else {
-                    record(op, &[], &[], &[]);
-                }
-                record(
-                    "correlated_values",
-                    &[nominals],
-                    &covariance,
-                    &affine(&inputs, &inputs),
-                );
-                let values: Vec<_> = core::iter::once(result.clone())
-                    .chain(inputs.clone())
-                    .collect();
-                record(
-                    "covariance_matrix",
-                    &affine(&values, &inputs),
-                    &[],
-                    &covariance_matrix(&values),
-                );
-                for name in ["covariance", "correlation"] {
-                    let number = if name == "covariance" {
-                        ricemath_uncertain::covariance(&result, &inputs[0])
-                    } else {
-                        ricemath_uncertain::correlation(&result, &inputs[0])
-                    };
-                    record(
-                        name,
-                        &affine(&[result.clone()], &inputs),
-                        &affine(&[inputs[0].clone()], &inputs),
-                        &[vec![number]],
-                    );
-                }
+                case_records(case, &nominals, &covariance, &inputs, &result);
                 count += 5;
                 continue;
             }
