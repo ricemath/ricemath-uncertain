@@ -88,7 +88,7 @@ function parseFile(path) {
     if (!id) fail(`${path}: @customfunction has no id`);
     const description = summary(block[0]);
     if (!description) fail(`${id}: missing description`);
-    const documented = parameters(block, id);
+    const documented = parameters(block[0], id);
     const after = text.slice((block.index ?? 0) + block[0].length);
     const signature = after.match(/^\s*export function (\w+)\s*\(([\s\S]*?)\)\s*:\s*([^{\n]+)/);
     if (!signature) fail(`${id}: missing signature`);
