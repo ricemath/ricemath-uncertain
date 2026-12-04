@@ -3,8 +3,16 @@
 Rerun:
 
 ```sh
+cargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
+```
+
+To measure the default scalar build:
+
+```sh
 cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note "$(rustc -V)"
 ```
+
+SIMD timings require `--features simd`; without it both batch child processes report `scalar`.
 
 Each lane k uses x = input(0, 1 + k / lanes, 0.1). For y, input(1, 2, 0.2) and input(2, 0.5, 0.05) are added, then scaled by 1 + 3 * k / lanes in separate operations. Both operands carry derivatives; N = 4.
 

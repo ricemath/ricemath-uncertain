@@ -189,20 +189,37 @@ class Checker:
                 self.fault(name, "local lint table is forbidden")
 
     def unsafe_rule(self) -> None:
-        """R1: forbid(unsafe_code), or deny with the one expect on `mod simd;` in src/lib.rs."""
+        """R1: forbid unsafe by default; permit one gated SIMD module exception."""
         lib = self.read("src/lib.rs")
-        if "#![forbid(unsafe_code)]" in lib:
-            return
-        if "#![deny(unsafe_code)]" not in lib:
-            self.fault("src/lib.rs", "missing forbid(unsafe_code)")
-            return
+        policies = (
+            '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]',
+            '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
+        )
+        if any(lib.count(policy) != 1 for policy in policies):
+            self.fault("src/lib.rs", "missing exact default-forbid and SIMD-deny policy")
+        remaining = lib
+        for policy in policies:
+            remaining = remaining.replace(policy, "")
+        if re.search(r"(?:forbid|deny|allow)\(\s*unsafe_code", remaining):
+            self.fault("src/lib.rs", "unexpected unsafe_code policy")
         total = sum(
             len(re.findall(r"expect\(\s*unsafe_code", path.read_text(encoding="utf-8")))
             for path in (self.root / "src").rglob("*.rs")
         )
-        on_simd = re.search(r"expect\(\s*unsafe_code[^\]]*\]\s*mod simd;", lib, re.DOTALL)
-        if total != 1 or not on_simd:
-            self.fault("src/lib.rs", "deny(unsafe_code) needs exactly one expect on mod simd")
+        exception = (
+            '#[cfg(feature = "simd")]\n'
+            '#[cfg_attr(\n'
+            '    any(target_arch = "x86_64", target_arch = "aarch64"),\n'
+            '    expect(\n'
+            '        unsafe_code,\n'
+            '        reason = "SIMD kernels: std::arch intrinsics, '
+            'scalar kernels are the reference"\n'
+            '    )\n'
+            ')]\n'
+            'mod simd;'
+        )
+        if total != 1 or lib.count(exception) != 1:
+            self.fault("src/lib.rs", "needs exactly one expect on feature-gated mod simd")
 
     def configs(self) -> None:
         """Check configs against lint standard v1."""
@@ -366,6 +383,20 @@ def self_test(root: Path) -> list[str]:
                 ),
             ),
         ]
+        mutations.extend([
+            (
+                "src/lib.rs",
+                lambda text: text.replace(
+                    '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n'
+                    '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
+                    "#![deny(unsafe_code)]",
+                ),
+            ),
+            (
+                "src/lib.rs",
+                lambda text: text.replace('#[cfg(feature = "simd")]\n', ""),
+            ),
+        ])
         mutations.append(("python/pyo3/Cargo.toml", mutations[1][1]))
         for name, mutate in mutations:
             path = copy / name
