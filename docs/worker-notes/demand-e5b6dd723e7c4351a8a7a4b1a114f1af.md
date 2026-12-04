@@ -6,3 +6,5 @@ Added default scalar and process-isolated bit comparison tests; index lacked Rus
 Implemented opt-in module gating, direct scalar reference dispatch, gate coverage and documentation; focused default/SIMD tests are running, lint checker needs formatting corrections.
 Unsafe-policy probe: temporarily inserted unsafe {} in scalar batch_kernel(); default cargo build failed under forbid(unsafe_code), then source was restored. Launcher commit message should record this probe.
 Focused default tests passed (15), SIMD tests passed (16); cross-process f32/f64 arithmetic/covariance bits agree. Lint self-tests passed with unchanged 77 exceptions; full gate is running.
+Reviewed complete patch against task base: 206 added lines before notes updates; SIMD arithmetic and fixture files unchanged. Full gate passed initial clippy, lint/self-test, docs policy and fixture header checks; workspace tests compiling.
+Gate found benchmark-document contract requiring the default scalar rerun command. Kept that useful command alongside the new SIMD command in both documentation and generator; rerunning focused contract check then full gate.

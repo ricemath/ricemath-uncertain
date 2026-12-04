@@ -7,6 +7,7 @@ use std::time::Instant;
 
 type Result<T> = core::result::Result<T, Box<dyn core::error::Error>>;
 const RERUN: &str = "cargo bench --offline --locked --features simd --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"";
+const SCALAR_RERUN: &str = "cargo bench --offline --locked --bench batch -- --write docs/benchmarks.md --note \"$(rustc -V)\"";
 const HEADER: &str = "| function | type | lanes | scalar loop ns/lane | batch scalar kernel ns/lane | batch SIMD kernel ns/lane | SIMD speed-up |";
 
 struct Row {
@@ -201,6 +202,11 @@ fn document(quick: bool, note: &str) -> Result<String> {
     let (scalar_kernel, scalar) = child(quick, true)?;
     let (simd_kernel, simd) = child(quick, false)?;
     let mut doc = format!("# Benchmarks of the batch API\n\nRerun:\n\n```sh\n{RERUN}\n```\n\n");
+    write!(
+        doc,
+        "To measure the default scalar build:\n\n```sh\n{SCALAR_RERUN}\n```\n\n"
+    )?;
+    doc.push_str("SIMD timings require `--features simd`; without it both batch child processes report `scalar`.\n\n");
     doc.push_str("Each lane k uses x = input(0, 1 + k / lanes, 0.1). For y, input(1, 2, 0.2) and input(2, 0.5, 0.05) are added, then scaled by 1 + 3 * k / lanes in separate operations. Both operands carry derivatives; N = 4.\n\n");
     writeln!(
         doc,
