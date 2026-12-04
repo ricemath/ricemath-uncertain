@@ -4,3 +4,4 @@ Preserve existing gate steps and generated-file ownership; run focused checks an
 Existing implementation is present; inspect and validate it rather than replace the handle-based design.
 Added invalid-handle and incompatible-shape tests before gateway changes; the full gate is running.
 Focused Octave run is active; miss_hit style, lint and metrics pass with the added edge tests.
+Found that broadcasting by addition changes negative zero to positive zero; added a regression before correcting expansion. The timed test command omitted its results environment, so its oracle check could not run.
