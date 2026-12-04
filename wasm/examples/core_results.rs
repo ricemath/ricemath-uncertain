@@ -169,9 +169,9 @@ fn main() {
                 );
                 for name in ["covariance", "correlation"] {
                     let number = if name == "covariance" {
-                        result.covariance(&inputs[0])
+                        ricemath_uncertain::covariance(&result, &inputs[0])
                     } else {
-                        result.correlation(&inputs[0])
+                        ricemath_uncertain::correlation(&result, &inputs[0])
                     };
                     record(
                         name,
