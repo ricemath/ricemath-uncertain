@@ -56,7 +56,7 @@ macro_rules! suite {
                         op(&a, &b, &mut out).unwrap();
                         for value in &out {
                             println!("bits:{}:{:?}:{}", value.nominal().to_bits(),
-                                value.derivatives().map(<$t>::to_bits), value.variance().to_bits());
+                                value.derivatives().iter().map(|v| v.to_bits()).collect::<Vec<_>>(), value.variance().to_bits());
                         }
                     }
                     let mut values = vec![0.0; n];
