@@ -73,8 +73,7 @@ fn bits(value: f64) -> String {
     }
 }
 
-// R name status, followed by three arrays (rows columns binary64 cells).
-// An absent array is `0 0 -`; END carries the total record count.
+// R name status, three arrays (rows columns binary64 cells; absent: `0 0 -`), END count.
 fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) {
     print!("R {name} 0");
     for array in [a, b, result] {

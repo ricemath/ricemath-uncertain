@@ -129,9 +129,7 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     if (!(number >= -DBL_MAX && number <= DBL_MAX)) { return error_result(xlerrNum); }
     result.xltype = xltypeNum; result.val.num = number; return &result;
 }
-/* A value result is one flattened affine row [nominal,0,id,coefficient,...].
- * A value slice has one such row per value, with common identity columns.
- * Results remain valid until the next call on this thread. */
+/* Flattened affine rows [nominal,0,id,coefficient,...]; slices share identity columns. Results last until the next call on this thread. */
 static _Thread_local XLOPER12 *cells;
 static XLOPER12 *numbers(const double *values, size_t rows, size_t columns) {
     if (values == NULL) { return error_result(xlerrValue); }
@@ -194,13 +192,17 @@ static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
     if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }
     free((void *)handles); free(values); clear_pool(&pool); release(&range); return out;
 }
+static double core_sqrt(double value) {
+    rm_uncertain *x = NULL; rm_uncertain *y = NULL; double out = NAN;
+    if (rm_uncertain_exact(value, &x) == 0 && rm_uncertain_sqrt(x, &y) == 0) { (void)rm_uncertain_nominal(y, &out); }
+    rm_uncertain_free(x); rm_uncertain_free(y); return out;
+}
 static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
-        /* Serialize the validated core Cholesky factor (same operation order). */
     for (size_t i = 0; i < n; ++i) {
             for (size_t j = 0; j <= i; ++j) {
                 double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
                 for (size_t k = 0; k < j; ++k) { residual -= lower[i*n+k]*lower[j*n+k]; }
-                if (i == j) { lower[i*n+j] = sqrt(fmax(residual, 0)); }
+                if (i == j) { lower[i*n+j] = core_sqrt(residual > 0 ? residual : 0); }
                 else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
             }
             encoded[i*(2+2*n)] = means[i];
