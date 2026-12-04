@@ -2,7 +2,7 @@
  * every registered result matches binary64 bits or the mapped Excel error. */
 #include "xll_abi.h"
 #include <inttypes.h>
-#include <math.h>
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,7 +26,7 @@ static int read_array(FILE *file, XLOPER12 *value) {
 static int matches(const XLOPER12 *actual, const XLOPER12 *expected, int status) {
     size_t count = (size_t)expected->val.array.rows * (size_t)expected->val.array.columns;
     int error = status == 0 ? 0 : (status <= 4 || status == 8 ? xlerrNum : xlerrValue);
-    for (size_t i = 0; i < count; ++i) { if (!isfinite(expected->val.array.lparray[i].val.num)) { error = xlerrNum; } }
+    for (size_t i = 0; i < count; ++i) { if (!(expected->val.array.lparray[i].val.num >= -DBL_MAX && expected->val.array.lparray[i].val.num <= DBL_MAX)) { error = xlerrNum; } }
     if (error != 0) { return actual->xltype == xltypeErr && actual->val.err == error; }
     if (count == 1 && actual->xltype == xltypeNum) { return memcmp(&actual->val.num, &expected->val.array.lparray[0].val.num, sizeof(double)) == 0; }
     if (actual->xltype != xltypeMulti || actual->val.array.rows != expected->val.array.rows || actual->val.array.columns != expected->val.array.columns) { return 0; }

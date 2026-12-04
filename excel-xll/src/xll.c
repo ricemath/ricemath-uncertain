@@ -134,7 +134,7 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
 static _Thread_local XLOPER12 *cells;
 static XLOPER12 *numbers(const double *values, size_t rows, size_t columns) {
     size_t count = rows * columns;
-    for (size_t i = 0; i < count; ++i) { if (!isfinite(values[i])) { return error_result(xlerrNum); } }
+    for (size_t i = 0; i < count; ++i) { if (!(values[i] >= -DBL_MAX && values[i] <= DBL_MAX)) { return error_result(xlerrNum); } }
     free(cells); cells = calloc(count + 1, sizeof(*cells));
     if (cells == NULL) { return error_result(xlerrValue); }
     for (size_t i = 0; i < count; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
