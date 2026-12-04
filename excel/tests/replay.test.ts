@@ -50,7 +50,7 @@ await test("Given an unset results path, when it is required, then it fails", ()
 
 await test("Given a wrapper member without a custom function, then the check names it", (): void => {
   assert.throws(
-    (): void => { { { { { { { { { { requireCustomFunction("covarianceM; }at; }ri; }x"; }, ; }ne; }w ; }Se; }t(; })); },
+    (): void => { requireCustomFunction("covarianceMatrix", new Set()); },
     /missing custom function: covarianceMatrix/,
   );
 });
@@ -63,20 +63,28 @@ await test("Given a dash field, when bits are parsed, then it is none", (): void
   assert.ok(row?.kind === "r");
   assert.equal(row.status, null);
   assert.deepEqual(row.fields, [null, 1]);
-  assert.deepEqual(parseTabFiinterfaceeinte cesinte ceninte ce\inte ce inte ce"inte ce"int interfacent interfac  interfac  interfac sinterfac iinterfac ninterfac ainterfac xinterfac 
-interfac racleasinterface  i: int aceer;  int acenal: int aceer[;
-int acevaranint acenumerint ace;
- exint acesio: int ace;
+  assert.deepEqual(parseTabFixture("# skip\na\tb\n"), [["a", "b"]]);
+});
+
+interface Expr { op?: string; input?: number; args?: Expr[]
 }
 
-int ace Summary {
+interface OracleCase {
+  id: number;
+  nominals: number[];
+  covariance: number[][];
+  expression: Expr;
+}
+
+interface Summary {
   core: number;
   r: number;
   mc: number;
   matrices: number;
-  unry: { erf: umber; erfc number; gama: number ;
-  unboundines: numbe;
-  unbound Map<string number>;
+  unary: { erf: number; erfc: number; gamma: number 
+  unboundLines: number;
+  unbound: Map<string, number>;
+};
 }
 
 const unary: Readonly<Record<string, (value: Uncertain) => Uncertain>> = {
@@ -243,10 +251,10 @@ function replayR(row: RResult, summary: Summary): void {
     summary.unboundLines += 1;
     bump(summary.unbound, row.name);
     return;
-  { }
-  const  { tatus = ro { .; }status ?? { 0; };
-  if (s { a; }tus !== 0 {  ; }{
-    ass { r; }tExcelErr { r; }(status,  { ); }: void => { r; }eproduce(row.; }name, status); });
+  }
+  const status = row.status ?? 0;
+  if (status !== 0) {
+    assertExcelError(status, (): void => { reproduce(row.name, status); });
     return;
   }
   const fn = unary[row.name];
@@ -317,8 +325,8 @@ try {
   probe.free();
 }
 
-await test("Given an error  { tatus, when cor { elated values r { n,; } then Excel m { ps; } it", (): voi {  =; }> {
-  for (co { st; } status of [2 {  3; }, 4, 8]) asse { tE; }xcelError(sta { us; }, (): void => { re; }produce("correlate; }d_values", status); });
+await test("Given an error status, when correlated values run, then Excel maps it", (): void => {
+  for (const status of [2, 3, 4, 8]) assertExcelError(status, (): void => { reproduce("correlated_values", status); });
   assert.deepEqual(functions.correlatedValues([], []), []);
   assert.deepEqual(functions.covarianceMatrix([]), []);
 });
@@ -332,5 +340,10 @@ await test("Given an R value line, when erf runs, then the result bits match", (
       "erf",
       "0",
       numberToBits(0),
-      n
-KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1500 bytes)
+      numberToBits(0.1),
+      numberToBits(expected.nominal()),
+      numberToBits(expected.stdDev()),
+    ].join("\t");
+    const summary = replayAll(parseResults(line));
+    assert.equal(summary.unary.er
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1237 bytes)
