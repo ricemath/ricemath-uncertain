@@ -12,27 +12,27 @@ const require = createRequire(
 const tseslint = require("typescript-eslint");
 const typescript = require("typescript");
 const root = dirname(fileURLToPath(import.meta.url));
-const program = typescript.createProgram(
-  [
-    resolve(root, "src/engine.ts"),
-    resolve(root, "src/functions.ts"),
-    resolve(root, "tests/dispatch.test.ts"),
-  ],
+const parsed = typescript.getParsedCommandLineOfConfigFile(
+  resolve(root, "tsconfig.json"),
   {
-    ...typescript.getParsedCommandLineOfConfigFile(
-      resolve(root, "tsconfig.json"),
-      {},
-      {
-        ...typescript.sys,
-        onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
-          throw new Error(String(diagnostic.messageText));
-        },
-      },
-    ).options,
     types: ["node"],
-    typeRoots: [require.resolve("@types/node/package.json").replace(/\/node\/package\.json$/, "")],
+    typeRoots: [dirname(dirname(require.resolve("@types/node/package.json")))],
+  },
+  {
+    ...typescript.sys,
+    readFile: (path) => {
+      const text = typescript.sys.readFile(path);
+      if (path !== resolve(root, "tsconfig.json") || text === undefined) return text;
+      const config = JSON.parse(text);
+      config.include.push("tests/**/*.ts");
+      return JSON.stringify(config);
+    },
+    onUnRecoverableConfigFileDiagnostic: (diagnostic) => {
+      throw new Error(String(diagnostic.messageText));
+    },
   },
 );
+const program = typescript.createProgram(parsed.fileNames, parsed.options);
 export default tseslint.config({
   files: ["**/*.ts"],
   extends: [...tseslint.configs.strictTypeChecked, ...tseslint.configs.stylisticTypeChecked],
