@@ -46,6 +46,11 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "covariance_matrix": ["values"],
             "monte_carlo": ["inputs", "f", "samples", "seed"],
         }.get(name)
+        if not vector_args and any(
+            token in signature for token in ("size_t", "mc_fn", "const double *")
+        ):
+            skipped.append(name)
+            continue
         params = signature.split(", ")
         special = name in {"free", "version", "status_name"}
         inputs = ([] if signature == "void" else params) if special else params[:-1]
@@ -61,8 +66,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                        else "double array; value operations return owned handle IDs")
         if vector_args:
             help_inputs = "% Slice inputs: full real vectors; covariance is flattened row-major.\n"
-            output_help = ("column [mean; std_dev; low; high; samples]; f receives a column vector; "
-                           "seed accepts uint64" if name == "monte_carlo" else
+            output_help = ("column [mean; std_dev; low; high; samples]; "
+                           "f receives a column vector; seed accepts uint64"
+                           if name == "monte_carlo" else
                            "column vector; covariance entries are row-major, handles are owned")
         files[f"+ricemath/+uncertain/{name}.m"] = (
             f"function result = {name}({', '.join(args)})\n"
