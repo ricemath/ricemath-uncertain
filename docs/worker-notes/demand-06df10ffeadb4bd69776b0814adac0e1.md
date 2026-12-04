@@ -9,3 +9,4 @@ Signed-zero regression failed before the fix; replaced additive broadcasting wit
 Generator check passes on clean output and rejects changed and stale files in an isolated temporary directory. Full gate has reached cross-target SIMD tests.
 All eight Octave tests now pass, including signed-zero broadcasting; generated files remain unchanged and all MATLAB linters pass.
 Measured MATLAB steps: generator 0 s; miss_hit 2 s; C lint 3 s; build and Octave tests 7 s. Simulated absent Octave/mkoctfile/miss_hit prints SKIPPED and GATE GREEN.
+Full gate passed Rust feature/no_std/cross-target tests, C checks, and WebAssembly replay (67,254 values, zero differences); now running Go checks.
