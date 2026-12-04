@@ -32,9 +32,16 @@ function test_part1()
         if isfield(row, 'id') && isKey(selected, [row.file ':' num2str(row.id)])
             item = selected([row.file ':' num2str(row.id)]);
             handles = ricemath.uncertain.new(item.nominals, sqrt(diag(item.covariance)));
-            result = evaluate(item.expression, handles);
-            assert_bits(ricemath.uncertain.nominal(result), row.nominal);
-            assert_bits(ricemath.uncertain.std_dev(result), row.std_dev);
+            args = item.expression.args;
+            if ~iscell(args)
+                args = num2cell(args);
+            end
+            inputs = cellfun(@(arg) handles(arg.input + 1), args, 'UniformOutput', false);
+            result = feval(['ricemath.uncertain.' item.expression.op], inputs{:});
+            for field = {'nominal', 'std_dev'}
+                value = feval(['ricemath.uncertain.' field{1}], result);
+                assert(strcmpi(dec2hex(typecast(value, 'uint64'), 16), row.(field{1})));
+            end
             ricemath.uncertain.free(handles);
             checked = checked + 1;
         end
@@ -42,34 +49,7 @@ function test_part1()
     end
     assert(checked == 3);
 end
-function result = evaluate(node, inputs)
-    % EVALUATE Interpret an oracle expression using generated wrappers.
-    % Copyright (c) 2026 Kevin J. Rice
-    if isfield(node, 'input')
-        result = ricemath.uncertain.clone(inputs(node.input + 1));
-    elseif isfield(node, 'constant')
-        result = ricemath.uncertain.exact(node.constant);
-    else
-        args = node.args;
-        if ~iscell(args)
-            args = num2cell(args);
-        end
-        values = cellfun(@(arg) evaluate(arg, inputs), args, 'UniformOutput', false);
-        if any(strcmp(node.op, {'powi', 'powf', 'log'}))
-            values{2} = ricemath.uncertain.nominal(values{2});
-        end
-        result = feval(['ricemath.uncertain.' node.op], values{:});
-    end
-end
-function assert_bits(value, expected)
-    % ASSERT_BITS Compare IEEE bits with the Rust run, including domain NaNs.
-    % Copyright (c) 2026 Kevin J. Rice
-    if strcmp(expected, 'nan')
-        assert(isnan(value));
-    else
-        assert(strcmpi(dec2hex(typecast(value, 'uint64'), 16), expected));
-    end
-end
+
 %!test
 %! test_part1();
 %!test
@@ -97,3 +77,12 @@ end
 %! for index = 1:numel(names)
 %!     assert(~isempty(which(['ricemath.uncertain.' names{index}])));
 %! end
+%!test
+%! x = ricemath.uncertain.exact(zeros(0, 2));
+%! assert(size(x), [0, 2]);
+%! x = ricemath.uncertain.exact(2);
+%! ricemath.uncertain.free(x);
+%! fail('ricemath.uncertain.nominal(x)', 'Unknown or freed handle');
+%! fail('ricemath.uncertain.exact(1i)', 'full real arrays');
+%! fail('ricemath_uncertain_mex(''exact'')', 'argument count');
+%! fail('ricemath.uncertain.powi(ricemath.uncertain.exact(2), 0.5)', 'int32');
