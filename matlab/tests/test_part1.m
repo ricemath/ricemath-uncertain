@@ -86,3 +86,17 @@ end
 %! fail('ricemath.uncertain.exact(1i)', 'full real arrays');
 %! fail('ricemath_uncertain_mex(''exact'')', 'argument count');
 %! fail('ricemath.uncertain.powi(ricemath.uncertain.exact(2), 0.5)', 'int32');
+
+%!test
+%! % Given invalid handle IDs, gateway validation rejects them before C dereferences.
+%! for id = [NaN, Inf, -1, 0, 0.5]
+%!     try
+%!         ricemath.uncertain.nominal(id);
+%!         error('expected failure');
+%!     catch caught
+%!         assert(strcmp(caught.identifier, 'ricemath:uncertain:invalid_argument'));
+%!     end
+%! end
+%!test
+%! % Given incompatible arrays, broadcasting fails before creating handles.
+%! fail('ricemath.uncertain.new(ones(2, 3), ones(2, 2))');
