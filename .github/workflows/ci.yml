@@ -10,7 +10,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
-      - name: Fetch crates once, then run the gate offline
-        run: cargo fetch
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32 # v5.0.2
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Provision gate prerequisites and fetch crates
+        run: bash .github/workflows/gate-setup.sh
+      - name: Missing prerequisites fail the gate
+        run: node --test .github/workflows/gate-prerequisites.mjs
       - name: Gate
-        run: tools/gate.sh
+        run: nice -n 10 tools/gate.sh

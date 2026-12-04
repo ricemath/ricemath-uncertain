@@ -27,15 +27,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch crates once, then run the gate offline
-        run: cargo fetch --locked
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32 # v5.0.2
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Provision gate prerequisites and fetch crates
+        run: bash .github/workflows/gate-setup.sh
+      - name: Missing prerequisites fail the gate
+        run: node --test .github/workflows/gate-prerequisites.mjs
       - name: Gate
-        # `shell: bash` sets pipefail, so a failed gate fails the step through tee.
-        # `gate: green` is the last line that tools/gate.sh prints.
-        shell: bash
-        run: |
-          tools/gate.sh | tee gate.log
-          tail -n 1 gate.log | grep -qx 'gate: green'
+        run: nice -n 10 tools/gate.sh
 
   native:
     strategy:
