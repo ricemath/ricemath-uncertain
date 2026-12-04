@@ -4,7 +4,6 @@
     clippy::indexing_slicing,
     clippy::panic,
     clippy::print_stdout,
-    clippy::too_many_lines,
     clippy::unwrap_used,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
@@ -128,16 +127,31 @@ fn flat_case(case: &Value) -> Option<Case> {
     diagonal.then_some((nominals, stds, spec))
 }
 
-/// Opt-in line format: `R`, function, nominals, deviations, arguments, status, result, detail.
-/// A `-` field is none. `END` closes the list with the line count.
-fn records() {
-    let mut count = 0_usize;
+type Inputs = (Vec<f64>, Vec<f64>);
+
+fn head(function: &str, (nominals, stds): &Inputs, args: &str) -> String {
+    format!("R\t{function}\t{}\t{}\t{args}", join(nominals), join(stds))
+}
+
+fn accessor_records(given: &Inputs, inputs: &[Uncertain], out: &mut Vec<String>) {
+    let (x, y) = (&inputs[0], &inputs[1]);
+    let rows = [
+        ("nominal", "i0", bits(x.nominal())),
+        ("std_dev", "i0", bits(x.std_dev())),
+        ("variance", "i0", bits(x.variance())),
+        ("covariance", "i0,i1", bits(covariance(x, y))),
+        ("correlation", "i0,i1", bits(correlation(x, y))),
+        ("clone", "i0", pair(&x.clone())),
+        ("exact", "i0", pair(&Uncertain::exact(x.nominal()))),
+    ];
+    for (function, args, result) in rows {
+        out.push(format!("{}\t0\t{result}\t-", head(function, given, args)));
+    }
+}
+
+fn op_records(out: &mut Vec<String>) {
     let mut per_op = std::collections::BTreeMap::<String, usize>::new();
     let mut accessors = 0;
-    let mut emit = |line: String| {
-        println!("{line}");
-        count += 1;
-    };
     for source in [
         include_str!("../../tools/oracle/cases_arith.json"),
         include_str!("../../tools/oracle/cases_math.json"),
@@ -149,105 +163,81 @@ fn records() {
                 continue;
             };
             let taken = per_op.entry(op.clone()).or_insert(0);
-            if op.is_empty() || *taken >= 3 {
-                continue;
-            }
             let inputs: Option<Vec<_>> = nominals
                 .iter()
                 .zip(&stds)
                 .map(|(n, s)| Uncertain::new(*n, *s).ok())
                 .collect();
-            let Some(inputs) = inputs else { continue };
+            let Some(inputs) = inputs.filter(|_| !op.is_empty() && *taken < 3) else {
+                continue;
+            };
             *taken += 1;
             let result = evaluate_core(&case["expression"], &inputs);
-            let head = format!(
-                "R\t{op}\t{}\t{}\t{}",
-                join(&nominals),
-                join(&stds),
-                spec.join(",")
-            );
-            emit(format!("{head}\t0\t{}\t-", pair(&result)));
+            let given = (nominals, stds);
+            out.push(format!(
+                "{}\t0\t{}\t-",
+                head(&op, &given, &spec.join(",")),
+                pair(&result)
+            ));
             if inputs.len() >= 2 && accessors < 2 {
                 accessors += 1;
-                let head =
-                    |f: &str, a: &str| format!("R\t{f}\t{}\t{}\t{a}", join(&nominals), join(&stds));
-                let (x, y) = (&inputs[0], &inputs[1]);
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("nominal", "i0"),
-                    bits(x.nominal())
-                ));
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("std_dev", "i0"),
-                    bits(x.std_dev())
-                ));
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("variance", "i0"),
-                    bits(x.variance())
-                ));
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("covariance", "i0,i1"),
-                    bits(covariance(x, y))
-                ));
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("correlation", "i0,i1"),
-                    bits(correlation(x, y))
-                ));
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("clone", "i0"),
-                    pair(&x.clone())
-                ));
-                emit(format!(
-                    "{}\t0\t{}\t-",
-                    head("exact", "i0"),
-                    pair(&Uncertain::exact(x.nominal()))
-                ));
+                accessor_records(&given, &inputs, out);
             }
         }
     }
+}
+
+fn error_records(out: &mut Vec<String>) {
     let data: Value =
         serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json")).unwrap();
     let two = data["cases"].as_array().unwrap().iter().find_map(|case| {
         let (n, s, _) = flat_case(case)?;
         (n.len() == 2).then_some((n, s))
     });
-    if let Some((n, s)) = two {
-        let (p, q) = (s[0] * s[0], s[1] * s[1]);
-        let off = p + q + 1.0;
-        let negative = -s[0];
-        let new_error = Uncertain::new(n[0], negative).err().map(status_of);
-        if let Some(status) = new_error {
-            emit(format!(
-                "R\tnew\t{}\t{}\t-\t{status}\t-\t-",
-                join(&n[..1]),
-                join(&[negative])
+    let Some((n, s)) = two else { return };
+    let (p, q) = (s[0] * s[0], s[1] * s[1]);
+    let off = p + q + 1.0;
+    if let Err(error) = Uncertain::new(n[0], -s[0]) {
+        let given = (n[..1].to_vec(), vec![-s[0]]);
+        out.push(format!(
+            "{}\t{}\t-\t-",
+            head("new", &given, "-"),
+            status_of(error)
+        ));
+    }
+    for flat in [
+        vec![p],
+        vec![f64::INFINITY, 0.0, 0.0, q],
+        vec![p, off, -off, q],
+        vec![p, off, off, q],
+    ] {
+        let rows: Vec<Vec<f64>> = flat.chunks(2).map(<[f64]>::to_vec).collect();
+        let rows = if flat.len() == 1 {
+            vec![flat.clone()]
+        } else {
+            rows
+        };
+        if let Err(error) = correlated_values(&n, &rows) {
+            let given = (n.clone(), flat);
+            out.push(format!(
+                "{}\t{}\t-\t-",
+                head("correlated_values", &given, "-"),
+                status_of(error)
             ));
         }
-        for (cov, flat) in [
-            (vec![vec![p]], vec![p]),
-            (
-                vec![vec![f64::INFINITY, 0.0], vec![0.0, q]],
-                vec![f64::INFINITY, 0.0, 0.0, q],
-            ),
-            (vec![vec![p, off], vec![-off, q]], vec![p, off, -off, q]),
-            (vec![vec![p, off], vec![off, q]], vec![p, off, off, q]),
-        ] {
-            if let Err(error) = correlated_values(&n, &cov) {
-                emit(format!(
-                    "R\tcorrelated_values\t{}\t{}\t-\t{}\t-\t-",
-                    join(&n),
-                    join(&flat),
-                    status_of(error)
-                ));
-            }
-        }
     }
-    println!("END\t{count}");
+}
+
+/// Opt-in line format: `R`, function, nominals, deviations, arguments, status, result, detail.
+/// A `-` field is none. `END` closes the list with the line count.
+fn records() {
+    let mut out = Vec::new();
+    op_records(&mut out);
+    error_records(&mut out);
+    for line in &out {
+        println!("{line}");
+    }
+    println!("END\t{}", out.len());
 }
 
 fn main() {
