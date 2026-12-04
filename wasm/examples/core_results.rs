@@ -4,6 +4,7 @@
     clippy::indexing_slicing,
     clippy::panic,
     clippy::print_stdout,
+    clippy::too_many_lines,
     clippy::unwrap_used,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
@@ -100,8 +101,10 @@ fn status_of(error: UncertainError) -> u8 {
     }
 }
 
+type Case = (Vec<f64>, Vec<f64>, Vec<String>);
+
 /// Flat cases only: every argument is an input or a constant, on a diagonal covariance.
-fn flat_case(case: &Value) -> Option<(Vec<f64>, Vec<f64>, Vec<String>, Vec<f64>)> {
+fn flat_case(case: &Value) -> Option<Case> {
     let nominals: Vec<f64> = serde_json::from_value(case["nominals"].clone()).ok()?;
     let covariance: Vec<Vec<f64>> = serde_json::from_value(case["covariance"].clone()).ok()?;
     let diagonal = covariance
@@ -122,7 +125,7 @@ fn flat_case(case: &Value) -> Option<(Vec<f64>, Vec<f64>, Vec<String>, Vec<f64>)
         .enumerate()
         .map(|(i, row)| row[i].sqrt())
         .collect();
-    diagonal.then_some((nominals, stds, spec, Vec::new()))
+    diagonal.then_some((nominals, stds, spec))
 }
 
 /// Opt-in line format: `R`, function, nominals, deviations, arguments, status, result, detail.
@@ -142,7 +145,7 @@ fn records() {
         let data: Value = serde_json::from_str(source).unwrap();
         for case in data["cases"].as_array().unwrap() {
             let op = case["expression"]["op"].as_str().unwrap_or("").to_string();
-            let Some((nominals, stds, spec, _)) = flat_case(case) else {
+            let Some((nominals, stds, spec)) = flat_case(case) else {
                 continue;
             };
             let taken = per_op.entry(op.clone()).or_insert(0);
@@ -210,7 +213,7 @@ fn records() {
     let data: Value =
         serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json")).unwrap();
     let two = data["cases"].as_array().unwrap().iter().find_map(|case| {
-        let (n, s, _, _) = flat_case(case)?;
+        let (n, s, _) = flat_case(case)?;
         (n.len() == 2).then_some((n, s))
     });
     if let Some((n, s)) = two {
