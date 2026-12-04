@@ -1,0 +1,89 @@
+/* Given the callback host, when opened, then all rows register exactly once.
+ * Given serialized shared inputs, when each UDF runs, then C result bits match;
+ * independent, exact, malformed and coercion-failure cases cover boundaries. */
+#include "xll_abi.h"
+#include "ricemath_uncertain.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+static unsigned registrations;
+static unsigned frees;
+static unsigned failures;
+static int reject_coercion;
+static const char *const ids[] = {
+#define UDF(name, id, shape, help) "UNCERTAIN." #id,
+#include "udf_list.h"
+#undef UDF
+};
+static void check(int ok) { if (ok == 0) { ++failures; } }
+static int equal_text(const XLOPER12 *value, const char *text) {
+    size_t length = strlen(text);
+    if (value->xltype != xltypeStr || value->val.str == NULL || value->val.str[0] != length) { return 0; }
+    for (size_t i = 0; i < length; ++i) { if (value->val.str[i + 1] != (unsigned char)text[i]) { return 0; } }
+    return 1;
+}
+XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12 **args);
+XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12 **args) {
+    static XCHAR module[] = {7, 'h', 'a', 'r', 'n', 'e', 's', 's'};
+    if (fn == xlGetName) { result->xltype = xltypeStr; result->val.str = module; return xlretSuccess; }
+    if (fn == xlFree) { ++frees; return xlretSuccess; }
+    if (fn == xlCoerce) {
+        if (reject_coercion != 0 || count != 2 || args[0] == NULL || args[0]->xltype != xltypeMulti) { return 1; }
+        *result = *args[0]; return xlretSuccess;
+    }
+    if (fn == xlfRegister) {
+        check(count == 11);
+        if (count != 11 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
+        check(equal_text(args[2], "QQQ$")); check(equal_text(args[3], ids[registrations]));
+        check(equal_text(args[4], "a,b")); check(equal_text(args[6], "ricemath uncertain"));
+        check(args[8]->val.str[0] != 0); ++registrations;
+        result->xltype = xltypeNum; result->val.num = (double)registrations; return xlretSuccess;
+    }
+    return 1;
+}
+typedef XLOPER12 *(WINAPI *udf_fn)(XLOPER12 *, XLOPER12 *);
+typedef int32_t (*c_fn)(const rm_uncertain *, const rm_uncertain *, double *);
+static void exercise(HMODULE module, const char *symbol, c_fn native) {
+    union { FARPROC raw; udf_fn call; } udf = { .raw = GetProcAddress(module, symbol) };
+    check(udf.raw != NULL); if (udf.raw == NULL) { return; }
+    XLOPER12 cells[4] = { {.val.num = 3, .xltype = xltypeNum}, {.val.num = 0, .xltype = xltypeNum},
+                         {.val.num = 1, .xltype = xltypeNum}, {.val.num = 2, .xltype = xltypeNum} };
+    XLOPER12 range = {.val.array = {cells, 2, 2}, .xltype = xltypeMulti};
+    rm_uncertain *input = NULL;
+    check(rm_uncertain_new(3, 2, &input) == RM_UNCERTAIN_OK);
+    double expected = 0;
+    check(native(input, input, &expected) == RM_UNCERTAIN_OK);
+    XLOPER12 *out = udf.call(&range, &range);
+    check(out->xltype == xltypeNum && memcmp(&expected, &out->val.num, sizeof(expected)) == 0);
+    rm_uncertain *independent = NULL;
+    check(rm_uncertain_new(3, 2, &independent) == RM_UNCERTAIN_OK);
+    check(native(input, independent, &expected) == RM_UNCERTAIN_OK);
+    XLOPER12 other_cells[4]; memcpy(other_cells, cells, sizeof(cells)); other_cells[2].val.num = 2;
+    XLOPER12 other = {.val.array = {other_cells, 2, 2}, .xltype = xltypeMulti};
+    out = udf.call(&range, &other);
+    check(out->xltype == xltypeNum && memcmp(&expected, &out->val.num, sizeof(expected)) == 0);
+    other.val.array.rows = 1;
+    out = udf.call(&other, &other);
+    check((out->xltype == xltypeNum && out->val.num == 0) || (out->xltype == xltypeErr && out->val.err == xlerrNum));
+    cells[2].val.num = -1; out = udf.call(&range, &range);
+    check(out->xltype == xltypeErr && out->val.err == xlerrNum);
+    range.val.array.rows = 0; out = udf.call(&range, &range);
+    check(out->xltype == xltypeErr && out->val.err == xlerrNum);
+    reject_coercion = 1; out = udf.call(&range, &range); reject_coercion = 0;
+    check(out->xltype == xltypeErr && out->val.err == xlerrValue);
+    rm_uncertain_free(independent); rm_uncertain_free(input);
+}
+int main(int argc, char **argv) {
+    if (argc < 2) { return 2; }
+    HMODULE module = LoadLibraryA(argv[1]);
+    if (module == NULL) { printf("XLL load failed: %lu\n", GetLastError()); return 1; }
+    union { FARPROC raw; int (WINAPI *call)(void); } open = {.raw = GetProcAddress(module, "xlAutoOpen")};
+    check(open.raw != NULL); if (open.raw != NULL) { check(open.call() == 1); }
+    check(registrations == sizeof(ids) / sizeof(ids[0]));
+#define UDF(name, id, shape, help) exercise(module, "xll_" #name, rm_uncertain_##name);
+#include "udf_list.h"
+#undef UDF
+    check(frees > 0); check(FreeLibrary(module) != 0);
+    printf("XLL: %u registrations, %u failures\n", registrations, failures);
+    return failures == 0 ? 0 : 1;
+}
