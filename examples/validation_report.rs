@@ -2,9 +2,9 @@
 //! fixtures, the number of cases, the largest relative error of `Uncertain` and the
 //! tolerance of the fixture header.
 //!
-//! `cargo run --example validation_report -- validation-report.json` writes the file;
+//! `cargo run --example validation_report -- docs/validation-report.json` writes the file;
 //! without an argument the report goes to standard output. The gate regenerates it into
-//! `target/` and compares it with the committed `validation-report.json`. The exit code is
+//! `target/` and compares it with the committed `docs/validation-report.json`. The exit code is
 //! 1 when an error is above its tolerance or a U4 endpoint has a finite deviation.
 //!
 //! The comparison is that of `tests/replay_arith.rs` and `tests/replay_math.rs`: the

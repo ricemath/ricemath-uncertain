@@ -1,5 +1,5 @@
 //! Checks that `docs/validation/` lists every public function once and repeats the numbers
-//! of `validation-report.json` and the fixture line counts.
+//! of `docs/validation-report.json` and the fixture line counts.
 #![cfg(feature = "alloc")]
 
 use serde_json::Value;
@@ -27,7 +27,7 @@ fn page(group: &str) -> String {
 }
 
 fn report() -> Value {
-    serde_json::from_str(&read("validation-report.json")).expect("report is JSON")
+    serde_json::from_str(&read("docs/validation-report.json")).expect("report is JSON")
 }
 
 fn entries(report: &Value) -> &Vec<Value> {
