@@ -326,7 +326,7 @@ function replayAll(records: readonly ResultRecord[]): Summary {
       continue;
     }
     const item = cases.get(record.file)?.get(record.id);
-    if (item === undefined) throw new Error(`missing case ${record.file}:${record.id}`);
+    if (item === undefined) throw new Error(`missing case ${record.file}:${String(record.id)}`);
     summary.core += 1;
     replayCore(record, item, summary);
   }
