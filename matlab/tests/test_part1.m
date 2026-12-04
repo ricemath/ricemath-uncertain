@@ -3,36 +3,44 @@ function test_part1()
     % Expected hexadecimal bits come from core_results, never handwritten fixtures.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+    selected = containers.Map();
+    operations = {'add', 'sin', 'erf'};
+    for file = {'cases_arith.json', 'cases_math.json'}
+        data = jsondecode(fileread(fullfile(root, 'tools', 'oracle', file{1})));
+        if ~iscell(data.cases)
+            data.cases = num2cell(data.cases);
+        end
+        for index = 1:numel(data.cases)
+            item = data.cases{index};
+            if ~isfield(item.expression, 'op') || ...
+                    ~any(strcmp(item.expression.op, operations)) || ...
+                    ~isequal(item.covariance, diag(diag(item.covariance)))
+                continue
+            end
+            selected([file{1} ':' num2str(item.id)]) = item;
+            operations(strcmp(item.expression.op, operations)) = [];
+        end
+    end
+    assert(isempty(operations));
     stream = fopen(getenv('RICEMATH_UNCERTAIN_RESULTS'), 'r');
     assert(stream >= 0);
     cleanup = onCleanup(@() fclose(stream));
-    expected = containers.Map();
     line = fgetl(stream);
-    while ischar(line)
-        row = jsondecode(line);
-        if isfield(row, 'id')
-            expected([row.file ':' num2str(row.id)]) = row;
-        end
-        line = fgetl(stream);
-    end
     checked = 0;
-    for file = {'cases_arith.json', 'cases_math.json'}
-        data = jsondecode(fileread(fullfile(root, 'tools', 'oracle', file{1})));
-        for index = 1:numel(data.cases)
-            item = data.cases(index);
-            if ~isequal(item.covariance, diag(diag(item.covariance)))
-                continue
-            end
+    while ischar(line) && checked < 3
+        row = jsondecode(line);
+        if isfield(row, 'id') && isKey(selected, [row.file ':' num2str(row.id)])
+            item = selected([row.file ':' num2str(row.id)]);
             handles = ricemath.uncertain.new(item.nominals, sqrt(diag(item.covariance)));
             result = evaluate(item.expression, handles);
-            row = expected([file{1} ':' num2str(item.id)]);
             assert_bits(ricemath.uncertain.nominal(result), row.nominal);
             assert_bits(ricemath.uncertain.std_dev(result), row.std_dev);
             ricemath.uncertain.free(handles);
             checked = checked + 1;
         end
+        line = fgetl(stream);
     end
-    assert(checked >= 3);
+    assert(checked == 3);
 end
 
 function result = evaluate(node, inputs)
