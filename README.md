@@ -155,7 +155,7 @@ The [f32 replay rule](docs/f32.md) distinguishes input rounding from arithmetic 
 
 ## Check accuracy and validation coverage
 
-[The validation report](validation-report.json) records `Uncertain` f64 replay against route X (`uncertainties` 3.2.4, binary64) and independent route O (mpmath 1.3.0 derivatives at 50 decimal digits).
+[The validation report](docs/validation-report.json) records `Uncertain` f64 replay against route X (`uncertainties` 3.2.4, binary64) and independent route O (mpmath 1.3.0 derivatives at 50 decimal digits).
 Each route has 2,048 arithmetic cases and 2,494 math cases; math includes 14 undefined-derivative endpoints, with 232 named components skipped only on route X.
 Largest recorded relative errors are arithmetic X `2.12e-15`, arithmetic O `3.16e-15`, math X `9.53e-11`, and math O `9.42e-14`.
 The metric takes the largest error over nominal values, standard deviations, and derivatives, using absolute error when the reference is zero; these are fixture results, not bounds for every input.

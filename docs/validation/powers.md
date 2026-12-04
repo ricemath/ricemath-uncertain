@@ -39,7 +39,7 @@ route O (mpmath 1.3.0, 50 decimal digits), route X (uncertainties 3.2.4, binary6
 
 ## Measured
 
-The numbers come from `validation-report.json`.
+The numbers come from `docs/validation-report.json`.
 
 | function | route | cases | u4 endpoints | skipped components | max rel error | tolerance | error / tolerance | worst case |
 |---|---|---|---|---|---|---|---|---|
