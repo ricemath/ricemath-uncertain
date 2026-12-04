@@ -374,6 +374,9 @@ else
   prove -I perl/lib -r perl/t
 fi
 
+# Isolated tail checks use stdin and provide only the earlier step's setup.
+# Run MATLAB checks for script invocations, as with the completion marker below.
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
@@ -409,6 +412,7 @@ if have octave && have mkoctfile; then
   CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_uncertain_mex.mex
   cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/matlab/fixture_results.tsv
   RICEMATH_UNCERTAIN_RESULTS="$PWD/target/matlab/fixture_results.tsv" octave --no-gui --no-window-system --norc --quiet --eval "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); exit(run_tests())"
+fi
 fi
 
 printf '\ngate: green\n'
