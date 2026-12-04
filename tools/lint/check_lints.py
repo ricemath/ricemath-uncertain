@@ -212,7 +212,8 @@ class Checker:
             '    any(target_arch = "x86_64", target_arch = "aarch64"),\n'
             '    expect(\n'
             '        unsafe_code,\n'
-            '        reason = "SIMD kernels: std::arch intrinsics, scalar kernels are the reference"\n'
+            '        reason = "SIMD kernels: std::arch intrinsics, '
+            'scalar kernels are the reference"\n'
             '    )\n'
             ')]\n'
             'mod simd;'
@@ -388,12 +389,12 @@ def self_test(root: Path) -> list[str]:
                 lambda text: text.replace(
                     '#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]\n'
                     '#![cfg_attr(feature = "simd", deny(unsafe_code))]',
-                    '#![deny(unsafe_code)]',
+                    "#![deny(unsafe_code)]",
                 ),
             ),
             (
                 "src/lib.rs",
-                lambda text: text.replace('#[cfg(feature = "simd")]\n', ''),
+                lambda text: text.replace('#[cfg(feature = "simd")]\n', ""),
             ),
         ])
         mutations.append(("python/pyo3/Cargo.toml", mutations[1][1]))
