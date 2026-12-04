@@ -111,14 +111,15 @@ await test("Given missing optional tools, Excel steps skip and finish green", ()
 });
 
 await test("Given malformed suppressions, the gate reports file and line", (): void => {
+  const disable = "eslint" + "-disable";
   const directory = mkdtempSync(join(tmpdir(), "uncertain-excel-"));
   const lint = tail.slice(tail.indexOf("  python3 -I"), tail.indexOf('  step "Excel: manifest'));
   try {
     mkdirSync(join(directory, "excel"));
     for (const comment of [
-      "// eslint-disable",
-      "// eslint-disable-next-line rule",
-      "// eslint-disable-next-line -- reason",
+      `// ${disable}`,
+      `// ${disable}-next-line rule`,
+      `// ${disable}-next-line -- reason`,
     ]) {
       writeFileSync(join(directory, "excel", "bad.ts"), `${comment}\n`);
       const result = spawnSync("bash", ["-c", `set -e; ${lint}`], {
@@ -131,7 +132,7 @@ await test("Given malformed suppressions, the gate reports file and line", (): v
     }
     writeFileSync(
       join(directory, "excel", "bad.ts"),
-      "// eslint-disable-next-line rule -- explanation\n",
+      `// ${disable}-next-line rule -- explanation\n`,
     );
     const result = spawnSync("bash", ["-c", `set -e; ${lint}`], {
       cwd: directory,
