@@ -3,3 +3,4 @@ Write Octave tests first, using the existing Rust core_results output for expect
 Preserve existing gate steps and generated-file ownership; run focused checks and the complete gate.
 Existing implementation is present; inspect and validate it rather than replace the handle-based design.
 Added invalid-handle and incompatible-shape tests before gateway changes; the full gate is running.
+Focused Octave run is active; miss_hit style, lint and metrics pass with the added edge tests.
