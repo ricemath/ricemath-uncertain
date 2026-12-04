@@ -38,7 +38,7 @@ Undefined math derivatives propagate NaN uncertainty; inspect results rather tha
 
 ## Check accuracy
 
-The [validation report](../../validation-report.json) is for allocated `Uncertain` (`f64`), not a separate fixed-size accuracy claim.
+The [validation report](../validation-report.json) is for allocated `Uncertain` (`f64`), not a separate fixed-size accuracy claim.
 Its arithmetic maxima are `2.115355783234516e-15` (X) and `3.164135620181696e-15` (O);
 these measure nominal, deviation and derivative errors, using absolute error for a zero reference.
 The [fixed-size specification](../f32.md) records `f64` replay with fixture-header tolerances.

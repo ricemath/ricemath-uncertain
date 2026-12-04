@@ -2,19 +2,19 @@
 
 The owner does these steps. No agent publishes, tags or removes the `publish = false` guard.
 The state before them: version 0.1.0 in `Cargo.toml`, `publish = false`, the `include` list,
-`CHANGELOG.md`, `CITATION.cff` and `validation-report.json` committed, `tools/gate.sh` green.
+`CHANGELOG.md`, `CITATION.cff` and `docs/validation-report.json` committed, `tools/gate.sh` green.
 
 ## 1. Before the publish
 
 1. Merge the development branch into `main` (standing pull request), so the release is cut from
    `main`. Check that the CI gate of `main` is green.
 2. Run `tools/gate.sh` in a clean clone of `main`. It must end with `gate: green`. It regenerates
-   `validation-report.json` into `target/` and compares it with the committed file.
+   `docs/validation-report.json` into `target/` and compares it with the committed file.
 3. Check the name: `cargo search ricemath-uncertain` and the crates.io page of the name. The name
    must be free, or already belong to your crates.io account.
 4. Read `NOTICE` and `PROVENANCE.md` once more: every source that was read has a licence row, and
    the BSD-3-Clause notice of `uncertainties` is quoted in `NOTICE`.
-5. Check the README numbers against `validation-report.json` (section "Validation").
+5. Check the README numbers against `docs/validation-report.json` (section "Validation").
 
 ## 2. Release commit
 

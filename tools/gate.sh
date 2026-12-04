@@ -78,9 +78,9 @@ cargo test --offline $J --test fixtures_math math_fixture_headers_and_counts
 step "cargo test"
 cargo test --offline $J --workspace
 
-step "validation report: regenerate into target/ and compare with validation-report.json"
+step "validation report: regenerate into target/ and compare with docs/validation-report.json"
 cargo run --offline $J --example validation_report -- target/validation-report.json
-cmp target/validation-report.json validation-report.json
+cmp target/validation-report.json docs/validation-report.json
 
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline $J --no-default-features
