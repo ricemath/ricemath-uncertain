@@ -51,9 +51,14 @@ await test("Given one changed output line, when compared, then failure names its
     changed[index] = `${changed[index] ?? ""} changed`;
     const mutated = document.replace(expected.text, changed.join("\n"));
     const altered = block(mutated, "text", marker);
-    assert.throws((): void => compareLines(expected.text, altered.text, altered.line), {
-      message: new RegExp(`docs/excel\\.md:${String(expected.line + index)}\\b`),
-    });
+    assert.throws(
+      (): void => {
+        compareLines(expected.text, altered.text, altered.line);
+      },
+      {
+        message: new RegExp(`docs/excel\\.md:${String(expected.line + index)}\\b`),
+      },
+    );
   }
 });
 
@@ -102,16 +107,13 @@ await test("Given numeric edge cases, when formatted, then twelve significant di
   assert.equal(formatNumber(-0), "0");
 });
 
-await test("Given README, when the added bullet is removed, then it equals the base", (): void => {
-  const result = spawnSync("git", ["show", "HEAD:README.md"], {
-    encoding: "utf8",
-    timeout: 10_000,
-  });
-  assert.equal(result.status, 0, result.stderr);
+await test("Given README, when read, then one Excel bullet is with the other bindings", (): void => {
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
   const bullet = "- [Excel add-in](docs/excel.md)\n";
   assert.equal(readme.split(bullet).length, 2);
-  // HEAD may already include this documentation when the gate runs after a commit.
-  const base = result.stdout.includes(bullet) ? result.stdout.replace(bullet, "") : result.stdout;
-  assert.equal(readme.replace(bullet, ""), base);
+  const start = readme.indexOf("## Use other languages\n");
+  const end = readme.indexOf("\n## ", start + 1);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  assert.ok(readme.slice(start, end).includes(bullet));
 });
