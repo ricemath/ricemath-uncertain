@@ -35,7 +35,7 @@ Arithmetic returns a value, not a `Result`; check `nominal()` and `std_dev()` fo
 
 ## Check accuracy
 
-The [validation report](../../validation-report.json), `summary` arithmetic rows, records maximum errors of
+The [validation report](../validation-report.json), `summary` arithmetic rows, records maximum errors of
 `2.115355783234516e-15` for route X and `3.164135620181696e-15` for route O across 2,048 cases per route.
 The metric covers nominal, deviation and derivatives; it uses absolute error for a zero reference.
 These are recorded fixture results, not bounds for all inputs or for the linear approximation.

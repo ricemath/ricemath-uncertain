@@ -15,7 +15,7 @@ use ricemath_uncertain::{
 };
 
 const CASES: usize = 2000;
-// Source: validation-report.json, route o entries, tolerance; read = direct.
+// Source: docs/validation-report.json, route o entries, tolerance; read = direct.
 const TOL64: f64 = 1e-13;
 // Source: docs/f32.md, f32 replay rule item 3, F = 256; read = direct.
 const TOL32: f64 = 256.0 * f32::EPSILON as f64; // 0.000030517578125

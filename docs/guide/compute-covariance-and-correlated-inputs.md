@@ -35,7 +35,7 @@ see [core specification](../core-spec.md) for the matrix-relative rule.
 
 ## Check accuracy
 
-The [validation report](../../validation-report.json) covers arithmetic and math replay for `Uncertain` (`f64`);
+The [validation report](../validation-report.json) covers arithmetic and math replay for `Uncertain` (`f64`);
 it gives no separate covariance or Cholesky error maximum.
 Its arithmetic maxima are `2.115355783234516e-15` (X) and `3.164135620181696e-15` (O).
 The metric takes the largest nominal, deviation or derivative error, using absolute error at zero reference.

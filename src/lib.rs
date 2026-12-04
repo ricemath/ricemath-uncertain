@@ -1,5 +1,6 @@
 //! Numbers with uncertainty: first-order propagation with full correlation tracking.
-#![deny(unsafe_code)]
+#![cfg_attr(not(feature = "simd"), forbid(unsafe_code))]
+#![cfg_attr(feature = "simd", deny(unsafe_code))]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![doc = include_str!("../README.md")]
 
@@ -26,6 +27,7 @@ mod fixed;
 pub use fixed::UncertainN;
 
 mod batch;
+#[cfg(feature = "simd")]
 #[cfg_attr(
     any(target_arch = "x86_64", target_arch = "aarch64"),
     expect(

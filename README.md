@@ -3,20 +3,23 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 14:10:12 UTC
+Updated: 2026-12-04 15:44:16 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 45
-Commits to the 500 close: 455
+Commits main..dev-003: 56
+Commits to the 500 close: 444
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 69 | 1 | 2 | 0 |
+| 81 | 10 | 3 | 4 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `UNCERTAIN-CI-RUNS-THE-GATE-SCRIPT`
+- `UNCERTAIN-D58-SIMD-FEATURE-GATE`
+- `UNCERTAIN-MATLAB-1-MEX-GATEWAY-GENERATOR-LINT-AND-GATE`
+- `UNCERTAIN-PERL-5-PERL-DOCUMENT-EXAMPLE-AND-README`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -152,7 +155,7 @@ The [f32 replay rule](docs/f32.md) distinguishes input rounding from arithmetic 
 
 ## Check accuracy and validation coverage
 
-[The validation report](validation-report.json) records `Uncertain` f64 replay against route X (`uncertainties` 3.2.4, binary64) and independent route O (mpmath 1.3.0 derivatives at 50 decimal digits).
+[The validation report](docs/validation-report.json) records `Uncertain` f64 replay against route X (`uncertainties` 3.2.4, binary64) and independent route O (mpmath 1.3.0 derivatives at 50 decimal digits).
 Each route has 2,048 arithmetic cases and 2,494 math cases; math includes 14 undefined-derivative endpoints, with 232 named components skipped only on route X.
 Largest recorded relative errors are arithmetic X `2.12e-15`, arithmetic O `3.16e-15`, math X `9.53e-11`, and math O `9.42e-14`.
 The metric takes the largest error over nominal values, standard deviations, and derivatives, using absolute error when the reference is zero; these are fixture results, not bounds for every input.
@@ -165,7 +168,8 @@ The gate regenerates the report and checks fixture-header tolerances; [route exc
 without `std`. Mismatched slice lengths return `BatchError::LengthMismatch`.
 Results have the same bits as the scalar operators.
 
-The x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
+The default build uses scalar kernels and forbids unsafe code; enable the opt-in SIMD kernels with `cargo add ricemath-uncertain --features simd`, which compiles unsafe code only in `src/simd/`.
+With `simd`, the x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
 use the scalar kernel, as does `no_std` without the required target feature.
 The libm functions stay scalar. Set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`
 to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
@@ -174,6 +178,7 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 
 - C: [C library and C99 header](docs/c-api.md) in [capi/](capi/).
 - JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
+- [Excel add-in](docs/excel.md)
 - Go: [standard-library-only Go module](go/) ports the public API.
 - Perl: [docs/perl.md](docs/perl.md) describes the pure-Perl dist in [perl/](perl/).
 
