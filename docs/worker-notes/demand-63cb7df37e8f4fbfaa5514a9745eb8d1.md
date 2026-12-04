@@ -6,3 +6,5 @@ Read the rules, wasm document and Excel dispatch/runtime/build/tests; the add-in
 The example will show covariance/correlation and special functions, and label its synthetic internal status error so it does not imply an ordinary formula raises it.
 Wrote the example and document tests, added the single README bullet, and drafted the full document including current worksheet limitations and owner-only sideload steps.
 Started the offline wasm release build to generate the checked output from execution rather than typing numerical results.
+Generated the example output from the compiled wasm and embedded both output and formatted source in docs/excel.md.
+The first focused run caught an invalid TypeScript for-of annotation; replaced it with a typed unknown array before rerunning the checks.
