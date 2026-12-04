@@ -52,7 +52,8 @@ macro_rules! suite {
                 for n in [0, 1, 3, 4, 7, 8, 63, 64, 65, 200] {
                     let (a, b): (Vec<_>, Vec<_>) = (0..n).map(lane).unzip();
                     let mut out = vec![U::exact(0.0); n];
-                    for op in [add_batch as Op, sub_batch, mul_batch, div_batch] {
+                    let ops: [Op; 4] = [add_batch, sub_batch, mul_batch, div_batch];
+                    for op in ops {
                         op(&a, &b, &mut out).unwrap();
                         for value in &out {
                             println!(
