@@ -3,20 +3,23 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 14:10:12 UTC
+Updated: 2026-12-04 15:44:16 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 45
-Commits to the 500 close: 455
+Commits main..dev-003: 56
+Commits to the 500 close: 444
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 69 | 1 | 2 | 0 |
+| 81 | 10 | 3 | 4 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `UNCERTAIN-CI-RUNS-THE-GATE-SCRIPT`
+- `UNCERTAIN-D58-SIMD-FEATURE-GATE`
+- `UNCERTAIN-MATLAB-1-MEX-GATEWAY-GENERATOR-LINT-AND-GATE`
+- `UNCERTAIN-PERL-5-PERL-DOCUMENT-EXAMPLE-AND-README`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -165,7 +168,8 @@ The gate regenerates the report and checks fixture-header tolerances; [route exc
 without `std`. Mismatched slice lengths return `BatchError::LengthMismatch`.
 Results have the same bits as the scalar operators.
 
-The x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
+The default build uses scalar kernels and forbids unsafe code; enable the opt-in SIMD kernels with `cargo add ricemath-uncertain --features simd`, which compiles unsafe code only in `src/simd/`.
+With `simd`, the x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
 use the scalar kernel, as does `no_std` without the required target feature.
 The libm functions stay scalar. Set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`
 to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).

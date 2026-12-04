@@ -52,7 +52,14 @@ impl core::error::Error for BatchError {}
 /// covariance; [`variance_batch`] computes lane variances.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
-    crate::simd::kernel_name()
+    #[cfg(feature = "simd")]
+    {
+        crate::simd::kernel_name()
+    }
+    #[cfg(not(feature = "simd"))]
+    {
+        "scalar"
+    }
 }
 
 type Lanes<T> = [T; BATCH_CHUNK];

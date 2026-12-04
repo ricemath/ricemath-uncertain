@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- SIMD kernels now require the opt-in `simd` feature; the default scalar build forbids unsafe code.
+
 - WebAssembly module `wasm/` (target wasm32-unknown-unknown, plain C ABI) and the JavaScript wrapper `wasm/js/` with TypeScript declarations; not published.
 - C library: `rm_uncertain_monte_carlo` (Monte Carlo mode with a C callback).
 - C library: `rm_uncertain_covariance_matrix` (covariance matrix of many handles).

@@ -6,7 +6,8 @@ export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/g
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
-require_tool() { command -v "$1" >/dev/null 2>&1 || fail "required tool $1 is not installed"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+require_tool() { have "$1" || fail "required tool $1 is not installed"; }
 require_target() {
   local installed
   installed=$(rustup target list --installed) || fail "cannot list installed Rust targets"
@@ -100,15 +101,20 @@ cargo build --offline $J --no-default-features --target thumbv7em-none-eabihf
 cargo build --offline $J -p no-std-check --target thumbv7em-none-eabihf
 
 
+step "SIMD feature: clippy and tests with --features simd"
+cargo clippy --offline --locked $J -p ricemath-uncertain --all-targets --features simd -- -D warnings
+cargo test --offline --locked $J -p ricemath-uncertain --features simd
+cargo build --offline --locked $J -p ricemath-uncertain --no-default-features --features simd
+
 step "SIMD: batch tests with the scalar kernel forced"
-RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-uncertain --test batch --test batch_kernels
+RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar cargo test --offline --locked $J -p ricemath-uncertain --features simd --test batch --test batch_kernels
 
 step "SIMD: aarch64 NEON kernels pass clippy and build without std (aarch64-unknown-linux-gnu)"
-cargo clippy --offline --locked $J -p ricemath-uncertain --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
-cargo build --offline --locked $J -p ricemath-uncertain --lib --no-default-features --target aarch64-unknown-linux-gnu
+cargo clippy --offline --locked $J -p ricemath-uncertain --features simd --target aarch64-unknown-linux-gnu --all-targets -- -D warnings
+cargo build --offline --locked $J -p ricemath-uncertain --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
 
 step "SIMD: aarch64 batch tests under qemu-user"
-CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-uncertain --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-uncertain --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
 
 
 step "feature mc: clippy, doc, and tests in debug and release"
