@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { load, STATUS, UncertainError } from "../../wasm/js/uncertain.js";
 import { call, engine, setEngine, setErrorFactory } from "../src/engine.ts";
@@ -87,5 +90,56 @@ await test("Given an Office error factory, call throws its result", (): void => 
     );
   } finally {
     setErrorFactory((code, message): Error => new Error(`${code}: ${message}`));
+  }
+});
+
+const gate = readFileSync(new URL("../../tools/gate.sh", import.meta.url), "utf8");
+const tail = gate.slice(gate.lastIndexOf("  JS_TOOLS="), gate.lastIndexOf("\nfi"));
+const setup = 'set -euo pipefail; step() { printf "\\n== %s\\n" "$*"; }; ';
+
+await test("Given missing optional tools, Excel steps skip and finish green", (): void => {
+  const result = spawnSync("bash", ["-c", `${setup} command() { return 1; }; ${tail}`], {
+    encoding: "utf8",
+    env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
+    timeout: 10_000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  for (const tool of ["tsc", "eslint", "prettier", "node"]) {
+    assert.match(result.stdout, new RegExp(`SKIPPED: .*${tool}`));
+  }
+  assert.match(result.stdout, /GATE GREEN\n$/);
+});
+
+await test("Given malformed suppressions, the gate reports file and line", (): void => {
+  const directory = mkdtempSync(join(tmpdir(), "uncertain-excel-"));
+  const lint = tail.slice(tail.indexOf("  python3 -I"), tail.indexOf('  step "Excel: manifest'));
+  try {
+    mkdirSync(join(directory, "excel"));
+    for (const comment of [
+      "// eslint-disable",
+      "// eslint-disable-next-line rule",
+      "// eslint-disable-next-line -- reason",
+    ]) {
+      writeFileSync(join(directory, "excel", "bad.ts"), `${comment}\n`);
+      const result = spawnSync("bash", ["-c", `set -e; ${lint}`], {
+        cwd: directory,
+        encoding: "utf8",
+        timeout: 10_000,
+      });
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /excel\/bad.ts:1:/);
+    }
+    writeFileSync(
+      join(directory, "excel", "bad.ts"),
+      "// eslint-disable-next-line rule -- explanation\n",
+    );
+    const result = spawnSync("bash", ["-c", `set -e; ${lint}`], {
+      cwd: directory,
+      encoding: "utf8",
+      timeout: 10_000,
+    });
+    assert.equal(result.status, 0, result.stderr);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
