@@ -3,6 +3,9 @@
  * independent, exact, malformed and coercion-failure cases cover boundaries. */
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 #include <stdio.h>
 #include <string.h>
 static unsigned registrations;
@@ -40,6 +43,9 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12
     }
     return 1;
 }
+static uint64_t bits(double number) {
+    uint64_t value = 0; memcpy(&value, &number, sizeof(value)); return value;
+}
 typedef XLOPER12 *(WINAPI *udf_fn)(XLOPER12 *, XLOPER12 *);
 typedef int32_t (*c_fn)(const rm_uncertain *, const rm_uncertain *, double *);
 static void exercise(HMODULE module, const char *symbol, c_fn native) {
@@ -53,14 +59,14 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
     double expected = 0;
     check(native(input, input, &expected) == RM_UNCERTAIN_OK);
     const XLOPER12 *out = udf.call(&range, &range);
-    check(out->xltype == xltypeNum && memcmp(&expected, &out->val.num, sizeof(expected)) == 0);
+    check(out->xltype == xltypeNum && bits(expected) == bits(out->val.num));
     rm_uncertain *independent = NULL;
     check(rm_uncertain_new(3, 2, &independent) == RM_UNCERTAIN_OK);
     check(native(input, independent, &expected) == RM_UNCERTAIN_OK);
     XLOPER12 other_cells[4]; memcpy(other_cells, cells, sizeof(cells)); other_cells[2].val.num = 2;
     XLOPER12 other = {.val.array = {other_cells, 2, 2}, .xltype = xltypeMulti};
     out = udf.call(&range, &other);
-    check(out->xltype == xltypeNum && memcmp(&expected, &out->val.num, sizeof(expected)) == 0);
+    check(out->xltype == xltypeNum && bits(expected) == bits(out->val.num));
     other.val.array.rows = 1;
     out = udf.call(&other, &other);
     check((out->xltype == xltypeNum && out->val.num == 0) || (out->xltype == xltypeErr && out->val.err == xlerrNum));
@@ -74,7 +80,9 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
 }
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
-    HMODULE module = LoadLibraryA(argv[1]);
+    WCHAR path[32768];
+    if (MultiByteToWideChar(CP_UTF8, 0, argv[1], -1, path, 32768) == 0) { return 2; }
+    HMODULE module = LoadLibraryW(path);
     if (module == NULL) { printf("XLL load failed: %lu\n", GetLastError()); return 1; }
     union { FARPROC raw; int (WINAPI *call)(void); } open = {.raw = GetProcAddress(module, "xlAutoOpen")};
     check(open.raw != NULL); if (open.raw != NULL) { check(open.call() == 1); }
