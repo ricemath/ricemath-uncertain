@@ -93,7 +93,8 @@ function parseFile(path) {
     const signature = after.match(/^\s*export function (\w+)\s*\(([\s\S]*?)\)\s*:\s*([^{\n]+)/);
     if (!signature) fail(`${id}: missing signature`);
     const typed = signatureParameters(signature[2], id);
-    if (typed.length !== documented.length) fail(`${id}: parameter list does not match the signature`);
+    if (typed.length !== documented.length)
+      fail(`${id}: parameter list does not match the signature`);
     functions.push({
       id,
       name: id,
@@ -180,7 +181,8 @@ function resourcePaths(xml) {
 }
 
 function checkManifest() {
-  if (!existsSync(join(process.cwd(), "excel/manifest.xml"))) fail("manifest: excel/manifest.xml is missing");
+  if (!existsSync(join(process.cwd(), "excel/manifest.xml")))
+    fail("manifest: excel/manifest.xml is missing");
   const xml = read("excel/manifest.xml");
   const formed = wellFormed(xml);
   if (formed) fail(`manifest: ${formed}`);
@@ -194,7 +196,8 @@ function checkManifest() {
   if (version !== expected) fail(`manifest: Version is ${version}, expected ${expected}`);
   const namespace = xml.match(/<bt:String\b([^>]*\bid="Functions\.Namespace"[^>]*)\/?>/);
   const value = namespace?.[1]?.match(/\bDefaultValue="([^"]*)"/)?.[1] ?? "";
-  if (value !== "UNCERTAIN") fail(`manifest: namespace is ${value || "missing"}, expected UNCERTAIN`);
+  if (value !== "UNCERTAIN")
+    fail(`manifest: namespace is ${value || "missing"}, expected UNCERTAIN`);
   for (const path of resourcePaths(xml)) {
     if (!buildFiles.has(path)) fail(`manifest: missing resource ${path}`);
   }
@@ -237,7 +240,8 @@ function compile(out) {
 }
 
 function build(outDir) {
-  if (!existsSync(join(process.cwd(), "excel/manifest.xml"))) fail("build: manifest.xml is missing");
+  if (!existsSync(join(process.cwd(), "excel/manifest.xml")))
+    fail("build: manifest.xml is missing");
   const text = metadataText();
   const out = resolve(process.cwd(), outDir);
   compile(out);
