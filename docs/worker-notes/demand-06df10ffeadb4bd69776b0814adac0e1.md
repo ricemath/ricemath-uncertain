@@ -1,3 +1,4 @@
 Implement the MATLAB gateway, header-driven wrappers, and gate integration within the named paths.
 Write Octave tests first, using the existing Rust core_results output for expected bits.
 Preserve existing gate steps and generated-file ownership; run focused checks and the complete gate.
+Existing implementation is present; inspect and validate it rather than replace the handle-based design.
