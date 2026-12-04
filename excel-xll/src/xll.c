@@ -1,5 +1,6 @@
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
+#include <float.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,12 +19,12 @@ static XLOPER12 text(const char *source, XCHAR *buffer) {
 static void release(XLOPER12 *value) {
     XLOPER12 *args[] = {value}; (void)excel(xlFree, NULL, 1, args);
 }
-static int register_udf(XLOPER12 *module, const char *symbol, const char *id, const char *help) {
+static int register_udf(const XLOPER12 *module, const char *symbol, const char *id, const char *help) {
     XCHAR buffers[8][256];
     XLOPER12 values[] = {*module, text(symbol, buffers[0]), text("QQQ$", buffers[1]),
         text(id, buffers[2]), text("a,b", buffers[3]), {.val.num = 1, .xltype = xltypeNum},
         text("ricemath uncertain", buffers[4]), text("", buffers[5]), text(help, buffers[6]),
-        text("First uncertain value, in its original units; no numeric range restriction.", buffers[7]), {0}};
+        text("First uncertain value, in its original units; no numeric range restriction.", buffers[7]), {.val.num = 0, .xltype = xltypeNum}};
     XCHAR last[256]; values[10] = text("Second uncertain value, in its original units; no numeric range restriction.", last);
     XLOPER12 *args[11]; for (size_t i = 0; i < 11; ++i) { args[i] = &values[i]; }
     XLOPER12 registered = {0};
@@ -43,7 +44,7 @@ XLL_EXPORT int WINAPI xlAutoOpen(void) {
     release(&module); return ok;
 }
 XLL_EXPORT int WINAPI xlAutoClose(void) { return 1; }
-XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(XLOPER12 *action) {
+XLL_EXPORT XLOPER12 *WINAPI xlAddInManagerInfo12(const XLOPER12 *action) {
     static _Thread_local XCHAR buffer[256];
     if (action == NULL || !((action->xltype == xltypeInt && action->val.w == 1) ||
         (action->xltype == xltypeNum && action->val.num == 1))) { return error_result(xlerrValue); }
@@ -79,7 +80,7 @@ static int32_t decode(const XLOPER12 *range, inputs *pool, rm_uncertain **out) {
         size_t index = row * 2;
         if (cells[index].xltype != xltypeNum || cells[index + 1].xltype != xltypeNum) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
         double identity = cells[index].val.num;
-        if (!isfinite(identity) || identity <= previous || identity > 9007199254740991.0 || floor(identity) != identity) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+        if (!(identity >= -DBL_MAX && identity <= DBL_MAX) || identity <= previous || identity > 9007199254740991.0 || floor(identity) != identity) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
         previous = identity;
         rm_uncertain *part = NULL; rm_uncertain *sum = NULL;
         status = term(pool, identity, cells[index + 1].val.num, &part);
@@ -113,7 +114,7 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     for (size_t i = 0; i < pool.count; ++i) { rm_uncertain_free(pool.entries[i].value); }
     free(pool.entries); release(&left); release(&right);
     if (status != RM_UNCERTAIN_OK) { return error_result(status <= RM_UNCERTAIN_NOT_SYMMETRIC || status == RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE ? xlerrNum : xlerrValue); }
-    if (!isfinite(number)) { return error_result(xlerrNum); }
+    if (!(number >= -DBL_MAX && number <= DBL_MAX)) { return error_result(xlerrNum); }
     result.xltype = xltypeNum; result.val.num = number; return &result;
 }
 #define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return shape(a, b, rm_uncertain_##name); }
