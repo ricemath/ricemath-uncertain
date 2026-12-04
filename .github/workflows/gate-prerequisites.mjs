@@ -146,3 +146,90 @@ test('Go analyzer caches stay in the checkout build directory', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// Given release files or workflow actions, when their real gate step runs, then invalid copies fail.
+const repository = fileURLToPath(new URL('../../', import.meta.url));
+function runReleaseStep(name, files) {
+  const root = mkdtempSync(join(tmpdir(), 'uncertain-release-'));
+  try {
+    for (const [path, text] of Object.entries(files)) {
+      mkdirSync(resolve(root, path, '..'), { recursive: true });
+      writeFileSync(join(root, path), text);
+    }
+    const start = gateSource.indexOf(`step "${name}"`);
+    assert.notEqual(start, -1);
+    const end = gateSource.indexOf('\nstep "', start + 1);
+    return spawnSync('/bin/bash', ['-euo', 'pipefail', '-c',
+      'step() { :; }\n' + gateSource.slice(start, end)], {
+      cwd: root, encoding: 'utf8', timeout: 2000,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const releaseFiles = Object.fromEntries(['CITATION.cff', '.zenodo.json'].map(path =>
+  [path, readFileSync(join(repository, path), 'utf8')]));
+const releaseStep = 'release files: CITATION.cff and .zenodo.json';
+function checkStep(result, status) {
+  assert.ifError(result.error);
+  assert.equal(result.signal, null);
+  assert.equal(result.status, status, result.stdout + result.stderr);
+}
+
+test('real release files pass the release gate step', () => {
+  checkStep(runReleaseStep(releaseStep, releaseFiles), 0);
+});
+test('explicitly empty CFF owner fields pass', () => {
+  checkStep(runReleaseStep(releaseStep, { ...releaseFiles,
+    'CITATION.cff': releaseFiles['CITATION.cff'] + '\norcid: ""\ndoi: ""\ndate-released: ""\n',
+  }), 0);
+});
+for (const field of ['orcid', 'doi', 'date-released']) {
+  test(`filled CFF ${field} fails the release gate step`, () => {
+    checkStep(runReleaseStep(releaseStep, { ...releaseFiles,
+      'CITATION.cff': releaseFiles['CITATION.cff'] + `\n${field}: "filled"\n`,
+    }), 1);
+  });
+}
+for (const field of ['doi', 'publication_date', 'orcid', 'title', 'license']) {
+  test(`invalid Zenodo ${field} fails the release gate step`, () => {
+    const metadata = JSON.parse(releaseFiles['.zenodo.json']);
+    if (field === 'orcid') metadata.creators[0].orcid = 'filled';
+    else metadata[field] = 'filled';
+    checkStep(runReleaseStep(releaseStep, { ...releaseFiles,
+      '.zenodo.json': JSON.stringify(metadata),
+    }), 1);
+  });
+}
+test('malformed JSON fails the release gate step', () => {
+  checkStep(runReleaseStep(releaseStep, { ...releaseFiles, '.zenodo.json': '{' }), 1);
+});
+
+const pinStep = 'workflow actions are pinned by full commit hash';
+for (const action of ['actions/checkout@v4', `actions/checkout@${'a'.repeat(39)}`,
+  `actions/checkout@${'a'.repeat(41)} # v4`, `actions/checkout@${'a'.repeat(40)}`]) {
+  test(`workflow pin check rejects ${action}`, () => {
+    checkStep(runReleaseStep(pinStep, { '.github/workflows/example.yaml': `steps:\n  - uses: ${action}\n` }), 1);
+  });
+}
+test('workflow pin check accepts a full hash with a tag comment', () => {
+  checkStep(runReleaseStep(pinStep, { '.github/workflows/example.yml':
+    `steps:\n  - uses: actions/checkout@${'a'.repeat(40)} # v4\n` }), 0);
+});
+test('real workflows have full action pins and the CI runs the gate on pushes and pull requests', () => {
+  const files = Object.fromEntries(['ci.yml', 'release-ci.yml'].map(name =>
+    [`.github/workflows/${name}`, readFileSync(join(repository, '.github/workflows', name), 'utf8')]));
+  checkStep(runReleaseStep(pinStep, files), 0);
+  const ci = files['.github/workflows/ci.yml'];
+  assert.match(ci, /^on: \[push, pull_request\]$/m);
+  assert.match(ci, /permissions:\n  contents: read/);
+  assert.match(ci, /runs-on: ubuntu-24\.04/);
+  for (const command of ['bash .github/workflows/gate-setup.sh',
+    'node --test .github/workflows/gate-prerequisites.mjs', 'nice -n 10 tools/gate.sh']) {
+    assert.ok(ci.includes(`run: ${command}`), command);
+  }
+  assert.match(ci, /toolchain: 1\.100\.1/);
+  assert.match(ci, /node-version: 22/);
+  assert.match(ci, /go-version: '1\.26\.11'/);
+});
