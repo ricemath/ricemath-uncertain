@@ -176,7 +176,7 @@ static rm_uncertain **handle_vector(const mxArray *value)
     const double *ids = mxGetPr(value);
     const size_t n = mxGetNumberOfElements(value);
     for (size_t i = 0; i < n; ++i) { (void)lookup(ids[i]); }
-    rm_uncertain **values = (rm_uncertain **)mxCalloc(n == 0 ? 1 : n, sizeof(*values));
+    rm_uncertain **values = (rm_uncertain **)mxCalloc(n == 0 ? 1 : n, sizeof(rm_uncertain *));
     for (size_t i = 0; i < n; ++i) { values[i] = lookup(ids[i])->value; }
     return values;
 }
@@ -204,7 +204,7 @@ static mxArray *slice_call(const char *name, const mxArray *inputs[])
         if (mxGetNumberOfElements(inputs[1]) != entries) {
             fail("dimension_mismatch", "Covariance needs n*n entries.");
         }
-        rm_uncertain **values = (rm_uncertain **)mxCalloc(n == 0 ? 1 : n, sizeof(*values));
+        rm_uncertain **values = (rm_uncertain **)mxCalloc(n == 0 ? 1 : n, sizeof(rm_uncertain *));
         status = rm_uncertain_correlated_values(first, cov, n, values);
         if (status == 0) {
             for (size_t i = 0; i < n; ++i) { mxGetPr(result)[i] = retain(values[i]); }
