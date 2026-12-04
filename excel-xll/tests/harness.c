@@ -44,7 +44,7 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12
         if (count != 11 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
         check(equal_text(args[2], "QQQ$")); check(equal_text(args[3], ids[registrations]));
         check(equal_text(args[4], "a,b")); check(equal_text(args[6], "ricemath uncertain"));
-        check(args[8]->val.str[0] != 0); ++registrations;
+        check(args[8]->xltype == xltypeStr && args[8]->val.str[0] != 0); ++registrations;
         result->xltype = xltypeNum; result->val.num = (double)registrations; return xlretSuccess;
     }
     return 1;
@@ -64,6 +64,7 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
     check(rm_uncertain_new(3, 2, &input) == RM_UNCERTAIN_OK);
     double expected = 0;
     check(native(input, input, &expected) == RM_UNCERTAIN_OK);
+    check(expected == (native == rm_uncertain_covariance ? 4 : 1));
     const XLOPER12 *out = udf.call(&range, &range);
     check(out->xltype == xltypeNum && bits(expected) == bits(out->val.num));
     rm_uncertain *independent = NULL;
@@ -73,9 +74,13 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
     XLOPER12 other = {.val.array = {other_cells, 2, 2}, .xltype = xltypeMulti};
     out = udf.call(&range, &other);
     check(out->xltype == xltypeNum && bits(expected) == bits(out->val.num));
+    other_cells[2].val.num = 1; other_cells[3].val.num = -2;
+    rm_uncertain *negative = NULL; check(rm_uncertain_neg(input, &negative) == RM_UNCERTAIN_OK);
+    check(native(input, negative, &expected) == RM_UNCERTAIN_OK); out = udf.call(&range, &other);
+    check(out->xltype == xltypeNum && bits(expected) == bits(out->val.num)); rm_uncertain_free(negative);
     other.val.array.rows = 1;
     out = udf.call(&other, &other);
-    check((out->xltype == xltypeNum && out->val.num == 0) || (out->xltype == xltypeErr && out->val.err == xlerrNum));
+    check(native == rm_uncertain_covariance ? out->xltype == xltypeNum && out->val.num == 0 : out->xltype == xltypeErr && out->val.err == xlerrNum);
     cells[2].val.num = -1; out = udf.call(&range, &range);
     check(out->xltype == xltypeErr && out->val.err == xlerrNum);
     range.val.array.rows = 0; out = udf.call(&range, &range);

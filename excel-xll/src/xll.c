@@ -72,7 +72,7 @@ static int32_t term(inputs *pool, double identity, double coefficient, rm_uncert
     rm_uncertain_free(factor); return status;
 }
 static int valid_range(const XLOPER12 *range) {
-    return range->xltype == xltypeMulti && range->val.array.rows >= 1 &&
+    return (range->xltype & ~(uint32_t)(xlbitXLFree | xlbitDLLFree)) == xltypeMulti && range->val.array.rows >= 1 &&
         range->val.array.rows <= 1048576 && range->val.array.columns == 2 && range->val.array.lparray != NULL;
 }
 static int32_t decode(const XLOPER12 *range, inputs *pool, rm_uncertain **out) {
