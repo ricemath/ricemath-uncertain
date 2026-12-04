@@ -2,7 +2,6 @@
 #include "ricemath_uncertain.h"
 #include <stddef.h>
 #include <stdint.h>
-#include <windows.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <float.h>
