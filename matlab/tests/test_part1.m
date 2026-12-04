@@ -11,7 +11,7 @@ function test_part1()
     while ischar(line)
         row = jsondecode(line);
         if isfield(row, 'id')
-            expected([row.file ':' row.id]) = row;
+            expected([row.file ':' num2str(row.id)]) = row;
         end
         line = fgetl(stream);
     end
@@ -25,7 +25,7 @@ function test_part1()
             end
             handles = ricemath.uncertain.new(item.nominals, sqrt(diag(item.covariance)));
             result = evaluate(item.expression, handles);
-            row = expected([file{1} ':' item.id]);
+            row = expected([file{1} ':' num2str(item.id)]);
             assert_bits(ricemath.uncertain.nominal(result), row.nominal);
             assert_bits(ricemath.uncertain.std_dev(result), row.std_dev);
             ricemath.uncertain.free(handles);
