@@ -1,6 +1,6 @@
 # Validation pages
 
-One page per group of public functions. Each page lists its functions, its sources, how the results are checked and the measured error. `tests/validation_pages.rs` fails when a page and `validation-report.json` disagree.
+One page per group of public functions. Each page lists its functions, its sources, how the results are checked and the measured error. `tests/validation_pages.rs` fails when a page and `docs/validation-report.json` disagree.
 
 - [arithmetic](arithmetic.md)
 - [exp-log](exp-log.md)

@@ -40,6 +40,59 @@ step() { printf '\n== %s\n' "$*"; }
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "release files: CITATION.cff and .zenodo.json"
+python3 -I - <<'RELEASE_FILES'
+import json
+from pathlib import Path
+import re
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+citation = Path("CITATION.cff").read_text()
+metadata = json.loads(Path(".zenodo.json").read_text())
+# CFF uses a small, explicit subset of YAML here; no third-party parser is needed.
+def scalar(key):
+    values = re.findall(r"^\s*(?:-\s+)?" + re.escape(key) + r":([^\n]*)$", citation, re.M)
+    return [value.strip().strip('"') for value in values]
+
+
+require(scalar("cff-version") == ["1.2.0"], "CITATION.cff: expected cff-version 1.2.0")
+titles = scalar("title")
+require(len(titles) == 1 and bool(titles[0]), "CITATION.cff: expected a title")
+require(scalar("license") == ["MIT OR Apache-2.0"], "CITATION.cff: unexpected license")
+require(metadata.get("title") == titles[0], ".zenodo.json: title differs from CITATION.cff")
+require(metadata.get("license") == "MIT OR Apache-2.0", ".zenodo.json: unexpected license")
+for field in ("orcid", "doi", "date-released"):
+    require(all(value.strip() == '""' for value in re.findall(
+        r"^\s*(?:-\s+)?" + re.escape(field) + r":([^\n]*)$", citation, re.M
+    )), f"CITATION.cff: {field} must be absent or empty")
+for field in ("doi", "publication_date"):
+    require(metadata.get(field) == "", f".zenodo.json: {field} must be empty")
+creators = metadata.get("creators")
+require(isinstance(creators, list) and bool(creators), ".zenodo.json: expected creators")
+for creator in creators:
+    require(isinstance(creator, dict) and creator.get("orcid") == "",
+            ".zenodo.json: creator orcid must be empty")
+RELEASE_FILES
+
+step "workflow actions are pinned by full commit hash"
+python3 -I - <<'WORKFLOW_PINS'
+from pathlib import Path
+import re
+
+for path in sorted(Path(".github/workflows").rglob("*")):
+    if path.suffix not in {".yml", ".yaml"}:
+        continue
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        match = re.match(r"^\s*(?:-\s+)?uses\s*:\s*(.*?)\s*$", line)
+        if match and not re.fullmatch(r"[^\s@]+@[0-9a-fA-F]{40}\s+#\s*\S.*", match[1]):
+            raise SystemExit(f"{path}:{number}: uses must have a full commit hash and tag comment")
+WORKFLOW_PINS
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
@@ -78,9 +131,9 @@ cargo test --offline $J --test fixtures_math math_fixture_headers_and_counts
 step "cargo test"
 cargo test --offline $J --workspace
 
-step "validation report: regenerate into target/ and compare with validation-report.json"
+step "validation report: regenerate into target/ and compare with docs/validation-report.json"
 cargo run --offline $J --example validation_report -- target/validation-report.json
-cmp target/validation-report.json validation-report.json
+cmp target/validation-report.json docs/validation-report.json
 
 step "cargo test --no-default-features (no_std mode on the host)"
 cargo test --offline $J --no-default-features

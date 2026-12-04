@@ -39,4 +39,4 @@ Derivatives refer to the original independent inputs; zero derivatives are disca
 
 ## Measured
 
-These functions have no row in `validation-report.json`; the report covers the arithmetic and math functions only. Their checks are the tests named above.
+These functions have no row in `docs/validation-report.json`; the report covers the arithmetic and math functions only. Their checks are the tests named above.
