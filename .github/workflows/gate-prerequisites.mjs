@@ -1,7 +1,7 @@
 // Given a missing prerequisite, when the real gate runs, then it must fail clearly.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,4 +77,47 @@ test('Rust target discovery failure is diagnosed', () => {
 });
 test('shared TypeScript installation is found before checking subsequent tools', () => {
   check(run({ sharedTsc: true, missingTool: 'ruff' }), 'required tool ruff is not installed');
+});
+
+// Given POD output, when the gate checks it, then only diagnostics cause failure.
+const gateSource = readFileSync(gate, 'utf8');
+const podChecks = gateSource.slice(
+  gateSource.indexOf("for f in $(find perl -type f -name '*.pm' | sort); do"),
+  gateSource.indexOf('step "Perl: perlcritic'),
+);
+
+function runPodChecks(output, status = 0) {
+  const root = mkdtempSync(join(tmpdir(), 'uncertain-pod-'));
+  try {
+    mkdirSync(join(root, 'perl'));
+    writeFileSync(join(root, 'perl/Error.pm'), '=head1 NAME\n\nError - example\n\n=cut\n');
+    const prefix = output === undefined ? ''
+      : `podchecker() { printf '%s\\n' '${output}'; return ${status}; }\n`;
+    return spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', prefix + podChecks], {
+      cwd: root, encoding: 'utf8', timeout: 2000,
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test('successful POD validation of Error.pm passes', () => {
+  const result = runPodChecks();
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+});
+for (const severity of ['WARNING', 'ERROR']) {
+  test(`POD ${severity} diagnostic fails even with a successful checker exit`, () => {
+    const diagnostic = `*** ${severity}: invalid POD at line 1 in file perl/Error.pm`;
+    const result = runPodChecks(diagnostic);
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(diagnostic));
+  });
+}
+test('unsuccessful POD checker exit fails without a diagnostic prefix', () => {
+  const result = runPodChecks('podchecker failed', 2);
+  assert.ifError(result.error);
+  assert.equal(result.status, 1);
+  assert.ok(result.stderr.includes('podchecker failed'));
 });
