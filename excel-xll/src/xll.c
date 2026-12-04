@@ -124,6 +124,7 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     if (!(number >= -DBL_MAX && number <= DBL_MAX)) { return error_result(xlerrNum); }
     result.xltype = xltypeNum; result.val.num = number; return &result;
 }
-#define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return (shape)(a, b, rm_uncertain_##name); }
+typedef XLOPER12 *xll_oper;
+#define UDF(name, id, shape, help) XLL_EXPORT xll_oper WINAPI xll_##name(xll_oper a, xll_oper b) { return (shape)(a, b, rm_uncertain_##name); }
 #include "udf_list.h"
 #undef UDF
