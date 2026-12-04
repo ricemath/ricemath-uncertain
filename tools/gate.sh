@@ -314,5 +314,52 @@ printf '\ngate: green\n'
 # Keep the legacy completion line for callers that evaluate individual steps.
 # A complete script invocation also emits the project gate's success marker.
 if [ -n "${BASH_SOURCE[0]:-}" ]; then
+  JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+  PATH="$JS_TOOLS/node_modules/.bin:$PATH"
+  step "Excel: functions.json matches the JSDoc"
+  if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1; then
+    node excel/tools/addin.mjs functions-json --check
+  else printf 'SKIPPED: node or excel/tools/addin.mjs missing\n'; fi
+  step "Excel: tsc --strict --noEmit"
+  if command -v tsc >/dev/null 2>&1; then
+    tsc -p excel/tsconfig.json --noEmit
+    if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+      tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+    else printf 'SKIPPED: @types/node missing (Excel test types)\n'; fi
+  else printf 'SKIPPED: tsc missing\n'; fi
+  step "Excel: eslint (typescript-eslint strict) and prettier --check"
+  if command -v eslint >/dev/null 2>&1 && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+    eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+  else printf 'SKIPPED: eslint or typescript-eslint missing\n'; fi
+  if command -v prettier >/dev/null 2>&1; then
+    prettier --config excel/package.json --check excel
+  else printf 'SKIPPED: prettier missing\n'; fi
+  # Validate every suppression even when the optional lint tools are absent.
+  python3 -I - <<'EXCEL_LINT'
+from pathlib import Path
+import re
+for path in sorted(Path("excel").rglob("*")):
+    if path.suffix not in {".ts", ".js", ".mjs", ".cjs"}:
+        continue
+    for number, line in enumerate(path.read_text().splitlines(), 1):
+        if "eslint-disable" in line and not re.fullmatch(
+            r"\s*// eslint-disable-next-line [@\w/-]+(?:,\s*[@\w/-]+)* -- \S.*", line
+        ):
+            raise SystemExit(f"{path}:{number}: eslint-disable needs a named rule and -- reason")
+EXCEL_LINT
+  step "Excel: manifest check"
+  if [ -f excel/manifest.xml ] && command -v node >/dev/null 2>&1; then
+    node excel/tools/addin.mjs check-manifest
+  else printf 'SKIPPED: node or excel/manifest.xml missing\n'; fi
+  step "Excel: custom functions under Node over the wasm module"
+  if command -v node >/dev/null 2>&1 && [ -f target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm ]; then
+    mkdir -p target/wasm
+    cp target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm target/wasm/ricemath_uncertain_wasm.wasm
+    RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm/ricemath_uncertain_wasm.wasm" RICEMATH_UNCERTAIN_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
+  else printf 'SKIPPED: node or wasm target missing\n'; fi
+  step "Excel: add-in build"
+  if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1 && command -v tsc >/dev/null 2>&1; then
+    node excel/tools/addin.mjs build target/excel/dist
+  else printf 'SKIPPED: node, tsc or excel/tools/addin.mjs missing\n'; fi
   printf '\nGATE GREEN\n'
 fi

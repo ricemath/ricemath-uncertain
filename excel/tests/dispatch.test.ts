@@ -19,7 +19,12 @@ await test("Given wasm values, dispatch equals the wrapper and analytic results"
   const c = api.create(20, 2);
   const exact = api.exact(1);
   try {
-    for (const [left, right] of [[a, b], [a, c], [a, a], [a, exact]] as const) {
+    for (const [left, right] of [
+      [a, b],
+      [a, c],
+      [a, a],
+      [a, exact],
+    ] as const) {
       assert.ok(Object.is(covariance(left, right), api.covariance(left, right)));
       assert.ok(Object.is(correlation(left, right), api.correlation(left, right)));
     }
@@ -39,17 +44,33 @@ await test("Given invalid std_dev, call throws NUM naming the input", (): void =
 
 await test("Given wrapper status errors, call maps input and internal failures", (): void => {
   for (const status of [1, 2, 3, 4, 5, 8, 10]) {
-    assert.throws((): unknown => call((): never => {
-      throw new UncertainError(status, api.statusName(status));
-    }), /#NUM!/);
+    assert.throws(
+      (): unknown =>
+        call((): never => {
+          throw new UncertainError(status, api.statusName(status));
+        }),
+      /#NUM!/,
+    );
   }
-  assert.throws((): unknown => call((): never => {
-    throw new UncertainError(STATUS.UNKNOWN_ERROR, "unknown_error");
-  }), /#VALUE!/);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw new UncertainError(STATUS.UNKNOWN_ERROR, "unknown_error");
+      }),
+    /#VALUE!/,
+  );
   const original = new TypeError("original");
-  assert.throws((): unknown => call((): never => { throw original; }),
-    (error: unknown): boolean => error === original);
-  assert.equal(call((): number => 42), 42);
+  assert.throws(
+    (): unknown =>
+      call((): never => {
+        throw original;
+      }),
+    (error: unknown): boolean => error === original,
+  );
+  assert.equal(
+    call((): number => 42),
+    42,
+  );
 });
 
 await test("Given an Office error factory, call throws its result", (): void => {
@@ -60,8 +81,10 @@ await test("Given an Office error factory, call throws its result", (): void => 
     return mapped;
   });
   try {
-    assert.throws((): unknown => call(() => api.create(1, NaN)),
-      (error: unknown): boolean => error === mapped);
+    assert.throws(
+      (): unknown => call(() => api.create(1, NaN)),
+      (error: unknown): boolean => error === mapped,
+    );
   } finally {
     setErrorFactory((code, message): Error => new Error(`${code}: ${message}`));
   }
