@@ -4,3 +4,5 @@ Write or extend shape/error tests first, verify generated output, then run the p
 Keep callback exceptions inside MATLAB until the C library returns and preserve their identifiers.
 Initial review: the merged checkout already contains all three wrappers and shape tests; checking behavior and lint before targeted fixes.
 Existing shape tests pass (5/5); generator check and all miss_hit checks pass. Starting the full gate and expanding callback edge coverage.
+Expanded test_shapes.m to nine passing tests: deferred exceptions, malformed callback outputs, nested MEX calls and column-vector callback inputs. Full gate is running; direct C lint checks are underway.
+All direct MATLAB checks pass, including gcc, clang-tidy and cppcheck (clang-tidy emits only its system-header warning count). Added tests pass and diff whitespace is clean; no implementation defect found so far.
