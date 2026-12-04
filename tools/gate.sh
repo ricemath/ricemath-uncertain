@@ -387,6 +387,7 @@ EXCEL_LINT
     NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-uncertain-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
     NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
     XLL_LIB="target/$XLL_TARGET/release/libricemath_uncertain_capi.a"
+    # Static libgcc keeps the XLL free of libgcc_s_seh-1.dll, which needs libwinpthread under wine.
     $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_uncertain.xll
     $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
   fi
