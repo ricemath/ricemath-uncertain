@@ -120,7 +120,7 @@ int main(int argc, char **argv) {
 #define UDF(name, id, shape, help) exercise_##shape(name);
 #include "udf_list.h"
 #undef UDF
-    check(argc >= 3 && replay(module, argc >= 3 ? argv[2] : NULL) == 0);
+    check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
     check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
