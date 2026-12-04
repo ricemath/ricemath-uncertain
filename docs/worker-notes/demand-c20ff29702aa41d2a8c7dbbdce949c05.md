@@ -6,3 +6,4 @@ Initial review: the merged checkout already contains all three wrappers and shap
 Existing shape tests pass (5/5); generator check and all miss_hit checks pass. Starting the full gate and expanding callback edge coverage.
 Expanded test_shapes.m to nine passing tests: deferred exceptions, malformed callback outputs, nested MEX calls and column-vector callback inputs. Full gate is running; direct C lint checks are underway.
 All direct MATLAB checks pass, including gcc, clang-tidy and cppcheck (clang-tidy emits only its system-header warning count). Added tests pass and diff whitespace is clean; no implementation defect found so far.
+Confirmed task delta is within the 400-line limit excluding generated files. Rust workspace tests and no_std checks have passed so far; gate continues through feature and cross-target checks.
