@@ -40,11 +40,11 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12
         *result = *args[0]; return xlretSuccess;
     }
     if (fn == xlfRegister) {
-        check(count == 11);
-        if (count != 11 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
+        check(count == 12);
+        if (count != 12 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
         check(equal_text(args[2], "QQQ$")); check(equal_text(args[3], ids[registrations]));
         check(equal_text(args[4], "a,b")); check(equal_text(args[6], "ricemath uncertain"));
-        check(args[8]->xltype == xltypeStr && args[8]->val.str[0] != 0); ++registrations;
+        check(args[9]->xltype == xltypeStr && args[9]->val.str[0] != 0); ++registrations;
         result->xltype = xltypeNum; result->val.num = (double)registrations; return xlretSuccess;
     }
     return 1;

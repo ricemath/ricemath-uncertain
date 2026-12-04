@@ -24,15 +24,15 @@ static void release(XLOPER12 *value) {
     XLOPER12 *args[] = {value}; (void)excel(xlFree, NULL, 1, args);
 }
 static int register_udf(const XLOPER12 *module, const char *symbol, const char *id, const char *help) {
-    XCHAR buffers[8][256];
+    XCHAR buffers[9][256];
     XLOPER12 values[] = {*module, text(symbol, buffers[0]), text("QQQ$", buffers[1]),
         text(id, buffers[2]), text("a,b", buffers[3]), {.val.num = 1, .xltype = xltypeNum},
-        text("ricemath uncertain", buffers[4]), text("", buffers[5]), text(help, buffers[6]),
-        text("First uncertain value, in its original units; no numeric range restriction.", buffers[7]), {.val.num = 0, .xltype = xltypeNum}};
-    XCHAR last[256]; values[10] = text("Second uncertain value, in its original units; no numeric range restriction.", last);
-    XLOPER12 *args[11]; for (size_t i = 0; i < 11; ++i) { args[i] = &values[i]; }
+        text("ricemath uncertain", buffers[4]), text("", buffers[5]), text("", buffers[6]), text(help, buffers[7]),
+        text("First uncertain value, in its original units; no numeric range restriction.", buffers[8]), {.val.num = 0, .xltype = xltypeNum}};
+    XCHAR last[256]; values[11] = text("Second uncertain value, in its original units; no numeric range restriction.", last);
+    XLOPER12 *args[12]; for (size_t i = 0; i < 12; ++i) { args[i] = &values[i]; }
     XLOPER12 registered = {0};
-    int status = excel(xlfRegister, &registered, 11, args);
+    int status = excel(xlfRegister, &registered, 12, args);
     int ok = status == xlretSuccess && registered.xltype == xltypeNum;
     if ((registered.xltype & xlbitXLFree) != 0) { release(&registered); }
     return ok;
