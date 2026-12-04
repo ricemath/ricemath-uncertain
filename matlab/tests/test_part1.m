@@ -42,7 +42,6 @@ function test_part1()
     end
     assert(checked == 3);
 end
-
 function result = evaluate(node, inputs)
     % EVALUATE Interpret an oracle expression using generated wrappers.
     % Copyright (c) 2026 Kevin J. Rice
@@ -62,7 +61,6 @@ function result = evaluate(node, inputs)
         result = feval(['ricemath.uncertain.' node.op], values{:});
     end
 end
-
 function assert_bits(value, expected)
     % ASSERT_BITS Compare IEEE bits with the Rust run, including domain NaNs.
     % Copyright (c) 2026 Kevin J. Rice
@@ -72,7 +70,6 @@ function assert_bits(value, expected)
         assert(strcmpi(dec2hex(typecast(value, 'uint64'), 16), expected));
     end
 end
-
 %!test
 %! test_part1();
 %!test
