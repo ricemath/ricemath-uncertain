@@ -12,10 +12,21 @@ typedef struct entry {
     struct entry *next;
 } entry;
 static entry *handles = NULL;
+static entry *pending = NULL;
 static double next_id = 1.0;
+static void release_list(entry **list)
+{
+    while (*list != NULL) {
+        entry *item = *list;
+        *list = item->next;
+        rm_uncertain_free(item->value);
+        mxFree(item);
+    }
+}
 static void fail(const char *kind, const char *detail)
 {
     char identifier[128];
+    release_list(&pending);
     (void)snprintf(identifier, sizeof(identifier), "ricemath:uncertain:%s", kind);
     mexErrMsgIdAndTxt(identifier, "%s", detail);
     abort(); /* The MEX error never returns; also make this visible to C analyzers. */
@@ -33,19 +44,24 @@ static double retain(rm_uncertain *value)
     entry *item = mxMalloc(sizeof(*item));
     item->id = next_id++;
     item->value = value;
-    item->next = handles;
-    handles = item;
+    item->next = pending;
+    pending = item;
     mexMakeMemoryPersistent(item);
     return item->id;
 }
 static void release_all(void)
 {
-    while (handles != NULL) {
-        entry *item = handles;
-        handles = item->next;
-        rm_uncertain_free(item->value);
-        mxFree(item);
-    }
+    release_list(&pending);
+    release_list(&handles);
+}
+static void release(double id)
+{
+    entry *item = lookup(id);
+    entry **link = &handles;
+    while (*link != item) { link = &(*link)->next; }
+    *link = item->next;
+    rm_uncertain_free(item->value);
+    mxFree(item);
 }
 static int32_t integer_arg(double value)
 {
@@ -116,6 +132,12 @@ static mxArray *apply(const binding *operation, const mxArray *inputs[])
             fail(status == RM_UNCERTAIN_NOT_AN_INPUT ? "not_an_input" : detail, detail);
         }
     }
+    while (pending != NULL) {
+        entry *item = pending;
+        pending = item->next;
+        item->next = handles;
+        handles = item;
+    }
     return result;
 }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -140,9 +162,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
     } else if (nrhs == 2 && strcmp(name, "free") == 0) {
         (void)check_arrays(1, &prhs[1]);
         for (size_t index = 0; index < mxGetNumberOfElements(prhs[1]); ++index) {
-            entry *item = lookup(mxGetPr(prhs[1])[index]);
-            rm_uncertain_free(item->value);
-            item->value = NULL;
+            release(mxGetPr(prhs[1])[index]);
         }
         plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
     } else {
