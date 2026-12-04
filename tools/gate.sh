@@ -355,6 +355,7 @@ EXCEL_LINT
   if command -v node >/dev/null 2>&1 && [ -f target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm ]; then
     mkdir -p target/wasm
     cp target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm target/wasm/ricemath_uncertain_wasm.wasm
+    cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/wasm/fixture_results.tsv
     RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm/ricemath_uncertain_wasm.wasm" RICEMATH_UNCERTAIN_RESULTS="$PWD/target/wasm/fixture_results.tsv" node --experimental-strip-types --test excel/tests/*.test.ts
   else printf 'SKIPPED: node or wasm target missing\n'; fi
   step "Excel: add-in build"
