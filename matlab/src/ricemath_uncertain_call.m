@@ -47,9 +47,10 @@ function text = display_text(kind, fallback)
              'covariance matrix is not positive semidefinite', ...
              'independent input identities exhausted'};
     text = fallback;
+    suffix = [' (' kind ')'];
     position = find(strcmp(kinds, kind), 1);
     if ~isempty(position)
-        text = texts{position};
+        text = [texts{position} suffix];
     end
 end
 

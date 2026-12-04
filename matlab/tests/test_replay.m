@@ -84,11 +84,11 @@ function reason = compare(fields)
         [~, err] = ricemath.uncertain.correlated_values(nominals, spread);
     else
         handles = ricemath.uncertain.new(nominals(:), sqrt(spread(:) .^ 2));
-        arguments = argument_list(fields{5}, handles);
+        params = argument_list(fields{5}, handles);
         if strcmp(name, 'exact')
-            arguments = {nominals(1)};
+            params = {nominals(1)};
         end
-        [value, err] = caller(arguments{:});
+        [value, err] = caller(params{:});
         reason = compare_result(name, value, fields{7});
         ricemath.uncertain.free(handles);
         if strcmp(name, 'clone') || strcmp(name, 'exact') || isempty(strfind(fields{7}, '/')) == 0
@@ -101,15 +101,15 @@ function reason = compare(fields)
     reason = compare_error(err, status, fields{8});
 end
 
-function arguments = argument_list(text, handles)
+function params = argument_list(text, handles)
     % Decode argument tokens: i<k> is input k, c<hex> is a plain double.
-    arguments = {};
+    params = {};
     for token = strsplit(text, ',')
         word = token{1};
         if word(1) == 'i'
-            arguments{end + 1} = handles(str2double(word(2:end)) + 1); %#ok<AGROW>
+            params{end + 1} = handles(str2double(word(2:end)) + 1); %#ok<AGROW>
         elseif word(1) == 'c'
-            arguments{end + 1} = hex2num(word(2:end)); %#ok<AGROW>
+            params{end + 1} = hex2num(word(2:end)); %#ok<AGROW>
         end
     end
 end
@@ -145,3 +145,14 @@ end
 
 %!test
 %! test_replay();
+%!test
+%! saved = getenv('RICEMATH_UNCERTAIN_RESULTS');
+%! setenv('RICEMATH_UNCERTAIN_RESULTS', '');
+%! message = '';
+%! try
+%!   test_replay();
+%! catch caught
+%!   message = caught.message;
+%! end
+%! setenv('RICEMATH_UNCERTAIN_RESULTS', saved);
+%! assert(~isempty(strfind(message, 'RICEMATH_UNCERTAIN_RESULTS')));
