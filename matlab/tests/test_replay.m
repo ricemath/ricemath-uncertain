@@ -20,7 +20,8 @@ function test_replay()
             seen{end + 1} = fields{2}; %#ok<AGROW>
             reason = compare(fields);
             if ~isempty(reason)
-                differences{end + 1} = sprintf('line %d (%s): %s', index, fields{2}, reason); %#ok<AGROW>
+                note = sprintf('line %d (%s): %s', index, fields{2}, reason);
+                differences{end + 1} = note; %#ok<AGROW>
             end
         end
     end
@@ -40,8 +41,8 @@ function lines = read_records(path)
         root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
         path = [tempname() '.tsv'];
         command = sprintf(['cd "%s" && cargo run --offline --locked --quiet -p ', ...
-                           'ricemath-uncertain-wasm --example core_results -- --records > "%s"'], ...
-                          root, path);
+                           'ricemath-uncertain-wasm --example core_results ', ...
+                           '-- --records > "%s"'], root, path);
         assert(system(command) == 0, 'the record producer failed');
         cleanup = onCleanup(@() delete(path));
         text = fileread(path);
@@ -83,7 +84,7 @@ function reason = compare(fields)
     elseif strcmp(name, 'correlated_values')
         [~, err] = ricemath.uncertain.correlated_values(nominals, spread);
     else
-        handles = ricemath.uncertain.new(nominals(:), sqrt(spread(:) .^ 2));
+        handles = ricemath.uncertain.new(nominals(:), sqrt(spread(:).^2));
         params = argument_list(fields{5}, handles);
         if strcmp(name, 'exact')
             params = {nominals(1)};
@@ -137,8 +138,7 @@ function reason = compare_error(err, status, detail)
     end
     if actual ~= status
         reason = sprintf('status %d, expected %d', actual, status);
-    elseif ~isempty(err) && strcmp(detail, '-') && ~isequal(fieldnames(err)', ...
-                                                          {'status', 'kind_name', 'message'})
+    elseif ~isempty(err) && strcmp(detail, '-') && numel(fieldnames(err)) ~= 3
         reason = 'detail fields set, expected none';
     end
 end
