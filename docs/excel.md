@@ -2,15 +2,13 @@
 
 ## Status
 
-Nothing is published: the Office.js add-in is private; the native XLL chain follows.
-Node tests exercise the real WebAssembly dispatch, without proving workbook behavior or Excel manifest acceptance.
+Nothing is published: this Office.js add-in is private; the native XLL chain follows. Tests use wasm without Excel.
 
 ## Functions
 
-The namespace is `UNCERTAIN`; calculations use double precision (`f64`) only.
-The table covers every id in `excel/generated/functions.json`. Arguments `a`, `b` and `value` are wrapper-owned
-uncertain objects. There is no worksheet serializer or independent-input constructor; the example demonstrates
-Node dispatch with these objects, rather than a workbook that can be pasted into Excel.
+The namespace is `UNCERTAIN`, double precision (`f64`) only. This table covers every `functions.json` id.
+Arguments `a`, `b` and `value` are wrapper-owned uncertain objects. Without a worksheet serializer or independent-input
+constructor, the example demonstrates Node dispatch; its formulas cannot be pasted into a workbook.
 
 | Excel name | Arguments, units and ranges | Rust function |
 |---|---|---|
@@ -28,8 +26,7 @@ wrapper `libm` helpers have no Excel form. See [WebAssembly](wasm.md) for owners
 
 ## Errors
 
-The dispatch translates `UncertainError` statuses through the installed Office error factory. Excel receives a custom
-error with a hover message of `Input/value: <statusName>`, for example `Input/value: not_positive_semidefinite`.
+Dispatch maps `UncertainError` through the Office error factory; hover messages say `Input/value: <statusName>`.
 
 | Status | Excel cell | Meaning |
 |---|---|---|
@@ -48,10 +45,9 @@ may be NaN or infinity, without conversion to `#NUM!`.
 
 ## How it works
 
-`excel/manifest.xml` declares the namespace, resources and long-lived shared runtime page,
-`excel/src/functions.html`. That page loads Office.js from Microsoft's CDN and `register.js`. After `Office.onReady`,
-registration fetches the adjacent `ricemath_uncertain_wasm.wasm`, calls `setEngine`, installs the Office error
-factory and associates all seven ids.
+`excel/manifest.xml` declares the namespace, resources and long-lived shared runtime page `excel/src/functions.html`.
+The page loads Office.js from Microsoft's CDN and `register.js`. After `Office.onReady`, registration fetches the
+adjacent wasm, calls `setEngine`, installs the Office error factory and associates all seven ids.
 
 `node excel/tools/addin.mjs functions-json` generates `functions.json` from the `@customfunction` JSDoc and TypeScript
 signatures in `excel/src/`; `functions-json --check` detects stale metadata. Do not edit generated metadata by hand.
@@ -71,16 +67,15 @@ node excel/tools/addin.mjs build target/excel/dist
 The build searches `target/wasm/`, then release and debug target directories. Before sideload, verify the intended
 binary exists at `target/excel/dist/excel/src/ricemath_uncertain_wasm.wasm`; missing binaries produce a skip message.
 
-1. Serve `target/excel/dist` over HTTPS on `localhost:3000`, with a certificate trusted by the Excel host.
-2. Manifest URLs starting `https://localhost:3000/` are placeholders. Preserve their directory layout locally;
-   for another host, update all URLs consistently.
+1. Serve `target/excel/dist` over HTTPS on `localhost:3000`, with a certificate trusted by Excel.
+2. Manifest URLs are placeholders at `https://localhost:3000/`; preserve their paths and update all URLs for another host.
 3. In Excel, use Insert > Add-ins > Upload My Add-in; select `target/excel/dist/excel/manifest.xml`.
    The host needs CustomFunctionsRuntime 1.1 and SharedRuntime 1.1. Check runtime resources over HTTPS first.
 4. The online `office-addin-manifest validate target/excel/dist/excel/manifest.xml` is an owner check, never a gate step.
 
 ## Lint and tests
 
-Install development tools in the host prefix, outside the add-in:
+Install development tools in the host prefix:
 
 ```sh
 npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescript-eslint prettier @types/node
