@@ -37,6 +37,7 @@
 1. Rust API Guidelines, `rustfmt`, `clippy` with warnings as errors, standard names and layout.
 2. The crate is `no_std` without the default feature `std`; all transcendental math goes
    through `libm`, so results are bit-identical on every platform (owner decisions 2026-11-28).
+   The core crate keeps `forbid(unsafe_code)` in the default build; only the opt-in feature `simd` compiles `src/simd/`, each unsafe block with `// SAFETY:`.
 3. Every public function has tests against at least two routes of different kinds.
 4. `tools/gate.sh` must be green before you hand work in. It runs cargo offline.
 5. Keep builds small (`nice -n 10`, `-j 2`). Run no other project's tests.
