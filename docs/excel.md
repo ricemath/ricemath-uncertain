@@ -42,11 +42,9 @@ error with a hover message of `Input/value: <statusName>`, for example `Input/va
 | `NOT_AN_INPUT` (10) | `#NUM!` | Operation requires an original input |
 | Other thrown `UncertainError` statuses, including `UNKNOWN_ERROR` (7) and `VAR_ID_EXHAUSTED` (9) | `#VALUE!` | Internal or unclassified status |
 
-`#N/A` is supported by the Office error factory but no current status selects it. Success (`OK`, 0) returns normally. A
-Rust panic traps in WebAssembly; it does not return `PANIC` (6). Reload the module after a trap. JavaScript `TypeError`,
-`RangeError` and other non-status exceptions pass through the dispatch unchanged. The add-in does not explicitly map
-those to a cell error. A floating-point domain error can return NaN or infinity with success status; there is no blanket
-conversion of such results to `#NUM!`.
+No status selects `#N/A`. `OK` (0) returns normally. Rust panics trap instead of returning `PANIC` (6);
+reload after a trap. Other JavaScript exceptions pass through unchanged. Successful floating-point results
+may be NaN or infinity, without conversion to `#NUM!`.
 
 ## How it works
 
@@ -63,17 +61,15 @@ wrapper and, when available, wasm in the manifest's directory layout.
 
 ## Build and sideload
 
-Owner steps; these are not run by the gate as a sideload or deployment. The gate checks the local build only. From the
-repository root, with the Rust wasm target and the host JavaScript tools installed:
+Owner steps; these are not run by the gate as a sideload. With the Rust wasm target and host tools installed:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
 node excel/tools/addin.mjs build target/excel/dist
 ```
 
-The build looks for the wasm binary in `target/wasm/`, then in the release and debug target directories. Ensure the
-copied `target/excel/dist/excel/src/ricemath_uncertain_wasm.wasm` is the intended build; a missing binary produces a
-skip message, so check its presence before sideload.
+The build searches `target/wasm/`, then release and debug target directories. Before sideload, verify the intended
+binary exists at `target/excel/dist/excel/src/ricemath_uncertain_wasm.wasm`; missing binaries produce a skip message.
 
 1. Serve `target/excel/dist` over HTTPS on `localhost:3000`, with a certificate trusted by the Excel host.
 2. Manifest URLs starting `https://localhost:3000/` are placeholders. Preserve their directory layout locally;
@@ -91,12 +87,8 @@ npm install --prefix ~/.local/share/ricemath-js-tools typescript eslint typescri
 export PATH="$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$PATH"
 ```
 
-`RICEMATH_JS_TOOLS` can select another tools prefix. No `npm install` runs in the gate. Run the project check from the
-repository root:
-
-```sh
-nice -n 10 tools/gate.sh
-```
+`RICEMATH_JS_TOOLS` selects another tools prefix. The gate never runs `npm install`.
+Run `nice -n 10 tools/gate.sh` from the repository root.
 
 The Excel steps are:
 
@@ -109,8 +101,8 @@ The Excel steps are:
    `RICEMATH_UNCERTAIN_WASM` names the binary; `RICEMATH_UNCERTAIN_RESULTS` names native replay results.
 6. `node excel/tools/addin.mjs build target/excel/dist`.
 
-Optional missing tools produce `SKIPPED` messages. Inspect those messages when assessing coverage. A successful gate
-exits zero and ends with `GATE GREEN`. To run just the document tests after building wasm:
+Inspect optional-tool `SKIPPED` messages for coverage. Success exits zero and ends with `GATE GREEN`.
+Run just the document tests after building wasm:
 
 ```sh
 RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm" node --experimental-strip-types --test excel/tests/docs.test.ts
@@ -129,8 +121,7 @@ injecting `UNKNOWN_ERROR` through the mapper demonstrates `#VALUE!`, without a r
 node --experimental-strip-types excel/examples/example.ts target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
 ```
 
-`excel/tests/docs.test.ts` checks every output line, reporting its document line on a difference, and verifies that the
-TypeScript block equals the source.
+`excel/tests/docs.test.ts` checks output with document line diagnostics and verifies the source block below.
 
 <!-- expected output of excel/examples/example.ts -->
 
