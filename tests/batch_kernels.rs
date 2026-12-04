@@ -148,6 +148,13 @@ fn feature_dispatch_matches_forced_scalar_bits() {
     let exe = std::env::current_exe().unwrap();
     let run = |scalar: bool| {
         let mut cmd = std::process::Command::new(&exe);
+        // Cross-target children need the same emulator and sysroot as Cargo's runner.
+        #[cfg(target_arch = "aarch64")]
+        if let Ok(runner) = std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER") {
+            let mut args = runner.split_whitespace();
+            cmd = std::process::Command::new(args.next().expect("nonempty Cargo runner"));
+            cmd.args(args).arg(&exe);
+        }
         cmd.args(["--exact", "batch_bits_child", "--nocapture"]);
         cmd.env("RICEMATH_UNCERTAIN_BITS_CHILD", "1");
         if scalar {
@@ -155,8 +162,13 @@ fn feature_dispatch_matches_forced_scalar_bits() {
         } else {
             cmd.env_remove("RICEMATH_UNCERTAIN_BATCH_KERNEL");
         }
-        let result = cmd.output().unwrap();
-        assert!(result.status.success());
+        let result = cmd.output().expect("run batch bit-comparison child");
+        assert!(
+            result.status.success(),
+            "batch bit-comparison child failed: {}\n{}",
+            result.status,
+            String::from_utf8_lossy(&result.stderr)
+        );
         String::from_utf8(result.stdout)
             .unwrap()
             .lines()
