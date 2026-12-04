@@ -42,7 +42,7 @@ A zero sampled deviation requires zero linear deviation. Quantiles are 2.5 % and
 
 ## Check accuracy
 
-The [validation report](../../validation-report.json) measures deterministic `Uncertain` arithmetic and math;
+The [validation report](../validation-report.json) measures deterministic `Uncertain` arithmetic and math;
 it contains no Monte Carlo accuracy bound. Do not apply those replay maxima to sampled summaries.
 The [Monte Carlo specification](../monte-carlo.md#test-settings-and-measured-numbers) records independent linear and log-normal checks
 with 200,000 samples, seed `20261129`, and agreement tolerance `0.02`.
