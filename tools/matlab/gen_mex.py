@@ -55,7 +55,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"%   {arg}: "
             + ("opaque handle ID (unitless).\n" if "rm_uncertain" in param
                else "real array (caller units; angles in radians).\n")
-            for arg, param in zip(args, inputs, strict=True)
+            for arg, param in zip(args, inputs[:len(args)], strict=True)
         )
         output_help = ("text" if name in {"version", "status_name"}
                        else "double array; value operations return owned handle IDs")

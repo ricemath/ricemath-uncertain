@@ -117,6 +117,15 @@ static const mxArray *check_arrays(int count, const mxArray *inputs[])
     }
     return shape;
 }
+static void publish(void)
+{
+    while (pending != NULL) {
+        entry *item = pending;
+        pending = item->next;
+        item->next = handles;
+        handles = item;
+    }
+}
 static mxArray *apply(const binding *operation, const mxArray *inputs[])
 {
     const mxArray *shape = check_arrays(operation->count, inputs);
@@ -133,12 +142,113 @@ static mxArray *apply(const binding *operation, const mxArray *inputs[])
             fail(status == RM_UNCERTAIN_NOT_AN_INPUT ? "not_an_input" : detail, detail);
         }
     }
-    while (pending != NULL) {
-        entry *item = pending;
-        pending = item->next;
-        item->next = handles;
-        handles = item;
+    publish();
+    return result;
+}
+/* Empty slices still need non-null pointers under the C contract. */
+static double *vector_arg(const mxArray *value)
+{
+    static double empty = 0.0;
+    (void)check_arrays(1, &value);
+    if (mxGetNumberOfDimensions(value) != 2 ||
+        (mxGetNumberOfElements(value) != 0 && mxGetM(value) != 1 && mxGetN(value) != 1)) {
+        fail("invalid_argument", "Expected a real vector.");
     }
+    return mxGetNumberOfElements(value) == 0 ? &empty : mxGetPr(value);
+}
+static size_t count_arg(const mxArray *value)
+{
+    (void)vector_arg(value);
+    const double number = mxGetScalar(value);
+    if (mxGetNumberOfElements(value) != 1 || !isfinite(number) || number < 0.0 ||
+        number > 9007199254740991.0 || number >= (double)SIZE_MAX || trunc(number) != number) {
+        fail("invalid_argument", "Expected a nonnegative exactly represented integer.");
+    }
+    return (size_t)number;
+}
+static uint64_t seed_arg(const mxArray *value)
+{
+    if (mxIsUint64(value) && !mxIsComplex(value) && !mxIsSparse(value) &&
+        mxGetNumberOfElements(value) == 1) { return *(const uint64_t *)mxGetData(value); }
+    return (uint64_t)count_arg(value);
+}
+static rm_uncertain **handle_vector(const mxArray *value)
+{
+    const double *ids = vector_arg(value);
+    const size_t n = mxGetNumberOfElements(value);
+    for (size_t i = 0; i < n; ++i) { (void)lookup(ids[i]); }
+    rm_uncertain **values = mxCalloc(n == 0 ? 1 : n, sizeof(*values));
+    for (size_t i = 0; i < n; ++i) { values[i] = lookup(ids[i])->value; }
+    return values;
+}
+static size_t square_size(size_t n)
+{
+    if (n != 0 && n > (SIZE_MAX / sizeof(double)) / n) {
+        fail("dimension_mismatch", "Covariance dimensions are too large.");
+    }
+    return n * n;
+}
+static mxArray *slice_call(const char *name, const mxArray *inputs[])
+{
+    const double *first = vector_arg(inputs[0]);
+    const size_t n = mxGetNumberOfElements(inputs[0]);
+    const size_t entries = square_size(n);
+    const int correlated = strcmp(name, "correlated_values") == 0;
+    const size_t length = correlated != 0 ? n : entries;
+    double empty = 0.0;
+    int32_t status;
+    mxArray *result = mxCreateDoubleMatrix((mwSize)length, 1, mxREAL);
+    if (correlated != 0) {
+        const double *cov = vector_arg(inputs[1]);
+        if (mxGetNumberOfElements(inputs[1]) != entries) {
+            fail("dimension_mismatch", "Covariance needs n*n entries.");
+        }
+        rm_uncertain **values = mxCalloc(n == 0 ? 1 : n, sizeof(*values));
+        status = rm_uncertain_correlated_values(first, cov, n, values);
+        if (status == 0) {
+            for (size_t i = 0; i < n; ++i) { mxGetPr(result)[i] = retain(values[i]); }
+        }
+        mxFree(values);
+    } else {
+        rm_uncertain **values = handle_vector(inputs[0]);
+        status = rm_uncertain_covariance_matrix(values, n, entries == 0 ? &empty : mxGetPr(result));
+        mxFree(values);
+    }
+    if (status != 0) { fail(rm_uncertain_status_name(status), "Slice operation failed."); }
+    publish();
+    return result;
+}
+/* Only a guarded MATLAB handle is called while Rust is on the stack. */
+static double callback(const double *values, size_t n, void *context)
+{
+    mxArray *args[2] = {context, mxCreateDoubleMatrix((mwSize)n, 1, mxREAL)};
+    mxArray *result = NULL;
+    if (n != 0) { memcpy(mxGetPr(args[1]), values, n * sizeof(double)); }
+    const int status = mexCallMATLAB(1, &result, 2, args, "feval");
+    const double value = status == 0 && result != NULL ? mxGetScalar(result) : NAN;
+    mxDestroyArray(args[1]);
+    if (result != NULL) { mxDestroyArray(result); }
+    return value;
+}
+static mxArray *monte_carlo_call(const mxArray *inputs[])
+{
+    if (!mxIsClass(inputs[1], "function_handle")) {
+        fail("invalid_argument", "Expected a guarded function handle.");
+    }
+    const size_t samples = count_arg(inputs[2]);
+    const uint64_t seed = seed_arg(inputs[3]);
+    rm_uncertain **values = handle_vector(inputs[0]);
+    mxArray *guarded = mxDuplicateArray(inputs[1]);
+    rm_uncertain_mc_result summary = {0};
+    const int32_t status = rm_uncertain_monte_carlo(values, mxGetNumberOfElements(inputs[0]),
+                                                  callback, guarded, samples, seed, &summary);
+    mxDestroyArray(guarded);
+    mxFree(values);
+    if (status != 0) { fail(rm_uncertain_status_name(status), "Monte Carlo operation failed."); }
+    mxArray *result = mxCreateDoubleMatrix(5, 1, mxREAL);
+    double *out = mxGetPr(result);
+    out[0] = summary.mean; out[1] = summary.std_dev; out[2] = summary.low;
+    out[3] = summary.high; out[4] = (double)summary.samples;
     return result;
 }
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -166,6 +276,11 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             release(mxGetPr(prhs[1])[index]);
         }
         plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+    } else if ((nrhs == 3 && strcmp(name, "correlated_values") == 0) ||
+               (nrhs == 2 && strcmp(name, "covariance_matrix") == 0)) {
+        plhs[0] = slice_call(name, &prhs[1]);
+    } else if (nrhs == 5 && strcmp(name, "monte_carlo") == 0) {
+        plhs[0] = monte_carlo_call(&prhs[1]);
     } else {
         plhs[0] = apply(find_binding(name, nrhs - 1), &prhs[1]);
     }
