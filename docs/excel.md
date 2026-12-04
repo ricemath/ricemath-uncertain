@@ -2,19 +2,15 @@
 
 ## Status
 
-Nothing is published: no AppSource listing or npm release exists. The Office.js add-in is the current Excel binding; the
-native XLL chain follows. The package `@ricemath/uncertain-excel` is private. Node tests exercise the dispatch over the
-real WebAssembly module without Excel. They do not prove workbook behavior or that a particular Excel installation
-accepts the manifest.
+Nothing is published: the Office.js add-in is private; the native XLL chain follows.
+Node tests exercise the real WebAssembly dispatch, without proving workbook behavior or Excel manifest acceptance.
 
 ## Functions
 
-The namespace is `UNCERTAIN`. All calculations use double precision (`f64`); there is no single-precision Excel
-interface. These are all the ids in `excel/generated/functions.json`. Arguments named `a`, `b` and `value` are
-wrapper-owned uncertain values, not plain worksheet numbers or text strings. The present interface has no worksheet
-serialization for these objects and no worksheet constructor for an independent nominal/deviation pair. The formulas in
-the example describe the dispatch with objects supplied by Node; they are not a complete workbook that can be pasted
-into Excel.
+The namespace is `UNCERTAIN`; calculations use double precision (`f64`) only.
+The table covers every id in `excel/generated/functions.json`. Arguments `a`, `b` and `value` are wrapper-owned
+uncertain objects. There is no worksheet serializer or independent-input constructor; the example demonstrates
+Node dispatch with these objects, rather than a workbook that can be pasted into Excel.
 
 | Excel name | Arguments, units and ranges | Rust function |
 |---|---|---|
@@ -26,11 +22,9 @@ into Excel.
 | `UNCERTAIN.ERFC` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `erfc` |
 | `UNCERTAIN.GAMMA` | `value`: dimensionless uncertain value; nonpositive integers are poles with NaN derivative. Large arguments can overflow. Returns a dimensionless uncertain value. | `gamma` |
 
-Values passed to a dispatch call must come from the same loaded module. Node callers must free every input and result,
-including each correlated input. Cloning preserves correlations. Making an independent input creates a new identity. The
-callback-taking `monteCarlo` wrapper and Rust `monte_carlo` function have no Excel form. The host callback
-`env.rm_wasm_host_call` and the wrapper's `libm` helpers also have no Excel ids. See [WebAssembly](wasm.md) for the full
-wrapper API and callback ownership rules.
+Use values from the same loaded module and free every input and result, including each correlated input.
+The callback-taking wrapper `monteCarlo` (Rust `monte_carlo`), host callback `env.rm_wasm_host_call` and
+wrapper `libm` helpers have no Excel form. See [WebAssembly](wasm.md) for ownership and callback rules.
 
 ## Errors
 
@@ -56,19 +50,16 @@ conversion of such results to `#NUM!`.
 
 ## How it works
 
-`excel/manifest.xml` declares the `UNCERTAIN` namespace, the custom function resources, and a long-lived shared runtime.
-Its runtime page, `excel/src/functions.html`, loads Office.js and `register.js`. After `Office.onReady`, the
-registration module fetches `ricemath_uncertain_wasm.wasm` beside the page, calls `setEngine`, installs the Office error
-factory and associates all seven ids with their dispatch functions.
+`excel/manifest.xml` declares the namespace, resources and long-lived shared runtime page,
+`excel/src/functions.html`. That page loads Office.js from Microsoft's CDN and `register.js`. After `Office.onReady`,
+registration fetches the adjacent `ricemath_uncertain_wasm.wasm`, calls `setEngine`, installs the Office error
+factory and associates all seven ids.
 
-`excel/tools/addin.mjs functions-json` generates `functions.json` from the `@customfunction` JSDoc and TypeScript
-signatures in `excel/src/`. `functions-json --check` detects stale committed metadata without rewriting it. The
-generated file describes ids, arguments, scalar/matrix shapes and results; do not edit it by hand.
-
-Dispatch uses `wasm/js/uncertain.js`, which calls the plain C ABI compiled in `wasm/`. The C boundary in `capi/` calls
-the Rust core; transcendental math uses `libm`. The Excel layer adds no numerical formulas and no runtime dependency
-package. Office.js is loaded by the runtime page from Microsoft's CDN inside Excel. The build emits JavaScript,
-metadata, the manifest, wrapper and, when available, the wasm binary in the directory layout used by the manifest.
+`node excel/tools/addin.mjs functions-json` generates `functions.json` from the `@customfunction` JSDoc and TypeScript
+signatures in `excel/src/`; `functions-json --check` detects stale metadata. Do not edit generated metadata by hand.
+Dispatch uses `wasm/js/uncertain.js` and the C ABI in `wasm/` and `capi/` to call Rust; transcendental math uses `libm`.
+The Excel layer adds no formulas or runtime dependency package. The build emits JavaScript, metadata, manifest,
+wrapper and, when available, wasm in the manifest's directory layout.
 
 ## Build and sideload
 
@@ -84,20 +75,12 @@ The build looks for the wasm binary in `target/wasm/`, then in the release and d
 copied `target/excel/dist/excel/src/ricemath_uncertain_wasm.wasm` is the intended build; a missing binary produces a
 skip message, so check its presence before sideload.
 
-1. Serve `target/excel/dist` as the HTTPS document root on `localhost:3000`,
-   using a certificate trusted by the Excel host.
-2. The manifest URLs beginning with `https://localhost:3000/` are placeholders,
-   not a deployed service. Keep their directory layout when serving locally;
-   for another host, the owner must update the URLs consistently.
-3. In Excel, use Insert > Add-ins > Upload My Add-in and select
-   `target/excel/dist/excel/manifest.xml`. Use an Excel host with
-   CustomFunctionsRuntime 1.1 and SharedRuntime 1.1 support. Check its runtime
-   page and resources over HTTPS before trying function registration.
-4. The online `office-addin-manifest validate target/excel/dist/excel/manifest.xml`
-   is an owner check, separate from the local checker and never run by the gate.
-
-The gate does not install certificates, start an HTTPS server, open Excel, sideload an add-in, or publish to AppSource
-or npm.
+1. Serve `target/excel/dist` over HTTPS on `localhost:3000`, with a certificate trusted by the Excel host.
+2. Manifest URLs starting `https://localhost:3000/` are placeholders. Preserve their directory layout locally;
+   for another host, update all URLs consistently.
+3. In Excel, use Insert > Add-ins > Upload My Add-in; select `target/excel/dist/excel/manifest.xml`.
+   The host needs CustomFunctionsRuntime 1.1 and SharedRuntime 1.1. Check runtime resources over HTTPS first.
+4. The online `office-addin-manifest validate target/excel/dist/excel/manifest.xml` is an owner check, never a gate step.
 
 ## Lint and tests
 
@@ -119,16 +102,11 @@ The Excel steps are:
 
 1. `functions-json --check`: committed metadata equals the JSDoc.
 2. `tsc --strict --noEmit`: source and, with Node types installed, test types.
-3. `eslint` with typescript-eslint strict rules and zero warnings, then
-   `prettier --check excel`; every suppression is checked even without optional
-   lint tools. The only lint exception syntax is
-   `// eslint-disable-next-line <rule> -- <reason>`.
-4. `check-manifest`: local XML structure, GUID, package version, namespace and
-   known resource paths; this is not the online Office schema validator.
-5. All `excel/tests/*.test.ts` under Node over the compiled wasm, with
-   `RICEMATH_UNCERTAIN_WASM` naming the binary and `RICEMATH_UNCERTAIN_RESULTS`
-   naming the native replay results. Tests cover dispatch, status translation,
-   oracle replay, metadata, manifest, build and this document's example.
+3. `eslint` with typescript-eslint strict rules and zero warnings, then `prettier --check excel`.
+   Suppressions are checked even without optional tools; use only `// eslint-disable-next-line <rule> -- <reason>`.
+4. `check-manifest`: local XML, GUID, version, namespace and resource paths; separate from online validation.
+5. All `excel/tests/*.test.ts` under Node over wasm: dispatch, errors, oracle replay, metadata, manifest, build and docs.
+   `RICEMATH_UNCERTAIN_WASM` names the binary; `RICEMATH_UNCERTAIN_RESULTS` names native replay results.
 6. `node excel/tools/addin.mjs build target/excel/dist`.
 
 Optional missing tools produce `SKIPPED` messages. Inspect those messages when assessing coverage. A successful gate
@@ -140,15 +118,12 @@ RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_unc
 
 ## Example
 
-The Node example loads the module named by its first argument and calls `setEngine`. It creates dimensionless correlated
-inputs with nominals 1 and 2, standard deviations 0.1 and 0.2, and covariance 0.01. The names `x` and `y` in the table
-refer to those wrapper objects. Five formulas illustrate the covariance/correlation and special-function dispatch.
-Uncertain results show nominal value and standard deviation; this text rendering is provided by the example, not by an
-Excel object serializer.
-
-Numbers use `String(Number(value.toPrecision(12)))`, retaining up to twelve significant digits without padding zeros.
-The last two rows show error cells and their hover messages: the first uses a negative covariance diagonal; the second
-injects `UNKNOWN_ERROR` through the status mapper to demonstrate `#VALUE!`. It is not a registered worksheet formula.
+The example loads its first argument and calls `setEngine`. Dimensionless correlated inputs `x` and `y` have
+nominals 1 and 2, deviations 0.1 and 0.2, and covariance 0.01. Five formulas exercise covariance/correlation and
+special functions. Uncertain results show nominal +/- deviation, rendered by Node rather than an Excel serializer.
+Numbers use `String(Number(value.toPrecision(12)))`: up to twelve significant digits, without padding zeros.
+The last rows show error cells and hover messages: a negative covariance diagonal produces `#NUM!`;
+injecting `UNKNOWN_ERROR` through the mapper demonstrates `#VALUE!`, without a registered worksheet formula.
 
 ```sh
 node --experimental-strip-types excel/examples/example.ts target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
