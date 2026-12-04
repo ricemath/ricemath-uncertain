@@ -4,6 +4,12 @@ function result = ricemath_uncertain_call(name, varargin)
     % Copyright (c) 2026 Kevin J. Rice
     if any(strcmp(name, {'correlated_values', 'covariance_matrix', 'monte_carlo'}))
         if strcmp(name, 'monte_carlo')
+            for index = [1, 3]
+                value = varargin{index};
+                if isnumeric(value) && isreal(value) && ~issparse(value)
+                    varargin{index} = double(value);
+                end
+            end
             [varargin{2}, check] = ricemath_uncertain_guard(varargin{2});
             try
                 result = ricemath_uncertain_mex(name, varargin{:});
