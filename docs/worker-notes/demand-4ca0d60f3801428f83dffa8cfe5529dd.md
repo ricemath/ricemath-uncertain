@@ -5,6 +5,8 @@ Intent: generate functions.json from JSDoc, add the Office manifest and shared-r
 Plan: read AGENTS.md, PLAN.md, excel/src custom functions and the gate steps (a)(d)(f), then write addin.test.ts, addin.mjs, register.ts, functions.html, manifest.xml, and functions.json.
 
 Constraint: at most 400 lines outside excel/generated/; do not edit tools/gate.sh, wasm/, or files outside excel/.
+
+Found 7 `@customfunction` blocks in excel/src/functions.ts. Gate steps: (a) functions-json --check, (d) check-manifest, (f) build. tsc on PATH is a stub; the real compiler is TypeScript 5.9.3 under ricemath-js-tools. Writing tests, then addin.mjs, register.ts, functions.html, and manifest.xml.
 - 2026-12-04T17:23:35Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-4ca0d60f3801428f83dffa8cfe5529dd.md.
 - 2026-12-04T17:24:35Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/worker-notes/demand-4ca0d60f3801428f83dffa8cfe5529dd.md.
 - 2026-12-04T17:25:36Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-4ca0d60f3801428f83dffa8cfe5529dd.md.
