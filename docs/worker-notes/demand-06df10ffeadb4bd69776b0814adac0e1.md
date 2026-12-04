@@ -6,3 +6,4 @@ Added invalid-handle and incompatible-shape tests before gateway changes; the fu
 Focused Octave run is active; miss_hit style, lint and metrics pass with the added edge tests.
 Found that broadcasting by addition changes negative zero to positive zero; added a regression before correcting expansion. The timed test command omitted its results environment, so its oracle check could not run.
 Signed-zero regression failed before the fix; replaced additive broadcasting with repmat so inputs are copied bit-for-bit.
+Generator check passes on clean output and rejects changed and stale files in an isolated temporary directory. Full gate has reached cross-target SIMD tests.
