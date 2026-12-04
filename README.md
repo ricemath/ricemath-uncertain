@@ -3,20 +3,23 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-02 14:10:12 UTC
+Updated: 2026-12-04 15:44:16 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 45
-Commits to the 500 close: 455
+Commits main..dev-003: 56
+Commits to the 500 close: 444
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 69 | 1 | 2 | 0 |
+| 81 | 10 | 3 | 4 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `UNCERTAIN-CI-RUNS-THE-GATE-SCRIPT`
+- `UNCERTAIN-D58-SIMD-FEATURE-GATE`
+- `UNCERTAIN-MATLAB-1-MEX-GATEWAY-GENERATOR-LINT-AND-GATE`
+- `UNCERTAIN-PERL-5-PERL-DOCUMENT-EXAMPLE-AND-README`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
