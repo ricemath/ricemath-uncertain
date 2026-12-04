@@ -11,3 +11,4 @@ Rust feature, documentation and microcontroller checks passed; gate continues. E
 Gate passed C smoke (278 checks) and WebAssembly replay (67,254 bit comparisons, zero differences); now running Go checks. No task code changes beyond expanded MATLAB tests were needed.
 Go staticcheck and golangci-lint report zero issues; race-detector tests are running. Waiting for the full gate completion marker before handing off.
 Go race tests and benchmark smoke checks pass; cross-platform builds are next. The task remains ready pending the complete gate.
+Cross-platform Go builds and 132 Python ctypes tests pass. The full gate is building the Python extension before Perl and final MATLAB checks.
