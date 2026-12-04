@@ -421,5 +421,45 @@ EXCEL_LINT
   if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1 && command -v tsc >/dev/null 2>&1; then
     node excel/tools/addin.mjs build target/excel/dist
   else printf 'SKIPPED: node, tsc or excel/tools/addin.mjs missing\n'; fi
+  XLL_CC=x86_64-w64-mingw32-gcc
+  XLL_TARGET=x86_64-pc-windows-gnu
+  xll_ready() {
+    if ! have "$XLL_CC"; then printf 'SKIPPED: XLL compiler %s missing\n' "$XLL_CC"; return 1; fi
+    if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then
+      printf 'SKIPPED: XLL Rust target %s missing\n' "$XLL_TARGET"; return 1
+    fi
+  }
+  XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
+  step "XLL: capi static library (windows-gnu)"
+  if xll_ready; then
+    cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-uncertain-capi
+  fi
+  step "XLL: cross build with -Werror"
+  if xll_ready; then
+    mkdir -p target/xll
+    NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-uncertain-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
+    NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
+    XLL_LIB="target/$XLL_TARGET/release/libricemath_uncertain_capi.a"
+    # Static libgcc keeps the XLL free of libgcc_s_seh-1.dll, which needs libwinpthread under wine.
+    $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_uncertain.xll
+    $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+  fi
+  step "XLL: clang-tidy and cppcheck"
+  if have "$XLL_CC"; then
+    XLL_INCLUDE="$(dirname "$($XLL_CC -print-file-name=libkernel32.a)")/../include"
+    if have clang-tidy; then
+      clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
+    else printf 'SKIPPED: clang-tidy missing (XLL)\n'; fi
+    if have cppcheck; then
+      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+    else printf 'SKIPPED: cppcheck missing (XLL)\n'; fi
+  else printf 'SKIPPED: XLL compiler missing (lint headers)\n'; fi
+  step "XLL: UDF harness under wine"
+  if xll_ready; then
+    if have wine; then
+      cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/xll/fixture_results.tsv
+      WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures
+    else printf 'SKIPPED: wine missing (XLL harness)\n'; fi
+  fi
   printf '\nGATE GREEN\n'
 fi
