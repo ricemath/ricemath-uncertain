@@ -219,11 +219,10 @@ static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
     if (!coerce(b, &cov)) { release(&nom); return error_result(xlerrValue); }
     size_t n = cov.val.array.rows > 0 && cov.val.array.rows <= 4096 ? (size_t)cov.val.array.rows : 0;
     double *means = calloc(n + 1, sizeof(double)); double *values = calloc(n*n + 1, sizeof(double));
-    double *lower = calloc(n*n + 1, sizeof(double)); double *encoded = calloc(n*(2+2*n)+1, sizeof(double));
+    double *lower = calloc(n*n + 1, sizeof(double)); double *encoded = calloc((n+1)*(2+2*n), sizeof(double));
     rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(*handles)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (n != 0 && cov.val.array.columns == (int32_t)n && nom.val.array.rows > 0 && nom.val.array.columns > 0 &&
         (size_t)nom.val.array.rows * (size_t)nom.val.array.columns == n && means != NULL && values != NULL && lower != NULL && encoded != NULL && handles != NULL) {
-        status = 0;
         status = numeric_values(&cov, n*n, values);
         if (status == 0) { status = numeric_values(&nom, n, means); }
         if (status == 0) { status = function(means, values, n, handles); }
