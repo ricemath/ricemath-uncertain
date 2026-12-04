@@ -2,6 +2,27 @@ function result = ricemath_uncertain_call(name, varargin)
     % RICEMATH_UNCERTAIN_CALL Convert real inputs to double and broadcast their shapes.
     % Handles are opaque IDs owned by the gateway; free them after use.
     % Copyright (c) 2026 Kevin J. Rice
+    if any(strcmp(name, {'correlated_values', 'covariance_matrix', 'monte_carlo'}))
+        if strcmp(name, 'monte_carlo')
+            for index = [1, 3]
+                varargin{index} = real_input(varargin{index});
+            end
+            [varargin{2}, check] = ricemath_uncertain_guard(varargin{2});
+            try
+                result = ricemath_uncertain_mex(name, varargin{:});
+            catch caught
+                check();
+                rethrow(caught);
+            end
+            check();
+        else
+            for index = 1:numel(varargin)
+                varargin{index} = real_input(varargin{index});
+            end
+            result = ricemath_uncertain_mex(name, varargin{:});
+        end
+        return
+    end
     shape = 0;
     for index = 1:numel(varargin)
         value = varargin{index};
@@ -20,4 +41,11 @@ function result = ricemath_uncertain_call(name, varargin)
         varargin{index} = repmat(varargin{index}, target ./ max(source, 1));
     end
     result = ricemath_uncertain_mex(name, varargin{:});
+end
+
+function value = real_input(value)
+    % Convert numeric vectors without changing invalid arguments before MEX validation.
+    if isnumeric(value) && isreal(value) && ~issparse(value)
+        value = double(value);
+    end
 end
