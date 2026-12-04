@@ -8,3 +8,5 @@ Wrote the example and document tests, added the single README bullet, and drafte
 Started the offline wasm release build to generate the checked output from execution rather than typing numerical results.
 Generated the example output from the compiled wasm and embedded both output and formatted source in docs/excel.md.
 The first focused run caught an invalid TypeScript for-of annotation; replaced it with a typed unknown array before rerunning the checks.
+Six focused document checks passed; the README base check exposed pre-existing checkout differences, so I will limit its comparison to this task's one-line edit.
+The gate stops at its required-target preflight because aarch64-unknown-linux-gnu is not installed; I will run all available focused checks and investigate available targets without changing protected paths.
