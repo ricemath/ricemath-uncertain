@@ -113,3 +113,21 @@ end
 %! assert(typecast(actual(:), 'uint64'), ...
 %!        typecast(expected(:), 'uint64'));
 %! ricemath.uncertain.free(x);
+
+%!test
+%! % Given released IDs, when allocating again, then stale IDs cannot alias live handles.
+%! old = ricemath.uncertain.exact([1, 2]);
+%! ricemath.uncertain.free(old);
+%! live = ricemath.uncertain.exact([3, 4]);
+%! assert(~any(ismember(live, old)));
+%! fail('ricemath.uncertain.clone(old)', 'Unknown or freed handle');
+%! assert(ricemath.uncertain.nominal(live), [3, 4]);
+%! ricemath.uncertain.free(live);
+
+%!test
+%! % Given a partial array error, when calling again, then earlier live values still work.
+%! x = ricemath.uncertain.new([1, 2], 0.5);
+%! fail('ricemath.uncertain.new([3, 4], [0.5, -1])', 'invalid_std_dev');
+%! assert(ricemath.uncertain.nominal(x), [1, 2]);
+%! assert(ricemath.uncertain.std_dev(x), [0.5, 0.5]);
+%! ricemath.uncertain.free(x);
