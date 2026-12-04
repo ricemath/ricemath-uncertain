@@ -100,3 +100,15 @@ end
 %!test
 %! % Given incompatible arrays, broadcasting fails before creating handles.
 %! fail('ricemath.uncertain.new(ones(2, 3), ones(2, 2))');
+
+%!test
+%! % Given signed zeros, conversion and broadcasting preserve their Rust input bits.
+%! values = [-0.0; 0.0];
+%! x = ricemath.uncertain.exact(values);
+%! assert(typecast(ricemath.uncertain.nominal(x), 'uint64'), typecast(values, 'uint64'));
+%! ricemath.uncertain.free(x);
+%! x = ricemath.uncertain.new(values, [0, 1]);
+%! expected = repmat(values, 1, 2);
+%! assert(typecast(ricemath.uncertain.nominal(x)(:), 'uint64'), ...
+%!        typecast(expected(:), 'uint64'));
+%! ricemath.uncertain.free(x);
