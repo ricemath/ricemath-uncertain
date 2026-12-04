@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
 typedef struct entry {
     double id;
     rm_uncertain *value;
@@ -14,7 +13,6 @@ typedef struct entry {
 } entry;
 static entry *handles = NULL;
 static double next_id = 1.0;
-
 static void fail(const char *kind, const char *detail)
 {
     char identifier[128];
@@ -22,7 +20,6 @@ static void fail(const char *kind, const char *detail)
     mexErrMsgIdAndTxt(identifier, "%s", detail);
     abort(); /* The MEX error never returns; also make this visible to C analyzers. */
 }
-
 static entry *lookup(double id)
 {
     for (entry *item = handles; item != NULL; item = item->next) {
@@ -31,7 +28,6 @@ static entry *lookup(double id)
     fail("invalid_argument", "Unknown or freed handle ID.");
     return NULL;
 }
-
 static double retain(rm_uncertain *value)
 {
     entry *item = mxMalloc(sizeof(*item));
@@ -42,7 +38,6 @@ static double retain(rm_uncertain *value)
     mexMakeMemoryPersistent(item);
     return item->id;
 }
-
 static void release_all(void)
 {
     while (handles != NULL) {
@@ -52,7 +47,6 @@ static void release_all(void)
         mxFree(item);
     }
 }
-
 static int32_t integer_arg(double value)
 {
     if (!isfinite(value) || value < INT32_MIN || value > INT32_MAX || trunc(value) != value) {
@@ -60,14 +54,12 @@ static int32_t integer_arg(double value)
     }
     return (int32_t)value;
 }
-
 typedef struct binding {
     const char *name;
     int count;
     int32_t (*call)(const double *args, double *out);
 } binding;
 #include "ricemath_uncertain_mex_table.h"
-
 static mxArray *function_list(void)
 {
     const size_t count = sizeof(function_names) / sizeof(function_names[0]);
@@ -77,7 +69,6 @@ static mxArray *function_list(void)
     }
     return result;
 }
-
 static const binding *find_binding(const char *name, int count)
 {
     for (size_t index = 0; index < sizeof(bindings) / sizeof(bindings[0]); ++index) {
@@ -88,7 +79,6 @@ static const binding *find_binding(const char *name, int count)
     fail("invalid_argument", "Unknown function or wrong argument count.");
     return NULL;
 }
-
 static const mxArray *check_arrays(int count, const mxArray *inputs[])
 {
     const mxArray *shape = inputs[0];
@@ -110,7 +100,6 @@ static const mxArray *check_arrays(int count, const mxArray *inputs[])
     }
     return shape;
 }
-
 static mxArray *apply(const binding *operation, const mxArray *inputs[])
 {
     const mxArray *shape = check_arrays(operation->count, inputs);
@@ -129,7 +118,6 @@ static mxArray *apply(const binding *operation, const mxArray *inputs[])
     }
     return result;
 }
-
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     static int initialized = 0;
