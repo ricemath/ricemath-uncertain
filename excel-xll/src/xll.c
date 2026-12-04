@@ -133,6 +133,7 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
  * Results remain valid until the next call on this thread. */
 static _Thread_local XLOPER12 *cells;
 static XLOPER12 *numbers(const double *values, size_t rows, size_t columns) {
+    if (values == NULL) { return error_result(xlerrValue); }
     size_t count = rows * columns;
     for (size_t i = 0; i < count; ++i) { if (!(values[i] >= -DBL_MAX && values[i] <= DBL_MAX)) { return error_result(xlerrNum); } }
     free(cells); cells = calloc(count + 1, sizeof(*cells));
@@ -177,7 +178,7 @@ static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
     size_t n = range.val.array.rows > 0 && range.val.array.rows <= 4096 ? (size_t)range.val.array.rows : 0;
     inputs pool = {0}; pool.capacity = n * (size_t)(range.val.array.columns > 0 ? range.val.array.columns : 0);
     pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
-    rm_uncertain **handles = calloc(n + 1, sizeof(*handles)); double *values = calloc(n*n + 1, sizeof(double));
+    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(*handles)); double *values = calloc(n*n + 1, sizeof(double));
     int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (n != 0 && pool.entries != NULL && handles != NULL && values != NULL && range.val.array.columns >= 2) {
         status = 0;
@@ -189,7 +190,27 @@ static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
     }
     XLOPER12 *out = status == 0 ? numbers(values, n, n) : error_result(excel_error(status));
     if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }
-    free(handles); free(values); clear_pool(&pool); release(&range); return out;
+    free((void *)handles); free(values); clear_pool(&pool); release(&range); return out;
+}
+static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded) {
+        /* Serialize the validated core Cholesky factor (same operation order). */
+    for (size_t i = 0; i < n; ++i) {
+            for (size_t j = 0; j <= i; ++j) {
+                double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
+                for (size_t k = 0; k < j; ++k) { residual -= lower[i*n+k]*lower[j*n+k]; }
+                if (i == j) { lower[i*n+j] = sqrt(fmax(residual, 0)); }
+                else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
+            }
+            encoded[i*(2+2*n)] = means[i];
+            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(j+1); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
+        }
+}
+static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
+    for (size_t i = 0; i < count; ++i) {
+        if (range->val.array.lparray[i].xltype != xltypeNum) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+        out[i] = range->val.array.lparray[i].val.num;
+    }
+    return 0;
 }
 typedef int32_t (*correlated_fn)(const double *, const double *, size_t, rm_uncertain **);
 static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
@@ -199,27 +220,18 @@ static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
     size_t n = cov.val.array.rows > 0 && cov.val.array.rows <= 4096 ? (size_t)cov.val.array.rows : 0;
     double *means = calloc(n + 1, sizeof(double)); double *values = calloc(n*n + 1, sizeof(double));
     double *lower = calloc(n*n + 1, sizeof(double)); double *encoded = calloc(n*(2+2*n)+1, sizeof(double));
-    rm_uncertain **handles = calloc(n + 1, sizeof(*handles)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(*handles)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (n != 0 && cov.val.array.columns == (int32_t)n && nom.val.array.rows > 0 && nom.val.array.columns > 0 &&
         (size_t)nom.val.array.rows * (size_t)nom.val.array.columns == n && means != NULL && values != NULL && lower != NULL && encoded != NULL && handles != NULL) {
         status = 0;
-        for (size_t i = 0; i < n*n; ++i) { if (cov.val.array.lparray[i].xltype != xltypeNum) { status = 2; } values[i] = cov.val.array.lparray[i].val.num; }
-        for (size_t i = 0; i < n; ++i) { if (nom.val.array.lparray[i].xltype != xltypeNum) { status = 2; } means[i] = nom.val.array.lparray[i].val.num; }
+        status = numeric_values(&cov, n*n, values);
+        if (status == 0) { status = numeric_values(&nom, n, means); }
         if (status == 0) { status = function(means, values, n, handles); }
-        /* Serialize the validated core Cholesky factor (same operation order). */
-        for (size_t i = 0; i < n && status == 0; ++i) {
-            for (size_t j = 0; j <= i; ++j) {
-                double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
-                for (size_t k = 0; k < j; ++k) { residual -= lower[i*n+k]*lower[j*n+k]; }
-                lower[i*n+j] = i == j ? sqrt(fmax(residual, 0)) : (lower[j*n+j] == 0 ? 0 : residual/lower[j*n+j]);
-            }
-            encoded[i*(2+2*n)] = means[i];
-            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(j+1); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
-        }
+        if (status == 0) { encode_correlated(means, values, n, lower, encoded); }
     }
     XLOPER12 *out = status == 0 ? numbers(encoded, n, 2+2*n) : error_result(excel_error(status));
     if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }
-    free(handles); free(means); free(values); free(lower); free(encoded); release(&nom); release(&cov); return out;
+    free((void *)handles); free(means); free(values); free(lower); free(encoded); release(&nom); release(&cov); return out;
 }
 typedef XLOPER12 *xll_oper;
 #define UDF(name, id, shape, help) XLL_EXPORT xll_oper WINAPI xll_##name(xll_oper a, xll_oper b) { return (shape)(a, b, rm_uncertain_##name); }
