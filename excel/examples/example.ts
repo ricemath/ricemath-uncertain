@@ -17,7 +17,9 @@ function cell(formula: string, evaluate: () => number | Uncertain): void {
       console.log(`${formula} | ${formatNumber(value)}`);
     } else {
       try {
-        console.log(`${formula} | ${formatNumber(value.nominal())} +/- ${formatNumber(value.stdDev())}`);
+        console.log(
+          `${formula} | ${formatNumber(value.nominal())} +/- ${formatNumber(value.stdDev())}`,
+        );
       } finally {
         value.free();
       }

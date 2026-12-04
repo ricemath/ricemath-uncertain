@@ -51,10 +51,9 @@ await test("Given one changed output line, when compared, then failure names its
     changed[index] = `${changed[index] ?? ""} changed`;
     const mutated = document.replace(expected.text, changed.join("\n"));
     const altered = block(mutated, "text", marker);
-    assert.throws(
-      (): void => compareLines(expected.text, altered.text, altered.line),
-      { message: new RegExp(`docs/excel\\.md:${String(expected.line + index)}\\b`) },
-    );
+    assert.throws((): void => compareLines(expected.text, altered.text, altered.line), {
+      message: new RegExp(`docs/excel\\.md:${String(expected.line + index)}\\b`),
+    });
   }
 });
 
@@ -69,7 +68,8 @@ await test("Given metadata, when the document is read, then every id has a funct
   );
   assert.ok(typeof metadata === "object" && metadata !== null && "functions" in metadata);
   assert.ok(Array.isArray(metadata.functions));
-  for (const entry: unknown of metadata.functions) {
+  const entries: readonly unknown[] = metadata.functions;
+  for (const entry of entries) {
     assert.ok(typeof entry === "object" && entry !== null && "id" in entry);
     assert.equal(typeof entry.id, "string");
     assert.ok(document.includes(`| \`UNCERTAIN.${String(entry.id)}\` |`), String(entry.id));
@@ -103,7 +103,10 @@ await test("Given numeric edge cases, when formatted, then twelve significant di
 });
 
 await test("Given README, when the added bullet is removed, then it equals the base", (): void => {
-  const result = spawnSync("git", ["show", "HEAD:README.md"], { encoding: "utf8", timeout: 10_000 });
+  const result = spawnSync("git", ["show", "HEAD:README.md"], {
+    encoding: "utf8",
+    timeout: 10_000,
+  });
   assert.equal(result.status, 0, result.stderr);
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
   const bullet = "- [Excel add-in](docs/excel.md)\n";
