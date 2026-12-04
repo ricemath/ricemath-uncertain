@@ -121,3 +121,28 @@ test('unsuccessful POD checker exit fails without a diagnostic prefix', () => {
   assert.equal(result.status, 1);
   assert.ok(result.stderr.includes('podchecker failed'));
 });
+
+// Given a read-only home, when Go analyzers run, then caches use the build directory.
+test('Go analyzer caches stay in the checkout build directory', () => {
+  const root = mkdtempSync(join(tmpdir(), 'uncertain-go-cache-'));
+  try {
+    mkdirSync(join(root, 'go'));
+    const checks = gateSource.slice(
+      gateSource.indexOf('step "Go: staticcheck and golangci-lint"'),
+      gateSource.indexOf('step "Go: tests with the race detector'),
+    );
+    const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c', `
+      step() { :; }
+      staticcheck() { test "$STATICCHECK_CACHE" = "${root}/target/staticcheck"; }
+      golangci-lint() { test "$GOLANGCI_LINT_CACHE" = "${root}/target/golangci-lint"; }
+      ${checks}
+    `], {
+      cwd: root, encoding: 'utf8', timeout: 2000,
+      env: { ...process.env, STATICCHECK_CACHE: '/unwritable', GOLANGCI_LINT_CACHE: '/unwritable' },
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
