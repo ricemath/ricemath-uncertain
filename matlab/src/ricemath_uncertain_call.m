@@ -12,7 +12,12 @@ function result = ricemath_uncertain_call(name, varargin)
         shape = bsxfun(@plus, shape, zeros(size(value)));
     end
     for index = 1:numel(varargin)
-        varargin{index} = bsxfun(@plus, varargin{index}, zeros(size(shape)));
+        target = size(shape);
+        source = size(varargin{index});
+        dimensions = max(numel(target), numel(source));
+        target(end + 1:dimensions) = 1;
+        source(end + 1:dimensions) = 1;
+        varargin{index} = repmat(varargin{index}, target ./ max(source, 1));
     end
     result = ricemath_uncertain_mex(name, varargin{:});
 end
