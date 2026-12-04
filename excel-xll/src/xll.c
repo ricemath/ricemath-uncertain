@@ -2,6 +2,7 @@
 #include "ricemath_uncertain.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdatomic.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <float.h>
@@ -192,7 +193,7 @@ static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
     if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }
     free((void *)handles); free(values); clear_pool(&pool); release(&range); return out;
 }
-static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded) {
+static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
         /* Serialize the validated core Cholesky factor (same operation order). */
     for (size_t i = 0; i < n; ++i) {
             for (size_t j = 0; j <= i; ++j) {
@@ -202,7 +203,7 @@ static void encode_correlated(const double *means, const double *values, size_t 
                 else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
             }
             encoded[i*(2+2*n)] = means[i];
-            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(j+1); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
+            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(identity+j); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
         }
 }
 static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
@@ -213,6 +214,8 @@ static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) 
     return 0;
 }
 typedef int32_t (*correlated_fn)(const double *, const double *, size_t, rm_uncertain **);
+/* Upper-half identities are reserved for newly constructed correlated batches. */
+static _Atomic uint64_t next_identity = UINT64_C(4503599627370496);
 static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
     XLOPER12 nom = {0}; XLOPER12 cov = {0};
     if (!coerce(a, &nom)) { return error_result(xlerrValue); }
@@ -226,7 +229,11 @@ static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
         status = numeric_values(&cov, n*n, values);
         if (status == 0) { status = numeric_values(&nom, n, means); }
         if (status == 0) { status = function(means, values, n, handles); }
-        if (status == 0) { encode_correlated(means, values, n, lower, encoded); }
+        if (status == 0) {
+            uint64_t identity = atomic_fetch_add(&next_identity, n);
+            if (identity > UINT64_C(9007199254740991) - n) { status = RM_UNCERTAIN_VAR_ID_EXHAUSTED; }
+            else { encode_correlated(means, values, n, lower, encoded, identity); }
+        }
     }
     XLOPER12 *out = status == 0 ? numbers(encoded, n, 2+2*n) : error_result(excel_error(status));
     if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }

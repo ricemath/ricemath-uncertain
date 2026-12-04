@@ -124,6 +124,7 @@ fn case_records(
     covariance: &[Vec<f64>],
     inputs: &[Uncertain],
     result: &Uncertain,
+    identity: &mut u64,
 ) {
     let expression = &case["expression"];
     let op = expression["op"].as_str().unwrap();
@@ -138,11 +139,19 @@ fn case_records(
     } else {
         record(op, &[], &[], &[]);
     }
+    let mut constructed = affine(inputs, inputs);
+    for row in &mut constructed {
+        for column in (2..row.len()).step_by(2) {
+            row[column] += f64::from(u32::try_from(*identity - 4_503_599_627_370_496).unwrap())
+                + 4_503_599_627_370_495.0;
+        }
+    }
+    *identity += u64::try_from(inputs.len()).unwrap();
     record(
         "correlated_values",
         &[nominals.to_vec()],
         covariance,
-        &affine(inputs, inputs),
+        &constructed,
     );
     let values: Vec<_> = core::iter::once(result.clone())
         .chain(inputs.iter().cloned())
@@ -171,6 +180,7 @@ fn case_records(
 fn main() {
     let records = std::env::args().any(|arg| arg == "--xll-records");
     let mut count = 0;
+    let mut identity = 4_503_599_627_370_496;
     for (file, source) in [
         (
             "cases_arith.json",
@@ -189,7 +199,14 @@ fn main() {
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let result = evaluate_core(&case["expression"], &inputs);
             if records {
-                case_records(case, &nominals, &covariance, &inputs, &result);
+                case_records(
+                    case,
+                    &nominals,
+                    &covariance,
+                    &inputs,
+                    &result,
+                    &mut identity,
+                );
                 count += 5;
                 continue;
             }

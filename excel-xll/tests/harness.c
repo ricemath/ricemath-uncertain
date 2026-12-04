@@ -145,7 +145,7 @@ int main(int argc, char **argv) {
     if (module == NULL) { printf("XLL load failed: %lu\n", GetLastError()); return 1; }
     union { FARPROC raw; int (WINAPI *call)(void); } open = {.raw = GetProcAddress(module, "xlAutoOpen")};
     check(open.raw != NULL); if (open.raw != NULL) { check(open.call() == 1); }
-    check(registrations == sizeof(ids) / sizeof(ids[0])); coverage(module); new_shapes(module);
+    check(registrations == sizeof(ids) / sizeof(ids[0])); coverage(module);
 #define exercise_pair(name) exercise(module, "xll_" #name, rm_uncertain_##name)
 #define exercise_unary(name)
 #define exercise_matrix(name)
@@ -154,7 +154,7 @@ int main(int argc, char **argv) {
 #include "udf_list.h"
 #undef UDF
     check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
-    check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
+    new_shapes(module); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
 }
