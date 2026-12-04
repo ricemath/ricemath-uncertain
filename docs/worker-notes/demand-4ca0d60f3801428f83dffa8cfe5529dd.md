@@ -5,3 +5,4 @@ Intent: generate functions.json from JSDoc, add the Office manifest and shared-r
 Plan: read AGENTS.md, PLAN.md, excel/src custom functions and the gate steps (a)(d)(f), then write addin.test.ts, addin.mjs, register.ts, functions.html, manifest.xml, and functions.json.
 
 Constraint: at most 400 lines outside excel/generated/; do not edit tools/gate.sh, wasm/, or files outside excel/.
+- 2026-12-04T17:23:35Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-4ca0d60f3801428f83dffa8cfe5529dd.md.
