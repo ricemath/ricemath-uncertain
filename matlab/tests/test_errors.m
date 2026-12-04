@@ -7,7 +7,7 @@ function test_errors()
     codes = [2, 2, 3, 4, 8];
     [r, err] = ricemath.uncertain.new(1, -1);
     check_error(r, err, 1, 'invalid_std_dev');
-    assert(strcmp(err.message, 'standard deviation must be nonnegative and not NaN'));
+    assert(strcmp(err.message, 'standard deviation must be nonnegative and not NaN (invalid_std_dev)'));
     assert(isequal(fieldnames(err)', {'status', 'kind_name', 'message'}));
     for index = 2:numel(kinds)
         [r, err] = ricemath.uncertain.correlated_values([1, 2], cov{index});
