@@ -13,3 +13,6 @@ The gate stops at its required-target preflight because aarch64-unknown-linux-gn
 Corrected the Rust special-function names from the actual C dispatch; lint and strict TypeScript checks now pass for the example and all Excel tests.
 All 29 Excel Node tests passed over the compiled wasm, including seven new documentation checks; the complete run took about six seconds.
 Metadata, strict compilation, strict lint, formatting, manifest and local build checks are being completed separately because the full gate cannot pass the missing-target preflight.
+Final review: all 29 Excel Node tests and every available Excel gate check pass; TypeScript additions total 187 lines, and README differs by exactly one added bullet.
+Confirmed docs/excel.md is absent on the task base and whitespace checks pass; changed paths are the four named task files plus this mandatory note.
+Completed the documentation, checked example and tests. Full tools/gate.sh remains unverified beyond preflight because the required aarch64-unknown-linux-gnu Rust target is unavailable; no protected paths or environment prerequisites were changed.
