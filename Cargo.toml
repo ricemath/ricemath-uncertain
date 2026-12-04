@@ -30,6 +30,8 @@ default = ["std"]
 std = ["alloc"]
 alloc = []
 mc = ["alloc"]
+# Opt-in SIMD kernels with unsafe std::arch code; off by default.
+simd = []
 
 [dependencies]
 libm = "0.2"
