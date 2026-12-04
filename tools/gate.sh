@@ -245,7 +245,7 @@ for f in $(find perl -type f -name '*.pm' | sort); do
     printf '%s\n' "$pod_output" >&2
     exit 1
   }
-  if printf '%s\n' "$pod_output" | grep -Eiq 'warning|error'; then
+  if printf '%s\n' "$pod_output" | grep -Eiq '^\*\*\* (warning|error):'; then
     printf '%s\n' "$pod_output" >&2
     exit 1
   fi
