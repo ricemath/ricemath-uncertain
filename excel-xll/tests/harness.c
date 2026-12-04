@@ -3,7 +3,6 @@
  * independent, exact, malformed and coercion-failure cases cover boundaries. */
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 static unsigned registrations;
@@ -53,7 +52,7 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
     check(rm_uncertain_new(3, 2, &input) == RM_UNCERTAIN_OK);
     double expected = 0;
     check(native(input, input, &expected) == RM_UNCERTAIN_OK);
-    XLOPER12 *out = udf.call(&range, &range);
+    const XLOPER12 *out = udf.call(&range, &range);
     check(out->xltype == xltypeNum && memcmp(&expected, &out->val.num, sizeof(expected)) == 0);
     rm_uncertain *independent = NULL;
     check(rm_uncertain_new(3, 2, &independent) == RM_UNCERTAIN_OK);

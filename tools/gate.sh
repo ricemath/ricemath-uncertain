@@ -403,7 +403,7 @@ EXCEL_LINT
   step "XLL: UDF harness under wine"
   if xll_ready; then
     if have wine; then
-      cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example fixture_results > target/xll/fixture_results.tsv
+      cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/xll/fixture_results.tsv
       WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures
     else printf 'SKIPPED: wine missing (XLL harness)\n'; fi
   fi
