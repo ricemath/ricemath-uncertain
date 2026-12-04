@@ -8,3 +8,4 @@ Unsafe-policy probe: temporarily inserted unsafe {} in scalar batch_kernel(); de
 Focused default tests passed (15), SIMD tests passed (16); cross-process f32/f64 arithmetic/covariance bits agree. Lint self-tests passed with unchanged 77 exceptions; full gate is running.
 Reviewed complete patch against task base: 206 added lines before notes updates; SIMD arithmetic and fixture files unchanged. Full gate passed initial clippy, lint/self-test, docs policy and fixture header checks; workspace tests compiling.
 Gate found benchmark-document contract requiring the default scalar rerun command. Kept that useful command alongside the new SIMD command in both documentation and generator; rerunning focused contract check then full gate.
+Benchmark documentation contract now passes; full gate restarted and workspace batch/edge/documentation tests pass. Existing Monte Carlo statistical tests are still running.
