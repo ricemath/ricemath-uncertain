@@ -332,35 +332,5 @@ await test("Given an R value line, when erf runs, then the result bits match", (
       "erf",
       "0",
       numberToBits(0),
-      numberToBits(0.1),
-      numberToBits(expected.nominal()),
-      numberToBits(expected.stdDev()),
-    ].join("\t");
-    const summary = replayAll(parseResults(line));
-    assert.equal(summary.unary.erf, 1);
-    assert.equal(summary.unboundLines, 0);
-  } finally {
-    expected.free();
-    input.free();
-  }
-});
-
-await test("Given the results file, when replay runs, then bound rows match bits", (): void => {
-  const source = readFileSync(new URL("../src/functions.ts", import.meta.url), "utf8");
-  for (const id of ["COVARIANCE_MATRIX", "CORRELATED_VALUES", "ERF", "ERFC", "GAMMA"]) {
-    assert.match(source, new RegExp(`@customfunction ${id}\\b`));
-  }
-  const summary = replayAll(readResults(resultsPath));
-  assert.ok(summary.core > 0, "results file has no core rows");
-  assert.ok(summary.matrices === summary.core);
-  assert.ok(summary.unary.erf > 0, "erf");
-  assert.ok(summary.unary.erfc > 0, "erfc");
-  assert.ok(summary.unary.gamma > 0, "gamma");
-  for (const name of ["erf", "erfc", "gamma", "covariance_matrix", "correlated_values"]) {
-    assert.equal(summary.unbound.get(name) ?? 0, 0, name);
-  }
-  const names = [...summary.unbound.keys()].sort().join(", ");
-  console.log(
-    `replay: core ${String(summary.core)}, r ${String(summary.r)}, mc ${String(summary.mc)}, matrices ${String(summary.matrices)}, unary erf ${String(summary.unary.erf)} erfc ${String(summary.unary.erfc)} gamma ${String(summary.unary.gamma)}, unbound lines ${String(summary.unboundLines)} (${names})`,
-  );
-});
+      n
+KIT NOTE, NOT FILE CONTENT: this output was shortened by the kit; the file on disk is whole; show a part with sed -n A,Bp FILE (kit removed 1500 bytes)
