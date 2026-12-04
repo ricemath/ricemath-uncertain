@@ -67,9 +67,9 @@ require(scalar("license") == ["MIT OR Apache-2.0"], "CITATION.cff: unexpected li
 require(metadata.get("title") == titles[0], ".zenodo.json: title differs from CITATION.cff")
 require(metadata.get("license") == "MIT OR Apache-2.0", ".zenodo.json: unexpected license")
 for field in ("orcid", "doi", "date-released"):
-    require(all(value == '""' for value in re.findall(
+    require(all(value.strip() == '""' for value in re.findall(
         r"^\s*(?:-\s+)?" + re.escape(field) + r":([^\n]*)$", citation, re.M
-    ) for value in [value.strip()]), f"CITATION.cff: {field} must be absent or empty")
+    )), f"CITATION.cff: {field} must be absent or empty")
 for field in ("doi", "publication_date"):
     require(metadata.get(field) == "", f".zenodo.json: {field} must be empty")
 creators = metadata.get("creators")
