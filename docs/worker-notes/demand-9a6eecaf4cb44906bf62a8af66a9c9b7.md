@@ -5,3 +5,4 @@ Add Excel custom functions covariance_matrix, correlated_values, erf, erfc, and 
 The gate's results file is core_results JSON, not R-lines. The reader will accept both, compare bound rows by bits, and only count functions that are not bound yet.
 
 Next: confirm case shapes and the wasm module, then write functions.ts, fixtures.ts, and replay.test.ts.
+- 2026-12-04T16:38:49Z launcher: no commit for 60 s; 483 s elapsed. Files changed so far: docs/worker-notes/demand-9a6eecaf4cb44906bf62a8af66a9c9b7.md.
