@@ -1,5 +1,4 @@
-/* Given generated R/END records, when replayed through loaded exports, then
- * every registered result matches binary64 bits or the mapped Excel error. */
+/* Given R/END records, when replayed through loaded exports, then result bits or mapped errors match. */
 #include "xll_abi.h"
 #include <stdint.h>
 #include <errno.h>
