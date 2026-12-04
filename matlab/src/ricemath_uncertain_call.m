@@ -5,10 +5,7 @@ function result = ricemath_uncertain_call(name, varargin)
     if any(strcmp(name, {'correlated_values', 'covariance_matrix', 'monte_carlo'}))
         if strcmp(name, 'monte_carlo')
             for index = [1, 3]
-                value = varargin{index};
-                if isnumeric(value) && isreal(value) && ~issparse(value)
-                    varargin{index} = double(value);
-                end
+                varargin{index} = real_input(varargin{index});
             end
             [varargin{2}, check] = ricemath_uncertain_guard(varargin{2});
             try
@@ -20,10 +17,7 @@ function result = ricemath_uncertain_call(name, varargin)
             check();
         else
             for index = 1:numel(varargin)
-                value = varargin{index};
-                if isnumeric(value) && isreal(value) && ~issparse(value)
-                    varargin{index} = double(value);
-                end
+                varargin{index} = real_input(varargin{index});
             end
             result = ricemath_uncertain_mex(name, varargin{:});
         end
@@ -47,4 +41,11 @@ function result = ricemath_uncertain_call(name, varargin)
         varargin{index} = repmat(varargin{index}, target ./ max(source, 1));
     end
     result = ricemath_uncertain_mex(name, varargin{:});
+end
+
+function value = real_input(value)
+    % Convert numeric vectors without changing invalid arguments before MEX validation.
+    if isnumeric(value) && isreal(value) && ~issparse(value)
+        value = double(value);
+    end
 end

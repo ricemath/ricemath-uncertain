@@ -5,10 +5,10 @@ function [guarded, check] = ricemath_uncertain_guard(callback)
         error('ricemath:uncertain:invalid_argument', 'Expected a function handle.');
     end
     saved = [];
-    guarded = @invoke;
-    check = @raise_saved;
+    guarded = @Invoke;
+    check = @Raise_Saved;
 
-    function result = invoke(values)
+    function result = Invoke(values)
         result = NaN;
         if ~isempty(saved)
             return
@@ -25,9 +25,10 @@ function [guarded, check] = ricemath_uncertain_guard(callback)
         end
     end
 
-    function raise_saved()
+    function Raise_Saved()
         if ~isempty(saved)
             rethrow(saved);
         end
     end
+
 end

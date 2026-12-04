@@ -16,7 +16,7 @@ function test_shapes()
         row = jsondecode(line);
         if isfield(row, 'file') && strcmp(row.file, 'cases_arith.json') && row.id == item.id
             x = ricemath.uncertain.correlated_values(item.nominals(:)', ...
-                                                   reshape(item.covariance', [], 1));
+                                                     reshape(item.covariance', [], 1));
             assert(size(x), [numel(item.nominals), 1]);
             assert(ricemath.uncertain.nominal(x), item.nominals(:));
             matrix = reshape(row.matrix, numel(x) + 1, [])';
@@ -29,8 +29,8 @@ function test_shapes()
         elseif isfield(row, 'mc') && strcmp(row.mc, 'linear')
             x = [ricemath.uncertain.new(2, 0.3); ...
                  ricemath.uncertain.correlated_values([1, -0.5], [0.04, 0.012, 0.012, 0.09])];
-            actual = ricemath.uncertain.monte_carlo(x, ...
-                @(v) 3 * v(1) - 2 * v(2) + 0.5 * v(3) + 1, row.samples, str2double(row.seed));
+            callback = @(v) 3 * v(1) - 2 * v(2) + 0.5 * v(3) + 1;
+            actual = ricemath.uncertain.monte_carlo(x, callback, row.samples, str2double(row.seed));
             expected = {row.mean; row.std_dev; row.low; row.high};
             assert(size(actual), [5, 1]);
             assert(actual(5) == row.samples);
