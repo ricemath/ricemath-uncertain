@@ -168,7 +168,8 @@ The gate regenerates the report and checks fixture-header tolerances; [route exc
 without `std`. Mismatched slice lengths return `BatchError::LengthMismatch`.
 Results have the same bits as the scalar operators.
 
-The x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
+The default build uses scalar kernels and forbids unsafe code; enable the opt-in SIMD kernels with `cargo add ricemath-uncertain --features simd`, which compiles unsafe code only in `src/simd/`.
+With `simd`, the x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
 use the scalar kernel, as does `no_std` without the required target feature.
 The libm functions stay scalar. Set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`
 to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
