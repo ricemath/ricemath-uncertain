@@ -165,7 +165,7 @@ fn feature_dispatch_matches_forced_scalar_bits() {
             .collect::<Vec<_>>()
     };
     let scalar = run(true);
-    assert!(!scalar.is_empty());
+    assert_ne!(scalar, Vec::<String>::new());
     assert_eq!(scalar, run(false));
 }
 
