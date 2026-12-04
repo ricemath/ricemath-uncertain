@@ -39,7 +39,7 @@ The [derivative domains](../derivatives.md) list every method, including gamma p
 
 ## Check accuracy
 
-For `ln`, the [validation report](../../validation-report.json), `functions` rows, records maxima
+For `ln`, the [validation report](../validation-report.json), `functions` rows, records maxima
 `3.1972679940999407e-16` (X) and `4.1772303486973743e-16` (O), with 81 cases per route.
 Across math replay the maxima are `9.528401197918681e-11` (X) and `9.424720133179679e-14` (O).
 Each route has 2,494 cases, including 14 undefined-derivative endpoints; X skips 232 named components.
