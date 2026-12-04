@@ -12,3 +12,4 @@ Measured MATLAB steps: generator 0 s; miss_hit 2 s; C lint 3 s; build and Octave
 Full gate passed Rust feature/no_std/cross-target tests, C checks, and WebAssembly replay (67,254 values, zero differences); now running Go checks.
 Full gate stopped at staticcheck because its default cache is read-only; rerun with XDG_CACHE_HOME, GOCACHE and GOLANGCI_LINT_CACHE under target/.
 Final change preserves signed-zero bits during scalar and array broadcasting; eight Octave tests, generator drift checks, and lint checks pass. Awaiting full gate with writable caches.
+Rerun is progressing through the unchanged Rust and cross-target checks; no new failure. Cache relocation changes only this invocation environment.
