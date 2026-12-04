@@ -4,3 +4,5 @@ I will compare example output and source with the document using Node tests, the
 The launcher handles commits; I will leave the completed changes on disk without git writes.
 Read the rules, wasm document and Excel dispatch/runtime/build/tests; the add-in currently registers seven functions over wrapper-owned uncertain values.
 The example will show covariance/correlation and special functions, and label its synthetic internal status error so it does not imply an ordinary formula raises it.
+Wrote the example and document tests, added the single README bullet, and drafted the full document including current worksheet limitations and owner-only sideload steps.
+Started the offline wasm release build to generate the checked output from execution rather than typing numerical results.
