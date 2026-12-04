@@ -73,7 +73,54 @@ fn bits(value: f64) -> String {
     }
 }
 
+// R name status, followed by three arrays (rows columns binary64 cells).
+// An absent array is `0 0 -`; END carries the total record count.
+fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) {
+    print!("R {name} 0");
+    for array in [a, b, result] {
+        print!(" {} {}", array.len(), array.first().map_or(0, Vec::len));
+        if array.is_empty() {
+            print!(" -");
+        }
+        for value in array.iter().flatten() {
+            print!(" {:016x}", value.to_bits());
+        }
+    }
+    println!();
+}
+
+fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Vec<Vec<f64>> {
+    let ids: Vec<_> = bases
+        .iter()
+        .flat_map(Uncertain::derivatives)
+        .map(|(id, _)| id)
+        .fold(Vec::new(), |mut ids, id| {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+            ids
+        });
+    values
+        .iter()
+        .map(|value| {
+            let mut row = vec![value.nominal(), 0.0];
+            for (index, id) in ids.iter().enumerate() {
+                row.push(f64::from(u32::try_from(index + 1).unwrap()));
+                row.push(
+                    value
+                        .derivatives()
+                        .find(|(key, _)| key == id)
+                        .map_or(0.0, |(_, d)| d),
+                );
+            }
+            row
+        })
+        .collect()
+}
+
 fn main() {
+    let records = std::env::args().any(|arg| arg == "--xll-records");
+    let mut count = 0;
     for (file, source) in [
         (
             "cases_arith.json",
@@ -91,6 +138,51 @@ fn main() {
                 serde_json::from_value(case["covariance"].clone()).unwrap();
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let result = evaluate_core(&case["expression"], &inputs);
+            if records {
+                let expression = &case["expression"];
+                let op = expression["op"].as_str().unwrap();
+                let argument = evaluate_core(&expression["args"][0], &inputs);
+                if ["erf", "erfc", "gamma"].contains(&op) {
+                    record(
+                        op,
+                        &affine(&[argument.clone()], &inputs),
+                        &[],
+                        &affine(&[result.clone()], &inputs),
+                    );
+                } else {
+                    record(op, &[], &[], &[]);
+                }
+                record(
+                    "correlated_values",
+                    &[nominals],
+                    &covariance,
+                    &affine(&inputs, &inputs),
+                );
+                let values: Vec<_> = core::iter::once(result.clone())
+                    .chain(inputs.clone())
+                    .collect();
+                record(
+                    "covariance_matrix",
+                    &affine(&values, &inputs),
+                    &[],
+                    &covariance_matrix(&values),
+                );
+                for name in ["covariance", "correlation"] {
+                    let number = if name == "covariance" {
+                        result.covariance(&inputs[0])
+                    } else {
+                        result.correlation(&inputs[0])
+                    };
+                    record(
+                        name,
+                        &affine(&[result.clone()], &inputs),
+                        &affine(&[inputs[0].clone()], &inputs),
+                        &[vec![number]],
+                    );
+                }
+                count += 5;
+                continue;
+            }
             let values: Vec<_> = core::iter::once(result.clone()).chain(inputs).collect();
             let matrix: Vec<_> = covariance_matrix(&values)
                 .into_iter()
@@ -105,6 +197,10 @@ fn main() {
                 })
             );
         }
+    }
+    if records {
+        println!("END {count}");
+        return;
     }
     let mut linear = vec![Uncertain::new(2.0, 0.3).unwrap()];
     linear
