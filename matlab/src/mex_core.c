@@ -12,6 +12,7 @@ typedef struct entry {
     struct entry *next;
 } entry;
 static entry *handles = NULL;
+/* Publish new handles only after the entire array operation succeeds. */
 static entry *pending = NULL;
 static double next_id = 1.0;
 static void release_list(entry **list)
@@ -34,7 +35,7 @@ static void fail(const char *kind, const char *detail)
 static entry *lookup(double id)
 {
     for (entry *item = handles; item != NULL; item = item->next) {
-        if (item->id == id && item->value != NULL) { return item; }
+        if (item->id == id) { return item; }
     }
     fail("invalid_argument", "Unknown or freed handle ID.");
     return NULL;
