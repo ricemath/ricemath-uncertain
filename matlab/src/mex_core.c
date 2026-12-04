@@ -4,6 +4,7 @@
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct entry {
@@ -19,6 +20,7 @@ static void fail(const char *kind, const char *detail)
     char identifier[128];
     (void)snprintf(identifier, sizeof(identifier), "ricemath:uncertain:%s", kind);
     mexErrMsgIdAndTxt(identifier, "%s", detail);
+    abort(); /* The MEX error never returns; also make this visible to C analyzers. */
 }
 
 static entry *lookup(double id)
@@ -114,7 +116,7 @@ static mxArray *apply(const binding *operation, const mxArray *inputs[])
     const mxArray *shape = check_arrays(operation->count, inputs);
     mxArray *result = mxCreateNumericArray(mxGetNumberOfDimensions(shape),
                                            mxGetDimensions(shape), mxDOUBLE_CLASS, mxREAL);
-    for (mwIndex index = 0; index < mxGetNumberOfElements(shape); ++index) {
+    for (size_t index = 0; index < mxGetNumberOfElements(shape); ++index) {
         double args[2] = {0.0, 0.0};
         for (int arg = 0; arg < operation->count; ++arg) {
             args[arg] = mxGetPr(inputs[arg])[mxGetNumberOfElements(inputs[arg]) == 1 ? 0 : index];
@@ -128,7 +130,6 @@ static mxArray *apply(const binding *operation, const mxArray *inputs[])
     return result;
 }
 
-void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]);
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     static int initialized = 0;
@@ -150,7 +151,7 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
         plhs[0] = mxCreateString(rm_uncertain_status_name(integer_arg(mxGetScalar(prhs[1]))));
     } else if (nrhs == 2 && strcmp(name, "free") == 0) {
         (void)check_arrays(1, &prhs[1]);
-        for (mwIndex index = 0; index < mxGetNumberOfElements(prhs[1]); ++index) {
+        for (size_t index = 0; index < mxGetNumberOfElements(prhs[1]); ++index) {
             entry *item = lookup(mxGetPr(prhs[1])[index]);
             rm_uncertain_free(item->value);
             item->value = NULL;

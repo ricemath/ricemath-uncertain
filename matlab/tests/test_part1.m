@@ -1,7 +1,7 @@
 function test_part1()
-% TEST_PART1 Check the gateway against one Rust core_results run and API contracts.
-% Expected hexadecimal bits come from core_results, never handwritten fixtures.
-% Copyright (c) 2026 Kevin J. Rice
+    % TEST_PART1 Check the gateway against one Rust core_results run and API contracts.
+    % Expected hexadecimal bits come from core_results, never handwritten fixtures.
+    % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
     stream = fopen(getenv('RICEMATH_UNCERTAIN_RESULTS'), 'r');
     assert(stream >= 0);
@@ -36,8 +36,8 @@ function test_part1()
 end
 
 function result = evaluate(node, inputs)
-% EVALUATE Interpret an oracle expression using generated wrappers.
-% Copyright (c) 2026 Kevin J. Rice
+    % EVALUATE Interpret an oracle expression using generated wrappers.
+    % Copyright (c) 2026 Kevin J. Rice
     if isfield(node, 'input')
         result = ricemath.uncertain.clone(inputs(node.input + 1));
     elseif isfield(node, 'constant')
@@ -56,8 +56,8 @@ function result = evaluate(node, inputs)
 end
 
 function assert_bits(value, expected)
-% ASSERT_BITS Compare IEEE bits with the Rust run, including domain NaNs.
-% Copyright (c) 2026 Kevin J. Rice
+    % ASSERT_BITS Compare IEEE bits with the Rust run, including domain NaNs.
+    % Copyright (c) 2026 Kevin J. Rice
     if strcmp(expected, 'nan')
         assert(isnan(value));
     else
