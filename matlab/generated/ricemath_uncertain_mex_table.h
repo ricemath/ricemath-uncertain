@@ -364,5 +364,8 @@ static const char *const function_names[] = {
     "pow",
     "atan2",
     "hypot",
+    "correlated_values",
+    "covariance_matrix",
+    "monte_carlo",
     "version",
 };
