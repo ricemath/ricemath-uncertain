@@ -82,3 +82,38 @@ end
 %! fail('ricemath.uncertain.monte_carlo([], @(v) 0, -1, 0)', 'integer');
 %! r = ricemath.uncertain.monte_carlo([], @(v) error('unexpected'), 0, intmax('uint64'));
 %! assert(all(isnan(r(1:4))) && r(5) == 0);
+
+%!test
+%! % Given a guarded callback error, when invoked again, then the first error stays deferred.
+%! [guarded, check] = ricemath_uncertain_guard(@(v) error('user:deferred', 'saved message'));
+%! assert(isnan(guarded([])));
+%! assert(isnan(guarded([])));
+%! try
+%!     check();
+%!     error('expected failure');
+%! catch caught
+%!     assert(strcmp(caught.identifier, 'user:deferred'));
+%!     assert(strcmp(caught.message, 'saved message'));
+%! end
+%!test
+%! % Given malformed callback results, when C returns, then each becomes a callback error.
+%! for callback = {@(v) [], @(v) sparse(1), @(v) {1}, @(v) ones(2)}
+%!     try
+%!         ricemath.uncertain.monte_carlo([], callback{1}, 2, 0);
+%!         error('expected failure');
+%!     catch caught
+%!         assert(strcmp(caught.identifier, 'ricemath:uncertain:callback_error'));
+%!     end
+%! end
+%!test
+%! % Given a callback using another wrapper, when sampled, then nested MEX calls succeed.
+%! x = ricemath.uncertain.exact(7);
+%! cleanup = onCleanup(@() ricemath.uncertain.free(x));
+%! actual = ricemath.uncertain.monte_carlo(x, @(v) ricemath.uncertain.nominal(x), 2, 0);
+%! assert(actual, [7; 0; 7; 7; 2]);
+%!test
+%! % Given vector inputs, when sampled, then the callback receives a column vector.
+%! x = ricemath.uncertain.exact([1, 2]);
+%! cleanup = onCleanup(@() ricemath.uncertain.free(x));
+%! callback = @(v) size(v, 1) + 10 * size(v, 2);
+%! assert(ricemath.uncertain.monte_carlo(x, callback, 2, 0), [12; 0; 12; 12; 2]);
