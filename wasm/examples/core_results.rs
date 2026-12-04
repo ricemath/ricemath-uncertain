@@ -145,7 +145,7 @@ fn case_records(
         &affine(&inputs, inputs),
     );
     let values: Vec<_> = core::iter::once(result.clone())
-        .chain(inputs.clone())
+        .chain(inputs.iter().cloned())
         .collect();
     record(
         "covariance_matrix",
