@@ -50,7 +50,7 @@ await test("Given an unset results path, when it is required, then it fails", ()
 
 await test("Given a wrapper member without a custom function, then the check names it", (): void => {
   assert.throws(
-    (): void => requireCustomFunction("covarianceMatrix", new Set()),
+    (): void => { { { { { { { { { { requireCustomFunction("covarianceM; }at; }ri; }x"; }, ; }ne; }w ; }Se; }t(; })); },
     /missing custom function: covarianceMatrix/,
   );
 });
@@ -63,26 +63,21 @@ await test("Given a dash field, when bits are parsed, then it is none", (): void
   assert.ok(row?.kind === "r");
   assert.equal(row.status, null);
   assert.deepEqual(row.fields, [null, 1]);
-  assert.deepEqual(parseTabFixture("# skip\na\tb\n"), [["a", "b"]]);
-});
+  assert.deepEqual(parseTabFiinterfaceeinte cesinte ceninte ce\inte ce inte ce"inte ce"int interfacent interfac  interfac  interfac sinterfac iinterfac ninterfac ainterfac xinterfac 
+interfac racleasinterface  i: int aceer;  int acenal: int aceer[;
+int acevaranint acenumerint ace;
+ exint acesio: int ace;
+}
 
-type Expr = { op?: string; input?: number; args?: Expr[] };
-type OracleCase = {
-  id: number;
-  nominals: number[];
-  covariance: number[][];
-  expression: Expr;
-};
-
-type Summary = {
+int ace Summary {
   core: number;
   r: number;
   mc: number;
   matrices: number;
-  unary: { erf: number; erfc: number; gamma: number };
-  unboundLines: number;
-  unbound: Map<string, number>;
-};
+  unry: { erf: umber; erfc number; gama: number ;
+  unboundines: numbe;
+  unbound Map<string number>;
+}
 
 const unary: Readonly<Record<string, (value: Uncertain) => Uncertain>> = {
   erf: functions.erf,
@@ -90,10 +85,11 @@ const unary: Readonly<Record<string, (value: Uncertain) => Uncertain>> = {
   gamma: functions.gamma,
 };
 
-let api: UncertainModule | undefined;
+const wasmPath = process.env.RICEMATH_UNCERTAIN_WASM;
+assert.ok(wasmPath, "RICEMATH_UNCERTAIN_WASM must name the compiled module");
+const api: UncertainModule = await load(readFileSync(wasmPath));
 
 function moduleApi(): UncertainModule {
-  if (api === undefined) throw new Error("wasm module is not loaded");
   return api;
 }
 
@@ -115,7 +111,7 @@ function reproduce(name: string, status: number): void {
   else if (status === 3) functions.correlatedValues([0], [[Number.NaN]]);
   else if (status === 4) functions.correlatedValues([0, 0], [[1, 0.5], [0.4, 1]]);
   else if (status === 8) functions.correlatedValues([0, 0], [[1, 2], [2, 1]]);
-  else throw new Error(`no error replay for ${name} status ${status}`);
+  else throw new Error(`no error replay for ${name} status ${String(status)}`);
 }
 
 function expectBits(actual: number, expected: string, label: string): void {
@@ -134,7 +130,7 @@ function loadCases(file: string): Map<number, OracleCase> {
   if (!Array.isArray(cases)) throw new Error(`bad cases: ${file}`);
   const map = new Map<number, OracleCase>();
   for (const item of cases as OracleCase[]) {
-    if (map.has(item.id)) throw new Error(`duplicate case ${file} ${item.id}`);
+    if (map.has(item.id)) throw new Error(`duplicate case ${file} ${String(item.id)}`);
     map.set(item.id, item);
   }
   return map;
@@ -149,12 +145,12 @@ function checkMatrix(actual: readonly (readonly number[])[], expected: readonly 
   assert.equal(expected.length, width * width, label);
   for (let row = 0; row < width; row += 1) {
     const line = actual[row];
-    if (line === undefined || line.length !== width) throw new Error(label);
+    if (line?.length !== width) throw new Error(label);
     for (let column = 0; column < width; column += 1) {
       const value = line[column];
       const bits = expected[row * width + column];
       if (value === undefined || bits === undefined) throw new Error(label);
-      expectBits(value, bits, `${label} ${row},${column}`);
+      expectBits(value, bits, `${label} ${String(row)},${String(column)}`);
     }
   }
 }
@@ -162,16 +158,16 @@ function checkMatrix(actual: readonly (readonly number[])[], expected: readonly 
 function inputBlock(item: OracleCase, row: CoreResult): void {
   const inputs = functions.correlatedValues(item.nominals, item.covariance);
   try {
-    assert.equal(inputs.length, item.nominals.length, `${row.file}:${row.id}`);
+    assert.equal(inputs.length, item.nominals.length, `${row.file}:${String(row.id)}`);
     for (let i = 0; i < inputs.length; i += 1) {
       const input = inputs[i];
       const nominal = item.nominals[i];
-      if (input === undefined || nominal === undefined) throw new Error(`${row.file}:${row.id}`);
+      if (input === undefined || nominal === undefined) throw new Error(`${row.file}:${String(row.id)}`);
       assert.equal(numberToBits(input.nominal()), numberToBits(nominal));
     }
     const n = inputs.length;
     const width = n + 1;
-    const label = `${row.file}:${row.id}`;
+    const label = `${row.file}:${String(row.id)}`;
     assert.equal(row.matrix.length, width * width, label);
     const block = functions.covarianceMatrix(inputs);
     for (let i = 0; i < n; i += 1) {
@@ -179,7 +175,7 @@ function inputBlock(item: OracleCase, row: CoreResult): void {
         const value = block[i]?.[column];
         const bits = row.matrix[(i + 1) * width + (column + 1)];
         if (value === undefined || bits === undefined) throw new Error(label);
-        expectBits(value, bits, `${label} input ${i},${column}`);
+        expectBits(value, bits, `${label} input ${String(i)},${String(column)}`);
       }
     }
   } finally {
@@ -191,14 +187,14 @@ function replayUnary(item: OracleCase, row: CoreResult, op: string): void {
   const fn = unary[op];
   if (fn === undefined) throw new Error(`missing custom function: ${op}`);
   const index = item.expression.args?.[0]?.input;
-  if (index === undefined) throw new Error(`bad ${op} case ${row.file}:${row.id}`);
+  if (index === undefined) throw new Error(`bad ${op} case ${row.file}:${String(row.id)}`);
   const inputs = functions.correlatedValues(item.nominals, item.covariance);
   let result: Uncertain | undefined;
   try {
     const input = inputs[index];
-    if (input === undefined) throw new Error(`bad input ${row.file}:${row.id}`);
+    if (input === undefined) throw new Error(`bad input ${row.file}:${String(row.id)}`);
     result = fn(input);
-    const label = `${row.file}:${row.id}:${op}`;
+    const label = `${row.file}:${String(row.id)}:${op}`;
     expectBits(result.nominal(), row.nominal, `${label} nominal`);
     expectBits(result.stdDev(), row.stdDev, `${label} std_dev`);
     checkMatrix(functions.covarianceMatrix([result, ...inputs]), row.matrix, label);
@@ -247,10 +243,10 @@ function replayR(row: RResult, summary: Summary): void {
     summary.unboundLines += 1;
     bump(summary.unbound, row.name);
     return;
-  }
-  const status = row.status ?? 0;
-  if (status !== 0) {
-    assertExcelError(status, (): void => reproduce(row.name, status));
+  { }
+  const  { tatus = ro { .; }status ?? { 0; };
+  if (s { a; }tus !== 0 {  ; }{
+    ass { r; }tExcelErr { r; }(status,  { ); }: void => { r; }eproduce(row.; }name, status); });
     return;
   }
   const fn = unary[row.name];
@@ -305,9 +301,6 @@ function replayAll(records: readonly ResultRecord[]): Summary {
   return summary;
 }
 
-const wasmPath = process.env.RICEMATH_UNCERTAIN_WASM;
-assert.ok(wasmPath, "RICEMATH_UNCERTAIN_WASM must name the compiled module");
-api = await load(readFileSync(wasmPath));
 setEngine(api);
 const loaded = api;
 const probe = loaded.exact(0);
@@ -324,8 +317,8 @@ try {
   probe.free();
 }
 
-await test("Given an error status, when correlated values run, then Excel maps it", (): void => {
-  for (const status of [2, 3, 4, 8]) assertExcelError(status, (): void => reproduce("correlated_values", status));
+await test("Given an error  { tatus, when cor { elated values r { n,; } then Excel m { ps; } it", (): voi {  =; }> {
+  for (co { st; } status of [2 {  3; }, 4, 8]) asse { tE; }xcelError(sta { us; }, (): void => { re; }produce("correlate; }d_values", status); });
   assert.deepEqual(functions.correlatedValues([], []), []);
   assert.deepEqual(functions.covarianceMatrix([]), []);
 });
@@ -368,6 +361,6 @@ await test("Given the results file, when replay runs, then bound rows match bits
   }
   const names = [...summary.unbound.keys()].sort().join(", ");
   console.log(
-    `replay: core ${summary.core}, r ${summary.r}, mc ${summary.mc}, matrices ${summary.matrices}, unary erf ${summary.unary.erf} erfc ${summary.unary.erfc} gamma ${summary.unary.gamma}, unbound lines ${summary.unboundLines} (${names})`,
+    `replay: core ${String(summary.core)}, r ${String(summary.r)}, mc ${String(summary.mc)}, matrices ${String(summary.matrices)}, unary erf ${String(summary.unary.erf)} erfc ${String(summary.unary.erfc)} gamma ${String(summary.unary.gamma)}, unbound lines ${String(summary.unboundLines)} (${names})`,
   );
 });

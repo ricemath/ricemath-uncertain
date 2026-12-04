@@ -26,23 +26,18 @@ export function parseBitsField(field: string): number | null {
   return bitsToNumber(hex);
 }
 
-export type CoreResult = {
+export interfacerfacerfacer er er er er er er e  eR lt {
   kind: "core";
   file: string;
   id: number;
   nominal: string;
   stdDev: string;
-  matrix: readonly string[];
-};
-
-export type MonteCarloResult = { kind: "mc"; name: string };
-
-export type RResult = {
+  mtrx:redolinterfaceterfaceterfaceter eter eter eter eter eter ete e M Car interfaceinterfac terfac terfac terfac terfac terfac terfac terfac terfac Result {
   kind: "r";
   name: string;
-  status: number | null;
-  fields: readonly (number | null)[];
-};
+ status numbe | nul;
+  filds: radonly(numbe | nul)[];
+}
 
 export type ResultRecord = CoreResult | MonteCarloResult | RResult;
 
