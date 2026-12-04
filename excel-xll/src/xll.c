@@ -1,5 +1,8 @@
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
+#include <stddef.h>
+#include <stdint.h>
+#include <windows.h>
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -91,6 +94,9 @@ static int32_t decode(const XLOPER12 *range, inputs *pool, rm_uncertain **out) {
     return status;
 }
 typedef int32_t (*pair_fn)(const rm_uncertain *, const rm_uncertain *, double *);
+static int32_t excel_error(int32_t status) {
+    return status <= RM_UNCERTAIN_NOT_SYMMETRIC || status == RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE ? xlerrNum : xlerrValue;
+}
 static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     if (excel == NULL || a == NULL || b == NULL) { return error_result(xlerrValue); }
     XLOPER12 multi = {.val.w = xltypeMulti, .xltype = xltypeInt};
@@ -113,10 +119,11 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     rm_uncertain_free(x); rm_uncertain_free(y);
     for (size_t i = 0; i < pool.count; ++i) { rm_uncertain_free(pool.entries[i].value); }
     free(pool.entries); release(&left); release(&right);
-    if (status != RM_UNCERTAIN_OK) { return error_result(status <= RM_UNCERTAIN_NOT_SYMMETRIC || status == RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE ? xlerrNum : xlerrValue); }
+    if (status != RM_UNCERTAIN_OK) { return error_result(excel_error(status)); }
     if (!(number >= -DBL_MAX && number <= DBL_MAX)) { return error_result(xlerrNum); }
     result.xltype = xltypeNum; result.val.num = number; return &result;
 }
+// NOLINT(bugprone-macro-parentheses): X-macro expands into a function definition.
 #define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return shape(a, b, rm_uncertain_##name); }
 #include "udf_list.h"
 #undef UDF
