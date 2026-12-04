@@ -10,29 +10,39 @@
         reason = "lint standard v1 baseline: refactory clears it"
     )
 )]
-#[cfg(feature = "simd")]
-use crate::simd::Kernels;
 #[cfg(not(feature = "simd"))]
 use crate::batch::kernel::{self, Lane, Op};
+#[cfg(feature = "simd")]
+use crate::simd::Kernels;
 
 /// Scalar lane dispatch when the optional SIMD module is absent.
 #[cfg(not(feature = "simd"))]
 pub trait Kernels: Sized {
     /// Compute nominal values and derivative factors with the scalar reference.
     fn batch_nominal_and_factors(
-        op: Op, a: &[Self], b: &[Self], nom: &mut [Self],
-        left: &mut [Self], right: &mut [Self],
-    ) where Self: Float {
+        op: Op,
+        a: &[Self],
+        b: &[Self],
+        nom: &mut [Self],
+        left: &mut [Self],
+        right: &mut [Self],
+    ) where
+        Self: Float,
+    {
         kernel::nominal_and_factors(op, a, b, nom, left, right);
     }
     /// Combine derivatives with the scalar reference.
     fn batch_combine(lane: &Lane<'_, Self>, out_d: &mut [Self], out_s: &mut [Self])
-    where Self: Float {
+    where
+        Self: Float,
+    {
         kernel::combine(lane, out_d, out_s);
     }
     /// Accumulate covariance with the scalar reference.
     fn batch_covariance_step(da: &[Self], db: &[Self], ia: &[Self], ib: &[Self], sum: &mut [Self])
-    where Self: Float {
+    where
+        Self: Float,
+    {
         kernel::covariance_step(da, db, ia, ib, sum);
     }
 }

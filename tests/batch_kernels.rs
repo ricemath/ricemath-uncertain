@@ -55,15 +55,29 @@ macro_rules! suite {
                     for op in [add_batch as Op, sub_batch, mul_batch, div_batch] {
                         op(&a, &b, &mut out).unwrap();
                         for value in &out {
-                            println!("bits:{}:{:?}:{}", value.nominal().to_bits(),
-                                value.derivatives().iter().map(|v| v.to_bits()).collect::<Vec<_>>(), value.variance().to_bits());
+                            println!(
+                                "bits:{}:{:?}:{}",
+                                value.nominal().to_bits(),
+                                value
+                                    .derivatives()
+                                    .iter()
+                                    .map(|v| v.to_bits())
+                                    .collect::<Vec<_>>(),
+                                value.variance().to_bits()
+                            );
                         }
                     }
                     let mut values = vec![0.0; n];
                     covariance_batch(&a, &b, &mut values).unwrap();
-                    println!("bits:{:?}", values.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+                    println!(
+                        "bits:{:?}",
+                        values.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                    );
                     variance_batch(&a, &mut values).unwrap();
-                    println!("bits:{:?}", values.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+                    println!(
+                        "bits:{:?}",
+                        values.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                    );
                 }
             }
 
@@ -142,7 +156,8 @@ fn feature_dispatch_matches_forced_scalar_bits() {
         }
         let result = cmd.output().unwrap();
         assert!(result.status.success());
-        String::from_utf8(result.stdout).unwrap()
+        String::from_utf8(result.stdout)
+            .unwrap()
             .lines()
             .filter(|line| line.starts_with("bits:"))
             .map(str::to_owned)
