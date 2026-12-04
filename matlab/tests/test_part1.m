@@ -109,6 +109,7 @@ end
 %! ricemath.uncertain.free(x);
 %! x = ricemath.uncertain.new(values, [0, 1]);
 %! expected = repmat(values, 1, 2);
-%! assert(typecast(ricemath.uncertain.nominal(x)(:), 'uint64'), ...
+%! actual = ricemath.uncertain.nominal(x);
+%! assert(typecast(actual(:), 'uint64'), ...
 %!        typecast(expected(:), 'uint64'));
 %! ricemath.uncertain.free(x);
