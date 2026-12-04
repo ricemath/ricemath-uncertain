@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import {
+  cpSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -56,7 +64,11 @@ function mapIds(source: string): string[] {
 function stage(): string {
   const dir = mkdtempSync(join(tmpdir(), "uncertain-addin-"));
   cpSync(join(repo, "excel/src"), join(dir, "excel/src"), { recursive: true });
-  for (const rel of ["excel/generated/functions.json", "excel/manifest.xml", "excel/package.json"]) {
+  for (const rel of [
+    "excel/generated/functions.json",
+    "excel/manifest.xml",
+    "excel/package.json",
+  ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     cpSync(join(repo, rel), join(dir, rel));
   }
@@ -80,7 +92,7 @@ function gateStep(title: string): string {
   return gate.slice(start, end);
 }
 
-function bashStep(title: string, cwd: string): ReturnType<typeof spawnSync> {
+function bashStep(title: string, cwd: string): SpawnSyncReturns<string> {
   return spawnSync("bash", ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateStep(title)}`], {
     cwd,
     encoding: "utf8",
@@ -206,7 +218,10 @@ await test("Given tsc and Node, when build runs, then the out directory holds th
     }
     const registerJs = readFileSync(join(out, "excel/src/register.js"), "utf8");
     assert.match(registerJs, /from "\.\.\/\.\.\/wasm\/js\/uncertain\.js"/);
-    assert.equal(functionIds(readFileSync(join(out, "excel/generated/functions.json"), "utf8")).length, 7);
+    assert.equal(
+      functionIds(readFileSync(join(out, "excel/generated/functions.json"), "utf8")).length,
+      7,
+    );
     const wasmBuilt = wasmCandidates.some((rel): boolean => existsSync(join(repo, rel)));
     const wasmOut = join(out, "excel/src/ricemath_uncertain_wasm.wasm");
     if (wasmBuilt) assert.equal(existsSync(wasmOut), true);
