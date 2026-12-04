@@ -2,8 +2,8 @@
 
 import argparse
 import difflib
-from pathlib import Path
 import re
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DEST = ROOT / "matlab/generated"
@@ -36,7 +36,8 @@ def adapter(name: str, params: list[str]) -> str:
 def generate() -> tuple[dict[str, str], list[str], list[str]]:
     """Parse supported header signatures and produce the complete output set."""
     header = (ROOT / "capi/include/ricemath_uncertain.h").read_text()
-    declarations = re.findall(r"(?:int32_t|void|const char \*)\s*rm_uncertain_(\w+)\(([^;]+)\);", header)
+    pattern = r"(?:int32_t|void|const char \*)\s*rm_uncertain_(\w+)\(([^;]+)\);"
+    declarations = re.findall(pattern, header)
     files = {"miss_hit.cfg": "enable: false\n"}
     names, skipped, adapters, rows = [], [], [], []
     for name, signature in declarations:
@@ -49,14 +50,18 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         names.append(name)
         args = [re.search(r"(\w+)$", param)[1] for param in inputs]
         help_inputs = "".join(
-            f"%   {arg}: {'opaque handle ID (unitless)' if 'rm_uncertain' in param else 'real array (caller units; angles in radians)'}.\n"
+            f"%   {arg}: "
+            + ("opaque handle ID (unitless).\n" if "rm_uncertain" in param
+               else "real array (caller units; angles in radians).\n")
             for arg, param in zip(args, inputs, strict=True)
         )
+        output_help = ("text" if name in {"version", "status_name"}
+                       else "double array; value operations return owned handle IDs")
         files[f"+ricemath/+uncertain/{name}.m"] = (
             f"function result = {name}({', '.join(args)})\n"
             f"% {name.upper()} Call the C library {name} operation.\n"
             f"% Usage: result = ricemath.uncertain.{name}({', '.join(args)}).\n"
-            f"{help_inputs}% Output: {'text' if name in {'version', 'status_name'} else 'double array; constructors and operations return owned handle IDs'}.\n"
+            f"{help_inputs}% Output: {output_help}.\n"
             "% Free owned IDs with ricemath.uncertain.free; clones retain correlations.\n"
             "% Errors: ricemath:uncertain:<C status name>, or invalid_argument.\n"
             f"{COPYRIGHT}    result = ricemath_uncertain_call('{name}'"
@@ -93,7 +98,7 @@ def main() -> int:
         before = path.read_text() if path.exists() else ""
         after = files.get(name, "")
         if options.check and (before != after or name not in files):
-            print("".join(difflib.unified_diff(before.splitlines(True), after.splitlines(True),
+            print("".join(difflib.unified_diff(before.splitlines(keepends=True), after.splitlines(keepends=True),
                                              fromfile=name, tofile=name + " (generated)")))
             print(f"Generated file mismatch: {name}")
             failed = True
