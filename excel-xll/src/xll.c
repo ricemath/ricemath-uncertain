@@ -77,7 +77,7 @@ static int32_t term(inputs *pool, double identity, double coefficient, rm_uncert
 }
 static int valid_range(const XLOPER12 *range) {
     return (range->xltype & ~(uint32_t)(xlbitXLFree | xlbitDLLFree)) == xltypeMulti && range->val.array.rows >= 1 &&
-        range->val.array.rows <= 1048576 && (range->val.array.columns == 2 || (range->val.array.rows == 1 && range->val.array.columns >= 2 && range->val.array.columns % 2 == 0)) && range->val.array.lparray != NULL;
+        range->val.array.rows <= 1048576 && range->val.array.columns <= 16384 && (range->val.array.columns == 2 || (range->val.array.rows == 1 && range->val.array.columns >= 2 && range->val.array.columns % 2 == 0)) && range->val.array.lparray != NULL;
 }
 static int32_t decode(const XLOPER12 *range, inputs *pool, rm_uncertain **out) {
     const XLOPER12 *cells = range->val.array.lparray;
@@ -145,7 +145,8 @@ static XLOPER12 *numbers(const double *values, size_t rows, size_t columns) {
 }
 static int coerce(XLOPER12 *source, XLOPER12 *out) {
     XLOPER12 kind = {.val.w = xltypeMulti, .xltype = xltypeInt}; XLOPER12 *args[] = {source, &kind};
-    return excel != NULL && source != NULL && excel(xlCoerce, out, 2, args) == xlretSuccess;
+    return excel != NULL && source != NULL && excel(xlCoerce, out, 2, args) == xlretSuccess &&
+        (out->xltype & ~(uint32_t)xlbitXLFree) == xltypeMulti && out->val.array.lparray != NULL;
 }
 static void clear_pool(inputs *pool) {
     for (size_t i = 0; i < pool->count; ++i) { rm_uncertain_free(pool->entries[i].value); }
@@ -203,7 +204,7 @@ static void encode_correlated(const double *means, const double *values, size_t 
                 else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
             }
             encoded[i*(2+2*n)] = means[i];
-            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(identity+j); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
+            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(identity+j); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; } // NOLINT(clang-analyzer-security.ArrayBound): n is at most 4096, so n*n cannot overflow and i,j are below n.
         }
 }
 static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
