@@ -198,6 +198,8 @@ for tool in gofumpt goimports; do
   if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
 done
 step "Go: staticcheck and golangci-lint"
+# Keep analyzer caches with build artifacts, including when the home directory is read-only.
+export STATICCHECK_CACHE="$PWD/target/staticcheck" GOLANGCI_LINT_CACHE="$PWD/target/golangci-lint"
 for tool in staticcheck golangci-lint; do
   if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...);
   else (cd go && golangci-lint run ./...); fi
