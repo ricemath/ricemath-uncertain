@@ -167,9 +167,9 @@ fn length_mismatch() {
 #[test]
 fn kernel_name() {
     let expected = "scalar";
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", feature = "simd"))]
     let mut expected = expected;
-    #[cfg(feature = "std")]
+    #[cfg(all(feature = "std", feature = "simd"))]
     if !std::env::var("RICEMATH_UNCERTAIN_BATCH_KERNEL").is_ok_and(|v| v == "scalar") {
         #[cfg(target_arch = "x86_64")]
         if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
@@ -181,4 +181,11 @@ fn kernel_name() {
         }
     }
     assert_eq!(batch_kernel(), expected);
+}
+
+#[cfg(not(feature = "simd"))]
+#[test]
+fn default_build_uses_scalar_kernel() {
+    // Given default features, when dispatch is queried, then only scalar is available.
+    assert_eq!(batch_kernel(), "scalar");
 }
