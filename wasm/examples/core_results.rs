@@ -142,7 +142,7 @@ fn case_records(
         "correlated_values",
         &[nominals.to_vec()],
         covariance,
-        &affine(&inputs, inputs),
+        &affine(inputs, inputs),
     );
     let values: Vec<_> = core::iter::once(result.clone())
         .chain(inputs.iter().cloned())
@@ -155,9 +155,9 @@ fn case_records(
     );
     for name in ["covariance", "correlation"] {
         let number = if name == "covariance" {
-            ricemath_uncertain::covariance(&result, &inputs[0])
+            ricemath_uncertain::covariance(result, &inputs[0])
         } else {
-            ricemath_uncertain::correlation(&result, &inputs[0])
+            ricemath_uncertain::correlation(result, &inputs[0])
         };
         record(
             name,

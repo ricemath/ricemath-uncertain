@@ -22,7 +22,7 @@ static int read_array(FILE *file, XLOPER12 *value) {
     if (!read_integer(file, 10, &rows) || !read_integer(file, 10, &columns) || rows > 4096 || columns > 4096) { return 0; }
     size_t count = (size_t)rows * (size_t)columns;
     value->xltype = xltypeMulti; value->val.array.rows = (int32_t)rows; value->val.array.columns = (int32_t)columns;
-    value->val.array.lparray = calloc(count + 1, sizeof(XLOPER12));
+    value->val.array.lparray = calloc(count + 1, sizeof(XLOPER12)); // NOLINT(clang-analyzer-optin.taint.TaintedAlloc): dimensions are bounded to 4096 above.
     if (value->val.array.lparray == NULL) { return 0; }
     if (count == 0) { char none[2]; return fscanf(file, "%1s", none) == 1 && strcmp(none, "-") == 0; }
     for (size_t i = 0; i < count; ++i) {
@@ -35,7 +35,8 @@ static int read_array(FILE *file, XLOPER12 *value) {
 }
 static int matches(const XLOPER12 *actual, const XLOPER12 *expected, int status) {
     size_t count = (size_t)expected->val.array.rows * (size_t)expected->val.array.columns;
-    int error = status == 0 ? 0 : (status <= 4 || status == 8 ? xlerrNum : xlerrValue);
+    int error = 0;
+    if (status != 0) { error = status <= 4 || status == 8 ? xlerrNum : xlerrValue; }
     for (size_t i = 0; i < count; ++i) { if (!(expected->val.array.lparray[i].val.num >= -DBL_MAX && expected->val.array.lparray[i].val.num <= DBL_MAX)) { error = xlerrNum; } }
     if (error != 0) { return actual->xltype == xltypeErr && actual->val.err == error; }
     if (count == 1 && actual->xltype == xltypeNum) { return bits(actual->val.num) == bits(expected->val.array.lparray[0].val.num); }
