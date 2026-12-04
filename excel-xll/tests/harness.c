@@ -14,6 +14,7 @@
 #include <winnls.h>
 #include <stdio.h>
 #include <string.h>
+int replay(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;
 static unsigned failures;
@@ -42,7 +43,7 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12
     if (fn == xlfRegister) {
         check(count == 12);
         if (count != 12 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
-        check(equal_text(args[2], "QQQ$")); check(equal_text(args[3], ids[registrations]));
+        check(equal_text(args[2], registrations == 2 || registrations >= 4 ? "QQ$" : "QQQ$")); check(equal_text(args[3], ids[registrations]));
         check(equal_text(args[4], "a,b")); check(equal_text(args[6], "ricemath uncertain"));
         check(args[9]->xltype == xltypeStr && args[9]->val.str[0] != 0); ++registrations;
         result->xltype = xltypeNum; result->val.num = (double)registrations; return xlretSuccess;
@@ -112,9 +113,14 @@ int main(int argc, char **argv) {
     union { FARPROC raw; int (WINAPI *call)(void); } open = {.raw = GetProcAddress(module, "xlAutoOpen")};
     check(open.raw != NULL); if (open.raw != NULL) { check(open.call() == 1); }
     check(registrations == sizeof(ids) / sizeof(ids[0]));
-#define UDF(name, id, shape, help) exercise(module, "xll_" #name, rm_uncertain_##name);
+#define exercise_pair(name) exercise(module, "xll_" #name, rm_uncertain_##name)
+#define exercise_unary(name)
+#define exercise_matrix(name)
+#define exercise_correlated(name)
+#define UDF(name, id, shape, help) exercise_##shape(name);
 #include "udf_list.h"
 #undef UDF
+    check(argc >= 3 && replay(module, argc >= 3 ? argv[2] : NULL) == 0);
     check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;

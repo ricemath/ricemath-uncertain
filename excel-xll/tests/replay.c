@@ -14,6 +14,7 @@ static int read_array(FILE *file, XLOPER12 *value) {
     value->xltype = xltypeMulti; value->val.array.rows = rows; value->val.array.columns = columns;
     value->val.array.lparray = calloc(count + 1, sizeof(XLOPER12));
     if (value->val.array.lparray == NULL) { return 0; }
+    if (count == 0) { char none[2]; return fscanf(file, "%1s", none) == 1 && strcmp(none, "-") == 0; }
     for (size_t i = 0; i < count; ++i) {
         uint64_t bits = 0; char field[32];
         if (fscanf(file, "%31s", field) != 1 || strcmp(field, "-") == 0 || sscanf(field, "%" SCNx64, &bits) != 1) { return 0; }
