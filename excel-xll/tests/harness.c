@@ -89,6 +89,20 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
     check(out->xltype == xltypeErr && out->val.err == xlerrValue);
     rm_uncertain_free(independent); rm_uncertain_free(input);
 }
+static void lifecycle(HMODULE module) {
+    union { FARPROC raw; XLOPER12 *(WINAPI *call)(const XLOPER12 *); } info = {.raw = GetProcAddress(module, "xlAddInManagerInfo12")};
+    union { FARPROC raw; int (WINAPI *call)(void); } close = {.raw = GetProcAddress(module, "xlAutoClose")};
+    check(info.raw != NULL); check(close.raw != NULL);
+    if (info.raw != NULL) {
+        XLOPER12 action = {.val.w = 1, .xltype = xltypeInt};
+        check(equal_text(info.call(&action), "ricemath uncertain"));
+        action.xltype = xltypeNum; action.val.num = 1;
+        check(equal_text(info.call(&action), "ricemath uncertain"));
+        action.val.num = 0; const XLOPER12 *invalid = info.call(&action);
+        check(invalid->xltype == xltypeErr && invalid->val.err == xlerrValue);
+    }
+    if (close.raw != NULL) { check(close.call() == 1); check(close.call() == 1); }
+}
 int main(int argc, char **argv) {
     if (argc < 2) { return 2; }
     WCHAR path[32768];
@@ -101,7 +115,7 @@ int main(int argc, char **argv) {
 #define UDF(name, id, shape, help) exercise(module, "xll_" #name, rm_uncertain_##name);
 #include "udf_list.h"
 #undef UDF
-    check(frees > 0); check(FreeLibrary(module) != 0);
+    check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
 }
