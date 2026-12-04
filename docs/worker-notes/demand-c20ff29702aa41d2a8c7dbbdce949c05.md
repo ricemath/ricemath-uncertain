@@ -12,3 +12,4 @@ Gate passed C smoke (278 checks) and WebAssembly replay (67,254 bit comparisons,
 Go staticcheck and golangci-lint report zero issues; race-detector tests are running. Waiting for the full gate completion marker before handing off.
 Go race tests and benchmark smoke checks pass; cross-platform builds are next. The task remains ready pending the complete gate.
 Cross-platform Go builds and 132 Python ctypes tests pass. The full gate is building the Python extension before Perl and final MATLAB checks.
+Complete: tools/gate.sh exited 0 with final line GATE GREEN, including regenerated-file check, all MATLAB lint, MEX build and Octave tests. Nine shape/callback tests pass; expanded tests and required worker notes are the only new edits in this session.
