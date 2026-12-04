@@ -11,3 +11,5 @@ The first focused run caught an invalid TypeScript for-of annotation; replaced i
 Six focused document checks passed; comparing README against a moving snapshot HEAD was unstable, so its permanent test checks the single bullet and bindings section.
 The gate stops at its required-target preflight because aarch64-unknown-linux-gnu is not installed; I will run all available focused checks and investigate available targets without changing protected paths.
 Corrected the Rust special-function names from the actual C dispatch; lint and strict TypeScript checks now pass for the example and all Excel tests.
+All 29 Excel Node tests passed over the compiled wasm, including seven new documentation checks; the complete run took about six seconds.
+Metadata, strict compilation, strict lint, formatting, manifest and local build checks are being completed separately because the full gate cannot pass the missing-target preflight.
