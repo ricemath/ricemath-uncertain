@@ -6,6 +6,12 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <windows.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
+#include <winnt.h>
+#include <errhandlingapi.h>
+#include <stringapiset.h>
+#include <winnls.h>
 #include <stdio.h>
 #include <string.h>
 static unsigned registrations;

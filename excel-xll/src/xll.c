@@ -3,6 +3,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <windows.h>
+#include <minwindef.h>
+#include <libloaderapi.h>
 #include <float.h>
 #include <math.h>
 #include <stdlib.h>
@@ -123,7 +125,6 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     if (!(number >= -DBL_MAX && number <= DBL_MAX)) { return error_result(xlerrNum); }
     result.xltype = xltypeNum; result.val.num = number; return &result;
 }
-// NOLINT(bugprone-macro-parentheses): X-macro expands into a function definition.
-#define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return shape(a, b, rm_uncertain_##name); }
+#define UDF(name, id, shape, help) XLL_EXPORT XLOPER12 *WINAPI xll_##name(XLOPER12 *a, XLOPER12 *b) { return shape(a, b, rm_uncertain_##name); } // NOLINT(bugprone-macro-parentheses): X-macro defines a function.
 #include "udf_list.h"
 #undef UDF
