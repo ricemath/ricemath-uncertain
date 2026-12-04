@@ -182,3 +182,10 @@ fn kernel_name() {
     }
     assert_eq!(batch_kernel(), expected);
 }
+
+#[cfg(not(feature = "simd"))]
+#[test]
+fn default_build_uses_scalar_kernel() {
+    // Given default features, when dispatch is queried, then only scalar is available.
+    assert_eq!(batch_kernel(), "scalar");
+}

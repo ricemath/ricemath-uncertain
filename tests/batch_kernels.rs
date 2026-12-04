@@ -47,6 +47,26 @@ macro_rules! suite {
                 }
             }
 
+            #[cfg(feature = "simd")]
+            pub(super) fn print_batch_bits() {
+                for n in [0, 1, 3, 4, 7, 8, 63, 64, 65, 200] {
+                    let (a, b): (Vec<_>, Vec<_>) = (0..n).map(lane).unzip();
+                    let mut out = vec![U::exact(0.0); n];
+                    for op in [add_batch as Op, sub_batch, mul_batch, div_batch] {
+                        op(&a, &b, &mut out).unwrap();
+                        for value in &out {
+                            println!("bits:{}:{:?}:{}", value.nominal().to_bits(),
+                                value.derivatives().map(<$t>::to_bits), value.variance().to_bits());
+                        }
+                    }
+                    let mut values = vec![0.0; n];
+                    covariance_batch(&a, &b, &mut values).unwrap();
+                    println!("bits:{:?}", values.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+                    variance_batch(&a, &mut values).unwrap();
+                    println!("bits:{:?}", values.iter().map(|v| v.to_bits()).collect::<Vec<_>>());
+                }
+            }
+
             fn lane(k: usize) -> (U, U) {
                 let f = <$t>::from(u8::try_from(k % 11).unwrap());
                 let x = U::input(k % 3, 1.5 + f, 0.25).unwrap();
@@ -105,3 +125,43 @@ macro_rules! suite {
 }
 suite!(f64_kernels, f64);
 suite!(f32_kernels, f32);
+
+#[cfg(feature = "simd")]
+#[test]
+fn feature_dispatch_matches_forced_scalar_bits() {
+    // Given SIMD, compare separate processes because dispatch caches the override.
+    let exe = std::env::current_exe().unwrap();
+    let run = |scalar: bool| {
+        let mut cmd = std::process::Command::new(&exe);
+        cmd.args(["--exact", "batch_bits_child", "--nocapture"]);
+        cmd.env("RICEMATH_UNCERTAIN_BITS_CHILD", "1");
+        if scalar {
+            cmd.env("RICEMATH_UNCERTAIN_BATCH_KERNEL", "scalar");
+        } else {
+            cmd.env_remove("RICEMATH_UNCERTAIN_BATCH_KERNEL");
+        }
+        let result = cmd.output().unwrap();
+        assert!(result.status.success());
+        String::from_utf8(result.stdout).unwrap()
+            .lines()
+            .filter(|line| line.starts_with("bits:"))
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    let scalar = run(true);
+    assert!(!scalar.is_empty());
+    assert_eq!(scalar, run(false));
+}
+
+#[cfg(feature = "simd")]
+#[test]
+fn batch_bits_child() {
+    if std::env::var_os("RICEMATH_UNCERTAIN_BITS_CHILD").is_none() {
+        return;
+    }
+    if std::env::var("RICEMATH_UNCERTAIN_BATCH_KERNEL").is_ok_and(|v| v == "scalar") {
+        assert_eq!(batch_kernel(), "scalar");
+    }
+    f64_kernels::print_batch_bits();
+    f32_kernels::print_batch_bits();
+}
