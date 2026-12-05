@@ -9,7 +9,7 @@ import operator
 from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 import mpmath as mp
 import uncertainties as unc
@@ -26,6 +26,7 @@ VERSION = "3"
 # JSON cases and rows contain heterogeneous expression and result fields.
 JsonRow = dict[str, Any]
 Scalar = float | unc.core.AffineScalarFunc
+MpValue = Any  # mp.mpf is an instance factory, not a type.
 BINARY_OPERATIONS = {
     "add": operator.add,
     "sub": operator.sub,
@@ -56,7 +57,8 @@ def _operation(op: str, args: list[Scalar]) -> Scalar:
         return 2**a
     if op == "cbrt":
         # Real root on both signs; zero follows the package power behavior.
-        return -((-a) ** (1 / 3)) if a.nominal_value < 0 else a ** (1 / 3)
+        nominal = cast("unc.core.AffineScalarFunc", a).nominal_value
+        return -((-a) ** (1 / 3)) if nominal < 0 else a ** (1 / 3)
     if op == "log2":
         args = [a, 2]
         op = "ln"
@@ -81,9 +83,11 @@ def rows(cases: list[JsonRow]) -> Iterator[JsonRow]:
         row = {"id": case["id"], "function": case["function"]}
         try:
             inputs = unc.correlated_values(case["nominals"], case["covariance"])
-            result = evaluate(case["expression"], inputs)
+            result = cast("unc.core.AffineScalarFunc", evaluate(case["expression"], inputs))
             independent = [unc.ufloat(x, 1) for x in case["nominals"]]
-            partials = evaluate(case["expression"], independent).derivatives
+            partials = cast(
+                "unc.core.AffineScalarFunc", evaluate(case["expression"], independent)
+            ).derivatives
             row.update(
                 x_outcome="values",
                 nominal=encode(result.nominal_value),
@@ -115,10 +119,10 @@ def components(row: JsonRow) -> dict[str, str]:
 class Comparison(NamedTuple):
     """Carry the values and error used by the closed skip rules."""
 
-    x: mp.mpf
-    o: mp.mpf
-    error: mp.mpf | None
-    o_d0: mp.mpf
+    x: MpValue
+    o: MpValue
+    error: MpValue | None
+    o_d0: MpValue
 
 
 def skip_reason(case: JsonRow, component: str, comparison: Comparison) -> str | None:
@@ -238,8 +242,7 @@ def main() -> None:
         "tolerance_rel_by_function": overrides,
     }
     with (ROOT / "tests/fixtures/math_x.jsonl").open("w") as stream:
-        for row in [header, *answers]:
-            stream.write(json.dumps(row, allow_nan=False) + "\n")
+        stream.writelines(json.dumps(row, allow_nan=False) + "\n" for row in [header, *answers])
 
 
 if __name__ == "__main__":
