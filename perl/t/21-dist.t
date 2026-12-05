@@ -12,7 +12,8 @@ use File::Path qw(make_path);
 use File::Spec;
 use File::Temp qw(tempdir);
 use FindBin;
-use IPC::Cmd   qw(can_run);
+use IPC::Cmd qw(can_run);
+
 use IPC::Open3 qw(open3);
 
 my $make = can_run('make');
