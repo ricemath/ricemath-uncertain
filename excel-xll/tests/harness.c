@@ -1,4 +1,3 @@
-#include <corecrt.h>
 /* Given the callback host, when opened, then all rows register exactly once.
  * Given serialized shared inputs, when each UDF runs, then C result bits match;
  * independent, exact, malformed and coercion-failure cases cover boundaries. */
@@ -14,6 +13,12 @@
 #include <winnls.h>
 #include <stdio.h>
 #include <string.h>
+/* The fixed gate source list builds the document checks through the harness. */
+#ifdef __clang__
+int docs_check(HMODULE module);
+#else
+#include "docs.c"
+#endif
 int replay(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;
@@ -154,7 +159,7 @@ int main(int argc, char **argv) {
 #include "udf_list.h"
 #undef UDF
     check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
-    new_shapes(module); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
+    new_shapes(module); check(docs_check(module) == 0); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
 }
