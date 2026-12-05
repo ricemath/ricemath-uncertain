@@ -76,7 +76,6 @@ fn bits(value: f64) -> String {
     }
 }
 
-<<<<<<< HEAD
 // R name status, three arrays (rows columns binary64 cells; absent: `0 0 -`), END count.
 fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) {
     print!("R {name} 0");
@@ -180,11 +179,6 @@ fn case_records(
     }
 }
 
-fn main() {
-    let records = std::env::args().any(|arg| arg == "--xll-records");
-    let mut count = 0;
-    let mut identity = 4_503_599_627_370_496;
-=======
 fn raw(value: f64) -> String {
     format!("{:016x}", value.to_bits())
 }
@@ -354,7 +348,9 @@ fn main() {
         records();
         return;
     }
->>>>>>> 762e8fd0cba87b912ea7afb465f9d5678f05c252
+    let records = std::env::args().any(|arg| arg == "--xll-records");
+    let mut count = 0;
+    let mut identity = 4_503_599_627_370_496;
     for (file, source) in [
         (
             "cases_arith.json",
