@@ -168,7 +168,7 @@ fn case_records(
         let number = if name == "covariance" {
             ricemath_uncertain::covariance(result, &inputs[0])
         } else {
-            ricemath_uncertain::correlation(result, &inputs[0])
+            correlation(result, &inputs[0])
         };
         record(
             name,
@@ -399,6 +399,10 @@ fn main() {
         println!("END {count}");
         return;
     }
+    monte_carlo_results();
+}
+
+fn monte_carlo_results() {
     let mut linear = vec![Uncertain::new(2.0, 0.3).unwrap()];
     linear
         .extend(correlated_values(&[1.0, -0.5], &[vec![0.04, 0.012], vec![0.012, 0.09]]).unwrap());
