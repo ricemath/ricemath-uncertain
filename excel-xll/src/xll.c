@@ -1,4 +1,3 @@
-#include <corecrt.h>
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
 #include <stdint.h>
@@ -198,6 +197,7 @@ static double core_sqrt(double value) {
     rm_uncertain_free(x); rm_uncertain_free(y); return out;
 }
 static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
+    if (n == 0 || n > 4096) { return; }
     for (size_t i = 0; i < n; ++i) {
             for (size_t j = 0; j <= i; ++j) {
                 double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
