@@ -206,7 +206,7 @@ static void encode_correlated(const double *means, const double *values, size_t 
                 else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
             }
             encoded[i*(2+2*n)] = means[i];
-            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(identity+j); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; } // NOLINT(clang-analyzer-security.ArrayBound): n is at most 4096, so n*n cannot overflow and i,j are below n.
+            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(identity+j); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
         }
 }
 static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
