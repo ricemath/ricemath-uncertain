@@ -10,3 +10,5 @@ Go race tests, cross builds, and all 132 Python ctypes tests passed in the gate.
 Gate pyo3 tests passed (178), and Perl passed 48,190 checks. MATLAB generated-file and lint checks passed; MATLAB runtime tests are underway.
 MATLAB replay passed with zero differences, and Excel passed all 29 Node tests. The gate is finishing XLL checks.
 Gate stopped only at XLL Wine startup: /run/user/1000/wine is read-only. Retrying with XDG_RUNTIME_DIR under target/; source checks and replay suites passed.
+Retrying the complete gate with a private writable Wine runtime directory; no gate script changes. Remaining validation limitation: pyright cannot resolve uncertainties because the oracle dependency is absent.
+Full gate retry continues cleanly through Rust checks with the Wine runtime workaround. No source changes since focused checks passed.
