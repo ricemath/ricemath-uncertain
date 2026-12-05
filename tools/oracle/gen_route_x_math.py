@@ -1,4 +1,5 @@
 """Route X: raw uncertainties behavior, including endpoint exceptions."""
+
 from __future__ import annotations
 
 import argparse
@@ -52,7 +53,7 @@ def _operation(op: str, args: list[Scalar]) -> Scalar:
     if op in BINARY_OPERATIONS:
         return BINARY_OPERATIONS[op](a, args[1])
     if op == "exp2":
-        return 2 ** a
+        return 2**a
     if op == "cbrt":
         # Real root on both signs; zero follows the package power behavior.
         return -((-a) ** (1 / 3)) if a.nominal_value < 0 else a ** (1 / 3)
@@ -83,25 +84,32 @@ def rows(cases: list[JsonRow]) -> Iterator[JsonRow]:
             result = evaluate(case["expression"], inputs)
             independent = [unc.ufloat(x, 1) for x in case["nominals"]]
             partials = evaluate(case["expression"], independent).derivatives
-            row.update(x_outcome="values", nominal=encode(result.nominal_value),
-                       std_dev=encode(result.std_dev),
-                       derivatives=[encode(partials.get(x, 0.0)) for x in independent])
+            row.update(
+                x_outcome="values",
+                nominal=encode(result.nominal_value),
+                std_dev=encode(result.std_dev),
+                derivatives=[encode(partials.get(x, 0.0)) for x in independent],
+            )
         except (ValueError, ZeroDivisionError, OverflowError) as exc:
             row.update(x_outcome="raises", exception=type(exc).__name__)
         yield row
 
 
 # The four exceptional-value rules share a row cap; bounded derivative rules do not.
-LIMITED_REASONS = frozenset(("tiny_value", "saturated_zero", "overflow_inf",
-                             "numerical_derivative_near_pole"))
+LIMITED_REASONS = frozenset(
+    ("tiny_value", "saturated_zero", "overflow_inf", "numerical_derivative_near_pole")
+)
 REASONS = LIMITED_REASONS | {"numerical_derivative", "derivative_cancellation"}
 COMPARISON = "abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0"
 
 
 def components(row: JsonRow) -> dict[str, str]:
     """Collect the nominal, deviation and derivative components of a row."""
-    return {"nominal": row["nominal"], "std_dev": row["std_dev"],
-            **{f"d{i}": value for i, value in enumerate(row["derivatives"])}}
+    return {
+        "nominal": row["nominal"],
+        "std_dev": row["std_dev"],
+        **{f"d{i}": value for i, value in enumerate(row["derivatives"])},
+    }
 
 
 class Comparison(NamedTuple):
@@ -128,7 +136,9 @@ def skip_reason(case: JsonRow, component: str, comparison: Comparison) -> str | 
 
 
 def _derivative_skip_reason(
-    case: JsonRow, component: str, comparison: Comparison,
+    case: JsonRow,
+    component: str,
+    comparison: Comparison,
 ) -> str | None:
     """Apply the bounded derivative rules for gamma and tanh."""
     _, _, error, o_d0 = comparison
@@ -139,15 +149,21 @@ def _derivative_skip_reason(
             return "numerical_derivative_near_pole"
         if error is not None and error <= mp.mpf("1e-6"):
             return "numerical_derivative"
-    if (case["function"] == "tanh" and component in ("d0", "std_dev")
-            and error is not None and o_d0 != 0
-            and error <= mp.mpf(2) ** -50 / abs(o_d0)):
+    if (
+        case["function"] == "tanh"
+        and component in ("d0", "std_dev")
+        and error is not None
+        and o_d0 != 0
+        and error <= mp.mpf(2) ** -50 / abs(o_d0)
+    ):
         return "derivative_cancellation"
     return None
 
 
 def annotate_skips(
-    cases: list[JsonRow], answers: list[JsonRow], references: list[JsonRow],
+    cases: list[JsonRow],
+    answers: list[JsonRow],
+    references: list[JsonRow],
 ) -> None:
     """Annotate fresh X values, rejecting unexplained discrepancies before writing."""
     mp.mp.dps = 50
@@ -166,17 +182,22 @@ def annotate_skips(
         for component, value in expected.items():
             x, o = mp.mpf(value), mp.mpf(reference[component])
             error = relative(o, x)
-            candidate = ((error is not None and error > mp.mpf("1e-10"))
-                         or (x == 0 and o != 0)
-                         or (not mp.isfinite(x) and mp.isfinite(o)))
+            candidate = (
+                (error is not None and error > mp.mpf("1e-10"))
+                or (x == 0 and o != 0)
+                or (not mp.isfinite(x) and mp.isfinite(o))
+            )
             if not candidate:
                 continue
             reason = skip_reason(
-                case, component, Comparison(x, o, error, mp.mpf(reference["d0"])),
+                case,
+                component,
+                Comparison(x, o, error, mp.mpf(reference["d0"])),
             )
             if reason is None:
-                msg = (f"Unmatched case {case['id']} {component}: "
-                       f"X={value}, O={reference[component]}")
+                msg = (
+                    f"Unmatched case {case['id']} {component}: X={value}, O={reference[component]}"
+                )
                 raise SystemExit(msg)
             x_row["x_skip"][component] = reason
         if LIMITED_REASONS.intersection(x_row["x_skip"].values()):
@@ -197,18 +218,25 @@ def main() -> None:
     cases = json.loads((ROOT / "tools/oracle/cases_math.json").read_text())["cases"]
     answers = list(rows(cases))
     # Comparison computes tolerances from these fresh answers and independent O.
-    references = [json.loads(line) for line in
-                  (ROOT / "tests/fixtures/math_o.jsonl").read_text().splitlines()][1:]
+    references = [
+        json.loads(line) for line in (ROOT / "tests/fixtures/math_o.jsonl").read_text().splitlines()
+    ][1:]
     annotate_skips(cases, answers, references)
     measurements = measure(cases, answers, references)
     overrides = tolerances(measurements, "x")
     if any(value > 1e-9 for value in overrides.values()):
         msg = f"Route X tolerance exceeds 1e-9: {overrides}"
         raise SystemExit(msg)
-    header = {"generator": "gen_route_x_math.py", "version": VERSION,
-              "backend": "uncertainties 3.2.4", "precision": "binary64",
-              "date": args.date, "tolerance_rel": 1e-12,
-              "comparison": COMPARISON, "tolerance_rel_by_function": overrides}
+    header = {
+        "generator": "gen_route_x_math.py",
+        "version": VERSION,
+        "backend": "uncertainties 3.2.4",
+        "precision": "binary64",
+        "date": args.date,
+        "tolerance_rel": 1e-12,
+        "comparison": COMPARISON,
+        "tolerance_rel_by_function": overrides,
+    }
     with (ROOT / "tests/fixtures/math_x.jsonl").open("w") as stream:
         for row in [header, *answers]:
             stream.write(json.dumps(row, allow_nan=False) + "\n")
