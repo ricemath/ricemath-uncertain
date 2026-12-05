@@ -5,3 +5,4 @@ Initial inspection: documentation contains unresolved placeholders; package help
 Focused tests exposed INDEX cell dimensions and package helper lookup failures; fixed both. Docs/output test passes. Moving package install to an isolated child to avoid restoring user settings on disk; adding output-line regression.
 Docs checks pass 2/2, including a changed-output regression with line-number evidence. Package install/load/uninstall passes in a child process using only temporary paths. MATLAB style/lint/metrics pass; full gate running.
 README comparison confirms one MATLAB bullet only; task MATLAB/package files total 236 lines. Installed Octave manual confirms INDEX format; corrected function indentation so functions belong to their category.
+Final focused run: all 3 docs/package tests passed in 1.532 seconds; no user package settings are changed. Full gate has passed initial lint, default Rust tests and no_std tests; continuing through remaining configured checks.
