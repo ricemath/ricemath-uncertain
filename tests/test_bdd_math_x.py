@@ -22,7 +22,10 @@ COMPARISON = route_x.COMPARISON
 REASONS = route_x.REASONS
 annotate_skips = route_x.annotate_skips
 components = route_x.components
-skip_reason = route_x.skip_reason
+def skip_reason(case: OracleData, component: str, *values: mp.mpf) -> str | None:
+    """Adapt independent boundary probes to the grouped comparison values."""
+    return route_x.skip_reason(case, component, route_x.Comparison(*values))
+
 
 OracleData = dict[str, Any]
 ReplayErrors = list[tuple[int, str, mp.mpf, float]]
