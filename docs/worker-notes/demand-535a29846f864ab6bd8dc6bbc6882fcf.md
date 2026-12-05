@@ -6,3 +6,4 @@ Focused tests exposed INDEX cell dimensions and package helper lookup failures; 
 Docs checks pass 2/2, including a changed-output regression with line-number evidence. Package install/load/uninstall passes in a child process using only temporary paths. MATLAB style/lint/metrics pass; full gate running.
 README comparison confirms one MATLAB bullet only; task MATLAB/package files total 236 lines. Installed Octave manual confirms INDEX format; corrected function indentation so functions belong to their category.
 Final focused run: all 3 docs/package tests passed in 1.532 seconds; no user package settings are changed. Full gate has passed initial lint, default Rust tests and no_std tests; continuing through remaining configured checks.
+Scope check: only named task files and required worker notes differ from the declared source head; README adds exactly one line. Full gate remains running through SIMD tests with no failure reported.
