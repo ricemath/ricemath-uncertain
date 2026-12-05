@@ -7,7 +7,10 @@
     clippy::unwrap_used,
     reason = "lint standard v1 baseline: refactory clears it"
 )]
-use ricemath_uncertain::{Uncertain, correlated_values, covariance_matrix, monte_carlo};
+use ricemath_uncertain::{
+    Uncertain, UncertainError, correlated_values, correlation, covariance, covariance_matrix,
+    monte_carlo,
+};
 use serde_json::{Value, json};
 
 fn evaluate_core(node: &Value, inputs: &[Uncertain]) -> Uncertain {
@@ -73,7 +76,175 @@ fn bits(value: f64) -> String {
     }
 }
 
+fn raw(value: f64) -> String {
+    format!("{:016x}", value.to_bits())
+}
+
+fn join(values: &[f64]) -> String {
+    values.iter().map(|v| raw(*v)).collect::<Vec<_>>().join(";")
+}
+
+fn pair(value: &Uncertain) -> String {
+    format!("{}/{}", bits(value.nominal()), bits(value.std_dev()))
+}
+
+/// Status code of the C interface for each error kind.
+fn status_of(error: UncertainError) -> u8 {
+    match error {
+        UncertainError::InvalidStdDev => 1,
+        UncertainError::DimensionMismatch => 2,
+        UncertainError::NonFiniteCovariance => 3,
+        UncertainError::NotSymmetric => 4,
+        UncertainError::NotPositiveSemidefinite => 8,
+        _ => 9,
+    }
+}
+
+type Case = (Vec<f64>, Vec<f64>, Vec<String>);
+
+/// Flat cases only: every argument is an input or a constant, on a diagonal covariance.
+fn flat_case(case: &Value) -> Option<Case> {
+    let nominals: Vec<f64> = serde_json::from_value(case["nominals"].clone()).ok()?;
+    let covariance: Vec<Vec<f64>> = serde_json::from_value(case["covariance"].clone()).ok()?;
+    let diagonal = covariance
+        .iter()
+        .enumerate()
+        .all(|(i, row)| row.iter().enumerate().all(|(j, v)| i == j || *v == 0.0));
+    let args = case["expression"]["args"].as_array()?;
+    let mut spec = Vec::new();
+    for arg in args {
+        if let Some(i) = arg["input"].as_u64() {
+            spec.push(format!("i{i}"));
+        } else {
+            spec.push(format!("c{}", raw(arg["constant"].as_f64()?)));
+        }
+    }
+    let stds = covariance
+        .iter()
+        .enumerate()
+        .map(|(i, row)| row[i].sqrt())
+        .collect();
+    diagonal.then_some((nominals, stds, spec))
+}
+
+type Inputs = (Vec<f64>, Vec<f64>);
+
+fn head(function: &str, (nominals, stds): &Inputs, args: &str) -> String {
+    format!("R\t{function}\t{}\t{}\t{args}", join(nominals), join(stds))
+}
+
+fn accessor_records(given: &Inputs, inputs: &[Uncertain], out: &mut Vec<String>) {
+    let (x, y) = (&inputs[0], &inputs[1]);
+    let rows = [
+        ("nominal", "i0", bits(x.nominal())),
+        ("std_dev", "i0", bits(x.std_dev())),
+        ("variance", "i0", bits(x.variance())),
+        ("covariance", "i0,i1", bits(covariance(x, y))),
+        ("correlation", "i0,i1", bits(correlation(x, y))),
+        ("clone", "i0", pair(&x.clone())),
+        ("exact", "i0", pair(&Uncertain::exact(x.nominal()))),
+    ];
+    for (function, args, result) in rows {
+        out.push(format!("{}\t0\t{result}\t-", head(function, given, args)));
+    }
+}
+
+fn op_records(out: &mut Vec<String>) {
+    let mut per_op = std::collections::BTreeMap::<String, usize>::new();
+    let mut accessors = 0;
+    for source in [
+        include_str!("../../tools/oracle/cases_arith.json"),
+        include_str!("../../tools/oracle/cases_math.json"),
+    ] {
+        let data: Value = serde_json::from_str(source).unwrap();
+        for case in data["cases"].as_array().unwrap() {
+            let op = case["expression"]["op"].as_str().unwrap_or("").to_string();
+            let Some((nominals, stds, spec)) = flat_case(case) else {
+                continue;
+            };
+            let taken = per_op.entry(op.clone()).or_insert(0);
+            let inputs: Option<Vec<_>> = nominals
+                .iter()
+                .zip(&stds)
+                .map(|(n, s)| Uncertain::new(*n, *s).ok())
+                .collect();
+            let Some(inputs) = inputs.filter(|_| !op.is_empty() && *taken < 3) else {
+                continue;
+            };
+            *taken += 1;
+            let result = evaluate_core(&case["expression"], &inputs);
+            let given = (nominals, stds);
+            out.push(format!(
+                "{}\t0\t{}\t-",
+                head(&op, &given, &spec.join(",")),
+                pair(&result)
+            ));
+            if inputs.len() >= 2 && accessors < 2 {
+                accessors += 1;
+                accessor_records(&given, &inputs, out);
+            }
+        }
+    }
+}
+
+fn error_records(out: &mut Vec<String>) {
+    let data: Value =
+        serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json")).unwrap();
+    let two = data["cases"].as_array().unwrap().iter().find_map(|case| {
+        let (n, s, _) = flat_case(case)?;
+        (n.len() == 2).then_some((n, s))
+    });
+    let Some((n, s)) = two else { return };
+    let (p, q) = (s[0] * s[0], s[1] * s[1]);
+    let off = p + q + 1.0;
+    if let Err(error) = Uncertain::new(n[0], -s[0]) {
+        let given = (n[..1].to_vec(), vec![-s[0]]);
+        out.push(format!(
+            "{}\t{}\t-\t-",
+            head("new", &given, "-"),
+            status_of(error)
+        ));
+    }
+    for flat in [
+        vec![p],
+        vec![f64::INFINITY, 0.0, 0.0, q],
+        vec![p, off, -off, q],
+        vec![p, off, off, q],
+    ] {
+        let rows: Vec<Vec<f64>> = flat.chunks(2).map(<[f64]>::to_vec).collect();
+        let rows = if flat.len() == 1 {
+            vec![flat.clone()]
+        } else {
+            rows
+        };
+        if let Err(error) = correlated_values(&n, &rows) {
+            let given = (n.clone(), flat);
+            out.push(format!(
+                "{}\t{}\t-\t-",
+                head("correlated_values", &given, "-"),
+                status_of(error)
+            ));
+        }
+    }
+}
+
+/// Opt-in line format: `R`, function, nominals, deviations, arguments, status, result, detail.
+/// A `-` field is none. `END` closes the list with the line count.
+fn records() {
+    let mut out = Vec::new();
+    op_records(&mut out);
+    error_records(&mut out);
+    for line in &out {
+        println!("{line}");
+    }
+    println!("END\t{}", out.len());
+}
+
 fn main() {
+    if std::env::args().any(|arg| arg == "--records") {
+        records();
+        return;
+    }
     for (file, source) in [
         (
             "cases_arith.json",
