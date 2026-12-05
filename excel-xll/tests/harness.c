@@ -1,4 +1,3 @@
-#include <corecrt.h>
 /* Given the callback host, when opened, then all rows register exactly once.
  * Given serialized shared inputs, when each UDF runs, then C result bits match;
  * independent, exact, malformed and coercion-failure cases cover boundaries. */
@@ -14,7 +13,7 @@
 #include <winnls.h>
 #include <stdio.h>
 #include <string.h>
-#include "docs.c"
+#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate source list builds document checks through the harness.
 int replay(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;

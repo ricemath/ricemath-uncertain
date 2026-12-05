@@ -7,7 +7,9 @@
 
 typedef XLOPER12 *(WINAPI *docs_udf_fn)(XLOPER12 *, XLOPER12 *);
 
-static int docs_example(HMODULE module, char lines[4][256]) {
+typedef struct { char text[256]; } docs_line;
+
+static int docs_example(HMODULE module, docs_line lines[4]) {
     XLOPER12 cells[] = {
         {.val.num = 1, .xltype = xltypeNum}, {.val.num = 0, .xltype = xltypeNum},
         {.val.num = 1, .xltype = xltypeNum}, {.val.num = 0.1, .xltype = xltypeNum}
@@ -22,24 +24,27 @@ static int docs_example(HMODULE module, char lines[4][256]) {
         const XLOPER12 *out = udf.call(&value, &value);
         if (out == NULL) { return 1; }
         if (i == 0 && out->xltype == xltypeNum) {
-            (void)snprintf(lines[i], 256, "UNCERTAIN.%s: %.12g", names[i], out->val.num);
+            (void)snprintf(lines[i].text, 256, "UNCERTAIN.%s: %.12g", names[i], out->val.num);
         } else if ((i == 1 || i == 2) && out->xltype == xltypeMulti &&
                    out->val.array.rows == 1 && out->val.array.columns == 4 &&
                    out->val.array.lparray[0].xltype == xltypeNum && out->val.array.lparray[3].xltype == xltypeNum) {
-            (void)snprintf(lines[i], 256, "UNCERTAIN.%s: %.12g +/- %.12g", names[i],
+            (void)snprintf(lines[i].text, 256, "UNCERTAIN.%s: %.12g +/- %.12g", names[i],
                            out->val.array.lparray[0].val.num, fabs(out->val.array.lparray[3].val.num));
         } else if (i == 3 && out->xltype == xltypeErr && out->val.err == xlerrNum) {
-            (void)snprintf(lines[i], 256, "UNCERTAIN.%s: #NUM!", names[i]);
+            (void)snprintf(lines[i].text, 256, "UNCERTAIN.%s: #NUM!", names[i]);
         } else { printf("XLL docs: unexpected result for %s\n", names[i]); return 1; }
-        puts(lines[i]);
+        puts(lines[i].text);
     }
     return 0;
 }
 
-static void docs_trim(char *line) { line[strcspn(line, "\r\n")] = '\0'; }
+static void docs_trim(char *line) {
+    size_t end = strcspn(line, "\r\n");
+    if (end < 1024) { line[end] = '\0'; }
+}
 
 /* Given a document example, when an output line differs, then name its line and fail. */
-static int docs_compare(FILE *file, char lines[4][256], unsigned *line_number) {
+static int docs_compare(FILE *file, const docs_line lines[4], unsigned *line_number) {
     char line[1024];
     if (fgets(line, sizeof(line), file) == NULL) { return 1; }
     ++*line_number; docs_trim(line);
@@ -47,8 +52,8 @@ static int docs_compare(FILE *file, char lines[4][256], unsigned *line_number) {
     for (size_t i = 0; i < 4; ++i) {
         if (fgets(line, sizeof(line), file) == NULL) { line[0] = '\0'; }
         ++*line_number; docs_trim(line);
-        if (strcmp(line, lines[i]) != 0) {
-            printf("XLL docs line %u: expected [%s], found [%s]\n", *line_number, lines[i], line); return 1;
+        if (strcmp(line, lines[i].text) != 0) {
+            printf("XLL docs line %u: expected [%s], found [%s]\n", *line_number, lines[i].text, line); return 1;
         }
     }
     if (fgets(line, sizeof(line), file) == NULL) { return 1; }
@@ -59,7 +64,7 @@ static int docs_compare(FILE *file, char lines[4][256], unsigned *line_number) {
 
 /* Given the registered ids and exported UDFs, when the harness runs, then the guide covers both. */
 static int docs_check(HMODULE module) {
-    char lines[4][256] = {{0}};
+    docs_line lines[4] = {{{0}}};
     if (docs_example(module, lines) != 0) { return 1; }
     FILE *file = fopen("docs/excel-xll.md", "r");
     if (file == NULL) { puts("XLL docs: cannot open docs/excel-xll.md"); return 1; }
