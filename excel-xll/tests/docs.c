@@ -39,7 +39,7 @@ static int docs_example(HMODULE module, char lines[4][256]) {
 static void docs_trim(char *line) { line[strcspn(line, "\r\n")] = '\0'; }
 
 /* Given a document example, when an output line differs, then name its line and fail. */
-static int docs_compare(FILE *file, const char lines[4][256], unsigned *line_number) {
+static int docs_compare(FILE *file, char lines[4][256], unsigned *line_number) {
     char line[1024];
     if (fgets(line, sizeof(line), file) == NULL) { return 1; }
     ++*line_number; docs_trim(line);
