@@ -14,6 +14,7 @@
 #include <winnls.h>
 #include <stdio.h>
 #include <string.h>
+#include "docs.c"
 int replay(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;
@@ -154,7 +155,7 @@ int main(int argc, char **argv) {
 #include "udf_list.h"
 #undef UDF
     check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
-    new_shapes(module); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
+    new_shapes(module); check(docs_check(module) == 0); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
 }
