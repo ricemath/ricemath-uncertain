@@ -7,3 +7,4 @@ Ruff, refurb, focused Rust replay tests and lint-standard checks pass. The gate 
 Gate has passed clippy, host Rust suites, no_std checks, and SIMD tests so far. Refurb is clean after the tuple adjustment; generator syntax is valid. Fixture files and public API files remain untouched.
 Gate C smoke passed (278 checks); Node wasm replay compared 67,254 values with zero differences. Go checks are now running. Final Ruff/refurb checks remain clean.
 Go race tests, cross builds, and all 132 Python ctypes tests passed in the gate. Pyo3 build and tests are finishing; no further source changes are needed.
+Gate pyo3 tests passed (178), and Perl passed 48,190 checks. MATLAB generated-file and lint checks passed; MATLAB runtime tests are underway.
