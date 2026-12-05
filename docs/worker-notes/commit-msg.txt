@@ -1,0 +1,6 @@
+UNCERTAIN-XLL-3: drop the NOLINT exception on the docs.c include
+
+The lint baseline counted the NOLINT in excel-xll/tests/harness.c. The
+harness now includes docs.c outside clang, so clang-tidy needs no exception.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
