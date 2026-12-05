@@ -1,9 +1,9 @@
+#include <corecrt.h>
 /* Given the callback host, when opened, then all rows register exactly once.
  * Given serialized shared inputs, when each UDF runs, then C result bits match;
  * independent, exact, malformed and coercion-failure cases cover boundaries. */
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
-#include <stddef.h>
 #include <stdint.h>
 #include <windows.h>
 #include <minwindef.h>

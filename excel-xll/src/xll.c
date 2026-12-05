@@ -1,5 +1,5 @@
+#include <corecrt.h>
 #include "xll_abi.h"
-#include <stddef.h>
 #include "ricemath_uncertain.h"
 #include <stdint.h>
 #include <stdatomic.h>
