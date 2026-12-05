@@ -9,6 +9,5 @@ extend = "ruff.toml"
 "tools/oracle/gen_route_o.py" = ["ANN001", "ANN201", "B023", "D103", "DTZ011", "E731", "EXE001", "PLR0911"]
 "tools/oracle/gen_route_o_math.py" = ["ANN001", "ANN201", "ANN202", "ARG005", "D103", "DTZ011", "EM102", "PLC0415", "PLR0911", "RUF005", "TRY003"]
 "tools/oracle/gen_route_x.py" = ["ANN001", "ANN201", "D103", "DTZ011", "EXE001", "PLR0911"]
-"tools/oracle/gen_route_x_math.py" = ["ANN001", "ANN201", "B905", "C901", "D103", "D401", "DTZ011", "E501", "EM102", "EXE001", "PLC0415", "PLR0911", "PLR0913", "PLR0917", "TRY003"]
 "tools/oracle/verify_math_oracles.py" = ["ANN001", "ANN201", "B023", "B905", "D103", "E501", "EXE001", "PLC0415", "S603"]
 "tools/oracle/write_math_report.py" = ["ANN001", "ANN201", "B905", "C901", "D103", "E501", "EM101", "PLC0415", "PLR0915", "TRY003"]
