@@ -1,6 +1,6 @@
+#include <stddef.h>
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
-#include <stddef.h>
 #include <stdint.h>
 #include <stdatomic.h>
 #include <minwindef.h>
@@ -178,7 +178,7 @@ static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
     size_t n = range.val.array.rows > 0 && range.val.array.rows <= 4096 ? (size_t)range.val.array.rows : 0;
     inputs pool = {0}; pool.capacity = n * (size_t)(range.val.array.columns > 0 ? range.val.array.columns : 0);
     pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
-    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(*handles)); double *values = calloc(n*n + 1, sizeof(double));
+    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(rm_uncertain *)); double *values = calloc(n*n + 1, sizeof(double));
     int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (n != 0 && pool.entries != NULL && handles != NULL && values != NULL && range.val.array.columns >= 2) {
         status = 0;
@@ -226,7 +226,7 @@ static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
     size_t n = cov.val.array.rows > 0 && cov.val.array.rows <= 4096 ? (size_t)cov.val.array.rows : 0;
     double *means = calloc(n + 1, sizeof(double)); double *values = calloc(n*n + 1, sizeof(double));
     double *lower = calloc(n*n + 1, sizeof(double)); double *encoded = calloc((n+1)*(2+2*n), sizeof(double));
-    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(*handles)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(rm_uncertain *)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (n != 0 && cov.val.array.columns == (int32_t)n && nom.val.array.rows > 0 && nom.val.array.columns > 0 &&
         (size_t)nom.val.array.rows * (size_t)nom.val.array.columns == n && means != NULL && values != NULL && lower != NULL && encoded != NULL && handles != NULL) {
         status = numeric_values(&cov, n*n, values);

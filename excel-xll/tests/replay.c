@@ -1,3 +1,4 @@
+#include <stddef.h>
 /* Given R/END records, when replayed through loaded exports, then result bits or mapped errors match. */
 #include "xll_abi.h"
 #include <stdint.h>
