@@ -5,3 +5,5 @@ Applied type-only casts, the existing mpmath annotation pattern, and writelines;
 Focused Rust math fixture and replay tests passed (4 tests); lint standard v1 passed. Ruff passed; refurb requested a tuple, now applied. Pyright cannot resolve the installed oracle dependency with its default interpreter; checking interpreter selection next.
 Ruff, refurb, focused Rust replay tests and lint-standard checks pass. The gate is running. Default Python lacks uncertainties, so pyright currently reports only that missing dependency.
 Gate has passed clippy, host Rust suites, no_std checks, and SIMD tests so far. Refurb is clean after the tuple adjustment; generator syntax is valid. Fixture files and public API files remain untouched.
+Gate C smoke passed (278 checks); Node wasm replay compared 67,254 values with zero differences. Go checks are now running. Final Ruff/refurb checks remain clean.
+Go race tests, cross builds, and all 132 Python ctypes tests passed in the gate. Pyo3 build and tests are finishing; no further source changes are needed.
