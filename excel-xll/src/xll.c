@@ -206,16 +206,18 @@ static void factor_covariance(const double *values, size_t n, double *lower) {
         }
     }
 }
-static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
+static int32_t encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
     factor_covariance(values, n, lower);
     for (size_t i = 0; i < n; ++i) {
         encoded[i*(2+2*n)] = means[i];
         for (size_t j = 0; j < n; ++j) {
             encoded[i*(2+2*n)+2+2*j] = (double)(identity+j);
             size_t index = i*n+j;
-            if (index < n*n) { encoded[i*(2+2*n)+3+2*j] = lower[index]; }
+            if (index >= n*n) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+            encoded[i*(2+2*n)+3+2*j] = lower[index];
         }
     }
+    return RM_UNCERTAIN_OK;
 }
 static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
     for (size_t i = 0; i < count; ++i) {
@@ -243,7 +245,7 @@ static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
         if (status == 0) {
             uint64_t identity = atomic_fetch_add(&next_identity, n);
             if (identity > UINT64_C(9007199254740991) - n) { status = RM_UNCERTAIN_VAR_ID_EXHAUSTED; }
-            else { encode_correlated(means, values, n, lower, encoded, identity); }
+            else { status = encode_correlated(means, values, n, lower, encoded, identity); }
         }
     }
     XLOPER12 *out = status == 0 ? numbers(encoded, n, 2+2*n) : error_result(excel_error(status));

@@ -1,6 +1,8 @@
 /* Included by harness.c so the fixed gate build and lint steps check this file. */
 #include "xll_abi.h"
+#include <minwindef.h>
 #include <libloaderapi.h>
+#include <stddef.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
