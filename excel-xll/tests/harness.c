@@ -4,7 +4,6 @@
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
 #include <stddef.h>
-#include <corecrt.h>
 #include <stdint.h>
 #include <windows.h>
 #include <minwindef.h>

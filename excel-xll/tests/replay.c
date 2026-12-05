@@ -1,7 +1,6 @@
 /* Given R/END records, when replayed through loaded exports, then result bits or mapped errors match. */
 #include "xll_abi.h"
 #include <stddef.h>
-#include <corecrt.h>
 #include <stdint.h>
 #include <errno.h>
 #include <minwindef.h>
