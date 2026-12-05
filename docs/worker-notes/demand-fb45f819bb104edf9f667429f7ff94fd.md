@@ -3,3 +3,4 @@ I will preserve arithmetic order and fixture data, updating only the permitted g
 I will run focused lint and fixture checks followed by the declared project gate.
 The initial scan confirmed 47 findings; no fixture manifest or digest checker exists in this checkout. I split dispatch and skip rules, grouped skip comparison values, and removed the Python baseline entry.
 The target now passes strict Ruff with no baseline entry; the lint inventory checker passes and gate clippy has passed. Focused oracle tests need cached uncertainties and pytest-bdd because system Python lacks them; the full gate is running.
+The gate has passed workspace clippy, lint enforcement, fixture headers, and Rust replay suites so far. Offline dependency setup hit a read-only uv cache; the cached uncertainties version found so far differs from the pinned provenance version, so I will not use it.
