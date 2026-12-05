@@ -13,3 +13,4 @@ Gate stopped only at XLL Wine startup: /run/user/1000/wine is read-only. Retryin
 Retrying the complete gate with a private writable Wine runtime directory; no gate script changes. Remaining validation limitation: pyright cannot resolve uncertainties because the oracle dependency is absent.
 Full gate retry continues cleanly through Rust checks with the Wine runtime workaround. No source changes since focused checks passed.
 Retry gate passed Rust and C again and is progressing through language ports. Awaiting the final XLL Wine result with the runtime-directory workaround.
+Second gate run passed Go, Python, and Perl and is finishing MATLAB/Excel/XLL. Generator code and fixtures remain unchanged since validation began.
