@@ -15,3 +15,5 @@ Full gate validation continues through configured language binding checks; waiti
 Full gate validation continues through configured language binding checks; waiting for final MATLAB tests and completion marker.
 Full gate validation continues through configured language binding checks; waiting for final MATLAB tests and completion marker.
 Full gate validation continues through configured language binding checks; waiting for final MATLAB tests and completion marker.
+Full gate: MATLAB generated checks, style/lint/metrics, MEX build and all Octave tests passed; replay checked 127 records with zero differences. Excel checks also passed. Gate exited 1 in unrelated XLL clang-tidy: excel-xll/src/xll.c:17 and excel-xll/tests/harness.c:28 require a direct size_t header (misc-include-cleaner).
+Stopped with completed MATLAB implementation and focused tests (3 passed in 1.532 seconds). Protected excel-xll/ paths prevent the remaining gate fix; NEEDS_OWNER.json recommends a separate XLL task followed by a full-gate rerun. No protected source files changed.
