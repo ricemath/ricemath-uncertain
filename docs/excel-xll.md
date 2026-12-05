@@ -142,7 +142,9 @@ all enabled warnings are errors. `cppcheck` uses `--platform=win64`, C11,
 The harness supplies the Excel callback, loads the real XLL exports and
 replays generated results from the Rust core, including the oracle fixture
 rows. `excel-xll/tests/docs.c` is included in `harness.c`, so the unchanged
-gate compile and lint commands check it. It verifies one table row for every
+GCC compile and analyzer commands check it. Clang sees its external
+declaration in the harness; it can also lint `docs.c` as a separate translation
+unit without a C-source include warning. It verifies one table row for every
 registered Excel id and compares the following example line by line, printing
 the first difference with its document line number.
 

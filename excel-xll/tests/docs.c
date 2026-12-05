@@ -63,7 +63,8 @@ static int docs_compare(FILE *file, const docs_line lines[4], unsigned *line_num
 }
 
 /* Given the registered ids and exported UDFs, when the harness runs, then the guide covers both. */
-static int docs_check(HMODULE module) {
+int docs_check(HMODULE module);
+int docs_check(HMODULE module) {
     docs_line lines[4] = {{{0}}};
     if (docs_example(module, lines) != 0) { return 1; }
     FILE *file = fopen("docs/excel-xll.md", "r");

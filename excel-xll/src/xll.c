@@ -212,7 +212,8 @@ static void encode_correlated(const double *means, const double *values, size_t 
         encoded[i*(2+2*n)] = means[i];
         for (size_t j = 0; j < n; ++j) {
             encoded[i*(2+2*n)+2+2*j] = (double)(identity+j);
-            encoded[i*(2+2*n)+3+2*j] = lower[i*n+j];
+            size_t index = i*n+j;
+            if (index < n*n) { encoded[i*(2+2*n)+3+2*j] = lower[index]; }
         }
     }
 }
