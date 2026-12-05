@@ -76,6 +76,109 @@ fn bits(value: f64) -> String {
     }
 }
 
+// R name status, three arrays (rows columns binary64 cells; absent: `0 0 -`), END count.
+fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) {
+    print!("R {name} 0");
+    for array in [a, b, result] {
+        print!(" {} {}", array.len(), array.first().map_or(0, Vec::len));
+        if array.is_empty() {
+            print!(" -");
+        }
+        for value in array.iter().flatten() {
+            print!(" {:016x}", value.to_bits());
+        }
+    }
+    println!();
+}
+
+fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Vec<Vec<f64>> {
+    let ids: Vec<_> = bases
+        .iter()
+        .flat_map(Uncertain::derivatives)
+        .map(|(id, _)| id)
+        .fold(Vec::new(), |mut ids, id| {
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+            ids
+        });
+    values
+        .iter()
+        .map(|value| {
+            let mut row = vec![value.nominal(), 0.0];
+            for (index, id) in ids.iter().enumerate() {
+                row.push(f64::from(u32::try_from(index + 1).unwrap()));
+                row.push(
+                    value
+                        .derivatives()
+                        .find(|(key, _)| key == id)
+                        .map_or(0.0, |(_, d)| d),
+                );
+            }
+            row
+        })
+        .collect()
+}
+
+fn case_records(
+    case: &Value,
+    nominals: &[f64],
+    covariance: &[Vec<f64>],
+    inputs: &[Uncertain],
+    result: &Uncertain,
+    identity: &mut u64,
+) {
+    let expression = &case["expression"];
+    let op = expression["op"].as_str().unwrap();
+    let argument = evaluate_core(&expression["args"][0], inputs);
+    if ["erf", "erfc", "gamma"].contains(&op) {
+        record(
+            op,
+            &affine(core::slice::from_ref(&argument), inputs),
+            &[],
+            &affine(core::slice::from_ref(result), inputs),
+        );
+    } else {
+        record(op, &[], &[], &[]);
+    }
+    let mut constructed = affine(inputs, inputs);
+    for row in &mut constructed {
+        for column in (2..row.len()).step_by(2) {
+            row[column] += f64::from(u32::try_from(*identity - 4_503_599_627_370_496).unwrap())
+                + 4_503_599_627_370_495.0;
+        }
+    }
+    *identity += u64::try_from(inputs.len()).unwrap();
+    record(
+        "correlated_values",
+        &[nominals.to_vec()],
+        covariance,
+        &constructed,
+    );
+    let values: Vec<_> = core::iter::once(result.clone())
+        .chain(inputs.iter().cloned())
+        .collect();
+    record(
+        "covariance_matrix",
+        &affine(&values, inputs),
+        &[],
+        &covariance_matrix(&values),
+    );
+    for name in ["covariance", "correlation"] {
+        let number = if name == "covariance" {
+            ricemath_uncertain::covariance(result, &inputs[0])
+        } else {
+            correlation(result, &inputs[0])
+        };
+        record(
+            name,
+            &affine(core::slice::from_ref(result), inputs),
+            &affine(&[inputs[0].clone()], inputs),
+            &[vec![number]],
+        );
+    }
+}
+
 fn raw(value: f64) -> String {
     format!("{:016x}", value.to_bits())
 }
@@ -245,6 +348,9 @@ fn main() {
         records();
         return;
     }
+    let records = std::env::args().any(|arg| arg == "--xll-records");
+    let mut count = 0;
+    let mut identity = 4_503_599_627_370_496;
     for (file, source) in [
         (
             "cases_arith.json",
@@ -262,6 +368,18 @@ fn main() {
                 serde_json::from_value(case["covariance"].clone()).unwrap();
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let result = evaluate_core(&case["expression"], &inputs);
+            if records {
+                case_records(
+                    case,
+                    &nominals,
+                    &covariance,
+                    &inputs,
+                    &result,
+                    &mut identity,
+                );
+                count += 5;
+                continue;
+            }
             let values: Vec<_> = core::iter::once(result.clone()).chain(inputs).collect();
             let matrix: Vec<_> = covariance_matrix(&values)
                 .into_iter()
@@ -277,6 +395,14 @@ fn main() {
             );
         }
     }
+    if records {
+        println!("END {count}");
+        return;
+    }
+    monte_carlo_results();
+}
+
+fn monte_carlo_results() {
     let mut linear = vec![Uncertain::new(2.0, 0.3).unwrap()];
     linear
         .extend(correlated_values(&[1.0, -0.5], &[vec![0.04, 0.012], vec![0.012, 0.09]]).unwrap());
