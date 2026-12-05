@@ -21,8 +21,9 @@ static int read_array(FILE *file, XLOPER12 *value) {
     if (!read_integer(file, 10, &rows) || !read_integer(file, 10, &columns) || rows > 4096 || columns > 4096) { return 0; }
     size_t count = (size_t)rows * (size_t)columns;
     value->xltype = xltypeMulti; value->val.array.rows = (int32_t)rows; value->val.array.columns = (int32_t)columns;
-    if (count > 4096 * 4096) { return 0; }
-    value->val.array.lparray = count == 0 ? calloc(1, sizeof(XLOPER12)) : calloc(count, sizeof(XLOPER12));
+    size_t capacity = count == 0 ? 1 : count;
+    if (capacity < 1 || capacity > (size_t)4096 * 4096) { return 0; }
+    value->val.array.lparray = calloc(capacity, sizeof(XLOPER12));
     if (value->val.array.lparray == NULL) { return 0; }
     if (count == 0) { char none[2]; return fscanf(file, "%1s", none) == 1 && strcmp(none, "-") == 0; }
     for (size_t i = 0; i < count; ++i) {
