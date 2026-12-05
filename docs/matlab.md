@@ -110,8 +110,9 @@ is `[]` on success. A wrong argument count or type always throws
 | `rm_uncertain_monte_carlo` | `ricemath.uncertain.monte_carlo(inputs, f, samples, seed)` | Column [mean; std_dev; low; high; samples] |
 | `rm_uncertain_version` | `ricemath.uncertain.version()` | Character vector |
 
-Here `value`, `input`, `a`, `b`, `x` and `y` denote handle arrays; `nominal`,
-`std_dev`, `base`, `exponent` and `status` are numeric arguments. `powi` requires
+Here `input`, `a`, `b` and `x` denote handle arrays. `value` is a numeric
+argument of `exact` and a handle argument of `derivative`; `nominal`, `std_dev`,
+`base`, `exponent` and `status` are numeric arguments. `powi` requires
 an int32-range integral exponent. Handle results have the broadcast argument shape;
 `clone` preserves input identities. `free` returns an empty array.
 `correlated_values(nominals, cov)` takes vectors: n nominals and n*n row-major
@@ -124,7 +125,6 @@ Its five result entries correspond to the C result fields `mean`, `std_dev`,
 `low`, `high`, `samples`; low/high are the 2.5%/97.5% quantiles. Callback errors
 retain their original identifier. See [C API status codes](c-api.md#status-codes)
 for every C error; invalid handle IDs throw `ricemath:uncertain:invalid_argument`.
-
 
 ## Bits
 
