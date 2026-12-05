@@ -3,3 +3,4 @@ Correct only the authorized MATLAB task files, preserving the checked example an
 Run focused Octave tests and the full project gate; record results and remaining limitations here.
 Initial inspection: documentation contains unresolved placeholders; package helper is absent from the gate path. Checking existing replay coverage diagnostics before focused tests.
 Focused tests exposed INDEX cell dimensions and package helper lookup failures; fixed both. Docs/output test passes. Moving package install to an isolated child to avoid restoring user settings on disk; adding output-line regression.
+Docs checks pass 2/2, including a changed-output regression with line-number evidence. Package install/load/uninstall passes in a child process using only temporary paths. MATLAB style/lint/metrics pass; full gate running.
