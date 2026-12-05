@@ -14,3 +14,5 @@ Retrying the complete gate with a private writable Wine runtime directory; no ga
 Full gate retry continues cleanly through Rust checks with the Wine runtime workaround. No source changes since focused checks passed.
 Retry gate passed Rust and C again and is progressing through language ports. Awaiting the final XLL Wine result with the runtime-directory workaround.
 Second gate run passed Go, Python, and Perl and is finishing MATLAB/Excel/XLL. Generator code and fixtures remain unchanged since validation began.
+Final: all reported code fixes are written; Ruff, refurb, lint standard v1, clippy and Rust/C/Node replay checks passed. Fixtures and public API were not edited.
+Final validation limits: both full gate attempts stopped at XLL Wine startup because /run/user/1000/wine is read-only (XDG_RUNTIME_DIR override did not help); pyright requires the absent uncertainties package. No further source work remains.
