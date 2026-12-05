@@ -242,7 +242,7 @@ def main() -> None:
         "tolerance_rel_by_function": overrides,
     }
     with (ROOT / "tests/fixtures/math_x.jsonl").open("w") as stream:
-        stream.writelines(json.dumps(row, allow_nan=False) + "\n" for row in [header, *answers])
+        stream.writelines(json.dumps(row, allow_nan=False) + "\n" for row in (header, *answers))
 
 
 if __name__ == "__main__":
