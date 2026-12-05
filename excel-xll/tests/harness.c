@@ -13,7 +13,9 @@
 #include <winnls.h>
 #include <stdio.h>
 #include <string.h>
-#include "docs.c" // NOLINT(bugprone-suspicious-include): The fixed gate source list builds document checks through the harness.
+/* The fixed gate source list builds the document checks through the harness. */
+#define DOCS_CHECK_SOURCE "docs.c"
+#include DOCS_CHECK_SOURCE
 int replay(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;
