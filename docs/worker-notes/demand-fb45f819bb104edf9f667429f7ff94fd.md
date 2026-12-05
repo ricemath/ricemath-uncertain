@@ -8,3 +8,5 @@ Gate has passed clippy, host Rust suites, no_std checks, and SIMD tests so far. 
 Gate C smoke passed (278 checks); Node wasm replay compared 67,254 values with zero differences. Go checks are now running. Final Ruff/refurb checks remain clean.
 Go race tests, cross builds, and all 132 Python ctypes tests passed in the gate. Pyo3 build and tests are finishing; no further source changes are needed.
 Gate pyo3 tests passed (178), and Perl passed 48,190 checks. MATLAB generated-file and lint checks passed; MATLAB runtime tests are underway.
+MATLAB replay passed with zero differences, and Excel passed all 29 Node tests. The gate is finishing XLL checks.
+Gate stopped only at XLL Wine startup: /run/user/1000/wine is read-only. Retrying with XDG_RUNTIME_DIR under target/; source checks and replay suites passed.
