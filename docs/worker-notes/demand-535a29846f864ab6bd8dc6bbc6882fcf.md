@@ -8,3 +8,4 @@ README comparison confirms one MATLAB bullet only; task MATLAB/package files tot
 Final focused run: all 3 docs/package tests passed in 1.532 seconds; no user package settings are changed. Full gate has passed initial lint, default Rust tests and no_std tests; continuing through remaining configured checks.
 Scope check: only named task files and required worker notes differ from the declared source head; README adds exactly one line. Full gate remains running through SIMD tests with no failure reported.
 Gate progress: Rust and SIMD validation continue cleanly, including forced scalar and cross-target checks; waiting for binding and MATLAB steps.
+Gate progress: cross-target SIMD and Monte Carlo checks passed; C/WebAssembly binding checks are now running. No source changes needed during validation.
