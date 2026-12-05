@@ -1,10 +1,11 @@
-function result = erfc(x)
+function varargout = erfc(x)
 % ERFC Call the C library erfc operation.
-% Usage: result = ricemath.uncertain.erfc(x).
+% Usage: [result, err] = ricemath.uncertain.erfc(x).
+% With one output a C status throws; with two, err holds the status, no throw.
 %   x: opaque handle ID (unitless).
 % Output: double array; value operations return owned handle IDs.
 % Free owned IDs with ricemath.uncertain.free; clones retain correlations.
 % Errors: ricemath:uncertain:<C status name>, or invalid_argument.
 % Copyright (c) 2026 Kevin J. Rice
-    result = ricemath_uncertain_call('erfc', x);
+    [varargout{1:max(nargout, 1)}] = ricemath_uncertain_call('erfc', x);
 end
