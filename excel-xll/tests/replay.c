@@ -21,7 +21,7 @@ static int read_array(FILE *file, XLOPER12 *value) {
     if (!read_integer(file, 10, &rows) || !read_integer(file, 10, &columns) || rows > 4096 || columns > 4096) { return 0; }
     size_t count = (size_t)rows * (size_t)columns;
     value->xltype = xltypeMulti; value->val.array.rows = (int32_t)rows; value->val.array.columns = (int32_t)columns;
-    value->val.array.lparray = calloc(count + 1, sizeof(XLOPER12)); // NOLINT(clang-analyzer-optin.taint.TaintedAlloc): dimensions are bounded to 4096 above.
+    value->val.array.lparray = calloc(count + 1, sizeof(XLOPER12));
     if (value->val.array.lparray == NULL) { return 0; }
     if (count == 0) { char none[2]; return fscanf(file, "%1s", none) == 1 && strcmp(none, "-") == 0; }
     for (size_t i = 0; i < count; ++i) {
