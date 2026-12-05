@@ -178,6 +178,7 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 - JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
 - [Excel add-in](docs/excel.md)
 - Go: [standard-library-only Go module](go/) ports the public API.
+- MATLAB/Octave: functions over the C library; see [docs/matlab.md](docs/matlab.md).
 
 ## Python
 

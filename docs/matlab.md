@@ -56,7 +56,75 @@ example `ricemath:uncertain:invalid_std_dev`. With two outputs, `[result, err] =
 is `[]` on success. A wrong argument count or type always throws
 `ricemath:uncertain:invalid_argument`.
 
-TABLE_HERE
+| C export | MATLAB call (arguments) | Result |
+|---|---|---|
+| `rm_uncertain_status_name` | `ricemath.uncertain.status_name(status)` | Character vector |
+| `rm_uncertain_new` | `ricemath.uncertain.new(nominal, std_dev)` | New owned handle array |
+| `rm_uncertain_exact` | `ricemath.uncertain.exact(value)` | New owned handle array |
+| `rm_uncertain_free` | `ricemath.uncertain.free(x)` | Empty array; releases handles |
+| `rm_uncertain_clone` | `ricemath.uncertain.clone(x)` | New owned handle array |
+| `rm_uncertain_neg` | `ricemath.uncertain.neg(x)` | New owned handle array |
+| `rm_uncertain_add` | `ricemath.uncertain.add(a, b)` | New owned handle array |
+| `rm_uncertain_sub` | `ricemath.uncertain.sub(a, b)` | New owned handle array |
+| `rm_uncertain_mul` | `ricemath.uncertain.mul(a, b)` | New owned handle array |
+| `rm_uncertain_div` | `ricemath.uncertain.div(a, b)` | New owned handle array |
+| `rm_uncertain_nominal` | `ricemath.uncertain.nominal(x)` | Double array |
+| `rm_uncertain_std_dev` | `ricemath.uncertain.std_dev(x)` | Double array |
+| `rm_uncertain_variance` | `ricemath.uncertain.variance(x)` | Double array |
+| `rm_uncertain_derivative` | `ricemath.uncertain.derivative(value, input)` | Double array |
+| `rm_uncertain_covariance` | `ricemath.uncertain.covariance(a, b)` | Double array |
+| `rm_uncertain_correlation` | `ricemath.uncertain.correlation(a, b)` | Double array |
+| `rm_uncertain_exp` | `ricemath.uncertain.exp(x)` | New owned handle array |
+| `rm_uncertain_exp2` | `ricemath.uncertain.exp2(x)` | New owned handle array |
+| `rm_uncertain_exp_m1` | `ricemath.uncertain.exp_m1(x)` | New owned handle array |
+| `rm_uncertain_ln` | `ricemath.uncertain.ln(x)` | New owned handle array |
+| `rm_uncertain_ln_1p` | `ricemath.uncertain.ln_1p(x)` | New owned handle array |
+| `rm_uncertain_log10` | `ricemath.uncertain.log10(x)` | New owned handle array |
+| `rm_uncertain_log2` | `ricemath.uncertain.log2(x)` | New owned handle array |
+| `rm_uncertain_sqrt` | `ricemath.uncertain.sqrt(x)` | New owned handle array |
+| `rm_uncertain_cbrt` | `ricemath.uncertain.cbrt(x)` | New owned handle array |
+| `rm_uncertain_sin` | `ricemath.uncertain.sin(x)` | New owned handle array |
+| `rm_uncertain_cos` | `ricemath.uncertain.cos(x)` | New owned handle array |
+| `rm_uncertain_tan` | `ricemath.uncertain.tan(x)` | New owned handle array |
+| `rm_uncertain_asin` | `ricemath.uncertain.asin(x)` | New owned handle array |
+| `rm_uncertain_acos` | `ricemath.uncertain.acos(x)` | New owned handle array |
+| `rm_uncertain_atan` | `ricemath.uncertain.atan(x)` | New owned handle array |
+| `rm_uncertain_sinh` | `ricemath.uncertain.sinh(x)` | New owned handle array |
+| `rm_uncertain_cosh` | `ricemath.uncertain.cosh(x)` | New owned handle array |
+| `rm_uncertain_tanh` | `ricemath.uncertain.tanh(x)` | New owned handle array |
+| `rm_uncertain_asinh` | `ricemath.uncertain.asinh(x)` | New owned handle array |
+| `rm_uncertain_acosh` | `ricemath.uncertain.acosh(x)` | New owned handle array |
+| `rm_uncertain_atanh` | `ricemath.uncertain.atanh(x)` | New owned handle array |
+| `rm_uncertain_abs` | `ricemath.uncertain.abs(x)` | New owned handle array |
+| `rm_uncertain_erf` | `ricemath.uncertain.erf(x)` | New owned handle array |
+| `rm_uncertain_erfc` | `ricemath.uncertain.erfc(x)` | New owned handle array |
+| `rm_uncertain_gamma` | `ricemath.uncertain.gamma(x)` | New owned handle array |
+| `rm_uncertain_log` | `ricemath.uncertain.log(x, base)` | New owned handle array |
+| `rm_uncertain_powf` | `ricemath.uncertain.powf(x, exponent)` | New owned handle array |
+| `rm_uncertain_powi` | `ricemath.uncertain.powi(x, exponent)` | New owned handle array |
+| `rm_uncertain_pow` | `ricemath.uncertain.pow(a, b)` | New owned handle array |
+| `rm_uncertain_atan2` | `ricemath.uncertain.atan2(a, b)` | New owned handle array |
+| `rm_uncertain_hypot` | `ricemath.uncertain.hypot(a, b)` | New owned handle array |
+| `rm_uncertain_correlated_values` | `ricemath.uncertain.correlated_values(nominals, cov)` | Column of n new owned handles |
+| `rm_uncertain_covariance_matrix` | `ricemath.uncertain.covariance_matrix(values)` | Column of n*n covariance entries in row-major order |
+| `rm_uncertain_monte_carlo` | `ricemath.uncertain.monte_carlo(inputs, f, samples, seed)` | Column [mean; std_dev; low; high; samples] |
+| `rm_uncertain_version` | `ricemath.uncertain.version()` | Character vector |
+
+Here `value`, `input`, `a`, `b`, `x` and `y` denote handle arrays; `nominal`,
+`std_dev`, `base`, `exponent` and `status` are numeric arguments. `powi` requires
+an int32-range integral exponent. Handle results have the broadcast argument shape;
+`clone` preserves input identities. `free` returns an empty array.
+`correlated_values(nominals, cov)` takes vectors: n nominals and n*n row-major
+covariance entries. `covariance_matrix(values)` takes a handle vector and returns
+its covariance entries as a column, rather than a square MATLAB matrix.
+`monte_carlo(inputs, f, samples, seed)` takes a handle vector and a function handle
+`f` accepting a column of sampled values and returning one real scalar. Samples
+is a nonnegative exactly represented integer; seed may also be a scalar `uint64`.
+Its five result entries correspond to the C result fields `mean`, `std_dev`,
+`low`, `high`, `samples`; low/high are the 2.5%/97.5% quantiles. Callback errors
+retain their original identifier. See [C API status codes](c-api.md#status-codes)
+for every C error; invalid handle IDs throw `ricemath:uncertain:invalid_argument`.
+
 
 ## Bits
 
@@ -78,7 +146,26 @@ as `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or
 The script `matlab/examples/example.m`:
 
 ```matlab
-EXAMPLE_SCRIPT
+% EXAMPLE Typical calls of ricemath.uncertain and one error in the two-output form.
+% Copyright (c) 2026 Kevin J. Rice
+a = ricemath.uncertain.new(10, 0.3);
+b = ricemath.uncertain.new(4, 0.4);
+total = ricemath.uncertain.add(a, b);
+product = ricemath.uncertain.mul(a, b);
+root = ricemath.uncertain.sqrt(a);
+handles = [total, product, root];
+labels = {'add', 'mul', 'sqrt'};
+for k = 1:numel(handles)
+    nominal = ricemath.uncertain.nominal(handles(k));
+    spread = ricemath.uncertain.std_dev(handles(k));
+    fprintf('%s: %.12g +- %.12g\n', labels{k}, nominal, spread);
+end
+slope = ricemath.uncertain.derivative(product, a);
+fprintf('derivative of mul by a: %.12g\n', slope);
+[~, err] = ricemath.uncertain.new(1, -1);
+fprintf('error: %d %s\n', err.status, err.kind_name);
+fprintf('message: %s\n', err.message);
+ricemath.uncertain.free([a, b, total, product, root]);
 ```
 
 Its output:

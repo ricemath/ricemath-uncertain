@@ -55,7 +55,7 @@ function write_index(file, mex_file)
     old_path = addpath(fileparts(mex_file));
     restore = onCleanup(@() path(old_path));
     names = ricemath_uncertain_mex('functions');
-    lines = [{'uncertainty >> Uncertainty propagation', '>> Functions'}; ...
+    lines = [{'ricemath-uncertain >> Uncertainty propagation'; 'Functions'}; ...
              strcat('ricemath.uncertain.', names)];
     handle = fopen(file, 'w');
     assert(handle > 0, 'build_pkg: cannot write %s', file);

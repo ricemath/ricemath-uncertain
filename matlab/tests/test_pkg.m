@@ -3,6 +3,8 @@ function test_pkg()
     % Nothing is written into the source tree; the temporary folders go away on exit.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+    old_path = addpath(fullfile(root, 'matlab', 'pkg'));
+    path_guard = onCleanup(@() path(old_path));
     mex_file = which('ricemath_uncertain_mex');
     assert(~isempty(mex_file), 'the MEX file must be on the path');
     before = tree_listing(root);
@@ -20,12 +22,20 @@ function test_pkg()
     installed = pkg('list');
     assert(any(strcmp(cellfun(@(p) p.name, installed, 'UniformOutput', false), ...
                       'ricemath-uncertain')));
+    rmpath(fullfile(root, 'matlab', 'src'), fullfile(root, 'matlab', 'generated'), ...
+            fileparts(mex_file));
+    clear ricemath_uncertain_mex;
+    resolved = which('ricemath_uncertain_mex');
+    assert(strncmp(resolved, work, numel(work)), 'MEX must resolve inside the temporary prefix');
+    resolved = which('ricemath.uncertain.new');
+    assert(strncmp(resolved, work, numel(work)), 'wrapper must resolve inside the prefix');
     value = ricemath.uncertain.new(2, 0.5);
     assert(ricemath.uncertain.nominal(value) == 2);
     ricemath.uncertain.free(value);
     pkg('unload', 'ricemath-uncertain');
     pkg('uninstall', 'ricemath-uncertain');
-    clear pkg_guard folder_guard;
+    clear ricemath_uncertain_mex;
+    clear pkg_guard folder_guard path_guard;
     assert(isequal(before, tree_listing(root)), 'the source tree changed');
 end
 

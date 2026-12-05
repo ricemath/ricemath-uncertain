@@ -2,8 +2,8 @@ Name: ricemath-uncertain
 Version: 0.1.0
 Date: 2026-12-05
 Title: Uncertainty propagation
-Author: Kevin J. Rice
-Maintainer: Kevin J. Rice
+Author: Copyright (c) 2026 Kevin J. Rice
+Maintainer: Copyright (c) 2026 Kevin J. Rice
 License: MIT OR Apache-2.0
 Depends: octave (>= 8.0.0)
 Description: Functions of the ricemath.uncertain package over the C library of
