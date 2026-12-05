@@ -171,4 +171,8 @@ the harness; it is an example transcript, not an oracle fixture.
 
 <!-- expected output of the XLL harness example -->
 ```text
+UNCERTAIN.COVARIANCE(x,x): 0.01
+UNCERTAIN.ERF(x): 0.84270079295 +/- 0.0415107497421
+UNCERTAIN.GAMMA(x): 1 +/- 0.0577215664902
+UNCERTAIN.CORRELATION(exact,exact): #NUM!
 ```
