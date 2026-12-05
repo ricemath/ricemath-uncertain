@@ -3,21 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-04 22:05:36 UTC
+Updated: 2026-12-05 04:08:59 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 67
-Commits to the 500 close: 433
+Commits main..dev-003: 72
+Commits to the 500 close: 428
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 92 | 4 | 3 | 2 |
+| 97 | 2 | 3 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `UNCERTAIN-MATLAB-3-ERROR-FORMS-AND-FIXTURE-REPLAY`
-- `UNCERTAIN-PERL-5-PERL-DOCUMENT-EXAMPLE-AND-README`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
