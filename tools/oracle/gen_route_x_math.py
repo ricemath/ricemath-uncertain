@@ -6,15 +6,17 @@ import json
 import math
 import operator
 from collections import Counter
-from collections.abc import Iterator, Sequence
 from datetime import date, datetime
-from typing import Any, NamedTuple
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import mpmath as mp
 import uncertainties as unc
 from compare_math_routes import measure, relative, tolerances
 from uncertainties import umath
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "3"
@@ -55,7 +57,8 @@ def _operation(op: str, args: list[Scalar]) -> Scalar:
         # Real root on both signs; zero follows the package power behavior.
         return -((-a) ** (1 / 3)) if a.nominal_value < 0 else a ** (1 / 3)
     if op == "log2":
-        return umath.log(a, 2)
+        args = [a, 2]
+        op = "ln"
     if op == "log":
         return umath.log(a, args[1])
     if op == "abs":
