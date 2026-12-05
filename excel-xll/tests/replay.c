@@ -22,7 +22,7 @@ static int read_array(FILE *file, XLOPER12 *value) {
     size_t count = (size_t)rows * (size_t)columns;
     value->xltype = xltypeMulti; value->val.array.rows = (int32_t)rows; value->val.array.columns = (int32_t)columns;
     size_t capacity = count + 1;
-    if (capacity > 4096 * 4096 + 1) { return 0; }
+    if (capacity == 0 || capacity > 4096 * 4096 + 1) { return 0; }
     value->val.array.lparray = calloc(capacity, sizeof(XLOPER12));
     if (value->val.array.lparray == NULL) { return 0; }
     if (count == 0) { char none[2]; return fscanf(file, "%1s", none) == 1 && strcmp(none, "-") == 0; }

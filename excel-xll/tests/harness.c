@@ -14,7 +14,8 @@
 #include <stdio.h>
 #include <string.h>
 /* The fixed gate source list builds the document checks through the harness. */
-#include "docs.c"
+#define XLL_DOCS_SOURCE "docs.c"
+#include XLL_DOCS_SOURCE
 int replay(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;

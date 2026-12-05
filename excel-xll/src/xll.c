@@ -196,18 +196,25 @@ static double core_sqrt(double value) {
     if (rm_uncertain_exact(value, &x) == 0 && rm_uncertain_sqrt(x, &y) == 0) { (void)rm_uncertain_nominal(y, &out); }
     rm_uncertain_free(x); rm_uncertain_free(y); return out;
 }
-static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
-    if (n == 0 || n > 4096) { return; }
+static void factor_covariance(const double *values, size_t n, double *lower) {
     for (size_t i = 0; i < n; ++i) {
-            for (size_t j = 0; j <= i; ++j) {
-                double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
-                for (size_t k = 0; k < j; ++k) { residual -= lower[i*n+k]*lower[j*n+k]; }
-                if (i == j) { lower[i*n+j] = core_sqrt(residual > 0 ? residual : 0); }
-                else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
-            }
-            encoded[i*(2+2*n)] = means[i];
-            for (size_t j = 0; j < n; ++j) { encoded[i*(2+2*n)+2+2*j] = (double)(identity+j); encoded[i*(2+2*n)+3+2*j] = lower[i*n+j]; }
+        for (size_t j = 0; j <= i; ++j) {
+            double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
+            for (size_t k = 0; k < j; ++k) { residual -= lower[i*n+k]*lower[j*n+k]; }
+            if (i == j) { lower[i*n+j] = core_sqrt(residual > 0 ? residual : 0); }
+            else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
         }
+    }
+}
+static void encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
+    factor_covariance(values, n, lower);
+    for (size_t i = 0; i < n; ++i) {
+        encoded[i*(2+2*n)] = means[i];
+        for (size_t j = 0; j < n; ++j) {
+            encoded[i*(2+2*n)+2+2*j] = (double)(identity+j);
+            encoded[i*(2+2*n)+3+2*j] = lower[i*n+j];
+        }
+    }
 }
 static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
     for (size_t i = 0; i < count; ++i) {
