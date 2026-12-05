@@ -1,8 +1,11 @@
-function test_docs()
+function test_docs(document)
     % TEST_DOCS Keep docs/matlab.md equal to the example script, its output and the API.
     % Copyright (c) 2026 Kevin J. Rice
     root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    document = strsplit(fileread(fullfile(root, 'docs', 'matlab.md')), "\n");
+    if nargin == 0
+        document = fileread(fullfile(root, 'docs', 'matlab.md'));
+    end
+    document = strsplit(document, "\n");
     script = fileread(fullfile(root, 'matlab', 'examples', 'example.m'));
     shown = fenced_block(document, 'matlab', '## Example');
     assert(strcmp(strjoin(shown, "\n"), strtrim(script)), ...
@@ -46,3 +49,11 @@ end
 
 %!test
 %! test_docs();
+
+%!test
+%! % Given changed output, when checked, then the failure names its output line.
+%! root = fileparts(fileparts(fileparts(which('test_docs'))));
+%! document = fileread(fullfile(root, 'docs', 'matlab.md'));
+%! changed = strrep(document, 'add: 14 +- 0.5', 'add: changed');
+%! assert(~strcmp(changed, document));
+%! fail('test_docs(changed)', 'docs/matlab.md output line 1:');
