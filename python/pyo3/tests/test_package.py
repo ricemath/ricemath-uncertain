@@ -61,7 +61,7 @@ def test_package_lock() -> None:
 def test_gate_skip(missing: str, tmp_path: Path) -> None:
     """Given a missing prerequisite, when the gate checks, then it fails clearly and never skips."""
     gate = (PACKAGE.parents[1] / "tools/gate.sh").read_text()
-    # Only the prerequisite block: from the helpers to just before the pytest module check.
+    # Only the prerequisite block: later package and Perl steps run real tools.
     checks = gate[: gate.index("python3 -c 'import pytest'")]
     if missing != "Python.h":
         (tmp_path / "Python.h").touch()
