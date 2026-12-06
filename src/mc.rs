@@ -230,13 +230,19 @@ mod tests {
             s: [0; 4],
             spare: None,
         };
-        assert_eq!(zero.uniform().to_bits(), (1.0 / 9_007_199_254_740_992.0_f64).to_bits());
+        assert_eq!(
+            zero.uniform().to_bits(),
+            (1.0 / 9_007_199_254_740_992.0_f64).to_bits()
+        );
         // A word-one state outputs 5760, whose top 53 bits are two.
         let mut first = Rng {
             s: [0, 1, 0, 0],
             spare: None,
         };
-        assert_eq!(first.uniform().to_bits(), (3.0 * (1.0 / 9_007_199_254_740_992.0_f64)).to_bits());
+        assert_eq!(
+            first.uniform().to_bits(),
+            (3.0 * (1.0 / 9_007_199_254_740_992.0_f64)).to_bits()
+        );
     }
 
     #[test]
