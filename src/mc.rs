@@ -215,12 +215,20 @@ mod tests {
     fn sparse_state_has_exact_transition_and_output() {
         // Given bits 0, 1, 2, 3 in separate words, the xor operations
         // toggle disjoint bits; 2 * 5 rotated by seven then * 9 is 11520.
-        let mut rng = Rng {
-            s: [1, 2, 4, 8],
-            spare: None,
-        };
-        assert_eq!(rng.next_u64(), 11_520);
-        assert_eq!(rng.s, [11, 7, 262_149, 10_u64 << 45]);
+        for (initial, output, next) in [
+            ([1, 2, 4, 8], 11_520, [11, 7, 262_149, 10_u64 << 45]),
+            // Overlapping bits distinguish xor from or at each update.
+            ([3, 6, 5, 10], 34_560, [15, 0, 786_438, 12_u64 << 45]),
+            ([1, 2, 4, 3], 11_520, [0, 7, 262_149, 1_u64 << 45]),
+            ([131_072, 1, 0, 0], 5760, [131_073, 131_073, 0, 1_u64 << 45]),
+        ] {
+            let mut rng = Rng {
+                s: initial,
+                spare: None,
+            };
+            assert_eq!(rng.next_u64(), output);
+            assert_eq!(rng.s, next);
+        }
     }
 
     #[test]
