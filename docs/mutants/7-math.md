@@ -74,3 +74,11 @@ new test completes in under 0.01 seconds.
 The no-default-feature Rust suite and the repository lint-standard check pass.
 The production prefix of `src/math.rs` is byte-identical to its prior revision;
 all changes in that file are inside the existing `#[cfg(test)]` module.
+
+The full default-feature audit completes with 320 generated mutants: 222 caught,
+25 missed, 70 unviable and three timeouts. Every MISSED result is in the table:
+five equivalent comparisons and 20 transforms excluded from this build by `mc`.
+Thus the literal default-feature command cannot kill the transform mutants;
+the separate feature-enabled audit above is required to validate them.
+The repeat uses `--iterate` to skip the 292 previously caught or unviable cases
+and rechecks all 28 survivors with the current tests.
