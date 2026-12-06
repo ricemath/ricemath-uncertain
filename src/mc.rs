@@ -211,6 +211,62 @@ mod tests {
     use super::*;
     use core::cell::Cell;
 
+    #[test]
+    fn sparse_state_has_exact_transition_and_output() {
+        // Given bits 0, 1, 2, 3 in separate words, the xor operations
+        // toggle disjoint bits; 2 * 5 rotated by seven then * 9 is 11520.
+        for (initial, output, next) in [
+            ([1, 2, 4, 8], 11_520, [11, 7, 262_149, 10_u64 << 45]),
+            // Overlapping bits distinguish xor from or at each update.
+            ([3, 6, 5, 10], 34_560, [15, 0, 786_438, 12_u64 << 45]),
+            ([1, 2, 4, 3], 11_520, [0, 7, 262_149, 1_u64 << 45]),
+            ([131_072, 1, 0, 0], 5760, [131_073, 131_073, 0, 1_u64 << 45]),
+        ] {
+            let mut rng = Rng {
+                s: initial,
+                spare: None,
+            };
+            assert_eq!(rng.next_u64(), output);
+            assert_eq!(rng.s, next);
+        }
+    }
+
+    #[test]
+    fn uniform_lower_endpoint_and_first_bins_are_exact() {
+        // A zero output maps to the smallest allowed uniform, 2^-53.
+        let mut zero = Rng {
+            s: [0; 4],
+            spare: None,
+        };
+        assert_eq!(
+            zero.uniform().to_bits(),
+            (1.0 / 9_007_199_254_740_992.0_f64).to_bits()
+        );
+        // A word-one state outputs 5760, whose top 53 bits are two.
+        let mut first = Rng {
+            s: [0, 1, 0, 0],
+            spare: None,
+        };
+        assert_eq!(
+            first.uniform().to_bits(),
+            (3.0 * (1.0 / 9_007_199_254_740_992.0_f64)).to_bits()
+        );
+    }
+
+    #[test]
+    fn normal_consumes_spare_without_advancing_state() {
+        let mut rng = Rng {
+            s: [1, 2, 4, 8],
+            spare: Some(-2.5),
+        };
+        assert_eq!(rng.normal().to_bits(), (-2.5_f64).to_bits());
+        assert_eq!(rng.s, [1, 2, 4, 8]);
+        assert!(rng.spare.is_none());
+        assert!(rng.normal().is_finite());
+        assert!(rng.spare.is_some());
+        assert_ne!(rng.s, [1, 2, 4, 8]);
+    }
+
     // Pins of the present stream, captured once from the real code, not reference
     // values or an independent validation route. Exact cases below are separate.
     #[test]
