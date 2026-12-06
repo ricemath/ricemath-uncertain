@@ -22,7 +22,10 @@ COMPARISON = route_x.COMPARISON
 REASONS = route_x.REASONS
 annotate_skips = route_x.annotate_skips
 components = route_x.components
+
 skip_reason = route_x.skip_reason
+Comparison = route_x.Comparison
+
 
 OracleData = dict[str, Any]
 ReplayErrors = list[tuple[int, str, mp.mpf, float]]
@@ -169,9 +172,17 @@ def bounded() -> None:
     ]
     for case, bound, reason in bounds:
         for component in ("d0", "std_dev"):
-            assert skip_reason(case, component, mp.mpf(1), mp.mpf(1), bound, mp.mpf(1)) == reason
-            assert skip_reason(case, component, mp.mpf(1), mp.mpf(1), bound * 2, mp.mpf(1)) is None
-        assert skip_reason(case, "nominal", mp.mpf(0), mp.mpf(0), bound, mp.mpf(1)) is None
+            assert (
+                skip_reason(case, component, Comparison(mp.mpf(1), mp.mpf(1), bound, mp.mpf(1)))
+                == reason
+            )
+            assert (
+                skip_reason(case, component, Comparison(mp.mpf(1), mp.mpf(1), bound * 2, mp.mpf(1)))
+                is None
+            )
+        assert (
+            skip_reason(case, "nominal", Comparison(mp.mpf(0), mp.mpf(0), bound, mp.mpf(1))) is None
+        )
 
 
 # Copied existing generated values test the shared exceptional-row limit without fixtures.

@@ -442,22 +442,22 @@ EXCEL_LINT
     XLL_LIB="target/$XLL_TARGET/release/libricemath_uncertain_capi.a"
     # Static libgcc keeps the XLL free of libgcc_s_seh-1.dll, which needs libwinpthread under wine.
     $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_uncertain.xll
-    $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
+    $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c excel-xll/tests/replay.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
   fi
   step "XLL: clang-tidy and cppcheck"
   if have "$XLL_CC"; then
     XLL_INCLUDE="$(dirname "$($XLL_CC -print-file-name=libkernel32.a)")/../include"
     if have clang-tidy; then
-      clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
+      clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
     else printf 'SKIPPED: clang-tidy missing (XLL)\n'; fi
     if have cppcheck; then
-      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c
+      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c
     else printf 'SKIPPED: cppcheck missing (XLL)\n'; fi
   else printf 'SKIPPED: XLL compiler missing (lint headers)\n'; fi
   step "XLL: UDF harness under wine"
   if xll_ready; then
     if have wine; then
-      cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/xll/fixture_results.tsv
+      cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results -- --xll-records > target/xll/fixture_results.tsv
       WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures
     else printf 'SKIPPED: wine missing (XLL harness)\n'; fi
   fi

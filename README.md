@@ -3,21 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-04 22:05:36 UTC
+Updated: 2026-12-06 11:52:24 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 67
-Commits to the 500 close: 433
+Commits main..dev-003: 82
+Commits to the 500 close: 418
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 92 | 4 | 3 | 2 |
+| 107 | 1 | 4 | 0 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- `UNCERTAIN-MATLAB-3-ERROR-FORMS-AND-FIXTURE-REPLAY`
-- `UNCERTAIN-PERL-5-PERL-DOCUMENT-EXAMPLE-AND-README`
+- None.
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -177,8 +176,10 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 - C: [C library and C99 header](docs/c-api.md) in [capi/](capi/).
 - JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
 - [Excel add-in](docs/excel.md)
+- [Excel XLL](docs/excel-xll.md)
 - Go: [standard-library-only Go module](go/) ports the public API.
 - MATLAB/Octave: functions over the C library; see [docs/matlab.md](docs/matlab.md).
+- Perl: [docs/perl.md](docs/perl.md) describes the pure-Perl dist in [perl/](perl/).
 
 ## Python
 

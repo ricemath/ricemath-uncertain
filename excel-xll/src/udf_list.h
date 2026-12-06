@@ -1,2 +1,7 @@
 UDF(covariance, COVARIANCE, pair, "Returns covariance contributed by shared independent inputs. Units: a times b.")
 UDF(correlation, CORRELATION, pair, "Returns the correlation coefficient, or #NUM! if either deviation is zero. Unitless.")
+UDF(covariance_matrix, COVARIANCE_MATRIX, matrix, "Covariance matrix of affine value rows. Units: row times column.")
+UDF(correlated_values, CORRELATED_VALUES, correlated, "Correlated affine rows from nominals and square covariances, in input units.")
+UDF(erf, ERF, unary, "erf of a dimensionless affine value; returns a dimensionless affine row.")
+UDF(erfc, ERFC, unary, "erfc of a dimensionless affine value; returns a dimensionless affine row.")
+UDF(gamma, GAMMA, unary, "gamma of a dimensionless affine value; returns a dimensionless affine row.")

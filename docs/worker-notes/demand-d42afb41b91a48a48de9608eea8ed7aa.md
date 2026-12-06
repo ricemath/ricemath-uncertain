@@ -1,0 +1,4 @@
+I will resolve the retained README merge conflict while preserving both language binding entries.
+I will inspect the existing MATLAB documentation and package implementation against the task criteria.
+I will run focused MATLAB tests and tools/gate.sh to verify the retained gate and linker findings.
+I will keep changes within the task scope and leave git metadata to the launcher.
