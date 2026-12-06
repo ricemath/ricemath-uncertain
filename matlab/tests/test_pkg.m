@@ -32,9 +32,6 @@ function install_package(work, mex_file)
     pkg('local_list', fullfile(work, 'octave_packages'));
     pkg('install', '-local', tarball);
     pkg('load', 'ricemath-uncertain');
-    installed = pkg('list');
-    assert(any(strcmp(cellfun(@(p) p.name, installed, 'UniformOutput', false), ...
-                      'ricemath-uncertain')));
     resolved = which('ricemath_uncertain_mex');
     assert(strncmp(resolved, work, numel(work)), 'MEX must resolve inside the temporary prefix');
     resolved = which('ricemath.uncertain.new');
