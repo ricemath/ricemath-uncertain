@@ -56,3 +56,13 @@ The real loop increments by one from nonpole inputs at least minus 32 until
 it reaches 16; more negative inputs use reflection, and positive infinity
 skips the loop. The unbounded changed loops are reported without modifying
 production code. No defect in the real code was found.
+
+Validation with cargo-mutants 27.1.0 uses two workers and two jobserver tasks
+to respect the repository build limit. The isolated command
+`cargo mutants -p ricemath-uncertain -f src/math.rs --features mc --re box_muller --no-shuffle -j 2 --jobserver-tasks 2 -o target/mutants-math-triangle -- --lib box_muller_unit_circle_geometry`
+(with `CARGO_NET_OFFLINE=true` and `nice -n 10`) reports 20 caught, zero missed,
+zero timeouts and zero unviable: the new test alone kills all 20 transform mutants.
+
+`tools/gate.sh` stops at its prerequisite check because the Rust target
+`aarch64-unknown-linux-gnu` is not installed; it cannot reach `GATE GREEN`
+in this environment. Formatting, mc clippy and no-default-feature clippy pass.
