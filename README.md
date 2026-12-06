@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-05 22:35:34 UTC
+Updated: 2026-12-06 05:38:43 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 77
-Commits to the 500 close: 423
+Commits main..dev-003: 78
+Commits to the 500 close: 422
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 102 | 2 | 4 | 0 |
+| 103 | 1 | 4 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `UNCERTAIN-REFACTORY-6-WRITE-MATH-REPORT`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
