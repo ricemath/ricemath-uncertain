@@ -574,11 +574,11 @@ mod mutants_math {
     #[cfg(feature = "mc")]
     #[test]
     fn box_muller_unit_circle_geometry() {
-        // Given radii one and two and a sixth-turn geometry, both components
+        // Given radii one and two and a thirty-degree angle, both components
         // follow from a 30-60-90 triangle, independently of the transform formula.
         for (uniform, radius) in [(libm::exp(-0.5), 1.0), (libm::exp(-2.0), 2.0)] {
             let (x, y) = box_muller(uniform, 1.0 / 12.0);
-            close(x, radius * libm::sqrt(3.0) / 2.0);
+            close(x, radius * sqrt(3.0) / 2.0);
             close(y, radius / 2.0);
             let (opposite_x, opposite_y) = box_muller(uniform, 7.0 / 12.0);
             close(opposite_x, -x);

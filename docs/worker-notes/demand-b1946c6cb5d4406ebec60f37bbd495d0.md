@@ -2,3 +2,4 @@ I will inspect the repository rules and the named math functions.
 I will add focused tests for observable mutant differences and document equivalent cases.
 I will inspect timeout loops without changing production code, then run focused tests and the project gate.
 The five comparison mutants have masking guards; existing mc-only unit tests already cover Box-Muller. Started the default mutation audit with two workers to obey repository build limits; next add boundary and independent transform checks.
+Added public equality-boundary tests and a private Box-Muller triangle test; documented five equivalent comparisons and all three unbounded mutant loops. The initial audit needed its target output directory created and is now running.
