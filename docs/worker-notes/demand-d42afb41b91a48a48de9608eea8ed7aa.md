@@ -2,3 +2,5 @@ I will resolve the retained README merge conflict while preserving both language
 I will inspect the existing MATLAB documentation and package implementation against the task criteria.
 I will run focused MATLAB tests and tools/gate.sh to verify the retained gate and linker findings.
 I will keep changes within the task scope and leave git metadata to the launcher.
+README conflict resolved with both binding entries; gate passed Clippy and the release C library build. Running focused documentation and package tests next.
+The README diff against the merged base adds exactly the MATLAB binding bullet; focused Octave verification is running and the gate has passed the initial Rust tests.
