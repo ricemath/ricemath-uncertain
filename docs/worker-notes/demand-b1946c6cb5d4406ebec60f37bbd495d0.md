@@ -36,3 +36,4 @@ Full math audit: processed 320; caught 222; missed 25; timeout 3; unviable 70; f
 The full audit finished: 320 total, 222 caught, 25 expected misses, 70 unviable, three expected timeouts. Started the required repeat with --iterate, which skips 292 caught/unviable cases and retests all 28 survivors; next verify repeat outcomes and rerun the gate.
 Repeat audit: processed 5; missed 4; caught 0; timeout 1; finished False. The scope check confirms only authorized paths and unchanged production code.
 Repeat audit: processed 12; missed 9; caught 0; timeout 3; finished False. The scope check confirms only authorized paths and unchanged production code.
+Repeat audit: processed 20; missed 17; caught 0; timeout 3; finished False. The scope check confirms only authorized paths and unchanged production code.
