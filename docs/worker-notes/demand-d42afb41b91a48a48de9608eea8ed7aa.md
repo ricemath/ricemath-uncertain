@@ -10,3 +10,4 @@ Clearing the build-time gateway alone did not fix the package smoke call; compar
 Direct installed MEX calls also lose handles between calls; documentation/source-tree calls pass. Checking Octave package autoload metadata to fix packaging rather than changing the protected gateway.
 Full gate stopped in Go race tests because /tmp hit a disk quota; Rust doctests and prior gate steps passed. Retrying gate with TMPDIR in the checkout target directory.
 Package test now passes in 0.949 seconds after clearing the gateway after path verification, before creating installed handles. The full gate is rerunning with checkout-local temporary storage.
+Gate rerun passed Go race tests and benchmarks with checkout-local TMPDIR. New command startup remains intermittently blocked by the shared temporary-directory quota.
