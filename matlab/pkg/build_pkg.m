@@ -5,11 +5,13 @@ function tarball = build_pkg(out_dir, mex_file)
     here = fileparts(mfilename('fullpath'));
     matlab_dir = fileparts(here);
     root = fileparts(matlab_dir);
-    version = description_version(fullfile(here, 'DESCRIPTION'));
+    fields = regexp(fileread(fullfile(here, 'DESCRIPTION')), ...
+                    '^Version:\s*(\S+)', 'tokens', 'lineanchors', 'once');
+    version = fields{1};
     name = ['ricemath-uncertain-' version];
     stage = fullfile(out_dir, name);
     inst = fullfile(stage, 'inst');
-    make_folder(inst);
+    mkdir(inst);
     copy_into(fullfile(matlab_dir, 'src', '*.m'), inst);
     copy_into(fullfile(matlab_dir, 'generated', '+ricemath'), fullfile(inst, '+ricemath'));
     copy_into(mex_file, inst);
@@ -25,26 +27,13 @@ function tarball = build_pkg(out_dir, mex_file)
     tarball = fullfile(out_dir, [name '.tar.gz']);
 end
 
-function version = description_version(file)
-    % Read the Version field of a DESCRIPTION file.
-    text = fileread(file);
-    tokens = regexp(text, '^Version:\s*(\S+)', 'tokens', 'lineanchors', 'once');
-    version = tokens{1};
-end
-
-function make_folder(folder)
-    % Create a folder and its parents; stop on failure.
-    [ok, message] = mkdir(folder);
-    assert(ok, 'build_pkg: cannot create %s: %s', folder, message);
-end
-
 function copy_into(source, target)
     % Copy a file, a glob or a folder; for a folder target is the new folder path.
     if isfolder(source)
-        make_folder(target);
+        mkdir(target);
         [ok, message] = copyfile(fullfile(source, '*'), target);
     else
-        make_folder(fileparts(fullfile(target, 'x')));
+        mkdir(target);
         [ok, message] = copyfile(source, target);
     end
     assert(ok, 'build_pkg: cannot copy %s: %s', source, message);
