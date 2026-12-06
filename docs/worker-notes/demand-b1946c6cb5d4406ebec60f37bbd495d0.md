@@ -37,3 +37,5 @@ The full audit finished: 320 total, 222 caught, 25 expected misses, 70 unviable,
 Repeat audit: processed 5; missed 4; caught 0; timeout 1; finished False. The scope check confirms only authorized paths and unchanged production code.
 Repeat audit: processed 12; missed 9; caught 0; timeout 3; finished False. The scope check confirms only authorized paths and unchanged production code.
 Repeat audit: processed 20; missed 17; caught 0; timeout 3; finished False. The scope check confirms only authorized paths and unchanged production code.
+Repeat audit: processed 28; missed 25; caught 0; timeout 3; finished True. The scope check confirms only authorized paths and unchanged production code.
+The repeat audit completed: exactly 25 documented default-feature misses and three documented timeouts, with its unmutated baseline passing. All implementation, tests and report work is finished; final gate retry still stops at the missing aarch64 Rust target.

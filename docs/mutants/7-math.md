@@ -82,3 +82,7 @@ Thus the literal default-feature command cannot kill the transform mutants;
 the separate feature-enabled audit above is required to validate them.
 The repeat uses `--iterate` to skip the 292 previously caught or unviable cases
 and rechecks all 28 survivors with the current tests.
+The repeat completes with the same 25 documented misses and three documented
+timeouts; no additional MISSED result appears. Its unmutated baseline passes.
+The final gate attempt again stops solely at the missing aarch64 target
+prerequisite, before running the gate's checks.
