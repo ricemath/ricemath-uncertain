@@ -28,8 +28,6 @@ function install_package(work, mex_file)
     addpath(fullfile(root, 'matlab', 'pkg'));
     tarball = build_pkg(work, mex_file);
     assert(exist(tarball, 'file') == 2);
-    % Discard the gateway loaded to build INDEX before loading the installed copy.
-    clear ricemath_uncertain_mex;
     pkg('prefix', fullfile(work, 'prefix'), fullfile(work, 'arch'));
     pkg('local_list', fullfile(work, 'octave_packages'));
     pkg('install', '-local', tarball);
@@ -41,6 +39,8 @@ function install_package(work, mex_file)
     assert(strncmp(resolved, work, numel(work)), 'MEX must resolve inside the temporary prefix');
     resolved = which('ricemath.uncertain.new');
     assert(strncmp(resolved, work, numel(work)), 'wrapper must resolve inside the prefix');
+    % Path inspection can load the gateway; start the smoke call with fresh state.
+    clear ricemath_uncertain_mex;
     value = ricemath.uncertain.new(2, 0.5);
     assert(ricemath.uncertain.nominal(value) == 2);
     ricemath.uncertain.free(value);
