@@ -6,3 +6,4 @@ Added public equality-boundary tests and a private Box-Muller triangle test; doc
 All three public boundary tests passed immediately. Fixed an unnecessary qualification in the private test; running its isolated 20-mutant audit, clippy, and the mandatory project gate. Timeout mutations have no iteration cap; production code remains untouched.
 The triangle test passes in under 0.01 seconds. The project gate stops at prerequisites because aarch64-unknown-linux-gnu is not installed; no toolchain installation or gate changes are authorized. Continue available Rust tests and mutation verification.
 The focused mc test and mc clippy pass; formatting is clean. The full default audit is progressing through 320 generated mutants, and the isolated triangle audit is progressing through the requested 20 transform mutants.
+Mutation audits remain active; full Rust test suites and no-default-features clippy are queued/running. No production changes or fixture edits have been made.
