@@ -11,3 +11,5 @@ Direct installed MEX calls also lose handles between calls; documentation/source
 Full gate stopped in Go race tests because /tmp hit a disk quota; Rust doctests and prior gate steps passed. Retrying gate with TMPDIR in the checkout target directory.
 Package test now passes in 0.949 seconds after clearing the gateway after path verification, before creating installed handles. The full gate is rerunning with checkout-local temporary storage.
 Gate rerun passed Go race tests and benchmarks with checkout-local TMPDIR. New command startup remains intermittently blocked by the shared temporary-directory quota.
+Full gate rerun passed Go race tests, then stopped at Windows cross-build: installed Go toolchain is missing internal/runtime/syscall/windows and internal/syscall/windows packages. Running unchanged MATLAB gate section directly to finish task verification.
+MATLAB generated-file check and all miss_hit style, lint and metric checks passed; gateway C lint and complete Octave replay are running.
