@@ -5,7 +5,9 @@ Previously missed: 56; killed: verification pending; equivalent: 0.
 The task command omits `--features mc`: the module is excluded by the feature
 gate in `src/lib.rs`, so its mutations cannot affect that run. These are
 configuration misses, not equivalent mutations. The table accounts for all 56
-candidates, including every MISSED result from that command.
+candidates, including every MISSED result from that command. The completed
+feature-disabled run reported 34 MISSED and 22 TIMEOUT results; none exercises
+the Monte Carlo implementation.
 
 The meaningful check uses cargo-mutants 27.1.0 with `--features mc`.
 Both runs use `nice -n 10` and `-j 2`, as required by AGENTS.md.
