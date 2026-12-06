@@ -28,6 +28,8 @@ function install_package(work, mex_file)
     addpath(fullfile(root, 'matlab', 'pkg'));
     tarball = build_pkg(work, mex_file);
     assert(exist(tarball, 'file') == 2);
+    % Discard the gateway loaded to build INDEX before loading the installed copy.
+    clear ricemath_uncertain_mex;
     pkg('prefix', fullfile(work, 'prefix'), fullfile(work, 'arch'));
     pkg('local_list', fullfile(work, 'octave_packages'));
     pkg('install', '-local', tarball);
