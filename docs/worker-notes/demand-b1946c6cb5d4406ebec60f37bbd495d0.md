@@ -34,3 +34,4 @@ Full math audit: processed 306; caught 222; missed 11; timeout 3; unviable 70; f
 Full math audit: processed 314; caught 222; missed 19; timeout 3; unviable 70; finished False. All Rust feature suites pass; continue audit verification.
 Full math audit: processed 320; caught 222; missed 25; timeout 3; unviable 70; finished True. All Rust feature suites pass; continue audit verification.
 The full audit finished: 320 total, 222 caught, 25 expected misses, 70 unviable, three expected timeouts. Started the required repeat with --iterate, which skips 292 caught/unviable cases and retests all 28 survivors; next verify repeat outcomes and rerun the gate.
+Repeat audit: processed 5; missed 4; caught 0; timeout 1; finished False. The scope check confirms only authorized paths and unchanged production code.
