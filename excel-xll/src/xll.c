@@ -1,7 +1,7 @@
 #include "xll_abi.h"
 #include "ricemath_uncertain.h"
-#include <stddef.h>
 #include <stdint.h>
+#include <stdatomic.h>
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <float.h>
@@ -23,9 +23,9 @@ static XLOPER12 text(const char *source, XCHAR *buffer) {
 static void release(XLOPER12 *value) {
     XLOPER12 *args[] = {value}; (void)excel(xlFree, NULL, 1, args);
 }
-static int register_udf(const XLOPER12 *module, const char *symbol, const char *id, const char *help) {
+static int register_udf(const XLOPER12 *module, const char *symbol, const char *id, const char *type, const char *help) {
     XCHAR buffers[9][256];
-    XLOPER12 values[] = {*module, text(symbol, buffers[0]), text("QQQ$", buffers[1]),
+    XLOPER12 values[] = {*module, text(symbol, buffers[0]), text(type, buffers[1]),
         text(id, buffers[2]), text("a,b", buffers[3]), {.val.num = 1, .xltype = xltypeNum},
         text("ricemath uncertain", buffers[4]), text("", buffers[5]), text("", buffers[6]), text(help, buffers[7]),
         text("First uncertain value, in its original units; no numeric range restriction.", buffers[8]), {.val.num = 0, .xltype = xltypeNum}};
@@ -37,12 +37,16 @@ static int register_udf(const XLOPER12 *module, const char *symbol, const char *
     if ((registered.xltype & xlbitXLFree) != 0) { release(&registered); }
     return ok;
 }
+#define type_pair "QQQ$"
+#define type_unary "QQ$"
+#define type_matrix "QQ$"
+#define type_correlated "QQQ$"
 XLL_EXPORT int WINAPI xlAutoOpen(void) {
     union { FARPROC raw; excel12_fn call; } callback = {.raw = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
     excel = callback.call; if (excel == NULL) { return 0; }
     XLOPER12 module = {0}; if (excel(xlGetName, &module, 0, NULL) != xlretSuccess) { return 0; }
     int ok = 1;
-#define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, "UNCERTAIN." #id, help);
+#define UDF(name, id, shape, help) ok &= register_udf(&module, "xll_" #name, "UNCERTAIN." #id, type_##shape, help);
 #include "udf_list.h"
 #undef UDF
     release(&module); return ok;
@@ -72,11 +76,11 @@ static int32_t term(inputs *pool, double identity, double coefficient, rm_uncert
 }
 static int valid_range(const XLOPER12 *range) {
     return (range->xltype & ~(uint32_t)(xlbitXLFree | xlbitDLLFree)) == xltypeMulti && range->val.array.rows >= 1 &&
-        range->val.array.rows <= 1048576 && range->val.array.columns == 2 && range->val.array.lparray != NULL;
+        range->val.array.rows <= 1048576 && range->val.array.columns <= 16384 && (range->val.array.columns == 2 || (range->val.array.rows == 1 && range->val.array.columns >= 2 && range->val.array.columns % 2 == 0)) && range->val.array.lparray != NULL;
 }
 static int32_t decode(const XLOPER12 *range, inputs *pool, rm_uncertain **out) {
     const XLOPER12 *cells = range->val.array.lparray;
-    size_t rows = (size_t)range->val.array.rows;
+    size_t rows = (size_t)range->val.array.rows * (size_t)range->val.array.columns / 2;
     if (cells[0].xltype != xltypeNum || cells[1].xltype != xltypeNum || cells[1].val.num != 0) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
     int32_t status = rm_uncertain_exact(cells[0].val.num, out);
     double previous = 0;
@@ -109,7 +113,7 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     inputs pool = {0}; rm_uncertain *x = NULL; rm_uncertain *y = NULL; double number = NAN;
     if (valid_range(&left) != 0 && valid_range(&right) != 0) {
-        pool.capacity = (size_t)left.val.array.rows + (size_t)right.val.array.rows;
+        pool.capacity = (size_t)left.val.array.rows * (size_t)left.val.array.columns + (size_t)right.val.array.rows * (size_t)right.val.array.columns;
         pool.entries = calloc(pool.capacity, sizeof(*pool.entries));
         if (pool.entries != NULL) {
             status = decode(&left, &pool, &x);
@@ -123,6 +127,130 @@ static XLOPER12 *pair(XLOPER12 *a, XLOPER12 *b, pair_fn function) {
     if (status != RM_UNCERTAIN_OK) { return error_result(excel_error(status)); }
     if (!(number >= -DBL_MAX && number <= DBL_MAX)) { return error_result(xlerrNum); }
     result.xltype = xltypeNum; result.val.num = number; return &result;
+}
+/* Flattened affine rows [nominal,0,id,coefficient,...]; slices share identity columns. Results last until the next call on this thread. */
+static _Thread_local XLOPER12 *cells;
+static XLOPER12 *numbers(const double *values, size_t rows, size_t columns) {
+    if (values == NULL) { return error_result(xlerrValue); }
+    size_t count = rows * columns;
+    for (size_t i = 0; i < count; ++i) { if (!(values[i] >= -DBL_MAX && values[i] <= DBL_MAX)) { return error_result(xlerrNum); } }
+    free(cells); cells = calloc(count + 1, sizeof(*cells));
+    if (cells == NULL) { return error_result(xlerrValue); }
+    for (size_t i = 0; i < count; ++i) { cells[i].xltype = xltypeNum; cells[i].val.num = values[i]; }
+    result.xltype = xltypeMulti; result.val.array.lparray = cells;
+    result.val.array.rows = (int32_t)rows; result.val.array.columns = (int32_t)columns; return &result;
+}
+static int coerce(XLOPER12 *source, XLOPER12 *out) {
+    XLOPER12 kind = {.val.w = xltypeMulti, .xltype = xltypeInt}; XLOPER12 *args[] = {source, &kind};
+    return excel != NULL && source != NULL && excel(xlCoerce, out, 2, args) == xlretSuccess &&
+        (out->xltype & ~(uint32_t)xlbitXLFree) == xltypeMulti && out->val.array.lparray != NULL;
+}
+static void clear_pool(inputs *pool) {
+    for (size_t i = 0; i < pool->count; ++i) { rm_uncertain_free(pool->entries[i].value); }
+    free(pool->entries);
+}
+typedef int32_t (*unary_fn)(const rm_uncertain *, rm_uncertain **);
+static XLOPER12 *unary(XLOPER12 *a, XLOPER12 *b, unary_fn function) {
+    (void)b; XLOPER12 range = {0};
+    if (!coerce(a, &range)) { return error_result(xlerrValue); }
+    inputs pool = {0}; rm_uncertain *x = NULL; rm_uncertain *y = NULL;
+    pool.capacity = valid_range(&range) ? (size_t)range.val.array.rows * (size_t)range.val.array.columns : 0;
+    pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    double *values = calloc(pool.capacity * 2 + 2, sizeof(double));
+    if (pool.entries != NULL && values != NULL && pool.capacity != 0) {
+        status = decode(&range, &pool, &x);
+        if (status == 0) { status = function(x, &y); }
+        if (status == 0) { status = rm_uncertain_nominal(y, &values[0]); }
+        for (size_t i = 0; i < pool.count && status == 0; ++i) {
+            values[2 + 2*i] = pool.entries[i].identity;
+            status = rm_uncertain_derivative(y, pool.entries[i].value, &values[3 + 2*i]);
+        }
+    }
+    XLOPER12 *out = status == 0 ? numbers(values, 1, 2 + 2*pool.count) : error_result(excel_error(status));
+    free(values); rm_uncertain_free(x); rm_uncertain_free(y); clear_pool(&pool); release(&range); return out;
+}
+typedef int32_t (*matrix_fn)(rm_uncertain *const *, size_t, double *);
+static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
+    (void)b; XLOPER12 range = {0};
+    if (!coerce(a, &range)) { return error_result(xlerrValue); }
+    size_t n = range.val.array.rows > 0 && range.val.array.rows <= 4096 ? (size_t)range.val.array.rows : 0;
+    inputs pool = {0}; pool.capacity = n * (size_t)(range.val.array.columns > 0 ? range.val.array.columns : 0);
+    pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
+    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(rm_uncertain *)); double *values = calloc(n*n + 1, sizeof(double));
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    if (n != 0 && pool.entries != NULL && handles != NULL && values != NULL && range.val.array.columns >= 2) {
+        status = 0;
+        for (size_t i = 0; i < n && status == 0; ++i) {
+            XLOPER12 row = range; row.val.array.rows = 1; row.val.array.lparray += i * (size_t)range.val.array.columns;
+            status = valid_range(&row) ? decode(&row, &pool, &handles[i]) : RM_UNCERTAIN_DIMENSION_MISMATCH;
+        }
+        if (status == 0) { status = function(handles, n, values); }
+    }
+    XLOPER12 *out = status == 0 ? numbers(values, n, n) : error_result(excel_error(status));
+    if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }
+    free((void *)handles); free(values); clear_pool(&pool); release(&range); return out;
+}
+static double core_sqrt(double value) {
+    rm_uncertain *x = NULL; rm_uncertain *y = NULL; double out = NAN;
+    if (rm_uncertain_exact(value, &x) == 0 && rm_uncertain_sqrt(x, &y) == 0) { (void)rm_uncertain_nominal(y, &out); }
+    rm_uncertain_free(x); rm_uncertain_free(y); return out;
+}
+static void factor_covariance(const double *values, size_t n, double *lower) {
+    for (size_t i = 0; i < n; ++i) {
+        for (size_t j = 0; j <= i; ++j) {
+            double residual = i == j ? values[i*n+i] : 0.5*values[i*n+j] + 0.5*values[j*n+i];
+            for (size_t k = 0; k < j; ++k) { residual -= lower[i*n+k]*lower[j*n+k]; }
+            if (i == j) { lower[i*n+j] = core_sqrt(residual > 0 ? residual : 0); }
+            else if (lower[j*n+j] != 0) { lower[i*n+j] = residual/lower[j*n+j]; }
+        }
+    }
+}
+static int32_t encode_correlated(const double *means, const double *values, size_t n, double *lower, double *encoded, uint64_t identity) {
+    factor_covariance(values, n, lower);
+    for (size_t i = 0; i < n; ++i) {
+        encoded[i*(2+2*n)] = means[i];
+        for (size_t j = 0; j < n; ++j) {
+            encoded[i*(2+2*n)+2+2*j] = (double)(identity+j);
+            size_t index = i*n+j;
+            if (index >= n*n) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+            encoded[i*(2+2*n)+3+2*j] = lower[index];
+        }
+    }
+    return RM_UNCERTAIN_OK;
+}
+static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
+    for (size_t i = 0; i < count; ++i) {
+        if (range->val.array.lparray[i].xltype != xltypeNum) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+        out[i] = range->val.array.lparray[i].val.num;
+    }
+    return 0;
+}
+typedef int32_t (*correlated_fn)(const double *, const double *, size_t, rm_uncertain **);
+/* Upper-half identities are reserved for newly constructed correlated batches. */
+static _Atomic uint64_t next_identity = UINT64_C(4503599627370496);
+static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
+    XLOPER12 nom = {0}; XLOPER12 cov = {0};
+    if (!coerce(a, &nom)) { return error_result(xlerrValue); }
+    if (!coerce(b, &cov)) { release(&nom); return error_result(xlerrValue); }
+    size_t n = cov.val.array.rows > 0 && cov.val.array.rows <= 4096 ? (size_t)cov.val.array.rows : 0;
+    double *means = calloc(n + 1, sizeof(double)); double *values = calloc(n*n + 1, sizeof(double));
+    double *lower = calloc(n*n + 1, sizeof(double)); double *encoded = calloc((n+1)*(2+2*n), sizeof(double));
+    rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(rm_uncertain *)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    if (n != 0 && cov.val.array.columns == (int32_t)n && nom.val.array.rows > 0 && nom.val.array.columns > 0 &&
+        (size_t)nom.val.array.rows * (size_t)nom.val.array.columns == n && means != NULL && values != NULL && lower != NULL && encoded != NULL && handles != NULL) {
+        status = numeric_values(&cov, n*n, values);
+        if (status == 0) { status = numeric_values(&nom, n, means); }
+        if (status == 0) { status = function(means, values, n, handles); }
+        if (status == 0) {
+            uint64_t identity = atomic_fetch_add(&next_identity, n);
+            if (identity > UINT64_C(9007199254740991) - n) { status = RM_UNCERTAIN_VAR_ID_EXHAUSTED; }
+            else { status = encode_correlated(means, values, n, lower, encoded, identity); }
+        }
+    }
+    XLOPER12 *out = status == 0 ? numbers(encoded, n, 2+2*n) : error_result(excel_error(status));
+    if (handles != NULL) { for (size_t i = 0; i < n; ++i) { rm_uncertain_free(handles[i]); } }
+    free((void *)handles); free(means); free(values); free(lower); free(encoded); release(&nom); release(&cov); return out;
 }
 typedef XLOPER12 *xll_oper;
 #define UDF(name, id, shape, help) XLL_EXPORT xll_oper WINAPI xll_##name(xll_oper a, xll_oper b) { return (shape)(a, b, rm_uncertain_##name); }
