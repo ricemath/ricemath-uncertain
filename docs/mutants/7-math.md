@@ -66,3 +66,11 @@ zero timeouts and zero unviable: the new test alone kills all 20 transform mutan
 `tools/gate.sh` stops at its prerequisite check because the Rust target
 `aarch64-unknown-linux-gnu` is not installed; it cannot reach `GATE GREEN`
 in this environment. Formatting, mc clippy and no-default-feature clippy pass.
+
+A separate mc-enabled unit-test audit restricted to the five comparison
+locations reports five missed, matching precisely the five equivalences above.
+The default and mc-enabled Rust test suites pass, including doctests; every
+new test completes in under 0.01 seconds.
+The no-default-feature Rust suite and the repository lint-standard check pass.
+The production prefix of `src/math.rs` is byte-identical to its prior revision;
+all changes in that file are inside the existing `#[cfg(test)]` module.
