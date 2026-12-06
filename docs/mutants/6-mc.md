@@ -101,3 +101,10 @@ nice -n 10 tools/gate.sh
 
 The focused mutation check selects the library tests and the new integration
 file; the gate separately exercises all existing callers and feature modes.
+
+Gate validation reached the XLL Wine harness after all preceding stages passed,
+but Wine failed to create its server directory under read-only `/run/user/1000`.
+Setting `XDG_RUNTIME_DIR` and `TMPDIR` to a writable directory under `target/`
+did not change that path. The full gate therefore did not reach `GATE GREEN`;
+the XLL Wine harness remains unverified in this environment. An unchanged gate
+retry was stopped after the direct harness retry confirmed the same blocker.
