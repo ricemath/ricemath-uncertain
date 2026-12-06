@@ -12,31 +12,19 @@ function tarball = build_pkg(out_dir, mex_file)
     stage = fullfile(out_dir, name);
     inst = fullfile(stage, 'inst');
     mkdir(inst);
-    copy_into(fullfile(matlab_dir, 'src', '*.m'), inst);
-    copy_into(fullfile(matlab_dir, 'generated', '+ricemath'), fullfile(inst, '+ricemath'));
-    copy_into(mex_file, inst);
-    copy_into(fullfile(here, 'DESCRIPTION'), stage);
-    copy_into(fullfile(root, 'LICENSE-MIT'), stage);
-    copy_into(fullfile(root, 'LICENSE-APACHE'), stage);
-    copy_into(fullfile(root, 'LICENSE-MIT'), fullfile(stage, 'COPYING'));
+    copyfile(fullfile(matlab_dir, 'src', '*.m'), inst);
+    copyfile(fullfile(matlab_dir, 'generated', '+ricemath'), fullfile(inst, '+ricemath'));
+    copyfile(mex_file, inst);
+    copyfile(fullfile(here, 'DESCRIPTION'), stage);
+    copyfile(fullfile(root, 'LICENSE-MIT'), stage);
+    copyfile(fullfile(root, 'LICENSE-APACHE'), stage);
+    copyfile(fullfile(root, 'LICENSE-MIT'), fullfile(stage, 'COPYING'));
     write_index(fullfile(stage, 'INDEX'), mex_file);
     tar_file = fullfile(out_dir, [name '.tar']);
     tar(tar_file, name, out_dir);
     gzip(tar_file, out_dir);
     delete(tar_file);
     tarball = fullfile(out_dir, [name '.tar.gz']);
-end
-
-function copy_into(source, target)
-    % Copy a file, a glob or a folder; for a folder target is the new folder path.
-    if isfolder(source)
-        mkdir(target);
-        [ok, message] = copyfile(fullfile(source, '*'), target);
-    else
-        mkdir(target);
-        [ok, message] = copyfile(source, target);
-    end
-    assert(ok, 'build_pkg: cannot copy %s: %s', source, message);
 end
 
 function write_index(file, mex_file)
