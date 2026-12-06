@@ -79,3 +79,14 @@ the first uniform bins, and explicit cached-normal state consumption.
 Existing nearest-rank boundary tests and seeded-stream tests remain in place.
 The expected numbers in the new tests follow from exact integer or binary
 arithmetic; no sampled output was captured as a new reference.
+
+Verification commands (offline):
+
+```sh
+CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-uncertain -f src/mc.rs --no-shuffle -j 2 -o target/mutants-mc
+CARGO_NET_OFFLINE=true nice -n 10 cargo mutants -p ricemath-uncertain -f src/mc.rs --features mc --no-shuffle -j 2 --cargo-test-arg=--lib --cargo-test-arg=--test=mutants_6_mc -o target/mutants-mc-focused
+nice -n 10 tools/gate.sh
+```
+
+The focused mutation check selects the library tests and the new integration
+file; the gate separately exercises all existing callers and feature modes.
