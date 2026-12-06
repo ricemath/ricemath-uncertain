@@ -178,6 +178,7 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 - [Excel add-in](docs/excel.md)
 - [Excel XLL](docs/excel-xll.md)
 - Go: [standard-library-only Go module](go/) ports the public API.
+- MATLAB/Octave: functions over the C library; see [docs/matlab.md](docs/matlab.md).
 - Perl: [docs/perl.md](docs/perl.md) describes the pure-Perl dist in [perl/](perl/).
 
 ## Python
