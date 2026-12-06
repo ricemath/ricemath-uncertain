@@ -6,3 +6,4 @@ README conflict resolved with both binding entries; gate passed Clippy and the r
 The README diff against the merged base adds exactly the MATLAB binding bullet; focused Octave verification is running and the gate has passed the initial Rust tests.
 Focused docs checks passed, including deliberate output mismatch detection. Package smoke test exposed a stale gateway loaded during INDEX creation; clearing it before package loading and rerunning.
 Rust workspace doctests now pass (91 passed, zero failures), so the retained linker bus error has not reproduced. Investigating the package gateway lifetime before the installed-copy smoke call.
+Clearing the build-time gateway alone did not fix the package smoke call; comparing direct MEX calls with installed wrappers to isolate the path/cache interaction.
