@@ -69,7 +69,9 @@ def write_corrections(
             if old != new:
                 changes.append((old, new))
         print(
-            f"{len(changes)} value lines changed. A comparison of all rows against the pre-correction fixture proved that every nominal and every field other than derivatives/std_dev is unchanged.\n"
+            f"{len(changes)} value lines changed. A comparison of all rows against "
+            "the pre-correction fixture proved that every nominal and every field "
+            "other than derivatives/std_dev is unchanged.\n"
         )
         print("| Case | Function | Component | Old value | New value |\n|---|---|---|---|---|")
         for old, new in changes:
@@ -84,7 +86,8 @@ def write_corrections(
             ):
                 if previous != current:
                     print(
-                        f"| {new['id']} | {new['function']} | {component} | {previous} | {current} |"
+                        f"| {new['id']} | {new['function']} | {component} | "
+                        f"{previous} | {current} |"
                     )
     elif correction_section:
         print(correction_section.strip())
@@ -97,7 +100,9 @@ def _write_domains(cases: list[JsonRow]) -> None:
     """Print the domains section in report order."""
     print("# Math oracle fixtures\n")
     print(
-        f"{len(cases)} cases; 31 functions, 80 regular cases each (16 correlated compositions), plus 14 singular endpoints. No crate math implementation is called.\n"
+        f"{len(cases)} cases; 31 functions, 80 regular cases each "
+        "(16 correlated compositions), plus 14 singular endpoints. "
+        "No crate math implementation is called.\n"
     )
     print("## Domains and edge probes\n")
     print(
@@ -129,7 +134,9 @@ def _write_endpoints(cases: list[JsonRow], routes: list[list[JsonRow]]) -> None:
     for case, x, o in zip(cases, routes[0][1:], routes[1][1:], strict=False):
         if case.get("undefined_derivative"):
             print(
-                f"| {case['function']} | {case['nominals']} | {x['x_outcome']}: {x.get('exception', x.get('derivatives'))} | {o['o_outcome']}: {o.get('nominal', o.get('exception'))} |"
+                f"| {case['function']} | {case['nominals']} | {x['x_outcome']}: "
+                f"{x.get('exception', x.get('derivatives'))} | {o['o_outcome']}: "
+                f"{o.get('nominal', o.get('exception'))} |"
             )
 
 
@@ -204,7 +211,8 @@ def _write_skips(routes: list[list[JsonRow]]) -> None:
     for x, o in zip(routes[0][1:], routes[1][1:], strict=False):
         for component, reason in x["x_skip"].items():
             print(
-                f"| {x['id']} | {x['function']} | {component} | {reason} | {components(x)[component]} | {components(o)[component]} |"
+                f"| {x['id']} | {x['function']} | {component} | {reason} | "
+                f"{components(x)[component]} | {components(o)[component]} |"
             )
     print()
 
@@ -238,7 +246,8 @@ def _write_tolerances(measurements: dict[str, Any]) -> None:
             )
             reason = "Measured rounding of the compared components after explicit skips."
             print(
-                f"| {route.upper()} | {function} | {float(value):.17g} | {tolerance:.17g} | {reason} |"
+                f"| {route.upper()} | {function} | {float(value):.17g} | "
+                f"{tolerance:.17g} | {reason} |"
             )
     print("All X overrides are at most 1e-9; the independent O comparison remains required.\n")
 
