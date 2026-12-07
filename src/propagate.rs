@@ -76,7 +76,7 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
 
     fn combine_dual<const K: usize>(inputs: &[&Self; K], result: &Dual<T, K>) -> Self {
         let mut out = Self::exact(result.value());
-        for (arg, g) in inputs.iter().zip(gradient.iter()) {
+        for (arg, g) in inputs.iter().zip(result.parts().iter()) {
             if *g == k(0.0) {
                 continue;
             }
