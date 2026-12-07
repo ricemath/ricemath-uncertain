@@ -2,7 +2,7 @@
 //! reports as equivalent or as timeouts (see docs/mutants/11-math.md).
 //! Expected values come from exact mathematics: the digamma recurrence
 //! psi(x + 1) = psi(x) + 1/x, signs, zero and undefined (NaN) slopes.
-//! The tolerance is the one in the header of tests/fixtures/math_o.jsonl.
+//! The tolerance is the one in the header of `tests/fixtures/math_o.jsonl`.
 
 use ricemath_uncertain::UncertainN;
 
