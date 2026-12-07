@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 12:33:15 UTC
+Updated: 2026-12-07 18:51:49 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 94
-Commits to the 500 close: 406
+Commits main..dev-003: 97
+Commits to the 500 close: 403
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 119 | 1 | 1 | 0 |
+| 122 | 1 | 1 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `UNCERTAIN-OWNER-FIX-CRATES-IO-PACKAGE-AND-RELEASE-WORKFLOW`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
