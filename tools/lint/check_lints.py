@@ -105,7 +105,11 @@ TABLES = (
 def files(root: Path) -> Iterator[Path]:
     """Yield source files without entering build or dependency directories."""
     for parent, directories, names in os.walk(root):
-        directories[:] = sorted(name for name in directories if name not in SKIP)
+        parent_path = Path(parent)
+        directories[:] = sorted(
+            name for name in directories
+            if name not in SKIP and not (parent_path.name == "vendor" and name == "generated")
+        )
         for name in sorted(names):
             path = Path(parent) / name
             if not path.is_symlink():
@@ -359,9 +363,19 @@ def self_test(root: Path) -> list[str]:
     with tempfile.TemporaryDirectory(prefix="lint-standard-") as directory:
         copy = Path(directory) / "repo"
         shutil.copytree(root, copy, ignore=shutil.ignore_patterns(*SKIP), symlinks=True)
-        faults, _ = check(copy)
+        faults, base_total = check(copy)
         if faults:
             return faults
+        vendor_file = copy / "vendor/generated/lint-probe.rs"
+        vendor_file.parent.mkdir(parents=True, exist_ok=True)
+        vendor_file.write_text(
+            '#[allow(dead_code)]\n#[expect(clippy::unwrap_used, reason = "vendor")]\n'
+            'fn vendor_probe() {}\n',
+            encoding="utf-8",
+        )
+        vendor_faults, vendor_total = check(copy)
+        if vendor_faults or vendor_total != base_total:
+            return ["check_lints: vendor/generated: lint inventory changed"]
         mutations = [
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             (
