@@ -16,7 +16,7 @@ def test_public_stubs() -> None:
     """When public API is inspected, then its stub names every parameter."""
     tree = ast.parse((PACKAGE.parent / "pyrmuncertain" / "_native_pyo3.pyi").read_text())
     definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
-    public = set(native.__all__) - {"__version__"}
+    public = set(vars(native)["__all__"]) - {"__version__"}
     assert public == set(definitions)
     classes = {"Uncertain", "McResult", "LengthMismatchError"}
     errors = {name for name in public if name.endswith("Error")} - {"LengthMismatchError"}
