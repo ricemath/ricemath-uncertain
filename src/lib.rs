@@ -27,6 +27,10 @@ mod fixed;
 pub use fixed::UncertainN;
 
 mod propagate;
+#[cfg(feature = "alloc")]
+mod numeric;
+#[cfg(feature = "alloc")]
+pub use numeric::NumericError;
 
 mod batch;
 #[cfg(feature = "simd")]

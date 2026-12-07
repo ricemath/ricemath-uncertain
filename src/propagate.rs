@@ -76,7 +76,7 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
 
     fn combine_dual<const K: usize>(inputs: &[&Self; K], result: &Dual<T, K>) -> Self {
         let mut out = Self::exact(result.value());
-        for (arg, g) in inputs.iter().zip(result.parts().iter()) {
+        for (arg, g) in inputs.iter().zip(gradient.iter()) {
             if *g == k(0.0) {
                 continue;
             }
@@ -172,8 +172,17 @@ mod dynamic {
     }
 
     fn combine<const K: usize>(inputs: &[&Uncertain; K], result: &Dual<f64, K>) -> Uncertain {
+        combine_gradient(inputs, result.value(), result.parts())
+    }
+
+    /// Builds the result from the value and the gradient over `inputs`.
+    pub(crate) fn combine_gradient(
+        inputs: &[&Uncertain],
+        value: f64,
+        gradient: &[f64],
+    ) -> Uncertain {
         let mut terms = Vec::new();
-        for (arg, g) in inputs.iter().zip(result.parts().iter()) {
+        for (arg, g) in inputs.iter().zip(gradient.iter()) {
             if *g == 0.0 {
                 continue;
             }
@@ -191,6 +200,9 @@ mod dynamic {
             }
         }
         parts.retain(|p| p.1 != 0.0);
-        Uncertain::from_terms(result.value(), &parts)
+        Uncertain::from_terms(value, &parts)
     }
 }
+
+#[cfg(feature = "alloc")]
+pub(crate) use dynamic::combine_gradient;
