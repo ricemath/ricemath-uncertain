@@ -1,27 +1,57 @@
-"""First-order uncertainty propagation through the ricemath C library."""
+"""First-order uncertainty propagation through the ricemath Rust core.
 
-from ._errors import (
-    DimensionMismatchError,
-    InvalidStdDevError,
-    NonFiniteCovarianceError,
-    NotAnInputError,
-    NotPositiveSemidefiniteError,
-    NotSymmetricError,
-    UncertainError,
-    VarIdExhaustedError,
-)
-from ._mc import McResult, monte_carlo
-from ._native import LibraryNotFoundError, lib
-from ._value import (
-    Uncertain,
-    correlated_values,
-    correlation,
-    covariance,
-    covariance_matrix,
-    erf,
-    erfc,
-    gamma,
-)
+The wheel holds the compiled module `_native_pyo3`. Without it (a source checkout), the
+package uses the ctypes layer `_ctypes` over a self-built C library. Both expose the same names.
+"""
+
+from ._library_error import LibraryNotFoundError
+
+try:
+    from ._native_pyo3 import (
+        DimensionMismatchError,
+        InvalidStdDevError,
+        McResult,
+        NonFiniteCovarianceError,
+        NotAnInputError,
+        NotPositiveSemidefiniteError,
+        NotSymmetricError,
+        Uncertain,
+        UncertainError,
+        VarIdExhaustedError,
+        __version__,
+        correlated_values,
+        correlation,
+        covariance,
+        covariance_matrix,
+        erf,
+        erfc,
+        gamma,
+        monte_carlo,
+    )
+except ModuleNotFoundError as error:
+    if error.name != f"{__name__}._native_pyo3":
+        raise
+    from ._ctypes import (
+        DimensionMismatchError,
+        InvalidStdDevError,
+        McResult,
+        NonFiniteCovarianceError,
+        NotAnInputError,
+        NotPositiveSemidefiniteError,
+        NotSymmetricError,
+        Uncertain,
+        UncertainError,
+        VarIdExhaustedError,
+        __version__,
+        correlated_values,
+        correlation,
+        covariance,
+        covariance_matrix,
+        erf,
+        erfc,
+        gamma,
+        monte_carlo,
+    )
 
 __all__ = [
     "DimensionMismatchError",
@@ -45,4 +75,3 @@ __all__ = [
     "gamma",
     "monte_carlo",
 ]
-__version__: str = lib.rm_uncertain_version().decode("ascii")
