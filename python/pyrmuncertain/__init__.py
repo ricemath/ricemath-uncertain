@@ -7,7 +7,7 @@ package uses the ctypes layer `_ctypes` over a self-built C library. Both expose
 from ._library_error import LibraryNotFoundError
 
 try:
-    from ._native_pyo3 import (
+    from ._native_pyo3 import (  # pyright: ignore[reportMissingModuleSource]
         DimensionMismatchError,
         InvalidStdDevError,
         McResult,

@@ -7,7 +7,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from pyrmuncertain import _native_pyo3 as native
+from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 
 PACKAGE = Path(__file__).resolve().parents[1]
 

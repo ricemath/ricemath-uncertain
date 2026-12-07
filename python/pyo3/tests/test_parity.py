@@ -1,18 +1,19 @@
 """Given the ctypes layer and the pyo3 module, every public name matches in both."""
 
 import inspect
+from collections.abc import Callable
 
 import pyrmuncertain
 import pytest
 from pyrmuncertain import _ctypes as ctypes
-from pyrmuncertain import _native_pyo3 as native
+from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 from pyrmuncertain._errors import _ERRORS
 
 PUBLIC = sorted(set(ctypes.__all__) - {"__version__"})
 ERRORS = [name for name in PUBLIC if name.endswith("Error")]
 
 
-def parameters(obj: object) -> list[str]:
+def parameters(obj: Callable[..., object]) -> list[str]:
     """Return the parameter names of a callable, without self and cls."""
     return [p for p in inspect.signature(obj).parameters if p not in {"self", "cls"}]
 
