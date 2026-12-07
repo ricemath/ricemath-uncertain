@@ -6,10 +6,13 @@
 )]
 use core::cell::Cell;
 use num_core::{Dual, Scalar};
-use ricemath_uncertain::{Uncertain, UncertainN, correlated_values, covariance};
+use ricemath_uncertain::UncertainN;
+#[cfg(feature = "alloc")]
+use ricemath_uncertain::{Uncertain, correlated_values, covariance};
 use serde_json::Value;
 use std::process::Command;
 
+#[cfg(feature = "alloc")]
 type D<const K: usize> = Dual<f64, K>;
 
 fn case(name: &str) -> Value {
@@ -50,6 +53,7 @@ fn cov_matrix(c: &Value) -> Vec<Vec<f64>> {
 }
 
 /// Compares values, standard deviations and the output covariance matrix with the oracle.
+#[cfg(feature = "alloc")]
 fn compare(c: &Value, outputs: &[Uncertain]) {
     let results = c["results"].as_array().unwrap();
     assert_eq!(results.len(), outputs.len());
@@ -84,10 +88,12 @@ fn compare(c: &Value, outputs: &[Uncertain]) {
     }
 }
 
+#[cfg(feature = "alloc")]
 fn inputs_of(c: &Value) -> Vec<Uncertain> {
     correlated_values(&nominals(c), &cov_matrix(c)).unwrap()
 }
 
+#[cfg(feature = "alloc")]
 #[test]
 fn exact_propagation_matches_values_gradients_and_covariances() {
     let c = case("product_quotient");
@@ -185,19 +191,23 @@ fn fixed_size_propagation_matches_the_oracle() {
 
 #[test]
 fn input_identity_and_output_covariance_are_preserved() {
-    let x = Uncertain::new(3.0, 0.1).unwrap();
-    let y = Uncertain::new(2.0, 0.2).unwrap();
-    let a = &x + &y;
-    let b = &x - &y;
-    let [p, s] = Uncertain::propagate_many([&a, &b], |[u, w]| Ok::<_, ()>([u * w, u + w])).unwrap();
-    // p = x^2 - y^2 and s = 2x, so cov(p, s) = 2x * 2x * var(x).
-    assert!((covariance(&p, &s) - 6.0 * 2.0 * 0.01).abs() < 1e-12);
-    assert!((p.variance() - (36.0 * 0.01 + 16.0 * 0.04)).abs() < 1e-12);
-    let sq = Uncertain::propagate([&x, &x], |[u, w]| Ok::<_, ()>(u * w)).unwrap();
-    assert_eq!(sq.derivatives().len(), 1);
-    assert!((sq.std_dev() - 0.6).abs() < 1e-12);
-    let ids: Vec<_> = p.derivatives().map(|(id, _)| id).collect();
-    assert!(ids.windows(2).all(|w| w[0] < w[1]), "sorted by identity");
+    #[cfg(feature = "alloc")]
+    {
+        let x = Uncertain::new(3.0, 0.1).unwrap();
+        let y = Uncertain::new(2.0, 0.2).unwrap();
+        let a = &x + &y;
+        let b = &x - &y;
+        let [p, s] =
+            Uncertain::propagate_many([&a, &b], |[u, w]| Ok::<_, ()>([u * w, u + w])).unwrap();
+        // p = x^2 - y^2 and s = 2x, so cov(p, s) = 2x * 2x * var(x).
+        assert!((covariance(&p, &s) - 6.0 * 2.0 * 0.01).abs() < 1e-12);
+        assert!((p.variance() - (36.0 * 0.01 + 16.0 * 0.04)).abs() < 1e-12);
+        let sq = Uncertain::propagate([&x, &x], |[u, w]| Ok::<_, ()>(u * w)).unwrap();
+        assert_eq!(sq.derivatives().len(), 1);
+        assert!((sq.std_dev() - 0.6).abs() < 1e-12);
+        let ids: Vec<_> = p.derivatives().map(|(id, _)| id).collect();
+        assert!(ids.windows(2).all(|w| w[0] < w[1]), "sorted by identity");
+    }
 
     let fx = UncertainN::<f64, 2>::input(0, 3.0, 0.1).unwrap();
     let fy = UncertainN::<f64, 2>::input(1, 2.0, 0.2).unwrap();
@@ -210,20 +220,23 @@ fn input_identity_and_output_covariance_are_preserved() {
 
 #[test]
 fn inactive_gradients_do_not_create_or_hide_nan() {
-    let x = Uncertain::new(0.0, 0.1).unwrap();
-    let wild = x.ln(); // derivative is not finite at zero
-    assert!(wild.derivatives().any(|(_, d)| !d.is_finite()));
-    let z = Uncertain::new(1.5, 0.1).unwrap();
-    let r = Uncertain::propagate([&z, &wild], |[a, _]| Ok::<_, ()>(a * a)).unwrap();
-    assert!(r.derivatives().all(|(_, d)| d.is_finite()));
-    assert!((r.std_dev() - 0.3).abs() < 1e-12);
+    #[cfg(feature = "alloc")]
+    {
+        let x = Uncertain::new(0.0, 0.1).unwrap();
+        let wild = x.ln(); // derivative is not finite at zero
+        assert!(wild.derivatives().any(|(_, d)| !d.is_finite()));
+        let z = Uncertain::new(1.5, 0.1).unwrap();
+        let r = Uncertain::propagate([&z, &wild], |[a, _]| Ok::<_, ()>(a * a)).unwrap();
+        assert!(r.derivatives().all(|(_, d)| d.is_finite()));
+        assert!((r.std_dev() - 0.3).abs() < 1e-12);
 
-    let neg = Uncertain::new(-1.0, 0.1).unwrap();
-    let r = Uncertain::propagate([&z, &neg], |[a, b]| Ok::<_, ()>(a + b.sqrt())).unwrap();
-    assert!(r.nominal().is_nan());
-    let nan_count = r.derivatives().filter(|(_, d)| d.is_nan()).count();
-    assert_eq!(nan_count, 1, "only the undefined argument's input is NaN");
-    assert!(r.derivatives().any(|(_, d)| d == 1.0));
+        let neg = Uncertain::new(-1.0, 0.1).unwrap();
+        let r = Uncertain::propagate([&z, &neg], |[a, b]| Ok::<_, ()>(a + b.sqrt())).unwrap();
+        assert!(r.nominal().is_nan());
+        let nan_count = r.derivatives().filter(|(_, d)| d.is_nan()).count();
+        assert_eq!(nan_count, 1, "only the undefined argument's input is NaN");
+        assert!(r.derivatives().any(|(_, d)| d == 1.0));
+    }
 
     let fz = UncertainN::<f64, 2>::input(0, 1.5, 0.1).unwrap();
     let fneg = UncertainN::<f64, 2>::input(1, -1.0, 0.1).unwrap();
@@ -234,18 +247,22 @@ fn inactive_gradients_do_not_create_or_hide_nan() {
 
 #[test]
 fn propagation_returns_function_errors_and_calls_once() {
-    let x = Uncertain::new(1.0, 0.1).unwrap();
-    let err = Uncertain::propagate([&x], |_| Err::<D<1>, _>("domain")).unwrap_err();
-    assert_eq!(err, "domain");
-    let err = Uncertain::propagate_many([&x], |_| Err::<[D<1>; 2], _>(7_u8)).unwrap_err();
-    assert_eq!(err, 7);
     let calls = Cell::new(0);
-    let out = Uncertain::propagate_many([&x], |[a]| {
-        calls.set(calls.get() + 1);
-        Ok::<_, ()>([a, a * a])
-    })
-    .unwrap();
-    assert_eq!((calls.get(), out.len()), (1, 2));
+    #[cfg(feature = "alloc")]
+    {
+        let x = Uncertain::new(1.0, 0.1).unwrap();
+        let err = Uncertain::propagate([&x], |_| Err::<D<1>, _>("domain")).unwrap_err();
+        assert_eq!(err, "domain");
+        let err = Uncertain::propagate_many([&x], |_| Err::<[D<1>; 2], _>(7_u8)).unwrap_err();
+        assert_eq!(err, 7);
+        let out = Uncertain::propagate_many([&x], |[a]| {
+            calls.set(calls.get() + 1);
+            Ok::<_, ()>([a, a * a])
+        })
+        .unwrap();
+        assert_eq!((calls.get(), out.len()), (1, 2));
+    }
+
     let fx = UncertainN::<f32, 1>::input(0, 1.0, 0.1).unwrap();
     calls.set(0);
     let r = UncertainN::propagate([&fx], |[a]| {
