@@ -32,10 +32,7 @@ def test_wheel_content() -> None:
     with zipfile.ZipFile(wheel()) as archive:
         names = archive.namelist()
     assert any(re.fullmatch(r"pyrmuncertain/_native_pyo3\.(.*\.)?(so|pyd)", n) for n in names)
-    assert any(
-        n == "pyrmuncertain/_native_pyo3.pyi"
-        for n in names
-    ), names
+    assert any(n == "pyrmuncertain/_native_pyo3.pyi" for n in names), names
     assert any(n.endswith("py.typed") for n in names), names
 
 

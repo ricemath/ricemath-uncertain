@@ -2,6 +2,7 @@
 
 import inspect
 
+import pyrmuncertain
 import pytest
 from pyrmuncertain import _ctypes as ctypes
 from pyrmuncertain import _native_pyo3 as native
@@ -49,7 +50,5 @@ def test_same_error_classes(name: str) -> None:
 
 def test_package_uses_pyo3() -> None:
     """Given the compiled module is importable, when pyrmuncertain loads, then it is in use."""
-    import pyrmuncertain
-
     assert pyrmuncertain.Uncertain is native.Uncertain
     assert pyrmuncertain.UncertainError is native.UncertainError

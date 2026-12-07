@@ -5,8 +5,8 @@ import math
 import operator
 import struct
 
-from pyrmuncertain import _ctypes as ctypes
 import pytest
+from pyrmuncertain import _ctypes as ctypes
 from pyrmuncertain import _native_pyo3 as native
 
 
