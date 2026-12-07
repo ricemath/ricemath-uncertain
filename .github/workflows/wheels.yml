@@ -2,9 +2,9 @@
 # pyrmuncertain._native_pyo3 (abi3, Python 3.11+) with the ctypes layer as fallback.
 # This workflow builds and tests wheels and keeps them as a workflow artifact only:
 # it has no publish step and uses no secret. The owner uploads to PyPI by hand.
-# The commit hashes of actions/checkout, actions/setup-python and actions/upload-artifact were
-# not read from the upstream tags in the authoring session, and PyO3/maturin-action is named by
-# its major tag: pin and check every action against its tag before the first run.
+# The commit hashes of actions/checkout and actions/upload-artifact were not read from the
+# upstream tags in the authoring session, and actions/setup-python and PyO3/maturin-action are
+# named by their major tag: pin and check every action against its tag before the first run.
 name: wheels
 on:
   push:
