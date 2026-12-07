@@ -2,7 +2,6 @@ from collections.abc import Buffer, Callable, Sequence
 from types import NotImplementedType
 
 __version__: str
-__all__: list[str]
 
 class LengthMismatchError(ValueError):
     lengths: tuple[int, int, int, int, int, int, int]
