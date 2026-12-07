@@ -7,7 +7,7 @@ import sys
 import timeit
 from array import array
 
-import ricemath_uncertain as ct
+import pyrmuncertain as ct
 import ricemath_uncertain_pyo3 as pyo
 
 

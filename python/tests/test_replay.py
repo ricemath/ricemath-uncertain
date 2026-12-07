@@ -4,8 +4,8 @@ import json
 import os
 from pathlib import Path
 
+import pyrmuncertain as u
 import pytest
-import ricemath_uncertain as u
 from replay_support import bits, case_result, evaluate, load_cases
 
 

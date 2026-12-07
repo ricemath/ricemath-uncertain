@@ -2,8 +2,8 @@
 
 import struct
 
+import pyrmuncertain as ctypes
 import pytest
-import ricemath_uncertain as ctypes
 import ricemath_uncertain_pyo3 as native
 
 UNARY = [
