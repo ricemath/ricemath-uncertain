@@ -89,7 +89,7 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
                 }
                 if let (Some(od), Some(os)) = (out.derivatives.get_mut(j), out.std_devs.get_mut(j))
                 {
-                    *od = *od + *g * *d;
+                    *od += *g * *d;
                     if *os == k(0.0) {
                         *os = *s;
                     }
@@ -191,6 +191,6 @@ mod dynamic {
             }
         }
         parts.retain(|p| p.1 != 0.0);
-        Uncertain::from_terms(result.value(), parts)
+        Uncertain::from_terms(result.value(), &parts)
     }
 }

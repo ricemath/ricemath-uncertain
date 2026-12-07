@@ -1104,7 +1104,7 @@ impl Uncertain {
     }
 
     /// Builds a value from terms sorted by id with no zero derivative.
-    pub(crate) fn from_terms(nominal: f64, parts: Vec<(VarId, f64, f64)>) -> Self {
+    pub(crate) fn from_terms(nominal: f64, parts: &[(VarId, f64, f64)]) -> Self {
         Self {
             nominal,
             derivatives: parts.iter().map(|p| (p.0, p.1)).collect(),
