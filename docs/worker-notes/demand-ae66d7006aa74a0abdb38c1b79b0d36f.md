@@ -6,3 +6,4 @@ the 3 TIMEOUT mutants in docs/mutants/9-math.md, then run cargo mutants (if pres
 Tests only; no change to src/ outside #[cfg(test)].
 
 - Read sources and rules.
+- Wrote tests/mutants_9_math.rs (public-API boundary checks); running it.
