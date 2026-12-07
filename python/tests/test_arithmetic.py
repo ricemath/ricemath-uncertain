@@ -11,9 +11,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-import ricemath_uncertain as u
-from ricemath_uncertain._errors import check
-from ricemath_uncertain._native import lib
+import pyrmuncertain as u
+from pyrmuncertain._errors import check
+from pyrmuncertain._native import lib
 
 
 class _NativeInput(u.Uncertain):

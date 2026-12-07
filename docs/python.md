@@ -39,7 +39,7 @@ A missing or unloadable library raises `LibraryNotFoundError` at import time.
 ## API
 
 All C function names below have the prefix `rm_uncertain_`. The tables cover
-every name exported by `ricemath_uncertain.__all__` and the public methods of
+every name exported by `pyrmuncertain.__all__` and the public methods of
 `Uncertain`. C statuses are translated into exceptions; callers receive Python
 objects and numbers rather than status/output-pointer pairs.
 

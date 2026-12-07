@@ -6,8 +6,8 @@ import struct
 from pathlib import Path
 
 import pytest
-import ricemath_uncertain as u
-from ricemath_uncertain._native import lib
+import pyrmuncertain as u
+from pyrmuncertain._native import lib
 
 _METHODS = (
     "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "

@@ -183,7 +183,7 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 
 ## Python
 
-The `ricemath_uncertain` package in `python/` binds the whole C API with ctypes
+The `pyrmuncertain` package in `python/` binds the whole C API with ctypes
 (standard library only), replayed bit for bit against the Rust core. It is not
 published. See [Python setup, API and example](docs/python.md).
 

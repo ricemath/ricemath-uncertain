@@ -5,7 +5,7 @@ import math
 import struct
 
 import pytest
-import ricemath_uncertain as u
+import pyrmuncertain as u
 from replay_support import ROOT, evaluate, load_cases
 
 

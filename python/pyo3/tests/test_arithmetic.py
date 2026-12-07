@@ -6,7 +6,7 @@ import operator
 import struct
 
 import pytest
-import ricemath_uncertain as ctypes
+import pyrmuncertain as ctypes
 import ricemath_uncertain_pyo3 as native
 
 
