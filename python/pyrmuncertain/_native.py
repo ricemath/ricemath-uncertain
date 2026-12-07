@@ -5,10 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """The configured or repository-local C library could not be loaded."""
-
+from ._library_error import LibraryNotFoundError
 
 rm_uncertain_mc_fn = c.CFUNCTYPE(c.c_double, c.POINTER(c.c_double), c.c_size_t, c.c_void_p)
 

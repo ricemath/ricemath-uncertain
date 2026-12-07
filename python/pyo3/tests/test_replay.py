@@ -7,7 +7,7 @@ import os
 from array import array
 from pathlib import Path
 
-import ricemath_uncertain_pyo3 as native
+from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 
 ROOT = Path(__file__).resolve().parents[3]
 _SPEC = importlib.util.spec_from_file_location(

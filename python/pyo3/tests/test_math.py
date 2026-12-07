@@ -2,9 +2,9 @@
 
 import struct
 
-import pyrmuncertain as ctypes
 import pytest
-import ricemath_uncertain_pyo3 as native
+from pyrmuncertain import _ctypes as ctypes
+from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 
 UNARY = [
     "exp",
@@ -59,7 +59,8 @@ def test_unary(name: str) -> None:
 
 def test_acosh_and_binary() -> None:
     """Given inputs, when acosh and two-operand methods run, then the bits match ctypes."""
-    same(native.Uncertain(1.5, 0.1).acosh(), ctypes.Uncertain(1.5, 0.1).acosh())
+    acosh = ctypes.Uncertain(1.5, 0.1).acosh()  # pyright: ignore[reportAttributeAccessIssue]
+    same(native.Uncertain(1.5, 0.1).acosh(), acosh)
     (a, b), (c, d) = pair(native), pair(ctypes)
     for name in ("pow", "atan2", "hypot"):
         same(getattr(a, name)(b), getattr(c, name)(d))
