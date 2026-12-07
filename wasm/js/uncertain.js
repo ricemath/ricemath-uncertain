@@ -137,11 +137,28 @@ for (const name of ['log', 'powf', 'powi']) {
     return call(this[stateKey], name, [this[handleKey], argument]);
   };
 }
+/** File name of the module that the npm package ships next to this file. */
+const packagedModule = 'ricemath_uncertain_wasm.wasm';
+/** Read the packaged module: the file system in Node, fetch in a browser.
+ * @returns {Promise<ArrayBuffer | ArrayBufferView>}
+ */
+async function packagedBytes() {
+  const url = new URL(packagedModule, import.meta.url);
+  if (url.protocol === 'file:') {
+    const [{ readFile }, { fileURLToPath }] = await Promise.all([import('node:fs/promises'), import('node:url')]);
+    return readFile(fileURLToPath(url));
+  }
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Cannot fetch ${url.href}: HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
 /** Instantiate an independent module with a host callback table.
- * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} source
+ * With no argument, load the module packaged next to this file.
+ * @param {ArrayBuffer | ArrayBufferView | WebAssembly.Module} [source]
  * @returns {Promise<UncertainModule>}
  */
 export async function load(source) {
+  if (source === undefined) source = await packagedBytes();
   const callbacks = /** @type {Map<number, (values: Float64Array) => number>} */ (new Map()),
     errors = /** @type {Map<number, unknown>} */ (new Map());
   let nextCallback = 1;
