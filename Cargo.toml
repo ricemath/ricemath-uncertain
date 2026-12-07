@@ -21,7 +21,7 @@ include = [
     "/docs/monte-carlo.md", "/docs/mutants/math.md", "/docs/validation/**",
     "/docs/validation-report.json", "/tools/oracle/cases_arith.json",
     "/tools/oracle/cases_math.json", "/tools/check_core_snapshot.py",
-    "/tools/lint/check_fn_docs.py", "/vendor/generated/num-core/**",
+    "/tools/lint/check_fn_docs.py",
 ]
 
 [features]
