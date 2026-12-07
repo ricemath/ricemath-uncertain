@@ -1,4 +1,5 @@
 //! Tests of numerical propagation against the oracle fixture and exact propagation.
+#![cfg(feature = "alloc")]
 use ricemath_uncertain::{NumericError, Uncertain, correlated_values, covariance};
 use serde_json::Value;
 
