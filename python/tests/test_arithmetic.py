@@ -10,8 +10,8 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-import pytest
 import pyrmuncertain as u
+import pytest
 from pyrmuncertain._errors import check
 from pyrmuncertain._native import lib
 

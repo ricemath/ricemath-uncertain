@@ -53,9 +53,7 @@ SCALAR = {
 }
 
 
-def _unary(
-    op: str, left: pyrmuncertain.Uncertain, api: ModuleType
-) -> pyrmuncertain.Uncertain:
+def _unary(op: str, left: pyrmuncertain.Uncertain, api: ModuleType) -> pyrmuncertain.Uncertain:
     """Apply neg (unary minus), a module function (erf, erfc, gamma) or a method."""
     if op == "neg":
         return -left
@@ -64,9 +62,7 @@ def _unary(
     return getattr(left, op)()
 
 
-def evaluate(
-    node: dict, inputs: list, api: ModuleType = pyrmuncertain
-) -> pyrmuncertain.Uncertain:
+def evaluate(node: dict, inputs: list, api: ModuleType = pyrmuncertain) -> pyrmuncertain.Uncertain:
     """Build the value of an expression node, operation for operation as the Rust core does."""
     if "input" in node:
         return inputs[node["input"]]

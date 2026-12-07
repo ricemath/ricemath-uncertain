@@ -5,8 +5,8 @@ import math
 import struct
 from pathlib import Path
 
-import pytest
 import pyrmuncertain as u
+import pytest
 from pyrmuncertain._native import lib
 
 _METHODS = (

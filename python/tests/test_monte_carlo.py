@@ -6,8 +6,8 @@ import os
 import struct
 from pathlib import Path
 
-import pytest
 import pyrmuncertain as u
+import pytest
 
 
 def test_core_runs() -> None:

@@ -2,8 +2,8 @@
 
 import math
 
-import pytest
 import pyrmuncertain as u
+import pytest
 
 
 def test_round_trip() -> None:

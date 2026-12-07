@@ -3,8 +3,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 
-import pytest
 import pyrmuncertain as u
+import pytest
 from replay_support import bits, case_result, load_cases
 
 
