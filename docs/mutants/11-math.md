@@ -72,4 +72,4 @@ listed lines (`--re 'src/math.rs:(182|221|263|280|286|288|307|318|319|320):'`), 
 new test file in place: "54 mutants tested in 8m: 25 missed, 25 caught, 1 unviable,
 3 timeouts". The 25 MISSED are exactly the 25 of tables 1 and 2, and the 3 TIMEOUT are
 those of table 3. The second audit, `--re 'src/math.rs:(318|319|320):' --features mc`,
-checks table 2: MC-AUDIT-RESULT
+checks table 2: "20 mutants tested in 4m: 20 caught".
