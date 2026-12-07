@@ -41,6 +41,25 @@ const api = await load(await (await fetch(url)).arrayBuffer());
 independent instance. The gate tests Node; it does not test a browser.
 One instance runs one call at a time, with no threads.
 
+## npm package
+
+`wasm/js/` is the npm package `@ricemath/uncertain` (Node 22 or later). The script
+`wasm/build-npm.sh` builds the release module and copies it, as
+`ricemath_uncertain_wasm.wasm`, with `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into
+`wasm/js/`; these copies are git-ignored. `load()` with no argument loads that packaged
+module next to `uncertain.js` (`readFile` in Node, `fetch` in a browser):
+
+```js
+import { load } from '@ricemath/uncertain';
+
+const api = await load();
+```
+
+`node --test wasm/tests/package.mjs` packs the folder, installs the tarball offline into a
+temporary folder and checks `load()` and `load(bytes)` against a recorded fixture result.
+The workflow `.github/workflows/npm.yml` publishes on a tag `npm-v*` with npm trusted
+publishing (OIDC, no token secret).
+
 ## Names, values and ownership
 
 Wrapper names use camelCase after removing `rm_uncertain_`: `exp_m1` becomes
