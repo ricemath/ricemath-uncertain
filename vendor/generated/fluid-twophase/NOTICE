@@ -1,0 +1,27 @@
+ricemath-fluid-twophase
+Copyright (c) 2026 Kevin J. Rice
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+
+Third-party material used to design and check this crate. No third-party code is in this
+repository: the Rust code is written new from the mathematical relations.
+
+1. The formulas are the two-phase flow relations as the literature commonly quotes them. No
+   text source was read for the seed; the papers and books are cited in spec/*.yaml as not
+   read.
+
+2. fluids (Python package), version 1.3.1, MIT
+   Named by the plan of the crate as a source. Its functions were called only to compute route X
+   values of the fixtures (homogeneous, Zivi, Smith, Chisholm_voidage, Armand,
+   Lockhart_Martinelli_Xtt, gas_liquid_viscosity, Steiner, Muller_Steinhagen_Heck,
+   friction_factor). Its source was not read, and no code of it is in this repository.
+
+3. mpmath (Python package), version 1.4.1, BSD-3-Clause
+   Used only to compute the oracle values of the fixtures (routes O and S). No code of it is
+   in this repository; the generator imports it.
+
+4. numpy (Python package), version 2.5.5, BSD-3-Clause
+   Used only by the generator, for route X values and for the float64 and float32 mirror of the
+   methods that sets the tolerance factors of the fixtures. No code of it is in this repository.
+
+5. libm (Rust crate), the only dependency, MIT OR Apache-2.0 (its own licence files ship with
+   the crate).
