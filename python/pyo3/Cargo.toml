@@ -6,6 +6,9 @@ rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 publish = false
 
+[patch.crates-io]
+ricemath-core = { path = "../../vendor/generated/num-core" }
+
 [lib]
 name = "ricemath_uncertain_pyo3"
 crate-type = ["cdylib"]

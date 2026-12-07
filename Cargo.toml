@@ -35,6 +35,7 @@ simd = []
 
 [dependencies]
 libm = "0.2"
+num_core = { package = "ricemath-core", version = "0.1.0" }
 
 
 
@@ -48,6 +49,9 @@ required-features = ["alloc"]
 [[bench]]
 name = "batch"
 harness = false
+
+[patch.crates-io]
+ricemath-core = { path = "vendor/generated/num-core" }
 
 [workspace]
 exclude = ["python/pyo3"]
