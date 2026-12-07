@@ -118,7 +118,7 @@ step "JavaScript lint v1"
 for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort); do node --check "$f"; done
 tsc -p tools/lint/tsconfig.lint.json
 step "Python lint v1"
-ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -name '*.py' | sort)
+ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -path 'vendor/generated' -prune -o -name '*.py' -print | sort)
 step "shell lint v1"
 for f in $(find tools -name '*.sh' | sort); do bash -n "$f"; done
 
