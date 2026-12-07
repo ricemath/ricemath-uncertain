@@ -102,6 +102,9 @@ cargo clippy --offline $J --workspace --all-targets -- -D warnings
 step "lint standard v1"
 python3 -I tools/lint/check_lints.py
 python3 -I tools/lint/check_lints.py --self-test
+step "vendored number core matches its SNAPSHOT"
+python3 -I tools/check_core_snapshot.py
+python3 -I tools/check_core_snapshot.py --self-test
 step "public function rustdoc sections"
 python3 -I tools/lint/check_fn_docs.py
 step "C lint v1"
