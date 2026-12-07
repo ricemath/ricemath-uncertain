@@ -79,6 +79,61 @@ for creator in creators:
             ".zenodo.json: creator orcid must be empty")
 RELEASE_FILES
 
+step "crates.io package: file list and size"
+python3 -I - <<'PACKAGE_FILES'
+import os
+from pathlib import Path
+import subprocess
+import tarfile
+import tempfile
+
+ROOT_FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json",
+              "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md",
+              "CHANGELOG.md", "CITATION.cff")
+FOLDERS = ("src/", "tests/", "examples/")
+# Files outside FOLDERS that a test, a doc test or a build reads (Cargo.toml include).
+EXTRA = ("benches/batch.rs", "docs/benchmarks.md", "docs/core-spec.md", "docs/f32.md",
+         "docs/monte-carlo.md", "docs/mutants/math.md", "docs/validation/",
+         "docs/validation-report.json", "tools/oracle/cases_arith.json",
+         "tools/oracle/cases_math.json", "tools/check_core_snapshot.py",
+         "tools/lint/check_fn_docs.py")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+
+def allowed(path):
+    if path in ROOT_FILES or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra))
+               for extra in EXTRA)
+
+
+result = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+                        capture_output=True, text=True, check=False)
+if result.returncode != 0:
+    raise SystemExit(f"cargo package --list failed (exit {result.returncode}):\n{result.stderr}")
+paths = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        raise SystemExit(f"crates.io package: path not allowed: {path}")
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit(f"crates.io package: required file missing: {path}")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = Path(archive).stat().st_size
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, limit {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PACKAGE_FILES
+
 step "workflow actions are pinned by full commit hash"
 python3 -I - <<'WORKFLOW_PINS'
 from pathlib import Path
