@@ -43,7 +43,8 @@ fn two_samples_use_divisor_one_and_both_ends() {
     let (r, calls) = summary_of(&[5.0, 1.0]);
     assert_eq!(calls, 2);
     assert_eq!((r.samples, r.mean, r.low, r.high), (2, 3.0, 1.0, 5.0));
-    assert_eq!(r.std_dev * r.std_dev, 8.0);
+    // Square root is correctly rounded in both libm and std.
+    assert_eq!(r.std_dev.to_bits(), 8.0_f64.sqrt().to_bits());
 }
 
 #[test]
