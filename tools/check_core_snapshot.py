@@ -12,14 +12,10 @@ from pathlib import Path
 DEFAULT = "vendor/generated/num-core"
 
 
-def check(folder):
-    """Return a list of problems; an empty list means the folder matches SNAPSHOT."""
-    root = Path(folder)
-    snapshot = root / "SNAPSHOT"
-    if snapshot.is_symlink() or not snapshot.is_file():
-        return ["SNAPSHOT is missing or a link"]
-    problems = []
-    listed = set()
+def _read_snapshot(root: Path, snapshot: Path) -> tuple[list[str], set[str], str | None]:
+    """Check each file line of SNAPSHOT; return problems, listed names and the version."""
+    problems: list[str] = []
+    listed: set[str] = set()
     version = None
     for line in snapshot.read_text().splitlines():
         parts = line.split(" ")
@@ -33,14 +29,29 @@ def check(folder):
                 problems.append(f"changed file: {rel}")
         elif parts[0] == "version" and len(parts) == 2:
             version = parts[1]
+    return problems, listed, version
+
+
+def _check_version(root: Path, version: str | None) -> list[str]:
+    """Compare the version line with Cargo.toml."""
     if version is None:
-        problems.append("no version line")
-    else:
-        manifest = root / "Cargo.toml"
-        text = manifest.read_text() if manifest.is_file() else ""
-        found = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
-        if not found or found.group(1) != version:
-            problems.append("version line differs from Cargo.toml")
+        return ["no version line"]
+    manifest = root / "Cargo.toml"
+    text = manifest.read_text() if manifest.is_file() else ""
+    found = re.search(r'^version\s*=\s*"([^"]+)"', text, re.MULTILINE)
+    if not found or found.group(1) != version:
+        return ["version line differs from Cargo.toml"]
+    return []
+
+
+def check(folder: str | Path) -> list[str]:
+    """Return a list of problems; an empty list means the folder matches SNAPSHOT."""
+    root = Path(folder)
+    snapshot = root / "SNAPSHOT"
+    if snapshot.is_symlink() or not snapshot.is_file():
+        return ["SNAPSHOT is missing or a link"]
+    problems, listed, version = _read_snapshot(root, snapshot)
+    problems += _check_version(root, version)
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root).as_posix()
         if path.is_symlink():
@@ -50,14 +61,14 @@ def check(folder):
     return problems
 
 
-def self_test():
+def self_test() -> list[str]:
     """Copy the folder under target/, change the copies, and expect each check to fail."""
     scratch = Path("target/check_core_snapshot_selftest")
     shutil.rmtree(scratch, ignore_errors=True)
     scratch.mkdir(parents=True)
     failures = []
 
-    def fresh(name):
+    def fresh(name: str) -> Path:
         copy = scratch / name
         shutil.copytree(DEFAULT, copy)
         return copy
@@ -76,15 +87,18 @@ def self_test():
     (linked / "NOTICE").symlink_to("README.md")
     version = fresh("version")
     snap = version / "SNAPSHOT"
-    snap.write_text(re.sub(r"^version .*$", "version 9.9.9", snap.read_text(), flags=re.M))
-    for name in ("changed", "missing", "extra", "linked", "version"):
-        if not check(scratch / name):
-            failures.append(f"{name} copy was accepted")
+    snap.write_text(re.sub(r"^version .*$", "version 9.9.9", snap.read_text(), flags=re.MULTILINE))
+    failures.extend(
+        f"{name} copy was accepted"
+        for name in ("changed", "missing", "extra", "linked", "version")
+        if not check(scratch / name)
+    )
     shutil.rmtree(scratch, ignore_errors=True)
     return failures
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Run the check or the self-test; return the exit code."""
     if argv[1:] == ["--self-test"]:
         problems = self_test()
     else:
