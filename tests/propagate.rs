@@ -4,10 +4,10 @@
     clippy::float_cmp,
     reason = "f32 oracle inputs are rounded on purpose; exact results are compared exactly"
 )]
+use core::cell::Cell;
 use num_core::{Dual, Scalar};
 use ricemath_uncertain::{Uncertain, UncertainN, correlated_values, covariance};
 use serde_json::Value;
-use core::cell::Cell;
 use std::process::Command;
 
 type D<const K: usize> = Dual<f64, K>;
