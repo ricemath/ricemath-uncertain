@@ -340,6 +340,33 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/python/core_results.jsonl
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/tests
 
+step "Python: wheel build, install and replay"
+if python3 -c 'import setuptools, wheel' 2>/dev/null; then
+  (
+    python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheels", "target/wheel-venv", "target/wheel-run")]'
+    CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 python3 -m pip wheel -q --no-deps --no-build-isolation --no-index -w target/wheels ./python
+    shopt -s nullglob
+    wheels=(target/wheels/pyrmuncertain-0.1.0-py3-none-*.whl)
+    all=(target/wheels/*.whl)
+    [ "${#wheels[@]}" -eq 1 ] && [ "${#all[@]}" -eq 1 ] || fail "want exactly one pyrmuncertain-0.1.0-py3-none-*.whl, found: ${all[*]}"
+    case "${wheels[0]}" in *-any.whl) fail "wheel is pure (-any): ${wheels[0]}" ;; esac
+    python3 -I -m zipfile -l "${wheels[0]}" | grep -q '^pyrmuncertain/_lib/[^ ]*ricemath_uncertain_capi' \
+      || fail "wheel holds no C library in pyrmuncertain/_lib/: ${wheels[0]}"
+    python3 -m venv --system-site-packages --without-pip target/wheel-venv
+    ROOT_DIR="$PWD"
+    VENV_PY="$ROOT_DIR/target/wheel-venv/bin/python"
+    "$VENV_PY" -m pip install -q --no-deps --no-index "${wheels[0]}"
+    mkdir -p target/wheel-run
+    cd target/wheel-run
+    unset RICEMATH_UNCERTAIN_LIB PYTHONPATH
+    "$VENV_PY" -c 'import pyrmuncertain._native as n, sys; sys.exit(0 if "site-packages" in n.__file__ and "/_lib/" in n.lib._name else f"not the installed wheel: {n.__file__} {n.lib._name}")'
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_CORE="$ROOT_DIR/target/python/core_results.jsonl" \
+      "$VENV_PY" -m pytest -q -p no:cacheprovider "$ROOT_DIR/python/tests/test_replay.py"
+  )
+else
+  printf 'SKIPPED: setuptools or wheel is not installed\n'
+fi
+
 
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   (
