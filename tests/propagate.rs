@@ -1,8 +1,11 @@
 //! Exact propagation with core dual numbers, checked against `tests/fixtures/propagation.json`.
 #![expect(
     clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "f32 oracle inputs are rounded on purpose; exact results are compared exactly"
+    reason = "f32 oracle inputs are rounded on purpose"
+)]
+#![cfg_attr(
+    feature = "alloc",
+    expect(clippy::float_cmp, reason = "exact results are compared exactly")
 )]
 use core::cell::Cell;
 use num_core::{Dual, Scalar};
