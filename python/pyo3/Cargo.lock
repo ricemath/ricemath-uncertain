@@ -108,10 +108,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-core"
+version = "0.1.0"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "ricemath-uncertain"
 version = "0.1.0"
 dependencies = [
  "libm",
+ "ricemath-core",
 ]
 
 [[package]]
