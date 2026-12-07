@@ -1,0 +1,8 @@
+# Worker notes: UNCERTAIN-MUTANTS-9-MATH
+
+Plan: read src/math.rs around the 25 missed mutants (d_powf, d_atan2, d_abs, digamma, d_gamma, box_muller),
+write tests in tests/mutants_9_math.rs that kill them from exact math, document equivalents and
+the 3 TIMEOUT mutants in docs/mutants/9-math.md, then run cargo mutants (if present) and tools/gate.sh.
+Tests only; no change to src/ outside #[cfg(test)].
+
+- Read sources and rules.
