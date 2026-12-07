@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP = {"target", ".git", "node_modules", "__pycache__"}
+SKIP = {"target", ".git", "node_modules", "__pycache__", "vendor/generated"}
 CONFIGS = {
     ".cargo/config.toml": '[env]\nCLIPPY_CONF_DIR = { value = "tools/lint", relative = true }\n',
     "tools/lint/clippy.toml": (
@@ -362,6 +362,12 @@ def self_test(root: Path) -> list[str]:
         faults, _ = check(copy)
         if faults:
             return faults
+        vendor_file = copy / "vendor/generated/lint-probe.rs"
+        vendor_file.parent.mkdir(parents=True, exist_ok=True)
+        vendor_file.write_text("#[allow(dead_code)]\nfn vendor_probe() {}\n", encoding="utf-8")
+        vendor_faults, vendor_total = check(copy)
+        if vendor_faults or vendor_total != sum(checker.counts.values()):
+            return ["check_lints: vendor/generated: lint inventory changed"]
         mutations = [
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             (
