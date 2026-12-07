@@ -8,3 +8,4 @@ Tests only; no change to src/ outside #[cfg(test)].
 - Read sources and rules.
 - Wrote tests/mutants_9_math.rs (public-API boundary checks); running it.
 - cargo mutants command was refused by the permission layer (needs approval); documenting from code analysis instead.
+- Wrote docs/mutants/9-math.md (0 killed, 5 equivalent, 20 mc-gated); hand check of 3 box_muller mutants failed tests as expected. Running gate.
