@@ -1,0 +1,4 @@
+- Plan: replace the block between the factory-progress markers in README.md with the supplied block (markers present at lines 3 and 22).
+- Scope lists only tests/features/project_progress.feature, but the intent says change only README.md; I follow the intent and note the mismatch.
+- Verify by grep that exactly one marker pair exists and the block matches; then commit.
+- Edited README block; diff limited to the progress block. Next: commit.
