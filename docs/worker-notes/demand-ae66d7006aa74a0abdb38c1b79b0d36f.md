@@ -7,3 +7,4 @@ Tests only; no change to src/ outside #[cfg(test)].
 
 - Read sources and rules.
 - Wrote tests/mutants_9_math.rs (public-API boundary checks); running it.
+- cargo mutants command was refused by the permission layer (needs approval); documenting from code analysis instead.
