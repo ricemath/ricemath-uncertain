@@ -193,8 +193,13 @@ fn numeric_call_count_and_order_are_documented() {
     .unwrap();
     assert_eq!(seen.len(), 5);
     assert_eq!(seen[0], [2.0, 5.0, 3.0]);
-    assert!(seen[1][0] < 2.0 && seen[2][0] > 2.0 && seen[1][1] == 5.0 && seen[1][2] == 3.0);
-    assert!(seen[3][2] < 3.0 && seen[4][2] > 3.0 && seen[3][0] == 2.0);
+    assert!(
+        seen[1][0] < 2.0
+            && seen[2][0] > 2.0
+            && seen[1][1].to_bits() == 5.0_f64.to_bits()
+            && seen[1][2].to_bits() == 3.0_f64.to_bits()
+    );
+    assert!(seen[3][2] < 3.0 && seen[4][2] > 3.0 && seen[3][0].to_bits() == 2.0_f64.to_bits());
     assert_eq!(y.nominal().to_bits(), 10.0_f64.to_bits());
     let all_exact = Uncertain::propagate_numeric([&c], None, |[v]| Ok::<_, ()>(v)).unwrap();
     assert_eq!(all_exact.std_dev(), 0.0);
