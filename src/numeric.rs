@@ -40,7 +40,9 @@ impl<E: fmt::Display> fmt::Display for NumericError<E> {
         match self {
             Self::StepRequired { index } => write!(f, "input {index} is zero and needs a step"),
             Self::InvalidStep { index } => write!(f, "invalid step for input {index}"),
-            Self::NonFiniteResult { index: None, .. } => write!(f, "non-finite value at the centre"),
+            Self::NonFiniteResult { index: None, .. } => {
+                write!(f, "non-finite value at the centre")
+            }
             Self::NonFiniteResult {
                 index: Some(i),
                 upper,

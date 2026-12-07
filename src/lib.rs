@@ -26,9 +26,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod fixed;
 pub use fixed::UncertainN;
 
-mod propagate;
 #[cfg(feature = "alloc")]
 mod numeric;
+mod propagate;
 #[cfg(feature = "alloc")]
 pub use numeric::NumericError;
 
