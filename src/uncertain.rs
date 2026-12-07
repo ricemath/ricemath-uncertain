@@ -1095,6 +1095,23 @@ impl Uncertain {
         self.combine(rhs, value, left, right)
     }
 
+    /// Terms of the derivative list: id, derivative, input standard deviation.
+    pub(crate) fn terms(&self) -> impl Iterator<Item = (VarId, f64, f64)> + '_ {
+        self.derivatives
+            .iter()
+            .zip(&self.std_devs)
+            .map(|(&(id, d), &s)| (id, d, s))
+    }
+
+    /// Builds a value from terms sorted by id with no zero derivative.
+    pub(crate) fn from_terms(nominal: f64, parts: Vec<(VarId, f64, f64)>) -> Self {
+        Self {
+            nominal,
+            derivatives: parts.iter().map(|p| (p.0, p.1)).collect(),
+            std_devs: parts.iter().map(|p| p.2).collect(),
+        }
+    }
+
     fn unary(&self, nominal: f64, derivative: f64) -> Self {
         let mut out = self.clone();
         out.nominal = nominal;

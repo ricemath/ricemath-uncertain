@@ -26,6 +26,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod fixed;
 pub use fixed::UncertainN;
 
+mod propagate;
+
 mod batch;
 #[cfg(feature = "simd")]
 #[cfg_attr(
