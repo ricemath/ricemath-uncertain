@@ -57,8 +57,8 @@ impl<E: fmt::Display> fmt::Display for NumericError<E> {
 }
 
 #[cfg(feature = "std")]
-impl<E: std::error::Error + 'static> std::error::Error for NumericError<E> {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+impl<E: core::error::Error + 'static> core::error::Error for NumericError<E> {
+    fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
             Self::Function(e) => Some(e),
             _ => None,

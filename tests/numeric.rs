@@ -6,7 +6,7 @@ fn num(v: &Value) -> f64 {
     v.as_str().expect("string").parse().expect("number")
 }
 
-fn fixture_result(case: &str, result: &str) -> (Vec<f64>, Vec<f64>, Vec<f64>, Value) {
+fn fixture(case: &str, result: &str) -> (Vec<f64>, Vec<Vec<f64>>, Vec<f64>, Value) {
     let path = format!(
         "{}/tests/fixtures/propagation.json",
         env!("CARGO_MANIFEST_DIR")
@@ -17,43 +17,43 @@ fn fixture_result(case: &str, result: &str) -> (Vec<f64>, Vec<f64>, Vec<f64>, Va
         .unwrap()
         .iter()
         .find(|c| c["name"] == case)
-        .unwrap()
-        .clone();
+        .unwrap();
     let r = c["results"]
         .as_array()
         .unwrap()
         .iter()
         .find(|r| r["name"] == result)
-        .unwrap()
-        .clone();
+        .unwrap();
     let nom = c["inputs"]
         .as_array()
         .unwrap()
         .iter()
         .map(|i| num(&i["nominal"]))
         .collect();
-    let sd = c["inputs"]
+    let cov = c["input_covariance"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|i| num(&i["std_dev"]))
+        .map(|row| row.as_array().unwrap().iter().map(num).collect())
         .collect();
     let g = r["gradient"].as_array().unwrap().iter().map(num).collect();
-    (nom, sd, g, r)
+    (nom, cov, g, r.clone())
 }
 
 fn close(got: f64, want: f64, scale: f64, what: &str) {
     let limit = if want == 0.0 { scale } else { want.abs() };
-    assert!((got - want).abs() <= 1e-7 * limit, "{what}: {got} vs {want}");
+    assert!(
+        (got - want).abs() <= 1e-7 * limit,
+        "{what}: {got} vs {want}"
+    );
 }
 
 type Func = fn([f64; 2]) -> Result<f64, ()>;
 
 fn check(case: &str, result: &str, f: Func) {
-    let (nom, sd, grad, r) = fixture_result(case, result);
-    let a = Uncertain::new(nom[0], sd[0]).unwrap();
-    let b = Uncertain::new(nom[1], sd[1]).unwrap();
-    let y = Uncertain::propagate_numeric([&a, &b], None, f).unwrap();
+    let (nom, cov, grad, r) = fixture(case, result);
+    let v = correlated_values(&nom, &cov).unwrap();
+    let y = Uncertain::propagate_numeric([&v[0], &v[1]], None, f).unwrap();
     let scale = num(&r["tolerance"]["abs_scale"]);
     close(y.nominal(), num(&r["value"]), scale, "value");
     close(
@@ -62,18 +62,15 @@ fn check(case: &str, result: &str, f: Func) {
         num(&r["tolerance"]["std_scale"]),
         "std_dev",
     );
-    let ga = y
-        .derivatives()
-        .find(|(id, _)| a.derivatives().any(|(i, _)| i == *id))
-        .unwrap()
-        .1;
-    let gb = y
-        .derivatives()
-        .find(|(id, _)| b.derivatives().any(|(i, _)| i == *id))
-        .unwrap()
-        .1;
-    close(ga, grad[0], grad[0].abs(), "grad a");
-    close(gb, grad[1], grad[1].abs(), "grad b");
+    for (i, input) in v.iter().enumerate() {
+        let want: f64 = (0..2).map(|j| grad[j] * cov[j][i]).sum();
+        close(
+            covariance(&y, input),
+            want,
+            grad[0].abs() * cov[0][0].abs().max(cov[1][1]),
+            "cov",
+        );
+    }
 }
 
 #[test]
