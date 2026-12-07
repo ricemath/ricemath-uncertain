@@ -1,8 +1,10 @@
-# Platform wheels of the Python package pyrmuncertain (python/), with the C library of capi/
-# inside. This workflow builds and tests wheels and keeps them as a workflow artifact only:
+# Platform wheels of the Python package pyrmuncertain (python/): the compiled pyo3 module
+# pyrmuncertain._native_pyo3 (abi3, Python 3.11+) with the ctypes layer as fallback.
+# This workflow builds and tests wheels and keeps them as a workflow artifact only:
 # it has no publish step and uses no secret. The owner uploads to PyPI by hand.
-# The commit hashes of pypa/cibuildwheel and actions/upload-artifact were not read from the
-# upstream tags in the authoring session: check them against the tags before the first run.
+# The commit hashes of actions/checkout, actions/setup-python and actions/upload-artifact were
+# not read from the upstream tags in the authoring session, and PyO3/maturin-action is named by
+# its major tag: pin and check every action against its tag before the first run.
 name: wheels
 on:
   push:
@@ -18,38 +20,35 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux-x86_64, os: ubuntu-24.04, archs: x86_64 }
-          - { name: linux-aarch64, os: ubuntu-24.04-arm, archs: aarch64 }
-          - { name: macos-x86_64, os: macos-13, archs: x86_64 }
-          - { name: macos-arm64, os: macos-14, archs: arm64 }
-          - { name: windows-amd64, os: windows-2022, archs: AMD64 }
+          - { name: linux-x86_64, os: ubuntu-24.04, target: x86_64, manylinux: auto }
+          - { name: linux-aarch64, os: ubuntu-24.04-arm, target: aarch64, manylinux: auto }
+          - { name: macos-x86_64, os: macos-13, target: x86_64, manylinux: "off" }
+          - { name: macos-arm64, os: macos-14, target: aarch64, manylinux: "off" }
+          - { name: windows-amd64, os: windows-2022, target: x64, manylinux: "off" }
     env:
-      # The wheel is py3-none-<platform>: one interpreter builds it for every Python 3.10+.
-      CIBW_BUILD: "cp312-manylinux_* cp312-musllinux_* cp312-macosx_* cp312-win_amd64"
-      CIBW_ARCHS: ${{ matrix.archs }}
-      CIBW_BEFORE_ALL_LINUX: >-
-        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
-      CIBW_BEFORE_ALL_MACOS: rustup show
-      CIBW_BEFORE_ALL_WINDOWS: rustup show
-      CIBW_ENVIRONMENT_LINUX: PATH="$HOME/.cargo/bin:$PATH"
-      CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=11.0
-      CIBW_TEST_REQUIRES: pytest
-      # The replay test compares every oracle case with the bits of the Rust core.
-      CIBW_BEFORE_TEST: >-
-        cargo run --release --locked --quiet -p ricemath-uncertain-wasm --example core_results
-        > {project}/target/core_results.jsonl
-      CIBW_TEST_COMMAND: >-
-        RICEMATH_UNCERTAIN_CORE={project}/target/core_results.jsonl
-        python -m pytest -q -p no:cacheprovider {project}/python/tests/test_replay.py
-      CIBW_TEST_COMMAND_WINDOWS: >-
-        set RICEMATH_UNCERTAIN_CORE={project}\target\core_results.jsonl&&
-        python -m pytest -q -p no:cacheprovider {project}\python\tests\test_replay.py
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: pypa/cibuildwheel@faf86a6ed7efa889faf6996aa23820831055001a # v2.23.3
+      - uses: actions/setup-python@v5
         with:
-          package-dir: python
-          output-dir: wheelhouse
+          python-version: "3.12"
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out ../wheelhouse
+      # The replay test compares every oracle case with the bits of the Rust core, through the
+      # pyo3 module of the installed wheel.
+      - name: test the wheel
+        shell: bash
+        run: |
+          cargo run --release --locked --quiet -p ricemath-uncertain-wasm --example core_results > target-core_results.jsonl
+          python -m pip install pytest
+          python -m pip install --no-deps --no-index wheelhouse/*.whl
+          cd wheelhouse
+          python -c 'import pyrmuncertain, pyrmuncertain._native_pyo3 as n; assert pyrmuncertain.Uncertain is n.Uncertain'
+          RICEMATH_UNCERTAIN_CORE="$GITHUB_WORKSPACE/target-core_results.jsonl" python -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/python/tests/test_replay.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pyrmuncertain-wheels-${{ matrix.name }}

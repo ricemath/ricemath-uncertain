@@ -18,8 +18,8 @@ Rust `libm` supplies transcendental math.
 ## Install
 
 The package is named `pyrmuncertain` on PyPI. Its platform wheels
-(`py3-none-<platform>`, Python 3.10 or later) hold the C library in
-`pyrmuncertain/_lib/`, so no compiler and no Rust are needed:
+(`cp311-abi3-<platform>`, Python 3.11 or later) hold the compiled pyo3 module
+`pyrmuncertain._native_pyo3`, so no compiler and no Rust are needed:
 
 ```sh
 pip install pyrmuncertain
@@ -29,12 +29,17 @@ pip install pyrmuncertain
 import pyrmuncertain
 ```
 
-The package loads the C library from the first of: `RICEMATH_UNCERTAIN_LIB`, the
-`_lib/` folder next to `pyrmuncertain/_native.py` (installed wheel), and
-`target/release/` of the repository. To build a wheel from the repository (Rust
-needed), run `python3 -m pip wheel --no-deps -w target/wheels ./python`. The
-workflow `.github/workflows/wheels.yml` builds the wheels for Linux, macOS and
-Windows with cibuildwheel; it publishes nothing.
+The wheel uses the compiled module: `import pyrmuncertain` loads
+`pyrmuncertain._native_pyo3` when it is present. The ctypes layer
+(`pyrmuncertain._ctypes`) remains for a self-built C library: without the
+compiled module (for example `PYTHONPATH=python` in a checkout), the package
+loads the C library from the first of `RICEMATH_UNCERTAIN_LIB`, the `_lib/`
+folder next to `pyrmuncertain/_native.py`, and `target/release/` of the
+repository. Both layers expose the same names, signatures and error classes
+(`python/pyo3/tests/test_parity.py`). To build a wheel from the repository
+(Rust needed), run `cd python && maturin build --release -o ../target/wheels`.
+The workflow `.github/workflows/wheels.yml` builds the wheels for Linux, macOS
+and Windows with maturin-action; it publishes nothing.
 
 ## Setup
 
