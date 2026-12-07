@@ -65,4 +65,11 @@ No defect in the real code was found.
 
 ## Audit run
 
-AUDIT-RESULTS-PLACEHOLDER
+The full audit command of step 1 (`CARGO_NET_OFFLINE=true cargo mutants -p ricemath-uncertain -f src/math.rs --no-shuffle -j 4 -o target/mutants-math`)
+finds 320 mutants. It tested 8 of them in the first 3 minutes, so a full run does not fit
+the 40-minute session, and it was stopped. This row ran the same command restricted to the
+listed lines (`--re 'src/math.rs:(182|221|263|280|286|288|307|318|319|320):'`), with the
+new test file in place: "54 mutants tested in 8m: 25 missed, 25 caught, 1 unviable,
+3 timeouts". The 25 MISSED are exactly the 25 of tables 1 and 2, and the 3 TIMEOUT are
+those of table 3. The second audit, `--re 'src/math.rs:(318|319|320):' --features mc`,
+checks table 2: MC-AUDIT-RESULT
