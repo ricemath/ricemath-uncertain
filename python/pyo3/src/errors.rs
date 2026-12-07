@@ -38,7 +38,10 @@ macro_rules! errors {
             base.setattr("status", 7)?;
             base.setattr("status_name", "panic")?;
             m.add("UncertainError", base)?;
-            m.add("NotAnInputError", m.py().get_type::<NotAnInputError>())?;
+            let not_an_input = m.py().get_type::<NotAnInputError>();
+            not_an_input.setattr("status", 10)?;
+            not_an_input.setattr("status_name", "not an input")?;
+            m.add("NotAnInputError", not_an_input)?;
             m.add("LengthMismatchError", m.py().get_type::<LengthMismatchError>())?;
             $(let class = m.py().get_type::<$class>();
             class.setattr("status", $status)?;

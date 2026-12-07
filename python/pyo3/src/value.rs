@@ -153,6 +153,12 @@ impl $class {
     fn __rmul__(&self, other: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
         self.binary(other, |a, b| a * b, true)
     }
+    fn covariance(&self, b: &Self) -> f64 {
+        ricemath_uncertain::covariance(&self.0, &b.0)
+    }
+    fn correlation(&self, b: &Self) -> f64 {
+        ricemath_uncertain::correlation(&self.0, &b.0)
+    }
     fn derivative(&self, input_: &Self) -> PyResult<f64> {
         let mut pairs = input_.0.derivatives();
         let (Some((id, d)), None) = (pairs.next(), pairs.next()) else {
