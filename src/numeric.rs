@@ -5,6 +5,7 @@
 //! step range. The method does not find every jump, branch or solver error, and it has
 //! rounding and step errors. It is an estimate, never an exact derivative.
 use crate::Uncertain;
+use crate::math::Float;
 use crate::propagate::combine_gradient;
 use alloc::vec::Vec;
 use core::fmt;
@@ -90,11 +91,11 @@ impl Uncertain {
     /// ```
     /// use ricemath_uncertain::Uncertain;
     /// let x = Uncertain::new(2.0, 0.1).unwrap();
-    /// let y = Uncertain::propagate_numeric([&x], None, |[a]| Ok::<_, ()>(a.sin())).unwrap();
-    /// assert!((y.std_dev() - 0.1 * 2.0_f64.cos().abs()).abs() < 1e-7);
+    /// let y = Uncertain::propagate_numeric([&x], None, |[a]| Ok::<_, ()>(a * a)).unwrap();
+    /// assert!((y.std_dev() - 0.1 * 4.0).abs() < 1e-7);
     /// // A zero input needs a step:
     /// let z = Uncertain::new(0.0, 0.1).unwrap();
-    /// let w = Uncertain::propagate_numeric([&z], Some([1e-5]), |[a]| Ok::<_, ()>(a.exp()));
+    /// let w = Uncertain::propagate_numeric([&z], Some([1e-5]), |[a]| Ok::<_, ()>(a + 1.0));
     /// assert!(w.is_ok());
     /// ```
     ///
@@ -119,7 +120,7 @@ impl Uncertain {
             let h = match user {
                 Some(h) => h,
                 None if x == 0.0 => return Err(NumericError::StepRequired { index }),
-                None => libm::cbrt(f64::EPSILON) * x.abs(),
+                None => Float::cbrt(f64::EPSILON) * x.abs(),
             };
             if !(h > 0.0 && h.is_finite()) {
                 return Err(NumericError::InvalidStep { index });
