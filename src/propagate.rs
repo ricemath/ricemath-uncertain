@@ -8,7 +8,10 @@ use core::array::from_fn;
 use num_core::{BaseFloat, Dual};
 
 fn seed<T: BaseFloat + Float, const K: usize>(index: usize, nominal: T) -> Dual<T, K> {
-    Dual::new(nominal, from_fn(|j| if j == index { k(1.0) } else { k(0.0) }))
+    Dual::new(
+        nominal,
+        from_fn(|j| if j == index { k(1.0) } else { k(0.0) }),
+    )
 }
 
 impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
