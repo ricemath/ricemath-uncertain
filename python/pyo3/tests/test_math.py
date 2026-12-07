@@ -2,9 +2,9 @@
 
 import struct
 
-import pyrmuncertain as ctypes
+from pyrmuncertain import _ctypes as ctypes
 import pytest
-import ricemath_uncertain_pyo3 as native
+from pyrmuncertain import _native_pyo3 as native
 
 UNARY = [
     "exp",

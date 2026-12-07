@@ -2,7 +2,7 @@ use crate::errors::NotAnInputError;
 use pyo3::{exceptions::PyTypeError, prelude::*, types::PyInt};
 use ricemath_uncertain::Uncertain as CoreValue;
 
-#[pyclass(frozen, name = "Uncertain", module = "ricemath_uncertain_pyo3")]
+#[pyclass(frozen, name = "Uncertain", module = "pyrmuncertain")]
 #[derive(Debug)]
 pub(crate) struct Uncertain(CoreValue);
 

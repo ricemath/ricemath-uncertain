@@ -7,14 +7,14 @@ import tomllib
 from pathlib import Path
 
 import pytest
-import ricemath_uncertain_pyo3 as native
+from pyrmuncertain import _native_pyo3 as native
 
 PACKAGE = Path(__file__).resolve().parents[1]
 
 
 def test_public_stubs() -> None:
     """When public API is inspected, then its stub names every parameter."""
-    tree = ast.parse((PACKAGE / "ricemath_uncertain_pyo3.pyi").read_text())
+    tree = ast.parse((PACKAGE.parent / "pyrmuncertain" / "_native_pyo3.pyi").read_text())
     definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
     public = set(native.__all__) - {"__version__"}
     assert public == set(definitions)

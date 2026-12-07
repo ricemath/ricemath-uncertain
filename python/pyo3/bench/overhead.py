@@ -7,8 +7,8 @@ import sys
 import timeit
 from array import array
 
-import pyrmuncertain as ct
-import ricemath_uncertain_pyo3 as pyo
+from pyrmuncertain import _ctypes as ct
+from pyrmuncertain import _native_pyo3 as pyo
 
 
 def per_call(function: object, number: int, repeat: int, lanes: int = 1) -> float:

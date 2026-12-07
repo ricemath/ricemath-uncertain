@@ -5,10 +5,10 @@ use pyo3::{
 };
 use ricemath_uncertain::UncertainError as CoreError;
 
-pyo3::create_exception!(ricemath_uncertain_pyo3, UncertainError, PyException);
-pyo3::create_exception!(ricemath_uncertain_pyo3, LengthMismatchError, PyValueError);
+pyo3::create_exception!(pyrmuncertain, UncertainError, PyException);
+pyo3::create_exception!(pyrmuncertain, LengthMismatchError, PyValueError);
 
-pyo3::create_exception!(ricemath_uncertain_pyo3, NotAnInputError, UncertainError);
+pyo3::create_exception!(pyrmuncertain, NotAnInputError, UncertainError);
 
 /// Builds the batch length error; `lengths` is kept as an attribute.
 pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
@@ -23,7 +23,7 @@ pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
 
 macro_rules! errors {
     ($($variant:ident, $class:ident, $status:literal, $name:literal);+ $(;)?) => {
-        $(pyo3::create_exception!(ricemath_uncertain_pyo3, $class, UncertainError);)+
+        $(pyo3::create_exception!(pyrmuncertain, $class, UncertainError);)+
 
         pub(crate) fn convert(error: CoreError) -> PyErr {
             match error {

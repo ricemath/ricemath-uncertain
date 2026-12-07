@@ -6,7 +6,8 @@ mod mc;
 mod value;
 
 #[pymodule]
-fn ricemath_uncertain_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
+#[pyo3(name = "_native_pyo3")]
+fn native_pyo3(m: &Bound<'_, PyModule>) -> PyResult<()> {
     errors::register(m)?;
     m.add_class::<value::Uncertain>()?;
     m.add_class::<mc::McResult>()?;

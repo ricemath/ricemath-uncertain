@@ -6,7 +6,7 @@ import struct
 from array import array
 
 import pytest
-import ricemath_uncertain_pyo3 as native
+from pyrmuncertain import _native_pyo3 as native
 
 OPS = {
     "add_batch": operator.add,
