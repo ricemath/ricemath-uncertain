@@ -62,36 +62,34 @@ def encode(value: _mpf) -> str:
 
 def stable_derivative(case: dict, values: tuple[_mpf, ...], index: int) -> _mpf:
     """Compare P and 2P digits; never accept a premature pair of zeros."""
-    def depends(node: dict) -> bool:
-        return node.get("input") == index if "input" in node else any(
-            depends(arg) for arg in node.get("args", []))
-
-    dependent = depends(case["expression"])
-
-    def at_precision(precision: int) -> _mpf:
+    expression = case["expression"]
+    pending, dependent = [expression], False
+    while pending and not dependent:
+        node = pending.pop()
+        dependent = node.get("input") == index if "input" in node else False
+        pending.extend(node.get("args", []))
+    value = values[index]
+    scale = abs(value) or 1
+    low = None
+    for precision in (100, 200, 400, 800, 1600, 3200, 6400):
         with mp.workdps(precision):
             if not dependent:
                 # The expression is constant in this coordinate. Still perform
                 # the same precision checks on its exact zero derivative.
-                return mp.diff(lambda _t: mp.mpf(0), 0)
-            value = values[index]
-            scale = abs(value) or 1
-            return mp.diff(
-                lambda t: evaluate(case["expression"],
-                                   (*values[:index], value + scale * t,
-                                    *values[index + 1:])),
-                0, addprec=20) / scale
-
-    precision = 100
-    low = at_precision(precision)
-    while precision <= 3200:
-        high = at_precision(2 * precision)
-        with mp.workdps(2 * precision):
+                high = mp.diff(lambda _t: mp.mpf(0), 0)
+            else:
+                high = mp.diff(
+                    lambda t: evaluate(expression,
+                                       (*values[:index], value + scale * t,
+                                        *values[index + 1:])),
+                    0, addprec=20) / scale
+            if low is None:
+                low = high
+                continue
             if (low and high and abs(low - high) <= abs(high) * mp.mpf("1e-40")):
                 return high
-            if precision == 3200 and low == high == 0:
+            if precision == 6400 and low == high == 0:
                 return high
-        precision *= 2
         low = high
     message = f"unstable derivative: case {case['id']} d{index} at P=3200"
     raise SystemExit(message)
