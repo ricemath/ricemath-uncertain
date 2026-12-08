@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate deterministic arithmetic inputs, never oracle answers."""
 import json
 import random
@@ -9,8 +8,18 @@ SEED = 20261129
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def main():
-    rng = random.Random(SEED)
+class SeededInputs(random.Random):
+    """Seeded Mersenne Twister for reproducible test inputs; it is not used for security."""
+
+
+def op(name: str, *args: dict) -> dict:
+    """Return an expression node that applies operation ``name`` to ``args``."""
+    return {"op": name, "args": args}
+
+
+def main() -> None:
+    """Write tools/oracle/cases_arith.json from the fixed seed."""
+    rng = SeededInputs(SEED)
     cases = []
     for index in range(2048):
         n = 2 + index % 2
@@ -19,12 +28,10 @@ def main():
         lower = [[(rng.randint(1, 8) / 16 if i == j else
                    rng.randint(-4, 4) / 16 if j < i and index % 3 else 0)
                   for j in range(n)] for i in range(n)]
-        covariance = [[sum(a * b for a, b in zip(x, y)) for y in lower]
+        covariance = [[sum(a * b for a, b in zip(x, y, strict=True)) for y in lower]
                       for x in lower]
         a, b = {"input": 0}, {"input": 1}
         c = {"input": 2} if n == 3 else {"constant": 1.5}
-        def op(name, *args):
-            return {"op": name, "args": args}
         expressions = [op("add", a, b), op("sub", a, b), op("mul", a, b),
                        op("div", a, b), op("neg", a),
                        op("div", op("add", a, b), c),
