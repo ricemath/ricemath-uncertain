@@ -577,7 +577,10 @@ mod mutants_math {
                 let (input, bound) = probe.split_once(' ').unwrap();
                 let x: f64 = input.parse().unwrap();
                 let bound: f64 = bound.parse().unwrap();
-                assert!((x - DIGAMMA_ROOT_HI).abs() < 0.0625, "x={x} is outside the window");
+                assert!(
+                    (x - DIGAMMA_ROOT_HI).abs() < 0.0625,
+                    "x={x} is outside the window"
+                );
                 let expected = harmonic_reference(x);
                 let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
                 assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
