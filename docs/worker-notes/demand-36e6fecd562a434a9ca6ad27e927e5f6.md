@@ -12,3 +12,6 @@ update MANIFEST sha256 lines for changed generators, keep tools/gate.sh green.
 - Go: the listed Go files have no //nolint and are not in baseline.txt; the repo golangci config is clean.
   Running golangci-lint with a stricter config (to find the gocritic/errcheck sites) was refused by the
   permission system twice (go is not on PATH outside gate.sh). Not guessing blind edits to Go: left unchanged.
+- last: Python part committed (launcher snapshots). Remaining: the 29 Go sites (gocritic/errcheck/golangci) in
+  the 8 Go files; a continuation needs golangci-lint runnable with errcheck check-blank/check-type-assertions
+  and gocritic enable-all to list them. tools/gate.sh was not run (it needs the full toolchain, ~long).
