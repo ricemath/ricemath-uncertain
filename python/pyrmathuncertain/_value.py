@@ -34,10 +34,6 @@ class Uncertain:
         check(lib.rm_uncertain_new(nominal, std_dev, c.byref(handle)))
         self._attach(handle)
 
-    @property
-    def _as_parameter_(self) -> c.c_void_p:
-        return self._handle
-
     def _attach(self, handle: c.c_void_p) -> None:
         self._handle = handle
         self._finalizer = weakref.finalize(self, lib.rm_uncertain_free, handle)
@@ -83,15 +79,15 @@ class Uncertain:
     def _binary(
         self, other: object, name: str, *, reverse: bool = False
     ) -> Uncertain | NotImplementedType:
-        if not isinstance(other, (Uncertain, Real)):
+        if isinstance(other, Uncertain):
+            return self._combine(other, name, reverse=reverse)
+        if not isinstance(other, Real):
             return NotImplemented
-        temporary = None if isinstance(other, Uncertain) else Uncertain.exact(float(other))
-        operand = other if temporary is None else temporary
+        temporary = Uncertain.exact(float(other))
         try:
-            return self._combine(operand, name, reverse=reverse)
+            return self._combine(temporary, name, reverse=reverse)
         finally:
-            if temporary is not None:
-                Uncertain._dispose(temporary)
+            Uncertain._dispose(temporary)
 
     def _dispose(self) -> None:
         self._finalizer()
@@ -154,7 +150,7 @@ class Uncertain:
         return self._call("neg", self._handle)
 
     def __abs__(self) -> Uncertain:
-        return self.abs()
+        return self._call("abs", self._handle)
 
     def log(self, base: float) -> Uncertain:
         """Take the logarithm with a constant base."""

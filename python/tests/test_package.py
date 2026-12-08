@@ -18,7 +18,7 @@ def test_stubs_and_version() -> None:
     nodes = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
-    for name in u.__all__:
+    for name in vars(u)["__all__"]:
         if name == "__version__":
             assert any(isinstance(n, ast.AnnAssign) and n.target.id == name for n in tree.body)
             continue
