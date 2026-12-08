@@ -202,3 +202,665 @@ fn d4_1_d4_3_d2_9_properties() {
         }
     }
 }
+
+// SVERIF F3: one test for each statement that the SVERIF-2 report marked SKIPPED.
+// Where docs/sverif/dod.md gives an ulp count, it is used as written there.
+
+/// Seeded uniform numbers in [0, 1) (64-bit LCG, top 53 bits).
+struct Lcg(u64);
+impl Lcg {
+    fn next(&mut self) -> f64 {
+        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        f64::from(u32::try_from(self.0 >> 40).unwrap()) / f64::from(1u32 << 24)
+    }
+    /// A value in [lo, hi).
+    fn range(&mut self, lo: f64, hi: f64) -> f64 {
+        lo + (hi - lo) * self.next()
+    }
+}
+/// `n` ulp relative of `e`.
+fn ulps(n: f64, e: f64) -> f64 {
+    n * f64::EPSILON * e.abs()
+}
+/// Propagation tolerance from the `propagation.json` header: `rel_tol = F * eps * (1 + n)`.
+fn prop_tol(inputs: usize) -> f64 {
+    let header = include_str!("fixtures/propagation.json");
+    let (_, tail) = header.split_once("rel_tol = ").unwrap();
+    let factor: f64 = tail.split_whitespace().next().unwrap().parse().unwrap();
+    assert!(tail.contains("number of inputs"), "tolerance rule changed");
+    factor * f64::EPSILON * f64::from(u32::try_from(1 + inputs).unwrap())
+}
+/// Seeded symmetric positive definite n x n matrix `A A^T + n I`.
+fn spd(rng: &mut Lcg, n: usize) -> Vec<Vec<f64>> {
+    let a: Vec<Vec<f64>> = (0..n).map(|_| (0..n).map(|_| rng.range(-1.0, 1.0)).collect()).collect();
+    let diag = f64::from(u32::try_from(n).unwrap());
+    (0..n)
+        .map(|i| {
+            (0..n)
+                .map(|j| {
+                    let s: f64 = (0..n).map(|k| a[i][k] * a[j][k]).sum();
+                    if i == j { s + diag } else { s }
+                })
+                .collect()
+        })
+        .collect()
+}
+/// Quadratic form `u C v^T`.
+fn quad(u: &[f64], c: &[Vec<f64>], v: &[f64]) -> (f64, f64) {
+    let mut sum = 0.0;
+    let mut scale = 0.0;
+    for (i, ui) in u.iter().enumerate() {
+        for (j, vj) in v.iter().enumerate() {
+            sum += ui * c[i][j] * vj;
+            scale += (ui * c[i][j] * vj).abs();
+        }
+    }
+    (sum, scale)
+}
+fn inputs(rng: &mut Lcg, n: usize) -> Vec<Uncertain> {
+    (0..n).map(|_| Uncertain::new(rng.range(0.5, 2.0), rng.range(0.01, 0.3)).unwrap()).collect()
+}
+/// Calls `$m` with the name and the method of each of the 22 unary functions.
+macro_rules! each_unary {
+    ($m:ident) => {
+        $m!(exp, exp2, exp_m1, ln, ln_1p, log10, log2, sqrt, cbrt, sin, cos, tan, asin, acos, atan,
+            sinh, cosh, tanh, asinh, acosh, atanh, abs)
+    };
+}
+/// The 31 functions of D1.5 on `Uncertain` at `x` (second argument `y`), as (name, value).
+fn all_31(x: &Uncertain, y: &Uncertain) -> Vec<(&'static str, Uncertain)> {
+    use ricemath_uncertain::{erf, erfc, gamma};
+    macro_rules! list {
+        ($($f:ident),+) => { vec![$((stringify!($f), x.$f()),)+] };
+    }
+    let mut out = each_unary!(list);
+    out.extend([
+        ("log", x.log(3.0)),
+        ("powi", x.powi(3)),
+        ("powf", x.powf(2.5)),
+        ("pow", x.pow(y)),
+        ("atan2", x.atan2(y)),
+        ("hypot", x.hypot(y)),
+        ("erf", erf(x)),
+        ("erfc", erfc(x)),
+        ("gamma", gamma(x)),
+    ]);
+    out
+}
+/// The `f64` (std) value of the function `name` of D1.5, for the functions std has.
+fn std_f64(name: &str, x: f64, y: f64) -> Option<f64> {
+    macro_rules! pick {
+        ($($f:ident),+) => { match name { $(stringify!($f) => Some(x.$f()),)+ _ => None } };
+    }
+    let unary = each_unary!(pick);
+    unary.or(match name {
+        "log" => Some(x.log(3.0)),
+        "powi" => Some(x.powi(3)),
+        "powf" => Some(x.powf(2.5)),
+        "pow" => Some(x.powf(y)),
+        "atan2" => Some(x.atan2(y)),
+        "hypot" => Some(x.hypot(y)),
+        _ => None,
+    })
+}
+fn same(a: f64, b: f64) -> bool {
+    a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
+}
+
+#[test]
+fn d2_5_std_dev_from_derivatives_uncorrelated() {
+    let mut rng = Lcg(25);
+    for _ in 0..1000 {
+        let v = inputs(&mut rng, 3);
+        let f = &(&v[0].sin() * &v[1]) + &v[2].exp();
+        let sd: std::collections::HashMap<_, _> =
+            v.iter().map(|u| (u.derivatives().next().unwrap().0, u.std_dev())).collect();
+        let want = f.derivatives().map(|(id, d)| (d * sd[&id]).powi(2)).sum::<f64>().sqrt();
+        assert!((f.std_dev() - want).abs() <= ulps(4.0, want), "{} vs {want}", f.std_dev());
+    }
+}
+
+/// J of `a * b + c` and of `a - sin(c)` with respect to (a, b, c).
+fn jacobians(v: &[Uncertain]) -> ([f64; 3], [f64; 3]) {
+    let (a, b, c) = (v[0].nominal(), v[1].nominal(), v[2].nominal());
+    ([b, a, 1.0], [1.0, 0.0, -c.cos()])
+}
+
+#[test]
+fn d2_6_d2_7_variance_and_covariance_are_quadratic_forms() {
+    let mut rng = Lcg(26);
+    for _ in 0..200 {
+        let cov = spd(&mut rng, 3);
+        let nom: Vec<f64> = (0..3).map(|_| rng.range(-2.0, 2.0)).collect();
+        let v = correlated_values(&nom, &cov).unwrap();
+        let f = &(&v[0] * &v[1]) + &v[2];
+        let g = &v[0] - &v[2].sin();
+        let (jf, jg) = jacobians(&v);
+        let tol = prop_tol(3);
+        let (want, scale) = quad(&jf, &cov, &jf);
+        assert!((f.variance() - want).abs() <= tol * scale, "D2.6 {} vs {want}", f.variance());
+        let (want, scale) = quad(&jf, &cov, &jg);
+        let got = covariance(&f, &g);
+        assert!((got - want).abs() <= tol * scale, "D2.7 {got} vs {want}");
+    }
+}
+
+#[test]
+fn d2_8_correlation_is_scaled_covariance() {
+    use ricemath_uncertain::correlation;
+    let mut rng = Lcg(28);
+    for _ in 0..1000 {
+        let v = inputs(&mut rng, 2);
+        let (a, b) = (&v[0] * &v[1], &v[0].ln() - &v[1]);
+        let want = covariance(&a, &b) / (a.std_dev() * b.std_dev());
+        let got = correlation(&a, &b);
+        assert!((got - want).abs() <= ulps(4.0, want), "{got} vs {want}");
+    }
+}
+
+#[test]
+fn d2_10_correlated_values_reproduce_covariance() {
+    let mut rng = Lcg(210);
+    for n in 1..=6 {
+        let cov = spd(&mut rng, n);
+        let nom: Vec<f64> = (0..n).map(|_| rng.range(-5.0, 5.0)).collect();
+        let v = correlated_values(&nom, &cov).unwrap();
+        let got = covariance_matrix(&v);
+        let scale = cov.iter().flatten().fold(0.0_f64, |m, c| m.max(c.abs()));
+        for i in 0..n {
+            assert_eq!(v[i].nominal().to_bits(), nom[i].to_bits());
+            for j in 0..n {
+                let err = (got[i][j] - cov[i][j]).abs();
+                assert!(err <= prop_tol(n) * scale, "n={n} [{i}][{j}] err {err}");
+            }
+        }
+    }
+}
+
+#[test]
+fn d2_11_fixed_size_matches_uncertain() {
+    type U = UncertainN<f64, 2>;
+    let close4 = |a: f64, b: f64| same(a, b) || (a - b).abs() <= ulps(4.0, b);
+    for (x0, y0) in [(0.4, 0.7), (0.9, -0.3)] {
+        let (x, y) = (Uncertain::new(x0, 0.05).unwrap(), Uncertain::new(y0, 0.02).unwrap());
+        let (xn, yn) = (U::input(0, x0, 0.05).unwrap(), U::input(1, y0, 0.02).unwrap());
+        macro_rules! check {
+            ($($f:ident),+) => {$(
+                // acosh is checked at 1 + x0 (its domain starts at 1).
+                let (u, w) = if stringify!($f) == "acosh" {
+                    ((&x + 1.0).$f(), (xn + U::exact(1.0)).$f())
+                } else {
+                    (x.$f(), xn.$f())
+                };
+                let name = stringify!($f);
+                assert!(close4(w.nominal(), u.nominal()), "{name} nominal");
+                assert!(close4(w.std_dev(), u.std_dev()), "{name} std dev");
+            )+};
+        }
+        each_unary!(check);
+        let pairs = [
+            (x.pow(&y.abs()), xn.pow(yn.abs()), "pow"),
+            (x.atan2(&y), xn.atan2(yn), "atan2"),
+            (x.hypot(&y), xn.hypot(yn), "hypot"),
+            (x.log(3.0), xn.log(3.0), "log"),
+            (x.powi(3), xn.powi(3), "powi"),
+            (x.powf(2.5), xn.powf(2.5), "powf"),
+        ];
+        for (u, w, name) in &pairs {
+            assert!(close4(w.nominal(), u.nominal()), "{name} nominal");
+            assert!(close4(w.std_dev(), u.std_dev()), "{name} std dev");
+        }
+        let (u, w) = (&x * &y, xn * yn);
+        let (cu, cw) = (covariance(&u, &x.sin()), w.covariance(&xn.sin()));
+        assert!(close4(cw, cu), "covariance {cw} vs {cu}");
+    }
+}
+
+/// Standard normal CDF from the erf Taylor series (independent of the crate), |z| < 4.
+fn normal_cdf(z: f64) -> f64 {
+    let t = z / core::f64::consts::SQRT_2;
+    let (mut term, mut sum) = (t, t);
+    for n in 1..200 {
+        let k = f64::from(n);
+        term *= -t * t / k;
+        sum += term / (2.0 * k + 1.0);
+    }
+    0.5 + sum / core::f64::consts::PI.sqrt()
+}
+/// Standard normal quantile by bisection of `normal_cdf`.
+fn normal_quantile(p: f64) -> f64 {
+    let (mut lo, mut hi) = (-4.0, 4.0);
+    for _ in 0..100 {
+        let mid = 0.5 * (lo + hi);
+        if normal_cdf(mid) < p { lo = mid } else { hi = mid }
+    }
+    0.5 * (lo + hi)
+}
+
+#[cfg(feature = "mc")]
+mod mc_statements {
+    use super::{Lcg, inputs, normal_quantile};
+    use ricemath_uncertain::{Uncertain, monte_carlo};
+
+    const SAMPLES: usize = 100_000;
+
+    #[test]
+    fn d2_12_linear_mc_mean_and_std_dev() {
+        let v = inputs(&mut Lcg(212), 2);
+        let lin = &(&(2.0 * &v[0]) - &(3.0 * &v[1])) + 1.0;
+        let mc = monte_carlo(&v, |x| 2.0 * x[0] - 3.0 * x[1] + 1.0, SAMPLES, 212);
+        let n = f64::from(u32::try_from(SAMPLES).unwrap());
+        let (se_mean, se_sd) = (lin.std_dev() / n.sqrt(), lin.std_dev() / (2.0 * n).sqrt());
+        assert!((mc.mean - lin.nominal()).abs() <= 3.0 * se_mean, "{mc:?} vs {lin:?}");
+        assert!((mc.std_dev - lin.std_dev()).abs() <= 3.0 * se_sd, "{mc:?} vs {lin:?}");
+    }
+
+    #[test]
+    fn d2_13_low_high_are_95_percent_quantiles() {
+        let (mu, s) = (3.0, 0.5);
+        let x = Uncertain::new(mu, s).unwrap();
+        let mc = monte_carlo(&[x], |v| v[0], SAMPLES, 213);
+        let n = f64::from(u32::try_from(SAMPLES).unwrap());
+        for (p, got) in [(0.025, mc.low), (0.975, mc.high)] {
+            let z = normal_quantile(p);
+            let density = (-0.5 * z * z).exp() / (2.0 * core::f64::consts::PI).sqrt();
+            let se = s * (p * (1.0 - p) / n).sqrt() / density;
+            assert!((got - (mu + s * z)).abs() <= 3.0 * se, "p={p}: {got} vs {}", mu + s * z);
+        }
+    }
+
+    #[test]
+    fn d2_14_agrees_with_inside_and_outside() {
+        let x = Uncertain::new(2.0, 0.3).unwrap();
+        let mc = monte_carlo(&[x.clone()], |v| 3.0 * v[0], SAMPLES, 214);
+        let rule = |lin: &Uncertain, tol: f64| (lin.std_dev() - mc.std_dev).abs() <= tol * mc.std_dev;
+        let inside = 3.0 * &x;
+        let outside = 4.0 * &x;
+        assert!(mc.agrees_with(&inside, 0.02) && rule(&inside, 0.02));
+        assert!(!mc.agrees_with(&outside, 0.02) && !rule(&outside, 0.02));
+    }
+
+    #[test]
+    #[ignore = "SVERIF F4: agrees_with compares std dev only; D2.14 also asks for the mean"]
+    fn d2_14_agrees_with_checks_mean() {
+        let x = Uncertain::new(2.0, 0.3).unwrap();
+        let mc = monte_carlo(&[x.clone()], |v| 3.0 * v[0], SAMPLES, 214);
+        assert!(!mc.agrees_with(&(&(3.0 * &x) + 100.0), 0.02));
+    }
+
+    #[test]
+    fn d3_14_mc_degenerate_samples_and_nan() {
+        let x = Uncertain::new(1.0, 0.1).unwrap();
+        let zero = monte_carlo(&[x.clone()], |v| v[0], 0, 1);
+        assert!([zero.mean, zero.std_dev, zero.low, zero.high].iter().all(|f| f.is_nan()));
+        let one = monte_carlo(&[x.clone()], |v| v[0], 1, 1);
+        assert!(one.std_dev.is_nan() && one.mean.is_finite());
+        let nan = monte_carlo(&[x], |_| f64::NAN, 100, 1);
+        assert!(nan.mean.is_nan());
+    }
+
+    #[test]
+    fn d4_15_mc_is_deterministic() {
+        // Cross-platform part: see d4_16 (F3: needs a second target).
+        let v = inputs(&mut Lcg(415), 3);
+        let f = |x: &[f64]| x[0].sin() * x[1] + x[2].exp();
+        assert_eq!(monte_carlo(&v, f, 10_000, 7), monte_carlo(&v, f, 10_000, 7));
+    }
+
+    #[test]
+    fn d4_17_mc_converges_to_linear_for_small_std_dev() {
+        let x = Uncertain::new(0.7, 1e-6).unwrap();
+        let mc = monte_carlo(&[x.clone()], |v| v[0].sin(), SAMPLES, 417);
+        let ratio = mc.std_dev / x.sin().std_dev();
+        assert!((ratio - 1.0).abs() <= 0.02, "ratio {ratio}");
+    }
+}
+
+#[test]
+fn d2_15_batch_matches_scalar_bits() {
+    use ricemath_uncertain::{add_batch, covariance_batch, div_batch, mul_batch, sub_batch, variance_batch};
+    type U = UncertainN<f64, 2>;
+    type V = UncertainN<f32, 2>;
+    let mut rng = Lcg(215);
+    let n = 10_000;
+    let draw = |r: &mut Lcg| {
+        let a = U::input(0, r.range(0.5, 3.0), r.range(0.01, 0.2)).unwrap();
+        let b = U::input(1, r.range(-3.0, -0.5), r.range(0.01, 0.2)).unwrap();
+        a * b.sin() + b
+    };
+    let a: Vec<U> = (0..n).map(|_| draw(&mut rng)).collect();
+    let b: Vec<U> = (0..n).map(|_| draw(&mut rng)).collect();
+    let key = |u: &U| (u.nominal().to_bits(), u.derivatives().map(f64::to_bits), u.std_dev().to_bits());
+    let ops: [(fn(&[U], &[U], &mut [U]) -> Result<(), _>, fn(U, U) -> U); 4] = [
+        (add_batch, |x, y| x + y),
+        (sub_batch, |x, y| x - y),
+        (mul_batch, |x, y| x * y),
+        (div_batch, |x, y| x / y),
+    ];
+    for (batch, scalar) in ops {
+        let mut out = vec![U::exact(0.0); n];
+        batch(&a, &b, &mut out).unwrap();
+        for k in 0..n {
+            assert_eq!(key(&out[k]), key(&scalar(a[k], b[k])), "element {k}");
+        }
+    }
+    let (mut cov, mut var) = (vec![0.0; n], vec![0.0; n]);
+    covariance_batch(&a, &b, &mut cov).unwrap();
+    variance_batch(&a, &mut var).unwrap();
+    for k in 0..n {
+        assert_eq!(cov[k].to_bits(), a[k].covariance(&b[k]).to_bits(), "covariance {k}");
+        assert_eq!(var[k].to_bits(), a[k].variance().to_bits(), "variance {k}");
+    }
+    // f32 lanes.
+    let a32: Vec<V> = (0..n).map(|k| V::input(k % 2, 1.5, 0.1).unwrap().exp()).collect();
+    let mut out = vec![V::exact(0.0); n];
+    mul_batch(&a32, &a32, &mut out).unwrap();
+    for k in 0..n {
+        let s = a32[k] * a32[k];
+        assert_eq!((out[k].nominal().to_bits(), out[k].std_dev().to_bits()), (s.nominal().to_bits(), s.std_dev().to_bits()));
+    }
+}
+
+#[test]
+fn d3_4_var_id_exhausted_is_returned_not_wrapped() {
+    // dod.md D3.4 allows "read the counter path": the 2^64 counter has no test hook.
+    let source = include_str!("../src/uncertain.rs");
+    assert!(source.contains("checked_add(1).ok_or(UncertainError::VarIdExhausted)?"));
+    assert!(!source.contains("NEXT_ID.fetch_add"));
+    assert_ne!(E::VarIdExhausted.to_string(), "");
+}
+
+#[test]
+fn d3_5_numeric_and_batch_errors_reachable() {
+    use ricemath_uncertain::{BatchError, NumericError, add_batch};
+    let zero = Uncertain::new(0.0, 0.1).unwrap();
+    let one = Uncertain::new(1.0, 0.1).unwrap();
+    let r = Uncertain::propagate_numeric([&zero], None, |[a]| Ok::<_, ()>(a));
+    assert_eq!(r.err(), Some(NumericError::StepRequired { index: 0 }));
+    let r = Uncertain::propagate_numeric([&one], Some([-1.0]), |[a]| Ok::<_, ()>(a));
+    assert_eq!(r.err(), Some(NumericError::InvalidStep { index: 0 }));
+    let r = Uncertain::propagate_numeric([&one], None, |_| Ok::<_, ()>(f64::INFINITY));
+    assert!(matches!(r.err(), Some(NumericError::NonFiniteResult { index: None, .. })));
+    let a = [UncertainN::<f64, 1>::exact(1.0); 2];
+    let mut out = [UncertainN::<f64, 1>::exact(0.0); 1];
+    let err = add_batch(&a, &a, &mut out).err();
+    assert_eq!(err, Some(BatchError::LengthMismatch { a: 2, b: 2, out: 1 }));
+}
+
+#[test]
+fn d3_6_undefined_derivative_gives_nan_std_dev() {
+    let at = |v: f64| Uncertain::new(v, 0.1).unwrap();
+    let cases: [(&str, Uncertain, f64); 15] = [
+        ("sqrt(0)", at(0.0).sqrt(), 0.0_f64.sqrt()),
+        ("ln(0)", at(0.0).ln(), 0.0_f64.ln()),
+        ("asin(1)", at(1.0).asin(), 1.0_f64.asin()),
+        ("asin(-1)", at(-1.0).asin(), (-1.0_f64).asin()),
+        ("acos(1)", at(1.0).acos(), 1.0_f64.acos()),
+        ("acos(-1)", at(-1.0).acos(), (-1.0_f64).acos()),
+        ("acosh(1)", at(1.0).acosh(), 1.0_f64.acosh()),
+        ("atanh(1)", at(1.0).atanh(), 1.0_f64.atanh()),
+        ("atanh(-1)", at(-1.0).atanh(), (-1.0_f64).atanh()),
+        ("abs(0)", at(0.0).abs(), 0.0_f64.abs()),
+        ("cbrt(0)", at(0.0).cbrt(), 0.0_f64.cbrt()),
+        ("log10(0)", at(0.0).log10(), 0.0_f64.log10()),
+        ("log2(0)", at(0.0).log2(), 0.0_f64.log2()),
+        ("powf(0, 0.5)", at(0.0).powf(0.5), 0.0_f64.powf(0.5)),
+        ("powf(0, -1.5)", at(0.0).powf(-1.5), 0.0_f64.powf(-1.5)),
+    ];
+    // The nominal is compared with std, which gives the exact values at these points.
+    let bad: Vec<String> = cases
+        .iter()
+        .filter(|(_, u, want)| !(same(u.nominal(), *want) && u.std_dev().is_nan()))
+        .map(|(name, u, want)| format!("{name}: {:?} {} (want {want}, NaN)", u.nominal(), u.std_dev()))
+        .collect();
+    assert_none(&bad);
+}
+
+#[test]
+fn d3_7_exact_value_at_undefined_point() {
+    // Route X was not run (F3): this checks that the std dev is NaN or 0, as D3.7 allows.
+    let at = Uncertain::exact;
+    for u in [at(0.0).sqrt(), at(0.0).ln(), at(1.0).asin(), at(1.0).acos(), at(1.0).acosh(),
+        at(1.0).atanh(), at(0.0).abs(), at(0.0).cbrt(), at(0.0).log10(), at(0.0).log2(),
+        at(0.0).powf(0.5)]
+    {
+        assert!(u.std_dev().is_nan() || u.std_dev() == 0.0, "{u:?}");
+    }
+}
+
+#[test]
+fn d3_8_nan_nominal_gives_nan() {
+    let x = Uncertain::new(f64::NAN, 0.1).unwrap();
+    let y = Uncertain::new(1.0, 0.1).unwrap();
+    let bad: Vec<String> = all_31(&x, &y)
+        .into_iter()
+        .filter(|(_, u)| !u.nominal().is_nan())
+        .map(|(name, u)| format!("{name}: {}", u.nominal()))
+        .collect();
+    assert_none(&bad);
+}
+
+#[test]
+fn d3_9_special_points_give_libm_nominal() {
+    let points = [f64::INFINITY, f64::NEG_INFINITY, 0.0, -0.0, f64::from_bits(1), f64::MAX];
+    let y = Uncertain::new(1.5, 0.1).unwrap();
+    let mut bad = Vec::new();
+    for p in points {
+        let x = Uncertain::new(p, 0.1).unwrap();
+        for (name, u) in all_31(&x, &y) {
+            // std f64 stands in for libm (no libm dev-dependency); erf, erfc, gamma: no panic.
+            if let Some(want) = std_f64(name, p, 1.5) {
+                if !same(u.nominal(), want) {
+                    bad.push(format!("{name}({p:e}): {} want {want}", u.nominal()));
+                }
+            }
+        }
+    }
+    assert_none(&bad);
+}
+
+#[test]
+fn d3_11_division_by_zero_nominal() {
+    let z = Uncertain::new(0.0, 0.1).unwrap();
+    let one = Uncertain::new(1.0, 0.1).unwrap();
+    assert_eq!((&one / &z).nominal(), f64::INFINITY);
+    assert!((&z / &z).nominal().is_nan());
+    assert_eq!((1.0 / &z).nominal(), f64::INFINITY);
+}
+
+#[test]
+fn d3_12_f32_overflow_to_inf() {
+    let x32 = UncertainN::<f32, 1>::input(0, 89.0, 0.1).unwrap().exp();
+    let x64 = UncertainN::<f64, 1>::input(0, 89.0, 0.1).unwrap().exp();
+    assert!(x64.nominal().is_finite());
+    assert_eq!(x32.nominal(), f32::INFINITY);
+    assert!(x32.std_dev().is_infinite() || x32.std_dev().is_nan());
+}
+
+#[test]
+fn d3_15_gamma_at_poles() {
+    use ricemath_uncertain::gamma;
+    for p in [0.0, -1.0, -2.0] {
+        let g = gamma(&Uncertain::new(p, 0.1).unwrap());
+        assert!(!g.nominal().is_finite(), "gamma({p}) nominal {}", g.nominal());
+        assert!(!g.std_dev().is_finite(), "gamma({p}) std dev {}", g.std_dev());
+    }
+}
+
+#[test]
+fn d3_17_hypot_and_atan2_at_origin() {
+    let z = Uncertain::new(0.0, 0.1).unwrap();
+    let h = z.hypot(&z.clone());
+    assert_eq!(h.nominal(), 0.0);
+    assert!(h.std_dev().is_nan(), "hypot std dev {}", h.std_dev());
+    let w = Uncertain::new(0.0, 0.1).unwrap();
+    assert!(same(z.atan2(&w).nominal(), 0.0_f64.atan2(0.0)));
+}
+
+#[test]
+fn d4_4_independent_inputs_have_zero_covariance() {
+    use ricemath_uncertain::correlation;
+    let mut rng = Lcg(44);
+    for _ in 0..1000 {
+        let v = inputs(&mut rng, 2);
+        assert_eq!(covariance(&v[0], &v[1]), 0.0);
+        assert_eq!(correlation(&v[0], &v[1]), 0.0);
+    }
+}
+
+#[test]
+fn d4_5_d4_6_d4_8_covariance_symmetry_and_bounds() {
+    use ricemath_uncertain::correlation;
+    let mut rng = Lcg(45);
+    for _ in 0..1000 {
+        let v = inputs(&mut rng, 3);
+        let (a, b) = (&v[0] * &v[1].sin(), &v[1].exp() - &v[2]);
+        assert_eq!(covariance(&a, &b).to_bits(), covariance(&b, &a).to_bits(), "D4.5");
+        assert_eq!(covariance(&a, &a).to_bits(), a.variance().to_bits(), "D4.5");
+        let r = correlation(&a, &b);
+        assert!(r.abs() <= 1.0 + 4.0 * f64::EPSILON, "D4.6 {r}");
+        assert_eq!(correlation(&a, &a), 1.0, "D4.6");
+        let sd = a.std_dev();
+        assert!((a.variance() - sd * sd).abs() <= ulps(2.0, a.variance()), "D4.8");
+    }
+}
+
+#[test]
+fn d4_7_covariance_matrix_symmetric_psd() {
+    let mut rng = Lcg(47);
+    for _ in 0..200 {
+        let v = inputs(&mut rng, 3);
+        let set = [&v[0] * &v[1], v[1].sin(), &v[0] + &v[2], v[2].ln()];
+        let m = covariance_matrix(&set);
+        let n = m.len();
+        let mut l = vec![vec![0.0; n]; n];
+        for i in 0..n {
+            for j in 0..n {
+                assert_eq!(m[i][j].to_bits(), m[j][i].to_bits());
+            }
+            for j in 0..=i {
+                let s: f64 = m[i][j] - (0..j).map(|k| l[i][k] * l[j][k]).sum::<f64>();
+                if i == j {
+                    assert!(s >= -1e-12 * m[i][i].abs(), "pivot {s}");
+                    l[i][i] = s.max(0.0).sqrt();
+                } else {
+                    l[i][j] = if l[j][j] > 0.0 { s / l[j][j] } else { 0.0 };
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn d4_9_d4_10_exact_values_and_sorted_ids() {
+    let e = Uncertain::exact(2.5);
+    assert_eq!((e.std_dev(), e.derivatives().len()), (0.0, 0));
+    let mut rng = Lcg(49);
+    for _ in 0..200 {
+        let v = inputs(&mut rng, 4);
+        let x = &v[3] * &v[0];
+        assert_eq!((&x + &e).derivatives().len(), x.derivatives().len(), "D4.9");
+        let f = &(&(&v[2] * &v[0]) + &v[3].sin()) - &(&v[1] / &v[0]);
+        let ids: Vec<_> = f.derivatives().map(|(id, _)| id).collect();
+        assert!(ids.windows(2).all(|w| w[0] < w[1]), "D4.10 {ids:?}");
+    }
+}
+
+#[test]
+fn d4_11_fresh_var_ids_across_threads() {
+    let handles: Vec<_> = (0..8)
+        .map(|_| {
+            std::thread::spawn(|| {
+                (0..10_000)
+                    .map(|_| Uncertain::new(1.0, 0.1).unwrap().derivatives().next().unwrap().0)
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect();
+    let mut ids: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), 80_000);
+}
+
+#[test]
+fn d4_12_identities_on_std_dev() {
+    use ricemath_uncertain::{erf, erfc};
+    let mut rng = Lcg(412);
+    for _ in 0..500 {
+        let x = inputs(&mut rng, 1).remove(0);
+        let s = x.std_dev();
+        let tol = |e: f64| ulps(8.0, e);
+        assert!((x.ln().exp().std_dev() - s).abs() <= tol(s), "exp(ln x)");
+        let one = &(&x.sin() * &x.sin()) + &(&x.cos() * &x.cos());
+        assert!(one.std_dev() <= tol(s), "sin^2+cos^2 {}", one.std_dev());
+        let one = &(&x.cosh() * &x.cosh()) - &(&x.sinh() * &x.sinh());
+        assert!(one.std_dev() <= tol(s * x.cosh().nominal().powi(2)), "cosh^2-sinh^2 {}", one.std_dev());
+        let (t, q) = (x.tanh().std_dev(), (&x.sinh() / &x.cosh()).std_dev());
+        assert!((t - q).abs() <= tol(t), "tanh {t} vs {q}");
+        let one = &erf(&x) + &erfc(&x);
+        assert!(one.std_dev() <= tol(s), "erf+erfc {}", one.std_dev());
+    }
+}
+
+#[test]
+fn d4_13_linear_invariance() {
+    let mut rng = Lcg(413);
+    for _ in 0..1000 {
+        let x = inputs(&mut rng, 1).remove(0);
+        let (a, b) = (rng.range(-10.0, 10.0), rng.range(-10.0, 10.0));
+        let want = a.abs() * x.std_dev();
+        let got = (&(a * &x) + b).std_dev();
+        assert!((got - want).abs() <= ulps(2.0, want), "{got} vs {want}");
+    }
+}
+
+#[test]
+fn d4_14_correlated_values_round_trip() {
+    let mut rng = Lcg(414);
+    for _ in 0..200 {
+        let v = inputs(&mut rng, 3);
+        let set = [&v[0] * &v[1], &v[1] + &v[2], v[2].sin()];
+        let m = covariance_matrix(&set);
+        let noms: Vec<f64> = set.iter().map(Uncertain::nominal).collect();
+        let back = covariance_matrix(&correlated_values(&noms, &m).unwrap());
+        let scale = m.iter().flatten().fold(0.0_f64, |s, c| s.max(c.abs()));
+        for (r, w) in back.iter().flatten().zip(m.iter().flatten()) {
+            assert!((r - w).abs() <= prop_tol(3) * scale, "{r} vs {w}");
+        }
+    }
+}
+
+/// FNV-1a hash of nominal and std dev bits of the 31 functions at fixed points.
+fn output_hash() -> u64 {
+    let y = Uncertain::new(1.25, 0.05).unwrap();
+    let mut h = 0xcbf2_9ce4_8422_2325_u64;
+    for p in [0.3, 0.7, 1.1, 2.9] {
+        for (_, u) in all_31(&Uncertain::new(p, 0.05).unwrap(), &y) {
+            for b in [u.nominal().to_bits(), u.std_dev().to_bits()] {
+                h = (h ^ b).wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+    }
+    h
+}
+
+#[test]
+#[ignore = "SVERIF F3: D4.16 needs the hash of a second target (wasm or aarch64) in RICEMATH_SVERIF_HASH"]
+fn d4_16_cross_target_hash() {
+    let other: u64 = std::env::var("RICEMATH_SVERIF_HASH").unwrap().parse().unwrap();
+    assert_eq!(output_hash(), other);
+}
+
+#[test]
+fn d4_18_results_do_not_depend_on_call_order() {
+    let v = inputs(&mut Lcg(418), 2);
+    let bits = |u: &Uncertain| (u.nominal().to_bits(), u.std_dev().to_bits());
+    let calc: [fn(&[Uncertain]) -> Uncertain; 3] =
+        [|v| v[0].sin(), |v| v[1].exp() * 2.0, |v| (&v[0] * &v[1]).ln()];
+    let forward: Vec<_> = calc.iter().map(|f| bits(&f(&v))).collect();
+    let mut backward: Vec<_> = calc.iter().rev().map(|f| bits(&f(&v))).collect();
+    backward.reverse();
+    assert_eq!(forward, backward);
+    assert_eq!(output_hash(), output_hash());
+}
