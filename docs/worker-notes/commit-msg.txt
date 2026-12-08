@@ -1,3 +1,0 @@
-UNCERTAIN-MUTANTS-13-MATH: worker notes
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
