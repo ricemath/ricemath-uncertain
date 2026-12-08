@@ -6,8 +6,8 @@ import os
 import struct
 from pathlib import Path
 
+import pyrmuncertain as u
 import pytest
-import ricemath_uncertain as u
 
 
 def test_core_runs() -> None:

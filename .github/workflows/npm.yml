@@ -1,0 +1,36 @@
+name: npm
+# Publish @ricemath/uncertain (wasm/js/) to npm with trusted publishing (OIDC).
+# No token secret: npm trusts the id-token of this workflow. The owner does the first publish.
+on:
+  push:
+    tags: ['npm-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: npm 11 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11
+      - name: Build the package folder
+        run: bash wasm/build-npm.sh
+      - name: Replay the oracle cases through the wrapper
+        run: |
+          cargo run --release --quiet -p ricemath-uncertain-wasm --example core_results |
+            node tools/wasm/replay.mjs target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
+      - name: Package test (npm pack, offline install, load())
+        run: node --test wasm/tests/package.mjs
+      - name: Publish
+        working-directory: wasm/js
+        run: npm publish --access public

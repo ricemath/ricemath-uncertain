@@ -2,8 +2,8 @@
 
 import math
 
+import pyrmuncertain as u
 import pytest
-import ricemath_uncertain as u
 
 
 def test_round_trip() -> None:

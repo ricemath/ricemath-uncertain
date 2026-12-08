@@ -26,15 +26,9 @@ The state before them: version 0.1.0 in `Cargo.toml`, `publish = false`, the `in
 
 ## 3. Package and publish
 
-1. `cargo package --list`. Expected: `src/`, `tests/` (with `tests/fixtures/`), `examples/`,
-   `README.md`, `LICENSE-MIT`, `LICENSE-APACHE`, `NOTICE`, `PROVENANCE.md`, `CHANGELOG.md`,
-   `Cargo.toml`, and the files that cargo adds itself (`Cargo.toml.orig`, `Cargo.lock`,
-   `.cargo_vcs_info.json`). No `tools/`, `docs/`, `.github/` or `target/`.
-2. `cargo package`. Cargo builds the library from the packed `.crate` file. The integration
-   tests and `examples/validation_report.rs` read `tools/oracle/` and `docs/`, which are not in
-   the package: they run in the repository, not from the `.crate` file. Decide before the
-   publish whether to keep this, or to add `/tools/oracle/cases_*.json` and the `docs/` files
-   that the tests read to the `include` list.
+1. `cargo package --list`. Expected: the files of the section `crates.io package` below; the
+   gate step `crates.io package: file list and size` checks the list.
+2. `cargo package`. Run it only after `ricemath-core` is on crates.io (see below).
 3. `cargo publish --dry-run`, then `cargo login` with your own crates.io token (if not done), then
    `cargo publish`.
 
@@ -44,3 +38,34 @@ The state before them: version 0.1.0 in `Cargo.toml`, `publish = false`, the `in
 2. Check the crates.io page and the docs.rs build of 0.1.0 (the README is the crate
    documentation, with its doc tests).
 3. Open the next development cycle: a new `## Unreleased` heading in `CHANGELOG.md`.
+
+## crates.io package
+
+- Gate step `crates.io package: file list and size` (`tools/gate.sh`), output on this
+  repository: `crates.io package: 78 files, archive 641835 bytes`.
+- Extra paths in `include` (`Cargo.toml`) and the `EXTRA` tuple of the gate step, each with the
+  test or build that reads it:
+  - `benches/batch.rs`: `tests/benchmarks_doc.rs` (`include_str!`) and the bench target `batch`.
+  - `docs/benchmarks.md`: `tests/benchmarks_doc.rs`.
+  - `docs/core-spec.md`: `tests/core.rs`.
+  - `docs/f32.md`: `tests/replay_fixed.rs`.
+  - `docs/monte-carlo.md`: `tests/mc.rs`.
+  - `docs/mutants/math.md`: the unit tests of `src/math.rs`.
+  - `docs/validation/` and `docs/validation-report.json`: `tests/validation_pages.rs`.
+  - `tools/oracle/cases_arith.json`: `tests/replay_arith.rs`, `tests/batch.rs`,
+    `tests/replay_fixed.rs`, `examples/validation_report.rs`.
+  - `tools/oracle/cases_math.json`: `src/math.rs` unit tests, `tests/replay_math.rs`,
+    `tests/fixtures_math.rs`, `tests/replay_fixed.rs`, `examples/validation_report.rs`.
+  - `tools/check_core_snapshot.py`: `tests/propagate.rs`.
+  - `tools/lint/check_fn_docs.py`: `tests/fn_docs_lint.rs`.
+- Not packable: `tests/propagate.rs` also reads `vendor/generated/num-core/`. That folder has its
+  own `Cargo.toml`, so cargo leaves it out of the package; this test runs in the repository only.
+- Trusted publishing, after the first publish by hand:
+  1. crates.io, crate settings of `ricemath-uncertain`, Trusted Publishing: add repository
+     `ricemath/ricemath-uncertain-rust`, workflow `release.yml`, environment `crates-io`.
+  2. GitHub, repository settings: create the environment `crates-io` with required reviewers.
+  3. Later versions: push the tag `v<version>`; `.github/workflows/release.yml` runs the gate,
+     checks the tag against `Cargo.toml`, and publishes only a version that is not on crates.io.
+- Package build: not run in this change (only `cargo package --list`). `Cargo.toml` has a
+  `[patch.crates-io]` table for `ricemath-core`, and a package does not use that table. The build
+  of the package runs after `ricemath-core` is published on crates.io.

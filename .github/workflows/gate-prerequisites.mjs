@@ -233,3 +233,78 @@ test('real workflows have full action pins and the CI runs the gate on pushes an
   assert.match(ci, /node-version: 22/);
   assert.match(ci, /go-version: '1\.26\.11'/);
 });
+
+// Given a cargo package file list, when the real crates.io package gate step runs, then only
+// the allowed files with the required ones and a working cargo pass.
+const packageStep = 'crates.io package: file list and size';
+const realList = spawnSync('cargo', ['package', '--list', '--allow-dirty', '--offline'], {
+  cwd: repository, encoding: 'utf8', timeout: 30000,
+});
+function runPackageStep(list, status = 0) {
+  const root = mkdtempSync(join(tmpdir(), 'uncertain-package-'));
+  try {
+    const bin = join(root, 'bin');
+    mkdirSync(bin);
+    writeFileSync(join(root, 'list.txt'), list);
+    writeFileSync(join(bin, 'cargo'), `#!/bin/sh\ncat "${join(root, 'list.txt')}"\nexit ${status}\n`);
+    chmodSync(join(bin, 'cargo'), 0o755);
+    const start = gateSource.indexOf(`step "${packageStep}"`);
+    assert.notEqual(start, -1);
+    const end = gateSource.indexOf('\nstep "', start + 1);
+    return spawnSync('/bin/bash', ['-euo', 'pipefail', '-c',
+      'step() { :; }\n' + gateSource.slice(start, end)], {
+      cwd: root, encoding: 'utf8', timeout: 5000,
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+test('the package list of this repository passes the package gate step', () => {
+  checkStep(realList, 0);
+  const result = runPackageStep(realList.stdout);
+  checkStep(result, 0);
+  assert.match(result.stdout, /^crates\.io package: \d+ files, archive \d+ bytes$/m);
+});
+test('an extra path fails the package gate step and is named', () => {
+  checkStep(realList, 0);
+  const result = runPackageStep(realList.stdout + 'tools/gate.sh\n');
+  checkStep(result, 1);
+  assert.match(result.stderr, /path not allowed: tools\/gate\.sh/);
+});
+test('a list without LICENSE-MIT fails the package gate step', () => {
+  checkStep(realList, 0);
+  const list = realList.stdout.split('\n').filter(line => line !== 'LICENSE-MIT').join('\n');
+  const result = runPackageStep(list);
+  checkStep(result, 1);
+  assert.match(result.stderr, /required file missing: LICENSE-MIT/);
+});
+test('a failing cargo fails the package gate step', () => {
+  checkStep(runPackageStep('Cargo.toml\n', 1), 1);
+});
+test('the release workflow publishes by trusted publishing after the check job only', () => {
+  const name = '.github/workflows/release.yml';
+  const text = readFileSync(join(repository, name), 'utf8');
+  checkStep(runReleaseStep(pinStep, { [name]: text }), 0);
+  assert.match(text, /^name: release$/m);
+  assert.match(text, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:/m);
+  assert.ok(!text.includes('secrets.'));
+  assert.ok(!text.includes('pull_request'));
+  assert.equal(text.match(/id-token: write/g).length, 1);
+  const publish = text.slice(text.indexOf('\n  publish-crate:'));
+  const check = text.slice(text.indexOf('\n  check:'), text.indexOf('\n  publish-crate:'));
+  assert.ok(publish.includes('id-token: write') && !check.includes('id-token'));
+  assert.match(publish, /^    needs: check$/m);
+  assert.match(publish, /^    environment: crates-io$/m);
+  assert.match(publish, /id: exists/);
+  assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-uncertain/);
+  assert.match(publish, /crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
+  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g).length, 2);
+  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+  for (const command of ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
+    'cargo publish --dry-run --locked', 'test "${GITHUB_REF_NAME}" = "v${v}"']) {
+    assert.ok(check.includes(command), command);
+  }
+  const ci = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
+  for (const line of ci.match(/uses: \S+ # .*/g)) assert.ok(check.includes(line), line);
+});

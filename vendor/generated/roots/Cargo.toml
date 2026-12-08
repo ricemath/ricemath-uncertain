@@ -1,0 +1,78 @@
+[package]
+name = "ricemath-roots"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "One-dimensional root finding for f32 and f64: Brent, bisection, TOMS 748, Chandrupatla, ITP, Ridders, safeguarded Newton and Halley, and bracket expansion; no_std."
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+keywords = ["root-finding", "brent", "bisection", "numerics", "no-std"]
+categories = ["science", "mathematics", "no-std"]
+repository = "https://github.com/ricemath/ricemath-roots-rust"
+# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
+include = [
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+]
+
+[features]
+default = ["std"]
+std = []
+# Opt-in SIMD kernels with unsafe std::arch code, off by default.
+simd = []
+
+# The only dependency (owner decision 2026-11-28: all transcendental math goes through libm, so
+# results are bit-identical on every platform). No dev-dependency.
+[dependencies]
+libm = "0.2"
+num_core = { package = "ricemath-core", version = "0.1.0" }
+
+[patch.crates-io]
+ricemath-core = { path = "vendor/generated/num-core" }
+
+[lints]
+workspace = true
+
+[workspace]
+exclude = ["python/pyo3"]
+members = ["capi", "wasm"]
+resolver = "3"
+
+[workspace.lints.rust]
+rust_2018_idioms = { level = "deny", priority = -1 }
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unreachable_pub = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+unused_qualifications = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+many_single_char_names = "allow"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+cognitive_complexity = "deny"
+dbg_macro = "deny"
+expect_used = "deny"
+float_cmp_const = "deny"
+indexing_slicing = "deny"
+lossy_float_literal = "deny"
+multiple_unsafe_ops_per_block = "deny"
+panic = "deny"
+print_stderr = "deny"
+print_stdout = "deny"
+std_instead_of_core = "deny"
+todo = "deny"
+undocumented_unsafe_blocks = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+unwrap_used = "deny"
+
+[[bench]]
+name = "batch"
+harness = false

@@ -1,0 +1,23 @@
+[package]
+name = "ricemath-interop-example"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Example: correlated uncertainty through the real fluid-twophase and roots crates."
+license = "MIT OR Apache-2.0"
+# A private example of the workspace; never packaged or published.
+publish = false
+
+# The two copied crates come by version requirement; their patch paths are in the workspace
+# root only, like the shared number core.
+[dependencies]
+ricemath-uncertain = { path = "../..", version = "0.1.0" }
+num_core = { package = "ricemath-core", version = "0.1.0" }
+ricemath-fluid-twophase = "0.1.0"
+ricemath-roots = "0.1.0"
+
+[dev-dependencies]
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+
+[lints]
+workspace = true

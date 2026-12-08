@@ -5,10 +5,10 @@ use pyo3::{
 };
 use ricemath_uncertain::UncertainError as CoreError;
 
-pyo3::create_exception!(ricemath_uncertain_pyo3, UncertainError, PyException);
-pyo3::create_exception!(ricemath_uncertain_pyo3, LengthMismatchError, PyValueError);
+pyo3::create_exception!(pyrmuncertain, UncertainError, PyException);
+pyo3::create_exception!(pyrmuncertain, LengthMismatchError, PyValueError);
 
-pyo3::create_exception!(ricemath_uncertain_pyo3, NotAnInputError, UncertainError);
+pyo3::create_exception!(pyrmuncertain, NotAnInputError, UncertainError);
 
 /// Builds the batch length error; `lengths` is kept as an attribute.
 pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
@@ -23,7 +23,7 @@ pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
 
 macro_rules! errors {
     ($($variant:ident, $class:ident, $status:literal, $name:literal);+ $(;)?) => {
-        $(pyo3::create_exception!(ricemath_uncertain_pyo3, $class, UncertainError);)+
+        $(pyo3::create_exception!(pyrmuncertain, $class, UncertainError);)+
 
         pub(crate) fn convert(error: CoreError) -> PyErr {
             match error {
@@ -38,7 +38,10 @@ macro_rules! errors {
             base.setattr("status", 7)?;
             base.setattr("status_name", "panic")?;
             m.add("UncertainError", base)?;
-            m.add("NotAnInputError", m.py().get_type::<NotAnInputError>())?;
+            let not_an_input = m.py().get_type::<NotAnInputError>();
+            not_an_input.setattr("status", 10)?;
+            not_an_input.setattr("status_name", "not an input")?;
+            m.add("NotAnInputError", not_an_input)?;
             m.add("LengthMismatchError", m.py().get_type::<LengthMismatchError>())?;
             $(let class = m.py().get_type::<$class>();
             class.setattr("status", $status)?;

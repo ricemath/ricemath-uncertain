@@ -10,18 +10,18 @@ keywords = ["uncertainty", "error-propagation", "measurement", "gum", "metrology
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-uncertain-rust"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
+publish = false
 # The files of the package (cargo package --list).
 include = [
-    "/src/",
-    "/tests/",
-    "/examples/",
-    "/README.md",
-    "/LICENSE-MIT",
-    "/LICENSE-APACHE",
-    "/NOTICE",
-    "/PROVENANCE.md",
-    "/CHANGELOG.md",
-    "/Cargo.toml",
+    "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",
+    "/LICENSE-APACHE", "/NOTICE", "/PROVENANCE.md", "/CHANGELOG.md",
+    "/CITATION.cff", "/Cargo.toml",
+    # Extra paths: each is read by a test, a doc test or a build (docs/release-checklist-0.1.md).
+    "/benches/batch.rs", "/docs/benchmarks.md", "/docs/core-spec.md", "/docs/f32.md",
+    "/docs/monte-carlo.md", "/docs/mutants/math.md", "/docs/validation/**",
+    "/docs/validation-report.json", "/tools/oracle/cases_arith.json",
+    "/tools/oracle/cases_math.json", "/tools/check_core_snapshot.py",
+    "/tools/lint/check_fn_docs.py",
 ]
 
 [features]
@@ -51,10 +51,12 @@ harness = false
 
 [patch.crates-io]
 ricemath-core = { path = "vendor/generated/num-core" }
+ricemath-fluid-twophase = { path = "vendor/generated/fluid-twophase" }
+ricemath-roots = { path = "vendor/generated/roots" }
 
 [workspace]
 exclude = ["python/pyo3"]
-members = ["examples/no_std_check", "capi", "wasm"]
+members = ["examples/no_std_check", "capi", "wasm", "tools/interop"]
 
 [lints]
 workspace = true

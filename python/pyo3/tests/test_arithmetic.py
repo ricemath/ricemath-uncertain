@@ -6,8 +6,8 @@ import operator
 import struct
 
 import pytest
-import ricemath_uncertain as ctypes
-import ricemath_uncertain_pyo3 as native
+from pyrmuncertain import _ctypes as ctypes
+from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 
 
 def bits(value: float) -> bytes:

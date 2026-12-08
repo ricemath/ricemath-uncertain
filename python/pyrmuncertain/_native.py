@@ -5,10 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-
-class LibraryNotFoundError(OSError):
-    """The configured or repository-local C library could not be loaded."""
-
+from ._library_error import LibraryNotFoundError
 
 rm_uncertain_mc_fn = c.CFUNCTYPE(c.c_double, c.POINTER(c.c_double), c.c_size_t, c.c_void_p)
 
@@ -30,12 +27,24 @@ def load() -> c.CDLL:
         "darwin": "libricemath_uncertain_capi.dylib",
         "win32": "ricemath_uncertain_capi.dll",
     }.get(sys.platform, "libricemath_uncertain_capi.so")
-    fallback = Path(__file__).resolve().parents[2] / "target" / "release" / filename
-    selected = os.environ.get("RICEMATH_UNCERTAIN_LIB", str(fallback))
+    here = Path(__file__).resolve().parent
+    bundled = here / "_lib" / filename
+    fallback = here.parents[1] / "target" / "release" / filename
+    configured = os.environ.get("RICEMATH_UNCERTAIN_LIB")
+    if configured is not None:
+        selected = configured
+    elif bundled.is_file():
+        selected = str(bundled)
+    else:
+        selected = str(fallback)
     try:
         lib = c.CDLL(selected)
     except OSError as error:
-        message = f"Cannot load RICEMATH_UNCERTAIN_LIB={selected!r}; repository default: {fallback}"
+        message = (
+            f"Cannot load the C library {selected!r}; tried in order: "
+            f"RICEMATH_UNCERTAIN_LIB={configured!r}, installed wheel library: {bundled}, "
+            f"repository default: {fallback}"
+        )
         raise LibraryNotFoundError(message) from error
     handle, double, size = c.c_void_p, c.c_double, c.c_size_t
     output, doubles, handles = c.POINTER(handle), c.POINTER(double), c.POINTER(handle)

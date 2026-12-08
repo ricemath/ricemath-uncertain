@@ -2,7 +2,7 @@ use crate::value::Uncertain;
 use core::cell::RefCell;
 use pyo3::{prelude::*, types::PyTuple};
 
-#[pyclass(frozen, eq, get_all, module = "ricemath_uncertain_pyo3")]
+#[pyclass(frozen, eq, get_all, module = "pyrmuncertain")]
 #[derive(Debug, PartialEq)]
 pub(crate) struct McResult {
     mean: f64,
