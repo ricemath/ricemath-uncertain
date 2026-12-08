@@ -29,6 +29,11 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 - F2 (D2.3, grade C, regime change). gamma at x = 1.4615107774734497 and 1.4616892337799072 (sides of the minimum): crate std dev
   5.938216477315258e-7 and 2.7933297115665936e-7, route O 5.938216477357219e-7 and 2.7933297115516466e-7; relative error 7e-12 and
   5e-12, above the math_o.jsonl tolerance 1e-13. Ignored test `f2_regime_change_derivative_near_zero_route_o`.
+- F3 follow-up (SVERIF-FIX-2). Each SKIPPED id of D2.5-D2.8, D2.10-D2.15, D3.4-D3.9, D3.11-D3.17 and D4.4-D4.18 now names a test in tests/sverif.rs (`d<id>_...`, mc ids in module `mc_statements`, run with `--features mc`); nominals are compared with `libm`. D3.4: read of the counter path (no test hook). D3.7: route X not run, NaN or 0 checked. D4.16 is ignored (needs a second target's hash). python/pyo3/tests/test_errors.py raises each core error variant and catches it by class name (VarIdExhaustedError: raised directly, no public call reaches it).
+- F4 (D2.14). `McResult::agrees_with` compares std dev only; a linear value with a shifted mean still agrees. Ignored test `d2_14_agrees_with_checks_mean`.
+- F5 (D2.8). `correlation` differs from `covariance / (std_dev std_dev)` by up to 151 ulp relative (4 ulp on the [-1, 1] scale). Ignored test `d2_8_correlation_relative_4_ulp`.
+- F6 (D4.6). `correlation(a, a)` can be 1 + 1 ulp, not exactly 1. Ignored test `d4_6_self_correlation_exactly_one`.
+- F7 (D4.12). Std dev of `tanh` and of `sinh / cosh` differ by about 10 ulp (8 allowed). Ignored test `d4_12_tanh_identity_8_ulp`.
 - F3 (grade B, all SKIPPED statements above and D5.15, D5.16). Not checked in this row (time budget; no libm in tests/sverif.rs by the Limits). Tools missing: `cargo public-api` (API list from src/lib.rs `pub use`), `cargo llvm-cov` (coverage SKIPPED).
 
 `cargo test --offline --test sverif -- --ignored`: `d3_1_new_rejects_infinite_std_dev ... FAILED`, `f2_regime_change_derivative_near_zero_route_o ... FAILED`, `test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 5 filtered out`. Without `--ignored`: `ok. 5 passed; 0 failed; 2 ignored`.
