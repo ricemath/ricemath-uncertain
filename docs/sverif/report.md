@@ -1,6 +1,4 @@
-SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. Tests: tests/sverif.rs on 190 fresh points of
-tests/sverif/generated/fresh_points.tsv (tools/sverif/fresh_points.py; route O tools/oracle/gen_route_o_math.py, mpmath 1.3.0;
-route X `uncertainties` 3.2.4, one download into target/sverif-venv). No input equals a fixture input after rounding to f32 or f64.
+SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. Tests: tests/sverif.rs on 190 fresh points of tests/sverif/generated/fresh_points.tsv (tools/sverif/fresh_points.py; route O tools/oracle/gen_route_o_math.py, mpmath 1.3.0; route X `uncertainties` 3.2.4, one download into target/sverif-venv). No input equals a fixture input after rounding to f32 or f64.
 
 | ids | result | evidence |
 |---|---|---|
@@ -27,16 +25,11 @@ route X `uncertainties` 3.2.4, one download into target/sverif-venv). No input e
 
 ## Findings
 
-- F1 (D3.1, grade C, special value). `Uncertain::new(1.0, f64::INFINITY)` returns `Ok`; D3.1 expects `Err(InvalidStdDev)`; the doc
-  of `new` says only "negative or NaN". Ignored test `d3_1_new_rejects_infinite_std_dev`.
+- F1 (D3.1, grade C, special value). `Uncertain::new(1.0, f64::INFINITY)` returns `Ok`; D3.1 expects `Err(InvalidStdDev)`; the doc of `new` says only "negative or NaN". Ignored test `d3_1_new_rejects_infinite_std_dev`.
 - F2 (D2.3, grade C, regime change). gamma at x = 1.4615107774734497 and 1.4616892337799072 (sides of the minimum): crate std dev
   5.938216477315258e-7 and 2.7933297115665936e-7, route O 5.938216477357219e-7 and 2.7933297115516466e-7; relative error 7e-12 and
   5e-12, above the math_o.jsonl tolerance 1e-13. Ignored test `f2_regime_change_derivative_near_zero_route_o`.
-- F3 (grade B, all SKIPPED statements above and D5.15, D5.16). Not checked in this row (time budget; no libm in tests/sverif.rs by
-  the Limits). Tools missing: `cargo public-api` (API list from src/lib.rs `pub use`), `cargo llvm-cov` (coverage SKIPPED).
+- F3 (grade B, all SKIPPED statements above and D5.15, D5.16). Not checked in this row (time budget; no libm in tests/sverif.rs by the Limits). Tools missing: `cargo public-api` (API list from src/lib.rs `pub use`), `cargo llvm-cov` (coverage SKIPPED).
 
-`cargo test --offline --test sverif -- --ignored`: `d3_1_new_rejects_infinite_std_dev ... FAILED` (left: None, right:
-Some(InvalidStdDev)); `f2_regime_change_derivative_near_zero_route_o ... FAILED` (the two gamma rows of F2);
-`test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 9 filtered out`.
-
-SVERIF: C 2026-12-08 78110aba
+`cargo test --offline --test sverif -- --ignored`: `d3_1_new_rejects_infinite_std_dev ... FAILED`, `f2_regime_change_derivative_near_zero_route_o ... FAILED`, `test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 5 filtered out`. Without `--ignored`: `ok. 5 passed; 0 failed; 2 ignored`.
+SVERIF: C 2026-12-08 a5485f78
