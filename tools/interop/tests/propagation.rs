@@ -157,10 +157,6 @@ fn numeric_and_exact_paths_agree_on_smooth_inputs() {
         .zip(c["results"].as_array().unwrap())
     {
         let scale = num(&r["tolerance"]["std_scale"]);
-        #[expect(
-            clippy::print_stdout,
-            reason = "the task asks to print the step and limits"
-        )]
         {
             println!(
                 "{}: relative step {step:e}, limit {rel:e} * max(|exact|, {scale:e})",
