@@ -260,7 +260,7 @@ pub(crate) fn d_hypot<T: Float>(x: T, y: T) -> (T, T, T) {
     (h, defined(h != k(0.0), x / h), defined(h != k(0.0), y / h))
 }
 pub(crate) fn d_abs<T: Float>(x: T) -> (T, T) {
-    let sign = if x >= k(0.0) { k(1.0) } else { k(-1.0) };
+    let sign = if x > k(0.0) { k(1.0) } else { k(-1.0) };
     (T::fabs(x), defined(x != k(0.0), sign))
 }
 pub(crate) fn d_erf<T: Float>(x: T) -> (T, T) {

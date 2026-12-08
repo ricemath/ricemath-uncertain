@@ -70,4 +70,11 @@ restricted audit that `docs/mutants/11-math.md` records ("54 mutants tested: 25 
 25 caught, 1 unviable, 3 timeouts"; with `--features mc` on lines 318-320: "20 caught") matches
 the list of this row mutant for mutant.
 
-Hand checks of this row (change by hand, run `cargo test --offline --features mc --lib box_muller`, undo):
+Hand checks of this row (make the change by hand, run the tests, undo the change):
+
+| Location in src/math.rs | Mutation | Command | Result |
+| --- | --- | --- | --- |
+| `320:8 box_muller` | `* → +` | `cargo test --offline --features mc --lib box_muller` | Caught: both box_muller unit tests fail. |
+| `318:5 box_muller` | return `(0.0, 0.0)` | `cargo test --offline --features mc --lib box_muller` | Caught: both box_muller unit tests fail. |
+| `318:18 box_muller` | delete `-` | `cargo test --offline --features mc --lib box_muller` | Caught: both tests fail with a NaN component. |
+| `263:21 d_abs` | `> → >=` | `cargo test --offline --features mc` | Not caught: every test passes, as table 1 says. |
