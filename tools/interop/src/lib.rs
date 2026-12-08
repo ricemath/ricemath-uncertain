@@ -37,7 +37,7 @@ impl From<ricemath_roots::Error<f64>> for InteropError {
 /// The five steam-water results of the real crate, in fixture order.
 ///
 /// `v` is `[x, rho_liquid, rho_gas, mu_liquid, mu_gas, slip]`. The results are the
-/// homogeneous void fraction, homogeneous density, McAdams viscosity, Lockhart-Martinelli
+/// homogeneous void fraction, homogeneous density, `McAdams` viscosity, Lockhart-Martinelli
 /// parameter and slip void fraction.
 ///
 /// # Errors
