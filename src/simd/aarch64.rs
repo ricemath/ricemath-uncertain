@@ -180,6 +180,41 @@ mod tests {
         }
     }
 
+    #[test]
+    fn split_keeps_every_element_once() {
+        let s = [1_u8, 2, 3, 4, 5];
+        let (head, tail): (&[u8], &[u8]) = (&[1, 2, 3, 4], &[5]);
+        assert_eq!(split(&s, 4), (head, tail));
+        assert_eq!(split(&s, 0), (&[][..], &s[..]));
+        assert_eq!(split(&s, 5), (&s[..], &[][..]));
+        // A cut past the end gives all of the slice as the head and an empty tail.
+        assert_eq!(split(&s, 6), (&s[..], &[][..]));
+    }
+
+    #[test]
+    fn split_mut_keeps_every_element_once() {
+        let mut s = [1_u8, 2, 3, 4, 5];
+        for (cut, at) in [(0, 0), (4, 4), (5, 5), (6, 5)] {
+            let want = s;
+            let (h, t) = split_mut(&mut s, cut);
+            assert_eq!((h.len(), t.len()), (at, 5 - at), "cut {cut}");
+            assert!(h.iter().chain(t.iter()).eq(want.iter()), "cut {cut}");
+        }
+    }
+
+    /// xorshift64 with shifts 13, 7, 17 is linear over GF(2): each step is a symmetric
+    /// difference of bit sets, worked by hand. The second seed has common bits in all
+    /// three steps, so an `|=` differs.
+    #[test]
+    fn rng_is_xorshift64_13_7_17() {
+        let bits = |set: &[u32]| set.iter().fold(0_u64, |x, &b| x | (1 << b));
+        assert_eq!(Rng(1).next(), bits(&[0, 6, 13, 17, 23, 30]));
+        let mut r = Rng(bits(&[0, 13, 20, 37]));
+        let want = bits(&[0, 13, 17, 19, 20, 33, 36, 43, 47, 54, 60]);
+        assert_eq!(r.next(), want);
+        assert_eq!(r.0, want);
+    }
+
     macro_rules! suite {
         ($m:ident, $t:ty, $from:expr, $nf:ident, $cb:ident, $cs:ident) => {
             mod $m {
