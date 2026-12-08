@@ -26,7 +26,11 @@ fn case(name: &str) -> R<Value> {
     let text = std::fs::read_to_string(format!("{ROOT}/tests/fixtures/propagation.json"))?;
     let doc: Value = serde_json::from_str(&text)?;
     let cases = doc.get("cases").and_then(Value::as_array).ok_or("cases")?;
-    Ok(cases.iter().find(|c| c["name"] == name).ok_or(name)?.clone())
+    Ok(cases
+        .iter()
+        .find(|c| c["name"] == name)
+        .ok_or(name)?
+        .clone())
 }
 
 fn num(v: &Value) -> R<f64> {
@@ -45,7 +49,10 @@ fn inputs(c: &Value) -> R<Vec<Uncertain>> {
     let ins = c["inputs"].as_array().ok_or("inputs")?;
     let nominals = ins.iter().map(|i| num(&i["nominal"]));
     let nominals = nominals.collect::<R<Vec<_>>>()?;
-    Ok(correlated_values(&nominals, &rows(&c["input_covariance"])?)?)
+    Ok(correlated_values(
+        &nominals,
+        &rows(&c["input_covariance"])?,
+    )?)
 }
 
 fn refs<const N: usize>(v: &[Uncertain]) -> R<[&Uncertain; N]> {
@@ -154,7 +161,10 @@ fn numeric_step_does_not_cross_the_input_range() -> R {
     // p = 0 is the range end: the step p - h has no real root, so the real solver refuses it.
     let err = root_numeric(p, Some(num(&c["inputs"][0]["std_dev"])?));
     let refused = |e: &NumericError<InteropError>| {
-        matches!(e, NumericError::Function(InteropError::Roots(NoSignChange { .. })))
+        matches!(
+            e,
+            NumericError::Function(InteropError::Roots(NoSignChange { .. }))
+        )
     };
     assert!(err.as_ref().is_err_and(refused), "{err:?}");
     // The exact derivative there is undefined, as the fixture marks it.
