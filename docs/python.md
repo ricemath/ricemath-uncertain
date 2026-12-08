@@ -1,25 +1,6 @@
 # Python
 
-## Status
-
-Parts 1 to 4 of the ctypes binding are done: loading and ownership, the whole C
-API, equal-bit replay, thread checks and this checked example. The package is
-not published. The compiled pyo3 package in `python/pyo3/` is done too: full API,
-typed errors, batch functions, equal-bit replay, wheel test and overhead benchmark.
-
-## Why ctypes
-
-The owner chose both a ctypes package and a pyo3 package. This package uses only
-the Python standard library. Users of a prebuilt C shared library need no
-compiler; building that library from source requires Rust. No Cargo file is
-changed for the Python binding. The C library supplies the calculations and
-Rust `libm` supplies transcendental math.
-
 ## Install
-
-The package is named `pyrmathuncertain` on PyPI. Its platform wheels
-(`cp311-abi3-<platform>`, Python 3.11 or later) hold the compiled pyo3 module
-`pyrmathuncertain._native_pyo3`, so no compiler and no Rust are needed:
 
 ```sh
 pip install pyrmathuncertain
@@ -29,18 +10,50 @@ pip install pyrmathuncertain
 import pyrmathuncertain
 ```
 
-The wheel uses the compiled module: `import pyrmathuncertain` loads
-`pyrmathuncertain._native_pyo3` when it is present. The ctypes layer
-(`pyrmathuncertain._ctypes`) remains for a self-built C library: without the
-compiled module (for example `PYTHONPATH=python` in a checkout), the package
-loads the C library from the first of `RICEMATH_UNCERTAIN_LIB`, the `_lib/`
-folder next to `pyrmathuncertain/_native.py`, and `target/release/` of the
-repository. Both layers expose the same names, signatures and error classes
-(`python/pyo3/tests/test_parity.py`). To build a wheel from the repository
-(Rust needed), run `cd python && maturin build --release -o ../target/wheels`.
-The workflow `.github/workflows/wheels.yml` builds the wheels for Linux, macOS
+The package is named `pyrmathuncertain` on PyPI. You need Python 3.11 or later.
+The platform wheels have the tag `cp311-abi3-<platform>`.
+Wheels are built for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (amd64).
+A wheel holds the compiled pyo3 module `pyrmathuncertain._native_pyo3`.
+Thus you need no compiler and no Rust. A wheel has no runtime dependency.
+The workflow `.github/workflows/wheels.yml` builds and tests the wheels for Linux, macOS
 and Windows with maturin. On a `py-v*` tag it publishes the wheels to PyPI by
 trusted publishing, with no token and no secret; see [python-release.md](python-release.md).
+
+### Build from source
+
+You need Rust and maturin. To build a wheel from the repository root, run this command:
+
+```sh
+cd python && maturin build --release -o ../target/wheels
+```
+
+### Which layer loads
+
+`import pyrmathuncertain` loads `pyrmathuncertain._native_pyo3` when it is present.
+The ctypes layer (`pyrmathuncertain._ctypes`) remains for a self-built C library.
+Without the compiled module (for example `PYTHONPATH=python` in a checkout), the ctypes layer loads.
+It loads the C library from the first of these locations:
+
+1. `RICEMATH_UNCERTAIN_LIB`.
+2. The `_lib/` folder next to `pyrmathuncertain/_native.py`.
+3. `target/release/` of the repository.
+
+Both layers have the same names, signatures and error classes (`python/pyo3/tests/test_parity.py`).
+
+## Status
+
+The ctypes binding has loading, ownership, the whole C API, equal-bit replay, thread checks and a checked example.
+The compiled pyo3 package in `python/pyo3/` has the full API, typed errors and batch functions.
+It also has equal-bit replay, a wheel test and an overhead benchmark.
+
+## Why ctypes
+
+There is a ctypes layer and a pyo3 module.
+The ctypes layer uses only the Python standard library.
+With a prebuilt C shared library, you need no compiler.
+To build that library from source, you need Rust.
+The Python binding changes no Cargo file.
+The C library does the calculations. Rust `libm` does the transcendental math.
 
 ## Setup
 
