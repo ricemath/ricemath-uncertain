@@ -438,28 +438,20 @@ fn d2_11_fixed_size_matches_uncertain() {
             U::input(0, x0, 0.05).unwrap(),
             U::input(1, y0, 0.02).unwrap(),
         );
-        macro_rules! check {
-            ($($f:ident),+) => {$(
-                // acosh is checked at 1 + x0 (its domain starts at 1).
-                let (u, w) = if stringify!($f) == "acosh" {
-                    ((&x + 1.0).$f(), (xn + U::exact(1.0)).$f())
-                } else {
-                    (x.$f(), xn.$f())
-                };
-                let name = stringify!($f);
-                assert!(close4(w.nominal(), u.nominal()), "{name} nominal");
-                assert!(close4(w.std_dev(), u.std_dev()), "{name} std dev");
-            )+};
+        macro_rules! unary_pairs {
+            ($($f:ident),+) => { vec![$((x.$f(), xn.$f(), stringify!($f)),)+] };
         }
-        each_unary!(check);
-        let pairs = [
+        let mut pairs = each_unary!(unary_pairs);
+        pairs.extend([
+            // acosh also at 1 + x0 (its domain starts at 1).
+            ((&x + 1.0).acosh(), (xn + U::exact(1.0)).acosh(), "acosh(1 + x)"),
             (x.pow(&y.abs()), xn.pow(yn.abs()), "pow"),
             (x.atan2(&y), xn.atan2(yn), "atan2"),
             (x.hypot(&y), xn.hypot(yn), "hypot"),
             (x.log(3.0), xn.log(3.0), "log"),
             (x.powi(3), xn.powi(3), "powi"),
             (x.powf(2.5), xn.powf(2.5), "powf"),
-        ];
+        ]);
         for (u, w, name) in &pairs {
             assert!(close4(w.nominal(), u.nominal()), "{name} nominal");
             assert!(close4(w.std_dev(), u.std_dev()), "{name} std dev");
@@ -485,14 +477,14 @@ fn normal_cdf(z: f64) -> f64 {
 fn normal_quantile(p: f64) -> f64 {
     let (mut lo, mut hi) = (-4.0, 4.0);
     for _ in 0..100 {
-        let mid = 0.5 * (lo + hi);
+        let mid = f64::midpoint(lo, hi);
         if normal_cdf(mid) < p {
-            lo = mid
+            lo = mid;
         } else {
-            hi = mid
+            hi = mid;
         }
     }
-    0.5 * (lo + hi)
+    f64::midpoint(lo, hi)
 }
 
 #[cfg(feature = "mc")]
@@ -540,7 +532,7 @@ mod mc_statements {
     #[test]
     fn d2_14_agrees_with_inside_and_outside() {
         let x = Uncertain::new(2.0, 0.3).unwrap();
-        let mc = monte_carlo(&[x.clone()], |v| 3.0 * v[0], SAMPLES, 214);
+        let mc = monte_carlo(core::slice::from_ref(&x), |v| 3.0 * v[0], SAMPLES, 214);
         let rule =
             |lin: &Uncertain, tol: f64| (lin.std_dev() - mc.std_dev).abs() <= tol * mc.std_dev;
         let inside = 3.0 * &x;
@@ -553,20 +545,20 @@ mod mc_statements {
     #[ignore = "SVERIF F4: agrees_with compares std dev only; D2.14 also asks for the mean"]
     fn d2_14_agrees_with_checks_mean() {
         let x = Uncertain::new(2.0, 0.3).unwrap();
-        let mc = monte_carlo(&[x.clone()], |v| 3.0 * v[0], SAMPLES, 214);
+        let mc = monte_carlo(core::slice::from_ref(&x), |v| 3.0 * v[0], SAMPLES, 214);
         assert!(!mc.agrees_with(&(&(3.0 * &x) + 100.0), 0.02));
     }
 
     #[test]
     fn d3_14_mc_degenerate_samples_and_nan() {
         let x = Uncertain::new(1.0, 0.1).unwrap();
-        let zero = monte_carlo(&[x.clone()], |v| v[0], 0, 1);
+        let zero = monte_carlo(core::slice::from_ref(&x), |v| v[0], 0, 1);
         assert!(
             [zero.mean, zero.std_dev, zero.low, zero.high]
                 .iter()
                 .all(|f| f.is_nan())
         );
-        let one = monte_carlo(&[x.clone()], |v| v[0], 1, 1);
+        let one = monte_carlo(core::slice::from_ref(&x), |v| v[0], 1, 1);
         assert!(one.std_dev.is_nan() && one.mean.is_finite());
         let nan = monte_carlo(&[x], |_| f64::NAN, 100, 1);
         assert!(nan.mean.is_nan());
@@ -583,7 +575,7 @@ mod mc_statements {
     #[test]
     fn d4_17_mc_converges_to_linear_for_small_std_dev() {
         let x = Uncertain::new(0.7, 1e-6).unwrap();
-        let mc = monte_carlo(&[x.clone()], |v| v[0].sin(), SAMPLES, 417);
+        let mc = monte_carlo(core::slice::from_ref(&x), |v| v[0].sin(), SAMPLES, 417);
         let ratio = mc.std_dev / x.sin().std_dev();
         assert!((ratio - 1.0).abs() <= 0.02, "ratio {ratio}");
     }
@@ -612,7 +604,7 @@ fn d2_15_batch_matches_scalar_bits() {
             u.std_dev().to_bits(),
         )
     };
-    let ops: [(fn(&[U], &[U], &mut [U]) -> Result<(), _>, fn(U, U) -> U); 4] = [
+    let ops: [(Batch, Scalar); 4] = [
         (add_batch, |x, y| x + y),
         (sub_batch, |x, y| x - y),
         (mul_batch, |x, y| x * y),
