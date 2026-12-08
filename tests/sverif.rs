@@ -444,7 +444,11 @@ fn d2_11_fixed_size_matches_uncertain() {
         let mut pairs = each_unary!(unary_pairs);
         pairs.extend([
             // acosh also at 1 + x0 (its domain starts at 1).
-            ((&x + 1.0).acosh(), (xn + U::exact(1.0)).acosh(), "acosh(1 + x)"),
+            (
+                (&x + 1.0).acosh(),
+                (xn + U::exact(1.0)).acosh(),
+                "acosh(1 + x)",
+            ),
             (x.pow(&y.abs()), xn.pow(yn.abs()), "pow"),
             (x.atan2(&y), xn.atan2(yn), "atan2"),
             (x.hypot(&y), xn.hypot(yn), "hypot"),
@@ -588,6 +592,8 @@ fn d2_15_batch_matches_scalar_bits() {
     };
     type U = UncertainN<f64, 2>;
     type V = UncertainN<f32, 2>;
+    type Batch = fn(&[U], &[U], &mut [U]) -> Result<(), ricemath_uncertain::BatchError>;
+    type Scalar = fn(U, U) -> U;
     let mut rng = Lcg(215);
     let n = 10_000;
     let draw = |r: &mut Lcg| {
