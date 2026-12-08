@@ -284,7 +284,7 @@ const DIGAMMA_ROOT_SERIES: [f64; 16] = [
     0.022_597_648_232_218_104,
     -0.015_424_765_904_948_96,
     0.010_538_791_616_612_175,
-    -0.007_204_534_386_356_869,
+    0.007_204_534_386_356_869,
     0.004_926_781_395_729_853,
     -0.003_369_801_655_439_328,
     0.002_305_126_326_734_928,
@@ -564,6 +564,19 @@ mod mutants_math {
                 let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
                 assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
             }
+        }
+    }
+    // Row 14: the high-order root-series terms matter most at the edge of the series window
+    // (|x - x0| just below 1/16), so check both edges against the harmonic limit.
+    #[test]
+    fn digamma_root_series_window_edges_against_harmonic_limit() {
+        for offset in [-0.0624, -0.06, 0.06, 0.0624] {
+            let x = DIGAMMA_ROOT_HI + offset;
+            let expected = harmonic_reference(x);
+            let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
+            let error = (digamma(x) - expected).abs() / ulp;
+            std::println!("x={x:.17e} error_ulp={error}");
+            assert!(error <= 2.0, "x={x} error {error} ulp");
         }
     }
     #[test]

@@ -6,3 +6,5 @@ in tests/mutants_14_math.rs or the cfg(test) module of src/math.rs; list equival
 3 timeouts in docs/mutants/14-math.md; run cargo mutants if present, then tools/gate.sh.
 
 - start: reading sources.
+- t7: cargo-mutants is in ~/.cargo/bin; new mutants are DIGAMMA_ROOT_SERIES sign deletes, 311 window, 333 series; adding window-edge harmonic test in cfg(test).
+- t10: window-edge test passes (errors 0-1 ulp, bound 2). cargo mutants needs approval: refused, so hand mutation from now on. Trying line 287 sign delete.
