@@ -549,7 +549,6 @@ mod mc_statements {
     }
 
     #[test]
-    #[ignore = "SVERIF F4: agrees_with compares std dev only; D2.14 also asks for the mean"]
     fn d2_14_agrees_with_checks_mean() {
         let x = Uncertain::new(2.0, 0.3).unwrap();
         let mc = monte_carlo(core::slice::from_ref(&x), |v| 3.0 * v[0], SAMPLES, 214);
