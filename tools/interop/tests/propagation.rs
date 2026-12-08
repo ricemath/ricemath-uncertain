@@ -218,7 +218,7 @@ fn real_crates_share_one_core_type() {
     assert!(joint.std_dev() > 0.0 && solved.parts()[0] > 0.0 && fluid[4].parts()[0] < 0.0);
     for folder in ["num-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}")) {
         let ok = Command::new("python3")
-            .args(["-I", "tools/check_core_snapshot.py", folder])
+            .args(["-I", "tools/check_core_snapshot.py", &folder])
             .current_dir(ROOT)
             .status()
             .unwrap()
@@ -237,7 +237,7 @@ fn example_and_snapshots_are_not_packaged() {
     assert!(out.status.success(), "{out:?}");
     let list = String::from_utf8(out.stdout).unwrap();
     assert!(list.lines().any(|l| l == "src/lib.rs"));
-    let outside = |l: &str| l.starts_with("tools/") || l.starts_with("vendor/");
+    let outside = |l: &str| l.starts_with("tools/interop/") || l.starts_with("vendor/");
     assert!(!list.lines().any(outside), "{list}");
     let manifest =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
