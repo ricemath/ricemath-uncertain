@@ -1,24 +1,25 @@
 """The PyPI readme: its example runs, and its text and metadata are fit for PyPI."""
 
 import re
-import subprocess
-import sys
+import runpy
 import tomllib
 from pathlib import Path
+
+import pytest
 
 PACKAGE = Path(__file__).resolve().parents[1]
 README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 BLOCK = re.compile(r"^```(\w*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 
 
-def test_readme_example() -> None:
+def test_readme_example(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """Given the first Python block, it prints the output block that follows it."""
     blocks = BLOCK.findall(README)
     first = next(index for index, (language, _) in enumerate(blocks) if language == "python")
-    result = subprocess.run(
-        [sys.executable, "-c", blocks[first][1]], capture_output=True, text=True, check=True
-    )
-    assert result.stdout == blocks[first + 1][1]
+    example = tmp_path / "example.py"
+    example.write_text(blocks[first][1], encoding="utf-8")
+    runpy.run_path(str(example))
+    assert capsys.readouterr().out == blocks[first + 1][1]
 
 
 def test_readme_metadata() -> None:
