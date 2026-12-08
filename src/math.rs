@@ -260,7 +260,7 @@ pub(crate) fn d_hypot<T: Float>(x: T, y: T) -> (T, T, T) {
     (h, defined(h != k(0.0), x / h), defined(h != k(0.0), y / h))
 }
 pub(crate) fn d_abs<T: Float>(x: T) -> (T, T) {
-    let sign = if x > k(0.0) { k(1.0) } else { k(-1.0) };
+    let sign = if x >= k(0.0) { k(1.0) } else { k(-1.0) };
     (T::fabs(x), defined(x != k(0.0), sign))
 }
 pub(crate) fn d_erf<T: Float>(x: T) -> (T, T) {
@@ -315,7 +315,7 @@ pub(crate) fn d_gamma<T: Float>(x: T) -> (T, T) {
 /// Box-Muller transform: two independent standard normals from two uniforms in (0, 1].
 #[cfg(feature = "mc")]
 pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
-    let r = sqrt(2.0 * libm::log(u1));
+    let r = sqrt(-2.0 * libm::log(u1));
     let t = 2.0 * PI * u2;
     (r * libm::cos(t), r * libm::sin(t))
 }
