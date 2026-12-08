@@ -15,7 +15,6 @@ fn after(text: &str, key: &str) -> Option<f64> {
     let rest = text.split(&format!("\"{key}\": ")).nth(1)?;
     rest.split([',', '}']).next()?.trim().parse().ok()
 }
-
 /// Tolerance of `op` in the header of a fixture: by-function entry, else `tolerance_rel`.
 fn tolerance(op: &str, route_x: bool) -> f64 {
     let arith = ["add", "sub", "mul", "div", "neg"].contains(&op);
@@ -30,7 +29,6 @@ fn tolerance(op: &str, route_x: bool) -> f64 {
     let by_fn = by_fn.and_then(|m| after(m.split('}').next()?, op));
     by_fn.unwrap_or_else(|| after(line, "tolerance_rel").unwrap())
 }
-
 /// One tsv row: function, x, y, sigma, route O (nominal, std dev), route X (nominal, std dev).
 struct Row(&'static str, f64, Option<f64>, f64, Pair, Option<Pair>);
 type Pair = (f64, f64);
@@ -44,7 +42,6 @@ fn rows() -> impl Iterator<Item = Row> {
         Row(op, n[0].unwrap(), n[1], n[2].unwrap(), o, n[5].zip(n[6]))
     })
 }
-
 /// One evaluation of `$r.0`; `$b` is the second argument, `$p` is `&` for by-reference operands.
 macro_rules! eval {
     ($r:expr, $a:ident, $b:ident, [$($p:tt)?], $special:expr) => {
@@ -71,7 +68,6 @@ macro_rules! unary {
         match $op { $(stringify!($f) => $a.$f(),)+ other => panic!("no function {other}") }
     };
 }
-
 /// The crate through `Uncertain` (f64): (nominal, std dev).
 fn eval_f64(r: &Row) -> (f64, f64) {
     use ricemath_uncertain::{erf, erfc, gamma};
@@ -81,7 +77,6 @@ fn eval_f64(r: &Row) -> (f64, f64) {
     let v = eval!(r, a, b, [&], f(&a));
     (v.nominal(), v.std_dev())
 }
-
 /// The crate through `UncertainN<f32, 2>`; `None` for functions it does not have.
 fn eval_f32(r: &Row) -> Option<(f64, f64)> {
     type U = UncertainN<f32, 2>;
@@ -100,7 +95,6 @@ fn close(a: (f64, f64), e: (f64, f64), tol: f64) -> bool {
 fn assert_none(bad: &[String]) {
     assert!(bad.is_empty(), "failures:\n{}", bad.join("\n"));
 }
-
 /// Failures against route O (17 significant digits, so at least 1e-16). `near_flat`: only the
 /// rows whose route O std dev < 1e-3 * sigma * |nominal| (derivative near zero), else the others.
 fn route_o_failures(near_flat: bool) -> Vec<String> {

@@ -1,7 +1,4 @@
-"""SVERIF fresh oracle points: f32 inputs not in tests/fixtures/ after rounding to f32 or f64.
-
-Route O: tools/oracle/gen_route_o_math.py (imported). Route X: `uncertainties` (--upstream-src).
-"""
+"""SVERIF fresh points (f32 inputs not in tests/fixtures/), route O and route X (upstream)."""
 
 import argparse
 import importlib
@@ -52,9 +49,7 @@ def points(name: str, rng: random.Random, seen: set[float]) -> list[float]:
     """Draw up to 6 fresh inputs: interior, near range ends, both sides of regime changes."""
     low, high, ends, regimes = DOMAINS.get(name, (-50, 50, [], []))
     raw = [rng.uniform(low, high), rng.uniform(low, high)] + [e * (1 - 2**-12) for e in ends]
-    for r in regimes:
-        step = max(abs(r), 1) * 2**-14
-        raw += [r - step, r + step]
+    raw += [r + k * max(abs(r), 1) * 2**-14 for r in regimes for k in (-1, 1)]
     out: list[float] = []
     for r in raw[:6]:
         v = f32(r)
@@ -65,15 +60,14 @@ def points(name: str, rng: random.Random, seen: set[float]) -> list[float]:
 
 def case_for(op: str, x: float, y: float | None, sigma: float) -> tuple[list, list, dict]:
     """Build the oracle case (nominals, covariance, expression)."""
-    var = sigma * sigma
+    var, args = sigma * sigma, [{"input": 0}]
     if op == "neg":
-        return [x], [[var]], {"op": "sub", "args": [{"constant": 0}, {"input": 0}]}
+        return [x], [[var]], {"op": "sub", "args": [{"constant": 0}, *args]}
     if op in SECOND:
-        return [x], [[var]], {"op": op, "args": [{"input": 0}, {"constant": SECOND[op]}]}
-    if y is not None:
-        cov = [[var, 0.0], [0.0, var]]
-        return [x, y], cov, {"op": op, "args": [{"input": 0}, {"input": 1}]}
-    return [x], [[var]], {"op": op, "args": [{"input": 0}]}
+        args.append({"constant": SECOND[op]})
+    elif y is not None:
+        return [x, y], [[var, 0.0], [0.0, var]], {"op": op, "args": [*args, {"input": 1}]}
+    return [x], [[var]], {"op": op, "args": args}
 
 def route_x(op: str, x: float, y: float | None, sigma: float) -> tuple[str, str]:
     """Nominal and std dev from the upstream package, or "-"."""
@@ -129,8 +123,7 @@ def main() -> None:
             continue
         nom, std = (str(mpmath.nstr(mpmath.mpf(row[k]), 17)) for k in ("nominal", "std_dev"))
         nx, sx = route_x(op, x, y, sigma) if args.upstream_src else ("-", "-")
-        ys = "-" if y is None else repr(y)
-        lines.append("\t".join([op, repr(x), ys, repr(sigma), nom, std, nx, sx]))
+        lines.append("\t".join([op, repr(x), repr(y) if y else "-", repr(sigma), nom, std, nx, sx]))
     out = ROOT / "tests/sverif/generated/fresh_points.tsv"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
