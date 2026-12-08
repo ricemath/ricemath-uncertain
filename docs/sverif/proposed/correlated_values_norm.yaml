@@ -1,0 +1,28 @@
+id: correlated_values_norm
+status: proposed
+kind: convenience
+name: correlated_values_norm
+signature: "pub fn correlated_values_norm(values: &[(f64, f64)], correlation: &[Vec<f64>]) -> Result<Vec<Uncertain>, UncertainError>"
+summary: Correlated inputs from (nominal, std dev) pairs and a correlation matrix.
+semantics:
+  - "Result i has the nominal value and std dev of pair i."
+  - "correlation(result i, result j) equals correlation[i][j] for std devs not 0."
+  - "Same result as correlated_values with the covariance s_i * s_j * r_ij."
+  - "A value with std dev 0 has its correlations set to 0 (upstream docstring rule)."
+errors: "Not square, not symmetric, not positive semidefinite, negative std dev or not finite: Err, as correlated_values of 0.1."
+sources:
+  - source: uncertainties 3.2.4 (BSD-3-Clause)
+    locator: uncertainties/core.py:136 correlated_values_norm
+    read: direct
+routes: [X, O, P]
+tolerance: "In the header of the new fixture; matrix checks use the docs/core-spec.md convention."
+cases:
+  - identity correlation
+  - full positive and full negative correlation (singular, valid)
+  - one std dev 0
+  - matrix not positive semidefinite (error)
+bindings: [capi, wasm, go, go/cgo, python/pyrmuncertain, python/pyo3]
+size: "Rust 1 row; bindings 5 rows shared with correlation_matrix"
+open:
+  - "Input type: slice of pairs or two slices (the bindings prefer two slices)."
+  - "Diagonal of the correlation input: must it be 1, or is it ignored?"
