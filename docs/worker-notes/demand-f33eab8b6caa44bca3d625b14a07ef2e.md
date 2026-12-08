@@ -24,3 +24,4 @@ Why: tests only; src/ outside cfg(test) stays unchanged.
 Added digamma_last_bit_against_harmonic_limit and docs/mutants/16-math.md; full mutants rerun is running, then mc check and gate.
 - 2026-12-08T21:08:10Z launcher: no commit for 60 s; 1456 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
 - 2026-12-08T21:09:10Z launcher: no commit for 60 s; 1516 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
+- 2026-12-08T21:10:11Z launcher: no commit for 60 s; 1577 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
