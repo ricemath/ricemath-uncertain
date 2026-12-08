@@ -1,7 +1,0 @@
-gen_cases_math: type the args list so pyright accepts mixed entries
-
-Annotate a, b and args as dict[str, object] / list[dict[str, object]] so
-appending {"constant": float} is valid (pyright reportArgumentType).
-Annotation only; generated output is unchanged.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
