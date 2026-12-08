@@ -1,10 +1,35 @@
 {
   "name": "@ricemath/uncertain",
   "version": "0.1.0",
-  "private": true,
   "description": "JavaScript objects for the ricemath uncertainty WebAssembly module",
   "type": "module",
   "main": "uncertain.js",
   "types": "uncertain.d.ts",
+  "exports": {
+    ".": {
+      "types": "./uncertain.d.ts",
+      "default": "./uncertain.js"
+    }
+  },
+  "files": [
+    "uncertain.js",
+    "uncertain.d.ts",
+    "ricemath_uncertain_wasm.wasm",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "NOTICE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricemath/ricemath-uncertain-rust.git",
+    "directory": "wasm/js"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "license": "MIT OR Apache-2.0"
 }

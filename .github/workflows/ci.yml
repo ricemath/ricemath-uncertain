@@ -26,3 +26,5 @@ jobs:
         run: node --test .github/workflows/gate-prerequisites.mjs
       - name: Gate
         run: nice -n 10 tools/gate.sh
+      - name: npm package of wasm/js (pack, offline install, load() without argument)
+        run: bash wasm/build-npm.sh --offline && node --test wasm/tests/package.mjs
