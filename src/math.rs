@@ -570,14 +570,21 @@ mod mutants_math {
     // (|x - x0| just below 1/16), so check both edges against the harmonic limit.
     #[test]
     fn digamma_root_series_window_edges_against_harmonic_limit() {
-        for offset in [-0.0625, -0.0624, -0.06, 0.06, 0.0624, 0.0625] {
-            let x = DIGAMMA_ROOT_HI + offset;
-            let expected = harmonic_reference(x);
-            let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
-            let error = (digamma(x) - expected).abs() / ulp;
-            std::println!("x={x:.17e} error_ulp={error}");
-            assert!(error <= 2.0, "x={x} error {error} ulp");
+        // Inputs and ulp bounds are specified in docs/mutants/14-math.md.
+        let mut checked = 0;
+        for line in include_str!("../docs/mutants/14-math.md").lines() {
+            if let Some(probe) = line.strip_prefix("window-probe: ") {
+                let (input, bound) = probe.split_once(' ').unwrap();
+                let x: f64 = input.parse().unwrap();
+                let bound: f64 = bound.parse().unwrap();
+                assert!((x - DIGAMMA_ROOT_HI).abs() < 0.0625, "x={x} is outside the window");
+                let expected = harmonic_reference(x);
+                let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
+                assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
+                checked += 1;
+            }
         }
+        assert_eq!(checked, 4);
     }
     #[test]
     fn digamma_rounding_against_oracle_quotients() {
