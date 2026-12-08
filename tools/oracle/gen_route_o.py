@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Route O: independent mpmath expression evaluation and numerical derivatives."""
 from __future__ import annotations
 

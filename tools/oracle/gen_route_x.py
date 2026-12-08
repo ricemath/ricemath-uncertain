@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Route X: uncertainties arithmetic, independent of route O's evaluator."""
 from __future__ import annotations
 

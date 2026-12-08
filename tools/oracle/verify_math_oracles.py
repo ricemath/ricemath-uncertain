@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
 """Generator regression checks: reproducibility, unchanged arithmetic, tolerances.
 
 Run manually with the pinned oracle environment; not part of the Rust-only gate.
 """
 import hashlib
 import json
-import runpy
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -33,16 +32,11 @@ def tiny_derivative(function: str, value: mp.mpf) -> mp.mpf:
 
 
 def regenerate(script: str) -> None:
-    """Run one generator as __main__, in a fresh namespace, with the fixed date."""
-    command = [str(ROOT / "tools/oracle" / script)]
+    """Run one generator in a new interpreter process, with the fixed date."""
+    command = [sys.executable, str(ROOT / "tools/oracle" / script)]
     if script != "gen_cases_math.py":
         command += ["--date", "2026-11-29"]
-    saved = sys.argv
-    sys.argv = command
-    try:
-        runpy.run_path(command[0], run_name="__main__")
-    finally:
-        sys.argv = saved
+    subprocess.run(command, cwd=ROOT, check=True)
 
 
 def main() -> None:
