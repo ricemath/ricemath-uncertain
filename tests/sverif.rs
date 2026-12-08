@@ -55,45 +55,50 @@ fn rows() -> impl Iterator<Item = Row<'static>> {
         let c: Vec<&str> = l.split('\t').collect();
         let (x, sigma) = (num(c[1]).unwrap(), num(c[3]).unwrap());
         let o = (num(c[4]).unwrap(), num(c[5]).unwrap());
-        Row { op: c[0], x, y: num(c[2]), sigma, o, upstream: num(c[6]).zip(num(c[7])) }
+        Row {
+            op: c[0],
+            x,
+            y: num(c[2]),
+            sigma,
+            o,
+            upstream: num(c[6]).zip(num(c[7])),
+        }
     })
 }
 
-/// One evaluation of `$r.op`; `$b` is the second argument, `$v` turns a value into an operand.
+/// One evaluation of `$r.op`; `$b` is the second argument, `$p` is `&` for by-reference operands.
 macro_rules! eval {
-    ($r:expr, $a:expr, $b:expr, $v:ident, $special:tt) => {
+    ($r:expr, $a:ident, $b:ident, [$($p:tt)?], $special:expr) => {
         match $r.op {
-            "add" => $v!($a) + $v!($b),
-            "sub" => $v!($a) - $v!($b),
-            "mul" => $v!($a) * $v!($b),
-            "div" => $v!($a) / $v!($b),
-            "neg" => -$v!($a),
+            "add" => $($p)? $a + $($p)? $b,
+            "sub" => $($p)? $a - $($p)? $b,
+            "mul" => $($p)? $a * $($p)? $b,
+            "div" => $($p)? $a / $($p)? $b,
+            "neg" => -$($p)? $a,
             "log" => $a.log(3.0),
             "powi" => $a.powi(3),
             "powf" => $a.powf(2.5),
-            "pow" => $a.pow($v!($b)),
-            "atan2" => $a.atan2($v!($b)),
-            "hypot" => $a.hypot($v!($b)),
+            "pow" => $a.pow($($p)? $b),
+            "atan2" => $a.atan2($($p)? $b),
+            "hypot" => $a.hypot($($p)? $b),
             "erf" | "erfc" | "gamma" => $special,
-            "exp" => $a.exp(), "exp2" => $a.exp2(), "exp_m1" => $a.exp_m1(), "ln" => $a.ln(),
-            "ln_1p" => $a.ln_1p(), "log10" => $a.log10(), "log2" => $a.log2(),
-            "sqrt" => $a.sqrt(), "cbrt" => $a.cbrt(), "sin" => $a.sin(), "cos" => $a.cos(),
-            "tan" => $a.tan(), "asin" => $a.asin(), "acos" => $a.acos(), "atan" => $a.atan(),
-            "sinh" => $a.sinh(), "cosh" => $a.cosh(), "tanh" => $a.tanh(),
-            "asinh" => $a.asinh(), "acosh" => $a.acosh(), "atanh" => $a.atanh(),
-            "abs" => $a.abs(),
-            other => panic!("no function {other}"),
+            op => unary!(op, $a, [exp, exp2, exp_m1, ln, ln_1p, log10, log2, sqrt, cbrt, sin, cos,
+                tan, asin, acos, atan, sinh, cosh, tanh, asinh, acosh, atanh, abs]),
         }
     };
 }
-macro_rules! by_ref { ($e:expr) => { &$e }; }
-macro_rules! by_val { ($e:expr) => { $e }; }
+macro_rules! unary {
+    ($op:expr, $a:expr, [$($f:ident),+]) => {
+        match $op { $(stringify!($f) => $a.$f(),)+ other => panic!("no function {other}") }
+    };
+}
 
 /// The crate through `Uncertain` (f64): (nominal, std dev).
 fn eval_f64(r: &Row<'_>) -> (f64, f64) {
     let a = Uncertain::new(r.x, r.sigma).unwrap();
-    let b = r.y.map_or_else(|| a.clone(), |y| Uncertain::new(y, r.sigma).unwrap());
-    let v = eval!(r, a, b, by_ref, {
+    let b =
+        r.y.map_or_else(|| a.clone(), |y| Uncertain::new(y, r.sigma).unwrap());
+    let v = eval!(r, a, b, [&], {
         use ricemath_uncertain::{erf, erfc, gamma};
         match r.op {
             "erf" => erf(&a),
@@ -109,12 +114,16 @@ fn eval_f32(r: &Row<'_>) -> Option<(f64, f64)> {
     type U = UncertainN<f32, 2>;
     let a = U::input(0, r.x as f32, r.sigma as f32)?;
     let b = U::input(1, r.y.unwrap_or(r.x) as f32, r.sigma as f32)?;
-    let v = eval!(r, a, b, by_val, { return None });
+    let v = eval!(r, a, b, [], { return None });
     Some((f64::from(v.nominal()), f64::from(v.std_dev())))
 }
 
 fn rel(a: f64, e: f64) -> f64 {
-    if e == 0.0 { a.abs() } else { (a - e).abs() / e.abs() }
+    if e == 0.0 {
+        a.abs()
+    } else {
+        (a - e).abs() / e.abs()
+    }
 }
 
 fn close(a: (f64, f64), e: (f64, f64), tol: f64) -> bool {
@@ -122,7 +131,12 @@ fn close(a: (f64, f64), e: (f64, f64), tol: f64) -> bool {
 }
 
 fn assert_none(bad: &[String]) {
-    assert!(bad.is_empty(), "{} failures:\n{}", bad.len(), bad.join("\n"));
+    assert!(
+        bad.is_empty(),
+        "{} failures:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
 }
 
 /// Failures against route O (17 significant digits, so at least 1e-16). `near_flat`: only the
@@ -154,25 +168,36 @@ fn d2_2_d2_4_fresh_points_route_x_f64() {
         let (x, tol) = (r.upstream?, tolerance(fixture(r.op, true), r.op));
         // Skip where route X itself misses route O (tiny value or numerical derivative).
         let c = eval_f64(&r);
-        (close(x, r.o, tol) && !close(c, x, tol)).then(|| format!("{} x={}: {c:?} X {x:?}", r.op, r.x))
+        (close(x, r.o, tol) && !close(c, x, tol))
+            .then(|| format!("{} x={}: {c:?} X {x:?}", r.op, r.x))
     };
     assert_none(&rows().filter_map(check).collect::<Vec<_>>());
 }
 
 #[test]
 fn d2_16_fresh_points_f32_rule() {
-    let spec = include_str!("../docs/f32.md").split("f32 rule factor ").nth(1).unwrap();
+    let spec = include_str!("../docs/f32.md")
+        .split("f32 rule factor ")
+        .nth(1)
+        .unwrap();
     let factor: f64 = spec.split_whitespace().next().unwrap().parse().unwrap();
     let eps = f64::from(f32::EPSILON);
-    let normal = |v: f64| v == 0.0 || (f64::from(f32::MIN_POSITIVE)..=f64::from(f32::MAX)).contains(&v.abs());
+    let normal = |v: f64| {
+        v == 0.0 || (f64::from(f32::MIN_POSITIVE)..=f64::from(f32::MAX)).contains(&v.abs())
+    };
     let mut bad = Vec::new();
     for r in rows().filter(|r| [r.o.0, r.o.1, r.sigma, r.x].into_iter().all(normal)) {
-        let Some((n32, s32)) = eval_f32(&r) else { continue };
+        let Some((n32, s32)) = eval_f32(&r) else {
+            continue;
+        };
         let (n64, s64) = eval_f64(&r);
         for (c32, c64, e) in [(n32, n64, r.o.0), (s32, s64, r.o.1)] {
             let s = if e == 0.0 { 1.0 } else { e.abs() };
             if !((c32 - e).abs() / s <= (c64 - e).abs() / s + factor * eps) {
-                bad.push(format!("{} x={}: f32 {c32:e} f64 {c64:e} O {e:e}", r.op, r.x));
+                bad.push(format!(
+                    "{} x={}: f32 {c32:e} f64 {c64:e} O {e:e}",
+                    r.op, r.x
+                ));
             }
         }
     }
@@ -190,7 +215,10 @@ fn d3_1_new_rejects_bad_std_dev() {
 #[test]
 #[ignore = "SVERIF F1: Uncertain::new accepts an infinite std dev (D3.1)"]
 fn d3_1_new_rejects_infinite_std_dev() {
-    assert_eq!(Uncertain::new(1.0, f64::INFINITY).err(), Some(E::InvalidStdDev));
+    assert_eq!(
+        Uncertain::new(1.0, f64::INFINITY).err(),
+        Some(E::InvalidStdDev)
+    );
 }
 
 #[test]
@@ -198,9 +226,15 @@ fn d3_2_d3_3_correlated_values_errors() {
     let cases: [(Vec<Vec<f64>>, E); 5] = [
         (vec![vec![1.0, 0.0, 0.0]; 3], E::DimensionMismatch),
         (vec![vec![1.0, 0.0], vec![0.0]], E::DimensionMismatch),
-        (vec![vec![1.0, f64::NAN], vec![f64::NAN, 1.0]], E::NonFiniteCovariance),
+        (
+            vec![vec![1.0, f64::NAN], vec![f64::NAN, 1.0]],
+            E::NonFiniteCovariance,
+        ),
         (vec![vec![1.0, 0.5], vec![0.1, 1.0]], E::NotSymmetric),
-        (vec![vec![1.0, 2.0], vec![2.0, 1.0]], E::NotPositiveSemidefinite),
+        (
+            vec![vec![1.0, 2.0], vec![2.0, 1.0]],
+            E::NotPositiveSemidefinite,
+        ),
     ];
     for (cov, want) in cases {
         assert_eq!(correlated_values(&[1.0, 2.0], &cov).err(), Some(want));
@@ -210,7 +244,13 @@ fn d3_2_d3_3_correlated_values_errors() {
 #[test]
 fn d3_10_out_of_domain_gives_nan() {
     let at = |v: f64| Uncertain::new(v, 0.1).unwrap();
-    for u in [at(-1.0).ln(), at(-1.0).sqrt(), at(2.0).asin(), at(0.5).acosh(), at(2.0).atanh()] {
+    for u in [
+        at(-1.0).ln(),
+        at(-1.0).sqrt(),
+        at(2.0).asin(),
+        at(0.5).acosh(),
+        at(2.0).atanh(),
+    ] {
         assert!(u.nominal().is_nan() && u.std_dev().is_nan());
     }
 }
