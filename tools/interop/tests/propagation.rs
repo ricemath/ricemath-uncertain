@@ -1,5 +1,4 @@
 //! The real fluid-twophase and roots crates, checked against `tests/fixtures/propagation.json`.
-#![expect(clippy::unwrap_used, clippy::indexing_slicing, reason = "test code")]
 use num_core::Dual;
 use ricemath_interop_example::{
     InteropError, root_exact, root_numeric, shared_p, solved_root, steam_water, steam_water_exact,
