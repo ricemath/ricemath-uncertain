@@ -6,7 +6,10 @@
 //! with small stand-ins for the crate-internal items it imports. A mutation of
 //! `src/mc.rs` thus changes this test binary, and both the unit tests of the
 //! file and the tests below run against the mutated code in every build.
-#![cfg(feature = "alloc")]
+//! Clippy does not build this file: in a test crate clippy does not report
+//! `indexing_slicing`, so the `expect` of that lint at the top of `src/mc.rs`
+//! would be unfulfilled. The library build of `src/mc.rs` is linted as usual.
+#![cfg(all(feature = "alloc", not(clippy)))]
 
 extern crate alloc;
 
