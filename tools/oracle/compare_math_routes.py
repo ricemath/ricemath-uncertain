@@ -6,9 +6,13 @@ import json
 import math
 import operator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import mpmath as mp
 from gen_route_o_math import evaluate
+
+if TYPE_CHECKING:
+    from mpmath.ctx_mp_python import mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 BINARY = {"add": operator.add, "sub": operator.sub, "mul": operator.mul, "div": operator.truediv}
@@ -40,12 +44,12 @@ def binary64(node: dict, values: list[float]) -> float:
     return unary64(op, args)
 
 
-def relative(actual: object, expected: object) -> mp.mpf | None:
+def relative(actual: float | mpf, expected: float | mpf) -> mpf | None:
     """Return the relative error of actual against expected, or None when not finite."""
-    actual, expected = mp.mpf(actual), mp.mpf(expected)
-    if not (mp.isfinite(actual) and mp.isfinite(expected)):
+    got, want = mp.mpf(actual), mp.mpf(expected)
+    if not (mp.isfinite(got) and mp.isfinite(want)):
         return None
-    return abs(actual - expected) / (abs(expected) if expected else 1)
+    return abs(got - want) / (abs(want) if want else 1)
 
 
 def pair_routes(entry: dict, x: dict, o: dict) -> None:
@@ -65,7 +69,7 @@ def pair_routes(entry: dict, x: dict, o: dict) -> None:
             entry["derivatives"][i] = max(entry["derivatives"][i], error)
 
 
-def math_error(case: dict) -> mp.mpf | None:
+def math_error(case: dict) -> mpf | None:
     """Return the relative error of the binary64 nominal of a case, or None."""
     try:
         node = case["expression"]["args"][0] if case["composed"] else case["expression"]
