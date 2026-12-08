@@ -27,7 +27,6 @@ fn neon() -> bool {
 /// True when the AVX2 kernels run.
 #[cfg(target_arch = "x86_64")]
 fn avx2() -> bool {
-return false;
     #[cfg(feature = "std")]
     {
         use std::sync::OnceLock;
