@@ -2,7 +2,7 @@
 
 import sys
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 
 x, y = u.correlated_values([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]])
 product, ratio = x * y, x / y

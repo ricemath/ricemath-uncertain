@@ -20,7 +20,7 @@ cases:
   - results sharing inputs (x, x + y, x * y)
   - an exact value among the inputs (zero std dev)
   - correlated inputs from correlated_values
-bindings: [capi, wasm, go, go/cgo, python/pyrmuncertain, python/pyo3]
+bindings: [capi, wasm, go, go/cgo, python/pyrmathuncertain, python/pyo3]
 size: "Rust 1 row; bindings grouped with correlated_values_norm"
 open:
   - "Diagonal and off-diagonal value when a std dev is 0."

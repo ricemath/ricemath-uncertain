@@ -20,7 +20,7 @@ header (AGENTS.md 2.5), never in a test.
 
 Size unit: rows of size m. "R" is the Rust row (function, spec, oracle generator, fixtures,
 tests); "B" is the done-bar binding work (C `capi/`, wasm `wasm/`, Go `go/` and `go/cgo/`,
-ctypes `python/pyrmuncertain/`, pyo3 `python/pyo3/`), 1 row per surface, so B = 5 rows unless
+ctypes `python/pyrmathuncertain/`, pyo3 `python/pyo3/`), 1 row per surface, so B = 5 rows unless
 grouped with other candidates of the same shape.
 
 Citations: `uncertainties/<file>:<line>` in the 3.2.4 archive, read = direct.

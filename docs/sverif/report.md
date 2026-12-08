@@ -29,7 +29,7 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 | D4.12 | no | F7; `d4_12_identities_on_std_dev` passes, `d4_12_tanh_identity_8_ulp` fails |
 | D4.16 | yes | fix R2-2: `d4_16_cross_target_hash` is not ignored and passes: it builds wasm32-unknown-unknown into target/sverif-wasm, runs the hash of the 31 functions at 4 points under Node through wasm/js/uncertain.js and compares it with the native hash (no typed value) |
 | D7.2 | yes (route O) | recheck 1: copies of gen_route_o_math.py and gen_route_o.py run with `--date 2026-11-29` into a temp tree under target/; `cmp` with tests/fixtures/math_o.jsonl and arith_o.jsonl: identical. Route X (gen_route_x*.py, `uncertainties`) SKIPPED: not rerun |
-| D7.3 | yes | recheck 1: grep of `ricemath\|pyrmuncertain\|cargo` in tools/oracle/*.py: empty |
+| D7.3 | yes | recheck 1: grep of `ricemath\|pyrmathuncertain\|cargo` in tools/oracle/*.py: empty |
 | D7.5 | yes | recheck 1: grep of bare `#[ignore]`, `t.Skip()` and bare `pytest.mark.skip` in tests, go, python, capi: empty; each `#[ignore = ...]` of tests/sverif.rs names a finding |
 | D7.7 | yes | gate ends GATE GREEN (run of this row) |
 | D7.8 | yes | recheck 1: `cargo deny --offline check licenses`: `licenses ok` |

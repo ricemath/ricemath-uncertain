@@ -5,9 +5,9 @@ import math
 import struct
 from pathlib import Path
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 import pytest
-from pyrmuncertain._native import lib
+from pyrmathuncertain._native import lib
 
 _METHODS = (
     "exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt sin cos tan asin acos atan "
