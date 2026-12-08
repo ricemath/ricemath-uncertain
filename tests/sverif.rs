@@ -76,7 +76,9 @@ fn eval_f64(r: &Row) -> (f64, f64) {
     (v.nominal(), v.std_dev())
 }
 /// The f32 of an f32-exact tsv input (parse, no cast).
-fn f32_of(x: f64) -> f32 { x.to_string().parse().unwrap_or(f32::NAN) }
+fn f32_of(x: f64) -> f32 {
+    x.to_string().parse().unwrap_or(f32::NAN)
+}
 /// The crate through `UncertainN<f32, 2>`; `None` for functions it does not have.
 fn eval_f32(r: &Row) -> Option<(f64, f64)> {
     type U = UncertainN<f32, 2>;
