@@ -148,6 +148,77 @@ for path in sorted(Path(".github/workflows").rglob("*")):
             raise SystemExit(f"{path}:{number}: uses must have a full commit hash and tag comment")
 WORKFLOW_PINS
 
+step "wheels.yml: PyPI publish job (trigger, needs, environment, id-token, version check)"
+python3 -I - .github/workflows/wheels.yml <<'WHEELS_PUBLISH'
+from pathlib import Path
+import re
+import sys
+
+path = Path(sys.argv[1])
+lines = path.read_text().splitlines()
+text = "\n".join(lines)
+
+def fail(message):
+    raise SystemExit(f"{path}: {message}")
+
+# Split the file into top-level jobs: a job header is two-space indented "name:" under "jobs:".
+jobs_at = lines.index("jobs:")
+job_starts = [(i, re.match(r"^  ([A-Za-z0-9_-]+):\s*$", l)[1]) for i, l in enumerate(lines)
+              if i > jobs_at and re.match(r"^  [A-Za-z0-9_-]+:\s*$", l)]
+jobs = {}
+for n, (start, name) in enumerate(job_starts):
+    end = job_starts[n + 1][0] if n + 1 < len(job_starts) else len(lines)
+    jobs[name] = "\n".join(lines[start:end])
+
+# Triggers: a py-v* tag push, no v* tag push, workflow_dispatch kept.
+on_block = "\n".join(lines[lines.index("on:"):jobs_at])
+tags = re.search(r"tags:\s*\[(.*?)\]", on_block)
+if not tags:
+    fail("push trigger has no tags list")
+tag_patterns = [t.strip().strip('"\'') for t in tags[1].split(",")]
+if tag_patterns != ["py-v*"]:
+    fail(f"tag trigger must be exactly py-v*, found {tag_patterns}")
+if "workflow_dispatch" not in on_block:
+    fail("workflow_dispatch trigger is missing")
+
+# The publish job.
+if "publish" not in jobs:
+    fail("no job publish")
+publish = jobs["publish"]
+build_jobs = [name for name in jobs if name != "publish"]
+if not build_jobs:
+    fail("no build job before publish")
+needs = re.search(r"^    needs:\s*(.*)$", publish, re.M)
+if not needs or not all(b in re.split(r"[\s,\[\]]+", needs[1]) for b in build_jobs):
+    fail("publish must need every build job")
+if "refs/tags/py-v" not in publish:
+    fail("publish must run only for refs/tags/py-v")
+if "url: https://pypi.org/p/pyrmathuncertain" not in publish or "name: pypi" not in publish:
+    fail("publish needs environment pypi with url https://pypi.org/p/pyrmathuncertain")
+if "pypa/gh-action-pypi-publish@" not in publish or "packages-dir: dist" not in publish:
+    fail("publish must use pypa/gh-action-pypi-publish with packages-dir: dist")
+if "python/pyproject.toml" not in publish or "GITHUB_REF_NAME#py-v" not in publish:
+    fail("publish has no version check against the tag")
+if "pattern: wheels-*" not in publish:
+    fail("publish must download the wheels-* artifacts")
+if "pyrmathuncertain-*" not in publish:
+    fail("publish must check the file names in dist")
+
+# id-token: write only in publish.
+for name, body in jobs.items():
+    has_id_token = re.search(r"id-token:\s*write", body) is not None
+    if has_id_token != (name == "publish"):
+        fail(f"id-token: write must be in publish only (job {name})")
+if re.search(r"id-token:\s*write", "\n".join(lines[:jobs_at])):
+    fail("id-token: write must not be at workflow level")
+
+# Every uses line is pinned to 40 hex characters.
+for number, line in enumerate(lines, 1):
+    match = re.match(r"^\s*(?:-\s+)?uses\s*:\s*(.*?)\s*$", line)
+    if match and not re.fullmatch(r"[^\s@]+@[0-9a-f]{40}\s+#\s*v\S+", match[1]):
+        fail(f"line {number}: uses must be pinned to a 40-hex commit with a version comment")
+WHEELS_PUBLISH
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
