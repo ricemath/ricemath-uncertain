@@ -1,0 +1,26 @@
+id: to_degrees_radians
+status: proposed
+kind: sibling
+name: Uncertain::to_degrees and Uncertain::to_radians
+signature: "pub fn to_degrees(&self) -> Uncertain; pub fn to_radians(&self) -> Uncertain"
+summary: Angle unit change with the constant derivative of the upstream table.
+semantics:
+  - "Nominal value as f64::to_degrees / f64::to_radians give it."
+  - "Derivative is the constant degrees(1) or radians(1) (upstream fixed_derivatives)."
+  - "to_radians(to_degrees(x)) keeps the input identities of x."
+errors: "None."
+sources:
+  - source: uncertainties 3.2.4 (BSD-3-Clause)
+    locator: uncertainties/umath_core.py:198 degrees, umath_core.py:209 radians
+    read: direct
+routes: [X, O, P]
+tolerance: "In the header of the math fixtures (new function rows from gen_route_o_math.py)."
+cases:
+  - zero, small and large angles
+  - negative angles
+  - result of another function (shared inputs)
+bindings: [capi, wasm, go, go/cgo, python/pyrmuncertain, python/pyo3]
+size: "Rust 1 row with copysign and floor/ceil/trunc; bindings grouped"
+open:
+  - "Names: Rust f64 style (to_degrees) or upstream style (degrees)."
+  - "Does UncertainN get the pair in the same row?"
