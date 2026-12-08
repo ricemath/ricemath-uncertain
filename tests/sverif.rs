@@ -1051,7 +1051,12 @@ fn wasm_output_hash() -> u64 {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
     let build = Command::new(cargo)
         .args(["build", "--offline", "--quiet", "--release"])
-        .args(["--target", "wasm32-unknown-unknown", "-p", "ricemath-uncertain-wasm"])
+        .args([
+            "--target",
+            "wasm32-unknown-unknown",
+            "-p",
+            "ricemath-uncertain-wasm",
+        ])
         .env("CARGO_TARGET_DIR", &target_dir)
         .current_dir(root)
         .status()
@@ -1064,8 +1069,16 @@ fn wasm_output_hash() -> u64 {
         .arg(wasm)
         .output()
         .expect("run node");
-    assert!(out.status.success(), "node: {}", String::from_utf8_lossy(&out.stderr));
-    String::from_utf8(out.stdout).unwrap().trim().parse().unwrap()
+    assert!(
+        out.status.success(),
+        "node: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8(out.stdout)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap()
 }
 
 #[test]
