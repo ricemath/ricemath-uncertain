@@ -1,8 +1,13 @@
 //! SVERIF-2: checks of docs/sverif/dod.md at fresh oracle points and at edges.
 //!
-//! The points come from tools/sverif/fresh_points.py (tests/sverif/generated/fresh_points.tsv).
+//! The points come from `tools/sverif/fresh_points.py` (`tests/sverif/generated/fresh_points.tsv`).
 //! Tolerances are read from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
 #![cfg(feature = "alloc")]
+#![allow(
+    clippy::neg_cmp_op_on_partial_ord,
+    clippy::cast_possible_truncation,
+    reason = "a NaN result must fail the comparison; inputs are f32 numbers by construction"
+)]
 
 use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, covariance, covariance_matrix,
@@ -85,7 +90,7 @@ fn eval_f64(r: &Row<'_>) -> (f64, f64) {
         "erf" => ricemath_uncertain::erf(&a),
         "erfc" => ricemath_uncertain::erfc(&a),
         "gamma" => ricemath_uncertain::gamma(&a),
-        op => unary(op, a),
+        op => unary(op, &a),
     };
     (v.nominal(), v.std_dev())
 }
@@ -96,7 +101,7 @@ macro_rules! dispatch {
     };
 }
 
-fn unary(op: &str, a: Uncertain) -> Uncertain {
+fn unary(op: &str, a: &Uncertain) -> Uncertain {
     dispatch!(
         op,
         a,
