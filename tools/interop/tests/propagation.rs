@@ -5,7 +5,7 @@ use ricemath_interop_example::{
     InteropError, root_exact, root_numeric, shared_p, solved_root, steam_water, steam_water_exact,
     steam_water_numeric,
 };
-use ricemath_roots::implicit::attach_derivative;
+use ricemath_roots::{Error::NoSignChange, implicit::attach_derivative};
 use ricemath_uncertain::{
     NumericError, Uncertain, correlated_values, covariance, covariance_matrix,
 };
@@ -14,111 +14,76 @@ use std::process::Command;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
-type R = Result<(), String>;
+type R<T = ()> = Result<T, Box<dyn core::error::Error>>;
+type Matrix = Vec<Vec<f64>>;
 
-/// Turns any error into a test failure message.
-fn ok<T, E: Debug>(r: Result<T, E>) -> Result<T, String> {
-    r.map_err(|e| format!("{e:?}"))
+/// Turns an error without `core::error::Error` into a test failure.
+fn ok<T, E: Debug>(r: Result<T, E>) -> R<T> {
+    r.map_err(|e| format!("{e:?}").into())
 }
 
-/// Turns a missing value into a test failure message.
-fn some<T>(o: Option<T>, what: &str) -> Result<T, String> {
-    o.ok_or_else(|| format!("missing {what}"))
+fn case(name: &str) -> R<Value> {
+    let text = std::fs::read_to_string(format!("{ROOT}/tests/fixtures/propagation.json"))?;
+    let doc: Value = serde_json::from_str(&text)?;
+    let cases = doc.get("cases").and_then(Value::as_array).ok_or("cases")?;
+    Ok(cases.iter().find(|c| c["name"] == name).ok_or(name)?.clone())
 }
 
-fn array<'a>(v: &'a Value, what: &str) -> Result<&'a Vec<Value>, String> {
-    some(v.as_array(), what)
+fn num(v: &Value) -> R<f64> {
+    Ok(v.as_str().ok_or("number text")?.parse()?)
 }
 
-fn case(name: &str) -> Result<Value, String> {
-    let text = ok(std::fs::read_to_string(format!(
-        "{ROOT}/tests/fixtures/propagation.json"
-    )))?;
-    let doc: Value = ok(serde_json::from_str(&text))?;
-    let found = array(&doc["cases"], "cases")?
-        .iter()
-        .find(|c| c["name"] == name);
-    some(found, name).cloned()
+fn nums(v: &Value) -> R<Vec<f64>> {
+    v.as_array().ok_or("row")?.iter().map(num).collect()
 }
 
-fn num(v: &Value) -> Result<f64, String> {
-    ok(some(v.as_str(), "number text")?.parse())
+fn rows(v: &Value) -> R<Matrix> {
+    v.as_array().ok_or("matrix")?.iter().map(nums).collect()
 }
 
-fn nums(v: &Value) -> Result<Vec<f64>, String> {
-    array(v, "row")?.iter().map(num).collect()
+fn inputs(c: &Value) -> R<Vec<Uncertain>> {
+    let ins = c["inputs"].as_array().ok_or("inputs")?;
+    let nominals = ins.iter().map(|i| num(&i["nominal"]));
+    let nominals = nominals.collect::<R<Vec<_>>>()?;
+    Ok(correlated_values(&nominals, &rows(&c["input_covariance"])?)?)
 }
 
-fn inputs(c: &Value) -> Result<Vec<Uncertain>, String> {
-    let ins = array(&c["inputs"], "inputs")?;
-    let nominals = ins
-        .iter()
-        .map(|i| num(&i["nominal"]))
-        .collect::<Result<Vec<_>, _>>()?;
-    let cov = array(&c["input_covariance"], "cov")?
-        .iter()
-        .map(nums)
-        .collect::<Result<Vec<_>, _>>()?;
-    ok(correlated_values(&nominals, &cov))
+fn refs<const N: usize>(v: &[Uncertain]) -> R<[&Uncertain; N]> {
+    ok(<[&Uncertain; N]>::try_from(v.iter().collect::<Vec<_>>()))
 }
 
 /// `|got - want| <= rel * max(|want|, scale)`: relative, or the scaled limit near zero.
 fn close(got: f64, want: f64, rel: f64, scale: f64, what: &str) -> R {
     let tol = rel * want.abs().max(scale);
-    let fine = (got - want).abs() <= tol;
-    fine.then_some(())
-        .ok_or_else(|| format!("{what}: {got} vs {want}, limit {tol}"))
+    if (got - want).abs() <= tol {
+        return Ok(());
+    }
+    Err(format!("{what}: {got} vs {want}, limit {tol}").into())
 }
 
-/// Largest absolute entry of a matrix, the scaled limit of its covariances.
-fn peak(m: &[Vec<f64>]) -> f64 {
-    m.iter().flatten().fold(0.0_f64, |a, b| a.max(b.abs()))
-}
-
-/// Compares every entry of two covariance matrices.
-fn same_cov(got: &[Vec<f64>], want: &[Vec<f64>], rel: f64) -> R {
-    assert_eq!(got.len(), want.len());
-    assert_eq!(got.iter().flatten().count(), want.iter().flatten().count());
-    let scale = peak(want);
-    for (i, (g, w)) in got.iter().flatten().zip(want.iter().flatten()).enumerate() {
-        close(*g, *w, rel, scale, &format!("covariance entry {i}"))?;
+/// Compares every entry of two covariance matrices, scaled by the largest wanted entry.
+fn same_cov(got: &Matrix, want: &Matrix, rel: f64) -> R {
+    let shape = |m: &Matrix| m.iter().map(Vec::len).collect::<Vec<_>>();
+    assert_eq!(shape(got), shape(want));
+    let scale = want.iter().flatten().fold(0.0_f64, |a, b| a.max(b.abs()));
+    for (g, w) in got.iter().flatten().zip(want.iter().flatten()) {
+        close(*g, *w, rel, scale, "covariance")?;
     }
     Ok(())
 }
 
 /// Compares values, deviations and every output covariance with the fixture within `rel`.
 fn compare(c: &Value, outputs: &[Uncertain], rel: f64) -> R {
-    let results = array(&c["results"], "results")?;
+    let results = c["results"].as_array().ok_or("results")?;
     assert_eq!(results.len(), outputs.len());
     for (r, out) in results.iter().zip(outputs) {
-        let (name, tol) = (some(r["name"].as_str(), "name")?, &r["tolerance"]);
-        close(
-            out.nominal(),
-            num(&r["value"])?,
-            rel,
-            num(&tol["abs_scale"])?,
-            name,
-        )?;
-        close(
-            out.std_dev(),
-            num(&r["std_dev"])?,
-            rel,
-            num(&tol["std_scale"])?,
-            name,
-        )?;
+        let (n, t) = (r["name"].as_str().ok_or("name")?, &r["tolerance"]);
+        let (v, s) = (num(&r["value"])?, num(&r["std_dev"])?);
+        close(out.nominal(), v, rel, num(&t["abs_scale"])?, n)?;
+        close(out.std_dev(), s, rel, num(&t["std_scale"])?, n)?;
     }
-    let want = array(&c["result_covariance"], "result_covariance")?
-        .iter()
-        .map(nums);
-    same_cov(
-        &covariance_matrix(outputs),
-        &want.collect::<Result<Vec<_>, _>>()?,
-        rel,
-    )
-}
-
-fn refs<const N: usize>(v: &[Uncertain]) -> Result<[&Uncertain; N], String> {
-    ok(<[&Uncertain; N]>::try_from(v.iter().collect::<Vec<_>>()))
+    let want = rows(&c["result_covariance"])?;
+    same_cov(&covariance_matrix(outputs), &want, rel)
 }
 
 #[test]
@@ -129,13 +94,10 @@ fn real_functions_preserve_correlated_uncertainty() -> R {
     // Five uncertain inputs; the gas viscosity is exact; the densities are correlated 0.35.
     assert_eq!(v.iter().filter(|u| u.std_dev() > 0.0).count(), 5);
     assert!(mu_g.std_dev() <= 0.0 && covariance(rho_l, rho_g) > 0.0);
-    compare(
-        &c,
-        &ok(steam_water_exact([x, rho_l, rho_g, mu_l, mu_g, slip]))?,
-        1e-12,
-    )?;
+    let out = ok(steam_water_exact([x, rho_l, rho_g, mu_l, mu_g, slip]))?;
+    compare(&c, &out, 1e-12)?;
     // A function error is returned, not hidden: a quality above 1.
-    let bad = ok(Uncertain::new(1.5, 0.01))?;
+    let bad = Uncertain::new(1.5, 0.01)?;
     let err = steam_water_exact([&bad, rho_l, rho_g, mu_l, mu_g, slip]);
     assert!(matches!(err, Err(InteropError::Fluid(_))), "{err:?}");
     Ok(())
@@ -144,33 +106,21 @@ fn real_functions_preserve_correlated_uncertainty() -> R {
 #[test]
 fn solved_root_preserves_shared_input_covariance() -> R {
     let (c, sw) = (case("sqrt_p_shared_with_slip")?, case("steam_water")?);
-    let mu = [
-        num(&sw["inputs"][3]["nominal"])?,
-        num(&sw["inputs"][4]["nominal"])?,
-    ];
+    let mu_l = num(&sw["inputs"][3]["nominal"])?;
+    let mu = [mu_l, num(&sw["inputs"][4]["nominal"])?];
     let v = inputs(&c)?;
     let four: [&Uncertain; 4] = refs(&v)?;
-    compare(
-        &c,
-        &ok(Uncertain::propagate_many(four, |d| shared_p(d, mu)))?,
-        1e-12,
-    )?;
+    let out = ok(Uncertain::propagate_many(four, |d| shared_p(d, mu)))?;
+    compare(&c, &out, 1e-12)?;
     // The derivative of the root with respect to p, from the real solver and attach_derivative.
-    let p = some(
-        Dual::<f64, 1>::variable(num(&c["inputs"][0]["nominal"])?, 0),
-        "dual p",
-    )?;
+    let p0 = num(&c["inputs"][0]["nominal"])?;
+    let p = Dual::<f64, 1>::variable(p0, 0).ok_or("dual p")?;
     let [d] = *ok(solved_root(p))?.parts();
     let want = num(&c["results"][0]["gradient"][0])?;
     close(d, want, 1e-12, want.abs(), "d root / d p")?;
     let sd = num(&c["results"][0]["std_dev"])?;
-    close(
-        ok(root_exact(four[0]))?.std_dev(),
-        sd,
-        1e-12,
-        0.0,
-        "root std_dev",
-    )
+    let root = ok(root_exact(four[0]))?;
+    close(root.std_dev(), sd, 1e-12, 0.0, "root std_dev")
 }
 
 #[test]
@@ -180,26 +130,18 @@ fn numeric_and_exact_paths_agree_on_smooth_inputs() -> R {
     let exact = ok(steam_water_exact(refs(&v)?))?;
     let numeric = ok(steam_water_numeric(refs(&v)?))?;
     let (rel, step) = (1e-7, f64::EPSILON.cbrt());
-    for ((e, n), r) in exact
-        .iter()
-        .zip(&numeric)
-        .zip(array(&c["results"], "results")?)
-    {
+    let results = c["results"].as_array().ok_or("results")?;
+    for ((e, n), r) in exact.iter().zip(&numeric).zip(results) {
         let scale = num(&r["tolerance"]["std_scale"])?;
-        println!(
-            "{}: relative step {step:e}, limit {rel:e} * max(|exact|, {scale:e})",
-            r["name"]
-        );
+        let name = &r["name"];
+        println!("{name}: relative step {step:e}, limit {rel:e} * max(|exact|, {scale:e})");
         close(n.nominal(), e.nominal(), rel, 0.0, "value")?;
         close(n.std_dev(), e.std_dev(), rel, scale, "std_dev")?;
     }
-    same_cov(
-        &covariance_matrix(&numeric),
-        &covariance_matrix(&exact),
-        rel,
-    )?;
+    let (ce, cn) = (covariance_matrix(&exact), covariance_matrix(&numeric));
+    same_cov(&cn, &ce, rel)?;
     let shared = inputs(&case("sqrt_p_shared_with_slip")?)?;
-    let p = some(shared.first(), "p")?;
+    let p = shared.first().ok_or("p")?;
     let (e, n) = (ok(root_exact(p))?, ok(root_numeric(p, None))?);
     close(n.std_dev(), e.std_dev(), rel, 0.0, "root std_dev")
 }
@@ -208,16 +150,11 @@ fn numeric_and_exact_paths_agree_on_smooth_inputs() -> R {
 fn numeric_step_does_not_cross_the_input_range() -> R {
     let c = case("undefined_derivative")?;
     let v = inputs(&c)?;
-    let p = some(v.first(), "p")?;
+    let p = v.first().ok_or("p")?;
     // p = 0 is the range end: the step p - h has no real root, so the real solver refuses it.
     let err = root_numeric(p, Some(num(&c["inputs"][0]["std_dev"])?));
     let refused = |e: &NumericError<InteropError>| {
-        matches!(
-            e,
-            NumericError::Function(InteropError::Roots(
-                ricemath_roots::Error::NoSignChange { .. }
-            ))
-        )
+        matches!(e, NumericError::Function(InteropError::Roots(NoSignChange { .. })))
     };
     assert!(err.as_ref().is_err_and(refused), "{err:?}");
     // The exact derivative there is undefined, as the fixture marks it.
@@ -228,27 +165,20 @@ fn numeric_step_does_not_cross_the_input_range() -> R {
 
 #[test]
 fn real_crates_share_one_core_type() -> R {
-    let lock = ok(std::fs::read_to_string(format!("{ROOT}/Cargo.lock")))?;
+    let lock = std::fs::read_to_string(format!("{ROOT}/Cargo.lock"))?;
     assert_eq!(lock.matches("name = \"ricemath-core\"\n").count(), 1);
     assert_eq!(lock.matches("name = \"libm\"\n").count(), 1);
     // One Dual type through all three crates, with no adapter.
-    let (v, w) = (
-        inputs(&case("sqrt_p_shared_with_slip")?)?,
-        inputs(&case("steam_water")?)?,
-    );
-    let p0 = some(v.first(), "p")?;
-    let p = some(Dual::<f64, 1>::variable(p0.nominal(), 0), "dual p")?;
-    let d = core::array::from_fn(|i| {
-        w.get(i)
-            .filter(|_| i < 5)
-            .map_or(p, |u| Dual::constant(u.nominal()))
-    });
+    let v = inputs(&case("sqrt_p_shared_with_slip")?)?;
+    let w = inputs(&case("steam_water")?)?;
+    let p0 = v.first().ok_or("p")?;
+    let p = Dual::<f64, 1>::variable(p0.nominal(), 0).ok_or("dual p")?;
+    let fixed = |u: &Uncertain| Dual::constant(u.nominal());
+    let d = core::array::from_fn(|i| w.get(i).filter(|_| i < 5).map_or(p, fixed));
     let [.., slip_alpha] = ok(steam_water::<Dual<f64, 1>>(d))?;
     let x = Dual::constant(ok(solved_root(p))?.value());
-    let solved: Dual<f64, 1> = some(
-        attach_derivative(x.value(), x * x - p, 2.0 * x.value()),
-        "derivative",
-    )?;
+    let solved = attach_derivative(x.value(), x * x - p, 2.0 * x.value());
+    let solved: Dual<f64, 1> = solved.ok_or("derivative")?;
     let joint = ok(Uncertain::propagate([p0], |[q]| {
         Ok::<_, InteropError>(solved_root(q)? + Dual::constant(slip_alpha.value()))
     }))?;
@@ -256,28 +186,23 @@ fn real_crates_share_one_core_type() -> R {
     assert!(joint.std_dev() > 0.0 && ds > 0.0 && da < 0.0);
     for folder in ["num-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}")) {
         let mut check = Command::new("python3");
-        check
-            .args(["-I", "tools/check_core_snapshot.py", &folder])
-            .current_dir(ROOT);
-        assert!(ok(check.status())?.success(), "{folder}");
+        check.args(["-I", "tools/check_core_snapshot.py", &folder]);
+        assert!(check.current_dir(ROOT).status()?.success(), "{folder}");
     }
     Ok(())
 }
 
 #[test]
 fn example_and_snapshots_are_not_packaged() -> R {
-    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
-    let args = "package --list --offline --allow-dirty -p ricemath-uncertain".split(' ');
-    let out = ok(Command::new(cargo).args(args).current_dir(ROOT).output())?;
+    let mut cargo = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
+    cargo.args("package --list --offline --allow-dirty -p ricemath-uncertain".split(' '));
+    let out = cargo.current_dir(ROOT).output()?;
     assert!(out.status.success(), "{out:?}");
-    let list = ok(String::from_utf8(out.stdout))?;
+    let list = String::from_utf8(out.stdout)?;
     assert!(list.lines().any(|l| l == "src/lib.rs"));
     let outside = |l: &str| l.starts_with("tools/interop/") || l.starts_with("vendor/");
     assert!(!list.lines().any(outside), "{list}");
-    let manifest = ok(std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/Cargo.toml"
-    )))?;
+    let manifest = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml"))?;
     assert!(manifest.contains("\npublish = false\n"));
     Ok(())
 }
