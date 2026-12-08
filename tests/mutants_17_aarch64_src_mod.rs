@@ -6,8 +6,8 @@
 //! Clippy skips that part for the reason given in `tests/mutants_15_x86_64.rs`.
 #![cfg(feature = "std")]
 
-use ricemath_uncertain::{NumericError, Uncertain};
 use core::error::Error;
+use ricemath_uncertain::{NumericError, Uncertain};
 
 /// Stand-ins for the `crate::math` items that `src/batch/kernel.rs` imports.
 #[cfg(all(target_arch = "x86_64", not(clippy)))]
