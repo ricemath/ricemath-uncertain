@@ -7,7 +7,7 @@
 #![cfg(feature = "std")]
 
 use ricemath_uncertain::{NumericError, Uncertain};
-use std::error::Error;
+use core::error::Error;
 
 /// Stand-ins for the `crate::math` items that `src/batch/kernel.rs` imports.
 #[cfg(all(target_arch = "x86_64", not(clippy)))]
@@ -112,8 +112,8 @@ fn the_default_step_scales_with_the_input() {
 
 #[derive(Debug)]
 struct Fail;
-impl std::fmt::Display for Fail {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl core::fmt::Display for Fail {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.write_str("it failed")
     }
 }
