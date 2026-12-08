@@ -3,3 +3,4 @@ Plan: rewrite python/README.md for PyPI, set pyproject description and urls, tid
 Why: PyPI shows python/README.md as the package page.
 - 1: read AGENTS.md, README, pyproject, docs, package, gate. Next: check repository URLs and gate checks.
 - 2026-12-08T20:08:27Z launcher: no commit for 60 s; 150 s elapsed. Files changed so far: docs/python.md, docs/worker-notes/demand-b6f6a37dff324f43a87e7ea10edbf4b9.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
+- 2026-12-08T20:09:27Z launcher: no commit for 60 s; 210 s elapsed. Files changed so far: docs/python.md, docs/worker-notes/demand-b6f6a37dff324f43a87e7ea10edbf4b9.md, python/README.md, python/pyproject.toml, python/tests/test_readme.py.
