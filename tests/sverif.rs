@@ -1,14 +1,8 @@
 //! SVERIF-2: docs/sverif/dod.md checked at the fresh points of tools/sverif/fresh_points.py.
 //! Tolerances come from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
 #![cfg(feature = "alloc")]
-#![allow(
-    clippy::neg_cmp_op_on_partial_ord,
-    reason = "a NaN result must fail the comparison"
-)]
-#![allow(
-    clippy::cast_possible_truncation,
-    reason = "inputs are f32 numbers by construction"
-)]
+#![allow(clippy::neg_cmp_op_on_partial_ord, reason = "NaN fails")]
+#![allow(clippy::cast_possible_truncation, reason = "f32 inputs")]
 
 use ricemath_uncertain::{
     Uncertain, UncertainError as E, UncertainN, correlated_values, covariance, covariance_matrix,
@@ -107,12 +101,7 @@ fn close(a: (f64, f64), e: (f64, f64), tol: f64) -> bool {
 }
 
 fn assert_none(bad: &[String]) {
-    assert!(
-        bad.is_empty(),
-        "{} failures:\n{}",
-        bad.len(),
-        bad.join("\n")
-    );
+    assert!(bad.is_empty(), "failures:\n{}", bad.join("\n"));
 }
 
 /// Failures against route O (17 significant digits, so at least 1e-16). `near_flat`: only the
@@ -151,31 +140,30 @@ fn d2_2_d2_4_fresh_points_route_x_f64() {
 
 #[test]
 fn d2_16_fresh_points_f32_rule() {
-    let spec = include_str!("../docs/f32.md");
-    let (_, tail) = spec.split_once("f32 rule factor ").unwrap();
+    let (_, tail) = include_str!("../docs/f32.md")
+        .split_once("f32 rule factor ")
+        .unwrap();
     let factor: f64 = tail.split_whitespace().next().unwrap().parse().unwrap();
     let slack = factor * f64::from(f32::EPSILON);
     let range = f64::from(f32::MIN_POSITIVE)..=f64::from(f32::MAX);
     let normal = |v: f64| v == 0.0 || range.contains(&v.abs());
-    let mut bad = Vec::new();
-    for r in rows().filter(|r| [r.4.0, r.4.1, r.3, r.1].into_iter().all(normal)) {
-        let (Some(c32), c64) = (eval_f32(&r), eval_f64(&r)) else {
-            continue;
-        };
-        for (a, b, e) in [(c32.0, c64.0, r.4.0), (c32.1, c64.1, r.4.1)] {
-            if !(rel(a, e) <= rel(b, e) + slack) {
-                bad.push(format!("{} x={}: f32 {a:e} f64 {b:e} O {e:e}", r.0, r.1));
-            }
-        }
-    }
-    assert_none(&bad);
+    let check = |r: Row| {
+        let (c32, c64) = (eval_f32(&r)?, eval_f64(&r));
+        let ok = |a, b, e| rel(a, e) <= rel(b, e) + slack;
+        let text = format!("{} x={}: f32 {c32:?} f64 {c64:?} O {:?}", r.0, r.1, r.4);
+        (!(ok(c32.0, c64.0, r.4.0) && ok(c32.1, c64.1, r.4.1))).then_some(text)
+    };
+    let good = |r: &Row| [r.4.0, r.4.1, r.3, r.1].into_iter().all(normal);
+    assert_none(&rows().filter(good).filter_map(check).collect::<Vec<_>>());
 }
 
 #[test]
 #[ignore = "SVERIF F1: Uncertain::new accepts an infinite std dev (D3.1)"]
 fn d3_1_new_rejects_infinite_std_dev() {
-    let got = Uncertain::new(1.0, f64::INFINITY).err();
-    assert_eq!(got, Some(E::InvalidStdDev));
+    assert_eq!(
+        Uncertain::new(1.0, f64::INFINITY).err(),
+        Some(E::InvalidStdDev)
+    );
 }
 
 /// D3.1, D3.2, D3.3, D3.10, D3.13, D3.16: error variants and edge inputs.
@@ -202,8 +190,11 @@ fn d3_errors_and_edges() {
         assert!(u.nominal().is_nan() && u.std_dev().is_nan());
     }
     type U = UncertainN<f64, 2>;
-    assert!(U::input(2, 1.0, 0.1).is_none() && U::input(0, 1.0, -0.1).is_none());
-    assert!(U::input(0, 1.0, f64::NAN).is_none());
+    assert!(
+        [(2, 0.1), (0, -0.1), (0, f64::NAN)]
+            .iter()
+            .all(|&(i, s)| U::input(i, 1.0, s).is_none())
+    );
     assert!(U::correlated([1.0, 2.0], [[1.0, 2.0], [2.0, 1.0]]).is_none());
     let p = at(1.5).powi(0);
     assert_eq!((p.nominal(), p.std_dev()), (1.0, 0.0));
@@ -215,12 +206,13 @@ fn d4_1_d4_3_d2_9_properties() {
     let bits = |u: &Uncertain| (u.nominal().to_bits(), u.std_dev().to_bits());
     for r in rows().filter(|r| r.1.is_finite() && r.1 != 0.0 && r.1.abs() < 1e10) {
         let x = Uncertain::new(r.1, r.3).unwrap();
-        let (q, s, t) = (&x / &x, &x + &x, 2.0 * &x);
-        let d = (&x - &x).std_dev();
+        let (q, s, t, d) = (&x / &x, &x + &x, 2.0 * &x, (&x - &x).std_dev());
         assert_eq!((d, q.nominal(), q.std_dev()), (0.0, 1.0, 0.0));
         assert_eq!((s.std_dev(), bits(&s)), (2.0 * x.std_dev(), bits(&t)));
-        let v = [x.clone(), x.sin(), x.atan()];
-        let m = covariance_matrix(&v);
+        let (v, m) = (
+            [x.clone(), x.sin(), x.atan()],
+            covariance_matrix(&[x.clone(), x.sin(), x.atan()]),
+        );
         for (i, j) in (0..3).flat_map(|i| (0..3).map(move |j| (i, j))) {
             assert_eq!(m[i][j].to_bits(), covariance(&v[i], &v[j]).to_bits());
         }
