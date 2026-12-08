@@ -54,9 +54,14 @@ pub mod math {
 }
 
 /// The scalar reference kernels, as in the library.
+/// Hidden from the docs: the library documents it, not this test crate.
+#[doc(hidden)]
+#[path = "../src/batch/kernel.rs"]
+pub mod kernel;
+
+/// The library path `crate::batch::kernel`.
 pub mod batch {
-    #[path = "../../src/batch/kernel.rs"]
-    pub mod kernel;
+    pub use super::kernel;
 }
 
 #[path = "../src/simd/x86_64.rs"]
