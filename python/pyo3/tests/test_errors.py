@@ -4,7 +4,7 @@ from array import array
 from collections.abc import Callable
 
 import pytest
-from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
+from pyrmathuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 
 INF = float("inf")
 

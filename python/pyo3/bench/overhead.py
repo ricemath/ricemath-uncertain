@@ -7,8 +7,8 @@ import sys
 import timeit
 from array import array
 
-from pyrmuncertain import _ctypes as ct
-from pyrmuncertain import _native_pyo3 as pyo  # pyright: ignore[reportMissingModuleSource]
+from pyrmathuncertain import _ctypes as ct
+from pyrmathuncertain import _native_pyo3 as pyo  # pyright: ignore[reportMissingModuleSource]
 
 
 def per_call(function: object, number: int, repeat: int, lanes: int = 1) -> float:

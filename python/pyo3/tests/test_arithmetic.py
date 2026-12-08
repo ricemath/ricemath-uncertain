@@ -6,8 +6,8 @@ import operator
 import struct
 
 import pytest
-from pyrmuncertain import _ctypes as ctypes
-from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
+from pyrmathuncertain import _ctypes as ctypes
+from pyrmathuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
 
 
 def bits(value: float) -> bytes:

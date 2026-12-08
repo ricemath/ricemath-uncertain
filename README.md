@@ -183,10 +183,10 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 
 ## Python
 
-The `pyrmuncertain` package in `python/` binds the whole C API with ctypes
+The `pyrmathuncertain` package in `python/` binds the whole C API with ctypes
 (standard library only), replayed bit for bit against the Rust core. It is not
 published. See [Python setup, API and example](docs/python.md).
-The `PyPI` package name is `pyrmuncertain` (platform wheels with the C library inside).
+The `PyPI` package name is `pyrmathuncertain` (platform wheels with the C library inside).
 
 ## Citations and licence
 

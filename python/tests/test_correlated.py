@@ -2,7 +2,7 @@
 
 import math
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 import pytest
 
 
