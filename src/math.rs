@@ -566,6 +566,29 @@ mod mutants_math {
             }
         }
     }
+    // Row 14: the high-order root-series terms matter most at the edge of the series window
+    // (|x - x0| just below 1/16), so check both edges against the harmonic limit.
+    #[test]
+    fn digamma_root_series_window_edges_against_harmonic_limit() {
+        // Inputs and ulp bounds are specified in docs/mutants/14-math.md.
+        let mut checked = 0;
+        for line in include_str!("../docs/mutants/14-math.md").lines() {
+            if let Some(probe) = line.strip_prefix("window-probe: ") {
+                let (input, bound) = probe.split_once(' ').unwrap();
+                let x: f64 = input.parse().unwrap();
+                let bound: f64 = bound.parse().unwrap();
+                assert!(
+                    (x - DIGAMMA_ROOT_HI).abs() < 0.0625,
+                    "x={x} is outside the window"
+                );
+                let expected = harmonic_reference(x);
+                let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
+                assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 4);
+    }
     #[test]
     fn digamma_rounding_against_oracle_quotients() {
         let cases: serde_json::Value =
