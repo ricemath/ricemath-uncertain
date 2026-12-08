@@ -210,21 +210,22 @@ fn real_crates_share_one_core_type() {
     assert_eq!(lock.matches("name = \"libm\"\n").count(), 1);
     // One Dual type through all three crates, with no adapter.
     let c = case("sqrt_p_shared_with_slip");
+    let sw = case("steam_water");
     let v = inputs(&c);
     let p = Dual::<f64, 1>::variable(v[0].nominal(), 0).unwrap();
     let fluid: [Dual<f64, 1>; 5] = steam_water([
         Dual::constant(v[1].nominal()),
         Dual::constant(v[2].nominal()),
         Dual::constant(v[3].nominal()),
-        Dual::constant(v[3].nominal()),
-        Dual::constant(v[3].nominal()),
+        Dual::constant(num(&sw["inputs"][3]["nominal"])),
+        Dual::constant(num(&sw["inputs"][4]["nominal"])),
         p,
     ])
     .unwrap();
     let x = Dual::constant(solved_root(p).unwrap().value());
     let solved: Dual<f64, 1> = attach_derivative(x.value(), x * x - p, 2.0 * x.value()).unwrap();
     let joint = Uncertain::propagate([&v[0]], |[q]| {
-        Ok::<_, InteropError>(solved_root(q)? + fluid[4].value())
+        Ok::<_, InteropError>(solved_root(q)? + Dual::constant(fluid[4].value()))
     })
     .unwrap();
     assert!(joint.std_dev() > 0.0 && solved.parts()[0] > 0.0 && fluid[4].parts()[0] < 0.0);
