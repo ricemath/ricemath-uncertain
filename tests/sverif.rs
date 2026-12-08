@@ -37,14 +37,28 @@ fn tolerance(op: &str, route_x: bool) -> f64 {
 }
 
 /// One tsv row: function, x, y, sigma, route O (nominal, std dev), route X (nominal, std dev).
-struct Row(&'static str, f64, Option<f64>, f64, (f64, f64), Option<(f64, f64)>);
+struct Row(
+    &'static str,
+    f64,
+    Option<f64>,
+    f64,
+    (f64, f64),
+    Option<(f64, f64)>,
+);
 
 fn rows() -> impl Iterator<Item = Row> {
     let num = |s: &str| s.parse::<f64>().ok();
     TSV.lines().filter(|l| !l.starts_with('#')).map(move |l| {
         let c: Vec<&str> = l.split('\t').collect();
         let (x, sigma, o) = (num(c[1]), num(c[3]), num(c[4]).zip(num(c[5])));
-        Row(c[0], x.unwrap(), num(c[2]), sigma.unwrap(), o.unwrap(), num(c[6]).zip(num(c[7])))
+        Row(
+            c[0],
+            x.unwrap(),
+            num(c[2]),
+            sigma.unwrap(),
+            o.unwrap(),
+            num(c[6]).zip(num(c[7])),
+        )
     })
 }
 
@@ -79,7 +93,8 @@ macro_rules! unary {
 fn eval_f64(r: &Row) -> (f64, f64) {
     use ricemath_uncertain::{erf, erfc, gamma};
     let a = Uncertain::new(r.1, r.3).unwrap();
-    let b = r.2.map_or_else(|| a.clone(), |y| Uncertain::new(y, r.3).unwrap());
+    let b =
+        r.2.map_or_else(|| a.clone(), |y| Uncertain::new(y, r.3).unwrap());
     let f = [erf, erfc, gamma][usize::from(r.0 != "erf") + usize::from(r.0 == "gamma")];
     let v = eval!(r, a, b, [&], f(&a));
     (v.nominal(), v.std_dev())
@@ -144,14 +159,24 @@ fn d2_2_d2_4_fresh_points_route_x_f64() {
 
 #[test]
 fn d2_16_fresh_points_f32_rule() {
-    let spec = include_str!("../docs/f32.md").split("f32 rule factor ").nth(1);
-    let factor: f64 = spec.unwrap().split_whitespace().next().unwrap().parse().unwrap();
+    let spec = include_str!("../docs/f32.md")
+        .split("f32 rule factor ")
+        .nth(1);
+    let factor: f64 = spec
+        .unwrap()
+        .split_whitespace()
+        .next()
+        .unwrap()
+        .parse()
+        .unwrap();
     let slack = factor * f64::from(f32::EPSILON);
     let range = f64::from(f32::MIN_POSITIVE)..=f64::from(f32::MAX);
     let normal = |v: f64| v == 0.0 || range.contains(&v.abs());
     let mut bad = Vec::new();
     for r in rows().filter(|r| [r.4.0, r.4.1, r.3, r.1].into_iter().all(normal)) {
-        let (Some(c32), c64) = (eval_f32(&r), eval_f64(&r)) else { continue };
+        let (Some(c32), c64) = (eval_f32(&r), eval_f64(&r)) else {
+            continue;
+        };
         for (a, b, e) in [(c32.0, c64.0, r.4.0), (c32.1, c64.1, r.4.1)] {
             if !(rel(a, e) <= rel(b, e) + slack) {
                 bad.push(format!("{} x={}: f32 {a:e} f64 {b:e} O {e:e}", r.0, r.1));
@@ -187,8 +212,17 @@ fn d3_errors_and_edges() {
     for (cov, want) in cases {
         assert_eq!(correlated_values(&[1.0, 2.0], &cov).err(), Some(want));
     }
-    let nan = [at(-1.0).ln(), at(-1.0).sqrt(), at(2.0).asin(), at(0.5).acosh(), at(2.0).atanh()];
-    assert!(nan.iter().all(|u| u.nominal().is_nan() && u.std_dev().is_nan()));
+    let nan = [
+        at(-1.0).ln(),
+        at(-1.0).sqrt(),
+        at(2.0).asin(),
+        at(0.5).acosh(),
+        at(2.0).atanh(),
+    ];
+    assert!(
+        nan.iter()
+            .all(|u| u.nominal().is_nan() && u.std_dev().is_nan())
+    );
     type U = UncertainN<f64, 2>;
     assert!(U::input(2, 1.0, 0.1).is_none() && U::input(0, 1.0, -0.1).is_none());
     assert!(U::input(0, 1.0, f64::NAN).is_none());
@@ -204,7 +238,10 @@ fn d4_1_d4_3_d2_9_properties() {
     for r in rows().filter(|r| r.1.is_finite() && r.1 != 0.0 && r.1.abs() < 1e10) {
         let x = Uncertain::new(r.1, r.3).unwrap();
         let (q, s, t) = (&x / &x, &x + &x, 2.0 * &x);
-        assert_eq!(((&x - &x).std_dev(), q.nominal(), q.std_dev()), (0.0, 1.0, 0.0));
+        assert_eq!(
+            ((&x - &x).std_dev(), q.nominal(), q.std_dev()),
+            (0.0, 1.0, 0.0)
+        );
         assert_eq!((s.std_dev(), bits(&s)), (2.0 * x.std_dev(), bits(&t)));
         let v = [x.clone(), x.sin(), x.atan()];
         let m = covariance_matrix(&v);
