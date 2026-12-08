@@ -4,7 +4,7 @@ import argparse
 import importlib
 import json
 import math
-import random
+import hashlib
 import struct
 import sys
 from datetime import UTC, datetime
@@ -45,7 +45,18 @@ def f32(v: float) -> float:
     except OverflowError:
         return math.copysign(math.inf, v)
 
-def points(name: str, rng: random.Random, seen: set[float]) -> list[float]:
+class Draw:
+    """Seeded uniform draws from SHA-256 (stdlib, reproducible, not for secrets)."""
+
+    def __init__(self, seed: int) -> None:
+        self.seed, self.n = seed, 0
+
+    def uniform(self, low: float, high: float) -> float:
+        self.n += 1
+        h = hashlib.sha256(f"{self.seed}:{self.n}".encode()).digest()
+        return low + (high - low) * int.from_bytes(h[:7], "big") / 2**56
+
+def points(name: str, rng: "Draw", seen: set[float]) -> list[float]:
     """Draw up to 6 fresh inputs: interior, near range ends, both sides of regime changes."""
     low, high, ends, regimes = DOMAINS.get(name, (-50, 50, [], []))
     raw = [rng.uniform(low, high), rng.uniform(low, high)] + [e * (1 - 2**-12) for e in ends]
@@ -100,7 +111,7 @@ def main() -> None:
     if args.upstream_src:
         sys.path.insert(0, args.upstream_src)
         upstream = "uncertainties " + importlib.import_module("uncertainties").__version__
-    rng, seen = random.Random(SEED), set()
+    rng, seen = Draw(SEED), set()
     for name in ("cases_math.json", "cases_arith.json"):
         for case in json.loads((ROOT / "tools/oracle" / name).read_text())["cases"]:
             seen.update(x for v in case["nominals"] for x in (float(v), f32(float(v))))

@@ -1,7 +1,6 @@
 //! SVERIF-2: docs/sverif/dod.md checked at the fresh points of `tools/sverif/fresh_points.py`.
 //! Tolerances come from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
 #![cfg(feature = "alloc")]
-#![expect(clippy::cast_possible_truncation, reason = "f32 inputs")]
 
 use ricemath_uncertain::{
     Uncertain, UncertainError as E, UncertainN, correlated_values, covariance, covariance_matrix,
@@ -76,11 +75,13 @@ fn eval_f64(r: &Row) -> (f64, f64) {
     let v = eval!(r, a, b, [&], f(&a));
     (v.nominal(), v.std_dev())
 }
+/// The f32 of an f32-exact tsv input (parse, no cast).
+fn f32_of(x: f64) -> f32 { x.to_string().parse().unwrap_or(f32::NAN) }
 /// The crate through `UncertainN<f32, 2>`; `None` for functions it does not have.
 fn eval_f32(r: &Row) -> Option<(f64, f64)> {
     type U = UncertainN<f32, 2>;
-    let a = U::input(0, r.1 as f32, r.3 as f32)?;
-    let b = U::input(1, r.2.unwrap_or(r.1) as f32, r.3 as f32)?;
+    let a = U::input(0, f32_of(r.1), f32_of(r.3))?;
+    let b = U::input(1, f32_of(r.2.unwrap_or(r.1)), f32_of(r.3))?;
     let v = eval!(r, a, b, [], return None);
     Some((f64::from(v.nominal()), f64::from(v.std_dev())))
 }
