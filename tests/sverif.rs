@@ -148,8 +148,8 @@ fn d2_16_fresh_points_f32_rule() {
 }
 
 /// SVERIF F1, resolved for the doc of `new`: D3.1 now rejects only negative and NaN std devs
-/// (negative infinity is negative); positive infinity is accepted, as tests/core.rs, tests/mc.rs
-/// and tests/edge_inputs.rs expect. The name is kept for the follow-up task.
+/// (negative infinity is negative); positive infinity is accepted, as `tests/core.rs`,
+/// `tests/mc.rs` and `tests/edge_inputs.rs` expect. The name is kept for the follow-up task.
 #[test]
 fn d3_1_new_rejects_infinite_std_dev() {
     let got = Uncertain::new(1.0, f64::INFINITY).map(|u| u.std_dev());
