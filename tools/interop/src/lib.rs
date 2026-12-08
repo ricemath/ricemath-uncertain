@@ -99,7 +99,8 @@ pub fn steam_water_exact(v: [&Uncertain; 6]) -> Result<[Uncertain; 5], InteropEr
 pub fn steam_water_numeric(
     v: [&Uncertain; 6],
 ) -> Result<Vec<Uncertain>, NumericError<InteropError>> {
-    let pick = |a: [f64; 6], i: usize| steam_water(a).map(|o| o.get(i).copied().unwrap_or(f64::NAN));
+    let pick =
+        |a: [f64; 6], i: usize| steam_water(a).map(|o| o.get(i).copied().unwrap_or(f64::NAN));
     (0..5)
         .map(|i| Uncertain::propagate_numeric(v, None, |a| pick(a, i)))
         .collect()
@@ -117,6 +118,9 @@ pub fn root_exact(p: &Uncertain) -> Result<Uncertain, InteropError> {
 ///
 /// # Errors
 /// Returns the solver error when a step leaves the range where `x^2 = p` has a root.
-pub fn root_numeric(p: &Uncertain, step: Option<f64>) -> Result<Uncertain, NumericError<InteropError>> {
+pub fn root_numeric(
+    p: &Uncertain,
+    step: Option<f64>,
+) -> Result<Uncertain, NumericError<InteropError>> {
     Uncertain::propagate_numeric([p], step.map(|h| [h]), |[q]| solve_root(q))
 }
