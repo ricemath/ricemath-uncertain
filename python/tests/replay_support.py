@@ -7,7 +7,7 @@ import struct
 from pathlib import Path
 from types import ModuleType
 
-import ricemath_uncertain
+import pyrmuncertain
 
 ROOT = Path(__file__).resolve().parents[2]
 CASE_FILES = ("cases_arith.json", "cases_math.json")
@@ -53,9 +53,7 @@ SCALAR = {
 }
 
 
-def _unary(
-    op: str, left: ricemath_uncertain.Uncertain, api: ModuleType
-) -> ricemath_uncertain.Uncertain:
+def _unary(op: str, left: pyrmuncertain.Uncertain, api: ModuleType) -> pyrmuncertain.Uncertain:
     """Apply neg (unary minus), a module function (erf, erfc, gamma) or a method."""
     if op == "neg":
         return -left
@@ -64,9 +62,7 @@ def _unary(
     return getattr(left, op)()
 
 
-def evaluate(
-    node: dict, inputs: list, api: ModuleType = ricemath_uncertain
-) -> ricemath_uncertain.Uncertain:
+def evaluate(node: dict, inputs: list, api: ModuleType = pyrmuncertain) -> pyrmuncertain.Uncertain:
     """Build the value of an expression node, operation for operation as the Rust core does."""
     if "input" in node:
         return inputs[node["input"]]
@@ -87,7 +83,7 @@ def evaluate(
     return getattr(left, op)(right)
 
 
-def case_result(case: dict, api: ModuleType = ricemath_uncertain) -> tuple[str, str, list[str]]:
+def case_result(case: dict, api: ModuleType = pyrmuncertain) -> tuple[str, str, list[str]]:
     """Return (nominal bits, std_dev bits, covariance matrix bits) of a case."""
     inputs = api.correlated_values(case["nominals"], case["covariance"])
     result = evaluate(case["expression"], inputs, api)

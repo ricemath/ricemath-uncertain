@@ -1,0 +1,36 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "pyrmuncertain"
+version = "0.1.0"
+description = "Measurement uncertainty and error propagation over the ricemath-uncertain Rust core (pyo3, with a ctypes fallback)."
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Repository = "https://github.com/ricemath/ricemath-uncertain-rust"
+
+[tool.maturin]
+# The wheel holds the compiled module pyrmuncertain._native_pyo3 (abi3, Python 3.11+) and the
+# Python files of pyrmuncertain/, whose ctypes layer stays as the fallback for a self-built C library.
+manifest-path = "pyo3/Cargo.toml"
+bindings = "pyo3"
+module-name = "pyrmuncertain._native_pyo3"
+python-source = "."

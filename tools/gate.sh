@@ -79,6 +79,61 @@ for creator in creators:
             ".zenodo.json: creator orcid must be empty")
 RELEASE_FILES
 
+step "crates.io package: file list and size"
+python3 -I - <<'PACKAGE_FILES'
+import os
+from pathlib import Path
+import subprocess
+import tarfile
+import tempfile
+
+ROOT_FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.json",
+              "README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "PROVENANCE.md",
+              "CHANGELOG.md", "CITATION.cff")
+FOLDERS = ("src/", "tests/", "examples/")
+# Files outside FOLDERS that a test, a doc test or a build reads (Cargo.toml include).
+EXTRA = ("benches/batch.rs", "docs/benchmarks.md", "docs/core-spec.md", "docs/f32.md",
+         "docs/monte-carlo.md", "docs/mutants/math.md", "docs/validation/",
+         "docs/validation-report.json", "tools/oracle/cases_arith.json",
+         "tools/oracle/cases_math.json", "tools/check_core_snapshot.py",
+         "tools/lint/check_fn_docs.py")
+REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
+LIMIT = 5_000_000
+
+
+def allowed(path):
+    if path in ROOT_FILES or path.startswith(FOLDERS):
+        return True
+    return any(path == extra or (extra.endswith("/") and path.startswith(extra))
+               for extra in EXTRA)
+
+
+result = subprocess.run(["cargo", "package", "--list", "--allow-dirty", "--offline"],
+                        capture_output=True, text=True, check=False)
+if result.returncode != 0:
+    raise SystemExit(f"cargo package --list failed (exit {result.returncode}):\n{result.stderr}")
+paths = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+for path in paths:
+    if not allowed(path):
+        raise SystemExit(f"crates.io package: path not allowed: {path}")
+for path in REQUIRED:
+    if path not in paths:
+        raise SystemExit(f"crates.io package: required file missing: {path}")
+handle, archive = tempfile.mkstemp(suffix=".tar.gz")
+os.close(handle)
+try:
+    with tarfile.open(archive, "w:gz") as tar:
+        for path in paths:
+            if Path(path).is_file():
+                tar.add(path)
+    size = Path(archive).stat().st_size
+finally:
+    os.remove(archive)
+if size > LIMIT:
+    raise SystemExit(f"crates.io package: archive is {size} bytes, limit {LIMIT}")
+print(f"crates.io package: {len(paths)} files, archive {size} bytes")
+PACKAGE_FILES
+
 step "workflow actions are pinned by full commit hash"
 python3 -I - <<'WORKFLOW_PINS'
 from pathlib import Path
@@ -291,7 +346,6 @@ mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/python/core_results.jsonl
 PYTHONPATH=python PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/tests
 
-
 step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
   (
     export CARGO_TARGET_DIR="$PWD/target/pyo3" CARGO_BUILD_JOBS=2
@@ -299,9 +353,32 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
     cargo clippy --offline --locked $J --manifest-path python/pyo3/Cargo.toml --all-targets -- -D warnings
     cargo build --offline --locked $J --release --manifest-path python/pyo3/Cargo.toml
     python3 -c 'import shutil; shutil.rmtree("target/pyo3/wheels", ignore_errors=True); shutil.rmtree("target/pyo3/site", ignore_errors=True)'
-    maturin build --offline --locked --release -m python/pyo3/Cargo.toml -i python3 -o target/pyo3/wheels
+    # python/pyproject.toml builds the pyrmuncertain wheel: the module _native_pyo3 and the ctypes layer.
+    (cd python && maturin build --offline --locked --release -i python3 -o ../target/pyo3/wheels)
     python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
       PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+  )
+
+step "Python: wheel install and replay through the pyo3 module"
+  (
+    python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheel-venv", "target/wheel-run")]'
+    shopt -s nullglob
+    wheels=(target/pyo3/wheels/pyrmuncertain-0.1.0-cp311-abi3-*.whl)
+    all=(target/pyo3/wheels/*.whl)
+    [ "${#wheels[@]}" -eq 1 ] && [ "${#all[@]}" -eq 1 ] || fail "want exactly one pyrmuncertain-0.1.0-cp311-abi3-*.whl, found: ${all[*]}"
+    listing=$(python3 -I -m zipfile -l "${wheels[0]}")
+    grep -Eq '^pyrmuncertain/_native_pyo3\.[^ ]*(so|pyd) ' <<<"$listing" || fail "wheel holds no pyrmuncertain/_native_pyo3 module: ${wheels[0]}"
+    grep -q '^pyrmuncertain/_ctypes\.py ' <<<"$listing" || fail "wheel holds no ctypes layer: ${wheels[0]}"
+    python3 -m venv --system-site-packages --without-pip target/wheel-venv
+    ROOT_DIR="$PWD"
+    VENV_PY="$ROOT_DIR/target/wheel-venv/bin/python"
+    "$VENV_PY" -m pip install -q --no-deps --no-index "${wheels[0]}"
+    mkdir -p target/wheel-run
+    cd target/wheel-run
+    unset RICEMATH_UNCERTAIN_LIB PYTHONPATH
+    "$VENV_PY" -c 'import pyrmuncertain as p, pyrmuncertain._native_pyo3 as n, sys; sys.exit(0 if "site-packages" in n.__file__ and p.Uncertain is n.Uncertain and "pyrmuncertain._native" not in sys.modules else f"not the pyo3 module of the installed wheel: {n.__file__}")'
+    PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_CORE="$ROOT_DIR/target/python/core_results.jsonl" \
+      "$VENV_PY" -m pytest -q -p no:cacheprovider "$ROOT_DIR/python/tests/test_replay.py"
   )
 
 

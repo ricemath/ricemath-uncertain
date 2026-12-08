@@ -8,13 +8,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-import ricemath_uncertain as u
-from ricemath_uncertain._native import lib
+import pyrmuncertain as u
+from pyrmuncertain._native import lib
 
 
 def test_stubs_and_version() -> None:
     """Given the stub, public names and callable parameter names match runtime."""
-    tree = ast.parse(Path("python/ricemath_uncertain/__init__.pyi").read_text())
+    tree = ast.parse(Path("python/pyrmuncertain/__init__.pyi").read_text())
     nodes = {
         node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
@@ -45,7 +45,7 @@ def test_missing_library() -> None:
     """Given a missing explicit library, importing fails with both search locations."""
     missing = str(Path("target/python/missing-library").resolve())
     result = subprocess.run(
-        [sys.executable, "-c", "import ricemath_uncertain"],
+        [sys.executable, "-c", "import pyrmuncertain"],
         env={**os.environ, "RICEMATH_UNCERTAIN_LIB": missing},
         capture_output=True,
         text=True,

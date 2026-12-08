@@ -1,4 +1,4 @@
-"""First-order uncertainty propagation through the ricemath C library."""
+"""The ctypes layer over a C library: the fallback when the compiled module is absent."""
 
 from ._errors import (
     DimensionMismatchError,
@@ -11,7 +11,7 @@ from ._errors import (
     VarIdExhaustedError,
 )
 from ._mc import McResult, monte_carlo
-from ._native import LibraryNotFoundError, lib
+from ._native import lib
 from ._value import (
     Uncertain,
     correlated_values,
@@ -26,7 +26,6 @@ from ._value import (
 __all__ = [
     "DimensionMismatchError",
     "InvalidStdDevError",
-    "LibraryNotFoundError",
     "McResult",
     "NonFiniteCovarianceError",
     "NotAnInputError",

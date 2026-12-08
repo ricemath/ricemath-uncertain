@@ -3,20 +3,20 @@
 <!-- factory-progress:start -->
 ## Factory progress
 
-Updated: 2026-12-07 00:10:10 UTC
+Updated: 2026-12-07 18:51:49 UTC
 Development branch: `dev-003`
-Commits main..dev-003: 85
-Commits to the 500 close: 415
+Commits main..dev-003: 97
+Commits to the 500 close: 403
 
 | Done | Ready | Blocked | In work |
 | ---: | ---: | ---: | ---: |
-| 110 | 4 | 1 | 0 |
+| 122 | 1 | 1 | 1 |
 
 Last 10 merged tasks:
 - None recorded.
 
 In work now:
-- None.
+- `UNCERTAIN-OWNER-FIX-CRATES-IO-PACKAGE-AND-RELEASE-WORKFLOW`
 
 Last cycle close: none recorded.
 <!-- factory-progress:end -->
@@ -183,9 +183,10 @@ to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
 
 ## Python
 
-The `ricemath_uncertain` package in `python/` binds the whole C API with ctypes
+The `pyrmuncertain` package in `python/` binds the whole C API with ctypes
 (standard library only), replayed bit for bit against the Rust core. It is not
 published. See [Python setup, API and example](docs/python.md).
+The `PyPI` package name is `pyrmuncertain` (platform wheels with the C library inside).
 
 ## Citations and licence
 

@@ -1,4 +1,5 @@
-export declare function load(source: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<UncertainModule>;
+/** Without an argument, load the .wasm file packaged next to uncertain.js. */
+export declare function load(source?: ArrayBuffer | ArrayBufferView | WebAssembly.Module): Promise<UncertainModule>;
 export declare class Uncertain {
   private constructor();
   nominal(): number;

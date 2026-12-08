@@ -10,7 +10,7 @@ publish = false
 ricemath-core = { path = "../../vendor/generated/num-core" }
 
 [lib]
-name = "ricemath_uncertain_pyo3"
+name = "_native_pyo3"
 crate-type = ["cdylib"]
 
 [dependencies]

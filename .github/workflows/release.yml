@@ -1,0 +1,66 @@
+# This file has never run. The owner publishes the first version by hand, and the
+# workflow publishes nothing for a version that is on crates.io.
+# Later versions: crates.io trusted publishing (OIDC), no stored token.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+          components: clippy, rustfmt
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - uses: actions/setup-go@0a12ed9d6a96ab950c8f026ed9f722fe0da7ef32 # v5.0.2
+        with:
+          go-version: '1.26.11'
+          cache: false
+      - name: Provision gate prerequisites and fetch crates
+        run: bash .github/workflows/gate-setup.sh
+      - name: Missing prerequisites fail the gate
+        run: node --test .github/workflows/gate-prerequisites.mjs
+      - name: Gate
+        run: nice -n 10 tools/gate.sh
+      - name: Tag equals v plus the version of Cargo.toml
+        run: |
+          v="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          test "${GITHUB_REF_NAME}" = "v${v}"
+      - name: Package dry run
+        run: cargo publish --dry-run --locked
+  publish-crate:
+    needs: check
+    runs-on: ubuntu-24.04
+    environment: crates-io
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
+        with:
+          toolchain: 1.100.1
+      - name: Version already on crates.io
+        id: exists
+        run: |
+          v="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          if curl -sf https://index.crates.io/ri/ce/ricemath-uncertain | grep -qF "\"vers\":\"${v}\""; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+        id: auth
+        if: steps.exists.outputs.found == 'false'
+      - name: Publish
+        if: steps.exists.outputs.found == 'false'
+        run: cargo publish --locked
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
