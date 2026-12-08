@@ -4,3 +4,4 @@ Plan: the merged commit already holds docs/sverif/expansion.md (20 candidates, r
 and 3 drafts in docs/sverif/proposed/. Check them against the definition of done, fix wording
 only (no new upstream locators: the upstream archive is not in this run), then run the gate.
 - Checked: 20 candidates, all columns present; 3 yaml drafts with status: proposed, all named in the ranked list.
+- 2026-12-08T08:06:34Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/sverif/expansion.md, docs/worker-notes/demand-aaa0e6dbc96b40cdb9dd013b83b6fde1.md.
