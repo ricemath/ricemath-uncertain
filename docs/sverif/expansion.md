@@ -67,9 +67,9 @@ No `spec/` directory exists, so each draft spec in `docs/sverif/proposed/` has t
 1. C2 `correlation_matrix` (docs/sverif/proposed/correlation_matrix.yaml): decide the value on the diagonal when a std dev is 0 (NaN or 1).
 2. C1 `correlated_values_norm` (docs/sverif/proposed/correlated_values_norm.yaml): decide the input type (pairs or two slices) and the zero-std-dev rule of the upstream docstring.
 3. C3 `std_score` (docs/sverif/proposed/std_score.yaml): decide error or NaN when the std dev is 0.
-4. S2 `to_degrees` / `to_radians` (no draft yet; file budget): decide the names (Rust `f64` style) and if `UncertainN` gets them too.
-5. S1 `fsum` / `Sum` (no draft yet; file budget): decide the summation algorithm and its source.
-6. C5 `log_of` (no draft yet; file budget): decide the method name next to `log(f64)`.
+4. S2 `to_degrees` / `to_radians` (no draft yet; the next row drafts it after a re-read of the upstream file): decide the names (Rust `f64` style) and if `UncertainN` gets them too.
+5. S1 `fsum` / `Sum` (no draft yet; algorithm source open): decide the summation algorithm and its source.
+6. C5 `log_of` (no draft yet; name open): decide the method name next to `log(f64)`.
 7. C4 `error_components`: decide method or free function.
 8. S4 `floor` / `ceil` / `trunc`: decide if a zero derivative or an exact value is returned.
 9. S3 `copysign`: decide the derivative rule at 0.
