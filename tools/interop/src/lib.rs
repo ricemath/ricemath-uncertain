@@ -9,6 +9,7 @@ use ricemath_fluid_twophase::{
     mcadams_viscosity, slip_void_fraction,
 };
 use ricemath_roots::{Options, brent, implicit::attach_derivative};
+use ricemath_uncertain::{NumericError, Uncertain};
 
 /// An error of a real call.
 #[derive(Debug, Clone, PartialEq)]
@@ -89,4 +90,47 @@ pub fn shared_p<const K: usize>(
     let [mu_l, mu_g] = mu.map(Dual::constant);
     let phases = Phases::new(rho_l, rho_g, mu_l, mu_g)?;
     Ok([solved_root(p)?, slip_void_fraction(x, phases, p)?])
+}
+
+/// Exact propagation of the six steam-water inputs through the real functions.
+///
+/// # Errors
+/// Returns the first error of the real functions; no partial result.
+pub fn steam_water_exact(v: [&Uncertain; 6]) -> Result<[Uncertain; 5], InteropError> {
+    Uncertain::propagate_many(v, steam_water)
+}
+
+/// Numerical propagation (central differences, default steps) of each steam-water result.
+///
+/// # Errors
+/// Returns the first error; a step outside a function's range gives the function's error.
+pub fn steam_water_numeric(
+    v: [&Uncertain; 6],
+) -> Result<Vec<Uncertain>, NumericError<InteropError>> {
+    (0..5)
+        .map(|i| {
+            Uncertain::propagate_numeric(v, None, |a| {
+                steam_water(a).map(|o| o.get(i).copied().unwrap_or(f64::NAN))
+            })
+        })
+        .collect()
+}
+
+/// Exact propagation of `p` through the plain solver and `attach_derivative`.
+///
+/// # Errors
+/// Returns the solver error or [`InteropError::NoDerivative`].
+pub fn root_exact(p: &Uncertain) -> Result<Uncertain, InteropError> {
+    Uncertain::propagate([p], |[q]| solved_root(q))
+}
+
+/// Numerical propagation of `p` through the plain solver, with an optional step.
+///
+/// # Errors
+/// Returns the solver error when a step leaves the range where `x^2 = p` has a root.
+pub fn root_numeric(
+    p: &Uncertain,
+    step: Option<f64>,
+) -> Result<Uncertain, NumericError<InteropError>> {
+    Uncertain::propagate_numeric([p], step.map(|h| [h]), |[q]| solve_root(q))
 }
