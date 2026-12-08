@@ -1,12 +1,13 @@
-//! SVERIF-2: checks of docs/sverif/dod.md at fresh oracle points and at edges.
-//!
-//! The points come from `tools/sverif/fresh_points.py` (`tests/sverif/generated/fresh_points.tsv`).
-//! Tolerances are read from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
+//! SVERIF-2: docs/sverif/dod.md checked at the fresh points of tools/sverif/fresh_points.py.
+//! Tolerances come from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
 #![cfg(feature = "alloc")]
 #![allow(
     clippy::neg_cmp_op_on_partial_ord,
+    reason = "a NaN result must fail the comparison"
+)]
+#![allow(
     clippy::cast_possible_truncation,
-    reason = "a NaN result must fail the comparison; inputs are f32 numbers by construction"
+    reason = "inputs are f32 numbers by construction"
 )]
 
 use ricemath_uncertain::{
@@ -43,16 +44,10 @@ type Pair = (f64, f64);
 fn rows() -> impl Iterator<Item = Row> {
     let num = |s: &str| s.parse::<f64>().ok();
     TSV.lines().filter(|l| !l.starts_with('#')).map(move |l| {
-        let c: Vec<&str> = l.split('\t').collect();
-        let (x, sigma, o) = (num(c[1]), num(c[3]), num(c[4]).zip(num(c[5])));
-        Row(
-            c[0],
-            x.unwrap(),
-            num(c[2]),
-            sigma.unwrap(),
-            o.unwrap(),
-            num(c[6]).zip(num(c[7])),
-        )
+        let (op, c) = l.split_once('\t').unwrap();
+        let n: Vec<_> = c.split('\t').map(num).collect();
+        let o = n[3].zip(n[4]).unwrap();
+        Row(op, n[0].unwrap(), n[1], n[2].unwrap(), o, n[5].zip(n[6]))
     })
 }
 
@@ -112,8 +107,12 @@ fn close(a: (f64, f64), e: (f64, f64), tol: f64) -> bool {
 }
 
 fn assert_none(bad: &[String]) {
-    let text = bad.join("\n");
-    assert!(bad.is_empty(), "{} failures:\n{text}", bad.len());
+    assert!(
+        bad.is_empty(),
+        "{} failures:\n{}",
+        bad.len(),
+        bad.join("\n")
+    );
 }
 
 /// Failures against route O (17 significant digits, so at least 1e-16). `near_flat`: only the
