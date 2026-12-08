@@ -26,7 +26,7 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 | D4.4, D4.5, D4.7, D4.8, D4.9, D4.10, D4.11, D4.13, D4.14, D4.15, D4.17, D4.18 | yes | recheck 1: tests `d4_4_...` to `d4_18_...` of tests/sverif.rs pass |
 | D4.6 | no | F6; `d4_6_self_correlation_exactly_one`: left 1.0000000000000002, right 1.0 |
 | D4.12 | no | F7; `d4_12_identities_on_std_dev` passes, `d4_12_tanh_identity_8_ulp` fails |
-| D4.16 | SKIPPED | F3; `d4_16_cross_target_hash` ignored: no second target runs the hash in this row (installed target list not readable here; no wasm runtime replay) |
+| D4.16 | SKIPPED | F3; `d4_16_cross_target_hash` ignored: the gate builds wasm32-unknown-unknown and aarch64-unknown-linux-gnu, but no test runs the hash on a second target and passes it in |
 | D7.2 | yes (route O) | recheck 1: copies of gen_route_o_math.py and gen_route_o.py run with `--date 2026-11-29` into a temp tree under target/; `cmp` with tests/fixtures/math_o.jsonl and arith_o.jsonl: identical. Route X (gen_route_x*.py, `uncertainties`) SKIPPED: not rerun |
 | D7.3 | yes | recheck 1: grep of `ricemath\|pyrmuncertain\|cargo` in tools/oracle/*.py: empty |
 | D7.5 | yes | recheck 1: grep of bare `#[ignore]`, `t.Skip()` and bare `pytest.mark.skip` in tests, go, python, capi: empty; each `#[ignore = ...]` of tests/sverif.rs names a finding |
