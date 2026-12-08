@@ -38,10 +38,7 @@ pub mod math {
     }
 
     impl Float for f32 {
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "the kernels use only the constants 0, 1 and -1, exact in f32"
-        )]
+        // The kernels use only the constants 0, 1 and -1, which are exact in f32.
         fn of(value: f64) -> Self {
             value as f32
         }
