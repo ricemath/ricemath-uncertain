@@ -1,9 +1,6 @@
-"""SVERIF fresh oracle points: inputs not in tests/fixtures/, route O and route X values.
+"""SVERIF fresh oracle points: f32 inputs not in tests/fixtures/ after rounding to f32 or f64.
 
-Route O is tools/oracle/gen_route_o_math.py (imported, not changed). Route X is the
-upstream package `uncertainties` from --upstream-src (a directory that holds it).
-Each input is an f32 number (so f32 and f64 runs see the same input) and is checked
-against every fixture input after rounding to f32 and to f64.
+Route O: tools/oracle/gen_route_o_math.py (imported). Route X: `uncertainties` (--upstream-src).
 """
 
 import argparse
@@ -13,7 +10,7 @@ import math
 import random
 import struct
 import sys
-from datetime import date
+from datetime import UTC, datetime
 from pathlib import Path
 
 import mpmath
@@ -44,30 +41,30 @@ ARITH = ["add", "sub", "mul", "div", "neg"]
 BINARY = ("add", "sub", "mul", "div", "pow", "atan2", "hypot")
 SECOND = {"log": 3.0, "powi": 3, "powf": 2.5}  # fixed second argument (constant)
 
-
 def f32(v: float) -> float:
+    """Round to the nearest f32."""
     try:
         return struct.unpack("f", struct.pack("f", v))[0]
     except OverflowError:
         return math.copysign(math.inf, v)
 
-
 def points(name: str, rng: random.Random, seen: set[float]) -> list[float]:
+    """Draw up to 6 fresh inputs: interior, near range ends, both sides of regime changes."""
     low, high, ends, regimes = DOMAINS.get(name, (-50, 50, [], []))
     raw = [rng.uniform(low, high), rng.uniform(low, high)] + [e * (1 - 2**-12) for e in ends]
     for r in regimes:
         step = max(abs(r), 1) * 2**-14
         raw += [r - step, r + step]
     out: list[float] = []
-    for v in raw[:6]:
-        v = f32(v)
+    for r in raw[:6]:
+        v = f32(r)
         while v in seen or f32(v) in seen or v in out:
             v = f32(v * (1 + 2**-20) + 2**-30)
         out.append(v)
     return out
 
-
 def case_for(op: str, x: float, y: float | None, sigma: float) -> tuple[list, list, dict]:
+    """Build the oracle case (nominals, covariance, expression)."""
     var = sigma * sigma
     if op == "neg":
         return [x], [[var]], {"op": "sub", "args": [{"constant": 0}, {"input": 0}]}
@@ -78,17 +75,16 @@ def case_for(op: str, x: float, y: float | None, sigma: float) -> tuple[list, li
         return [x, y], cov, {"op": op, "args": [{"input": 0}, {"input": 1}]}
     return [x], [[var]], {"op": op, "args": [{"input": 0}]}
 
-
 def route_x(op: str, x: float, y: float | None, sigma: float) -> tuple[str, str]:
+    """Nominal and std dev from the upstream package, or "-"."""
     unc = importlib.import_module("uncertainties")
     umath = importlib.import_module("uncertainties.umath")
     a, b = unc.ufloat(x, sigma), unc.ufloat(y, sigma) if y is not None else None
-    table = {"add": lambda: a + b, "sub": lambda: a - b, "mul": lambda: a * b,
+    table = {"add": lambda: a + b, "sub": lambda: a - b, "mul": lambda: a * b, "pow": lambda: a**b,
              "div": lambda: a / b, "neg": lambda: -a, "powi": lambda: a ** SECOND["powi"],
-             "powf": lambda: a ** SECOND["powf"], "pow": lambda: a**b,
-             "log": lambda: umath.log(a, SECOND["log"]), "ln": lambda: umath.log(a),
-             "ln_1p": lambda: umath.log1p(a), "exp_m1": lambda: umath.expm1(a),
-             "exp2": lambda: 2**a, "abs": lambda: abs(a), "cbrt": lambda: None,
+             "powf": lambda: a ** SECOND["powf"], "log": lambda: umath.log(a, SECOND["log"]),
+             "ln": lambda: umath.log(a), "ln_1p": lambda: umath.log1p(a), "abs": lambda: abs(a),
+             "exp_m1": lambda: umath.expm1(a), "exp2": lambda: 2**a, "cbrt": lambda: None,
              "log2": lambda: umath.log(a, 2), "atan2": lambda: umath.atan2(a, b),
              "hypot": lambda: umath.hypot(a, b)}
     try:
@@ -97,11 +93,11 @@ def route_x(op: str, x: float, y: float | None, sigma: float) -> tuple[str, str]
         return "-", "-"
     return ("-", "-") if r is None else (repr(float(r.nominal_value)), repr(float(r.std_dev)))
 
-
 def main() -> None:
+    """Write tests/sverif/generated/fresh_points.tsv."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-src", help="directory that holds the uncertainties package")
-    parser.add_argument("--date", default=date.today().isoformat())
+    parser.add_argument("--date", default=datetime.now(tz=UTC).date().isoformat())
     args = parser.parse_args()
     sys.path.insert(0, str(ROOT / "tools/oracle"))
     cases_math = importlib.import_module("gen_cases_math")  # function list of the oracle
@@ -110,7 +106,7 @@ def main() -> None:
     if args.upstream_src:
         sys.path.insert(0, args.upstream_src)
         upstream = "uncertainties " + importlib.import_module("uncertainties").__version__
-    rng, seen = random.Random(SEED), set()
+    rng, seen = random.Random(SEED), set()  # noqa: S311
     for name in ("cases_math.json", "cases_arith.json"):
         for case in json.loads((ROOT / "tools/oracle" / name).read_text())["cases"]:
             seen.update(x for v in case["nominals"] for x in (float(v), f32(float(v))))
@@ -126,7 +122,8 @@ def main() -> None:
                           "covariance": cov, "expression": expr})
             meta.append((op, x, y, sigma))
     head = f"# generator: tools/sverif/fresh_points.py {args.date} mpmath {mpmath.__version__}"
-    lines = [f"{head} upstream {upstream}", "# function\tx\ty\tsigma\tnominal_o\tstd_o\tnominal_x\tstd_x"]
+    cols = "# function\tx\ty\tsigma\tnominal_o\tstd_o\tnominal_x\tstd_x"
+    lines = [f"{head} upstream {upstream}", cols]
     for (op, x, y, sigma), row in zip(meta, route_o.rows(cases), strict=False):
         if row.get("o_outcome") != "values":
             continue
@@ -137,7 +134,6 @@ def main() -> None:
     out = ROOT / "tests/sverif/generated/fresh_points.tsv"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("\n".join(lines) + "\n")
-
 
 if __name__ == "__main__":
     main()
