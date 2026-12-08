@@ -1011,7 +1011,7 @@ fn output_hash() -> u64 {
 }
 
 /// The same hash as `output_hash`, computed by Node over the wasm32 module (wasm/js/uncertain.js).
-const WASM_HASH_JS: &str = r#"
+const WASM_HASH_JS: &str = r"
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const [wrapper, wasm] = process.argv.slice(1);
@@ -1041,7 +1041,7 @@ for (const p of [0.3, 0.7, 1.1, 2.9]) {
 }
 y.free();
 console.log(h.toString());
-"#;
+";
 
 /// Builds the wasm32 module (own target directory) and returns the hash that Node prints.
 fn wasm_output_hash() -> u64 {
