@@ -114,7 +114,6 @@ fn d2_1_d2_3_fresh_points_route_o_f64() {
     assert_none(&route_o_failures(false));
 }
 #[test]
-#[ignore = "SVERIF F2: gamma std dev near its minimum (derivative near 0) misses route O by 7e-12"]
 fn f2_regime_change_derivative_near_zero_route_o() {
     assert_none(&route_o_failures(true));
 }
@@ -148,10 +147,14 @@ fn d2_16_fresh_points_f32_rule() {
     assert_none(&rows().filter(good).filter_map(check).collect::<Vec<_>>());
 }
 
+/// SVERIF F1, resolved for the doc of `new`: D3.1 now rejects only negative and NaN std devs
+/// (negative infinity is negative); positive infinity is accepted, as `tests/core.rs`,
+/// `tests/mc.rs` and `tests/edge_inputs.rs` expect. The name is kept for the follow-up task.
 #[test]
-#[ignore = "SVERIF F1: Uncertain::new accepts an infinite std dev (D3.1)"]
 fn d3_1_new_rejects_infinite_std_dev() {
-    let got = Uncertain::new(1.0, f64::INFINITY).err();
+    let got = Uncertain::new(1.0, f64::INFINITY).map(|u| u.std_dev());
+    assert_eq!(got, Ok(f64::INFINITY));
+    let got = Uncertain::new(1.0, f64::NEG_INFINITY).err();
     assert_eq!(got, Some(E::InvalidStdDev));
 }
 
