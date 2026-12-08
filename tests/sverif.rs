@@ -1010,14 +1010,68 @@ fn output_hash() -> u64 {
     h
 }
 
+/// The same hash as `output_hash`, computed by Node over the wasm32 module (wasm/js/uncertain.js).
+const WASM_HASH_JS: &str = r#"
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const [wrapper, wasm] = process.argv.slice(1);
+const { load } = await import(pathToFileURL(wrapper).href);
+const api = await load(readFileSync(wasm));
+const unary = ['exp', 'exp2', 'expM1', 'ln', 'ln1p', 'log10', 'log2', 'sqrt', 'cbrt', 'sin', 'cos',
+  'tan', 'asin', 'acos', 'atan', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'abs'];
+const bits = new BigUint64Array(1), view = new Float64Array(bits.buffer);
+const mask = (1n << 64n) - 1n;
+let h = 0xcbf29ce484222325n;
+const y = api.create(1.25, 0.05);
+for (const p of [0.3, 0.7, 1.1, 2.9]) {
+  const x = api.create(p, 0.05);
+  const calls = [...unary.map((f) => () => x[f]()), () => x.log(3), () => x.powi(3),
+    () => x.powf(2.5), () => x.pow(y), () => x.atan2(y), () => x.hypot(y), () => x.erf(),
+    () => x.erfc(), () => x.gamma()];
+  if (calls.length !== 31) throw new Error(`expected 31 functions, got ${calls.length}`);
+  for (const call of calls) {
+    const u = call();
+    for (const v of [u.nominal(), u.stdDev()]) {
+      view[0] = v;
+      h = ((h ^ bits[0]) * 0x100000001b3n) & mask;
+    }
+    u.free();
+  }
+  x.free();
+}
+y.free();
+console.log(h.toString());
+"#;
+
+/// Builds the wasm32 module (own target directory) and returns the hash that Node prints.
+fn wasm_output_hash() -> u64 {
+    use std::process::Command;
+    let root = env!("CARGO_MANIFEST_DIR");
+    let target_dir = format!("{root}/target/sverif-wasm");
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".into());
+    let build = Command::new(cargo)
+        .args(["build", "--offline", "--quiet", "--release"])
+        .args(["--target", "wasm32-unknown-unknown", "-p", "ricemath-uncertain-wasm"])
+        .env("CARGO_TARGET_DIR", &target_dir)
+        .current_dir(root)
+        .status()
+        .expect("run cargo for the wasm32 build");
+    assert!(build.success(), "wasm32 build failed");
+    let wasm = format!("{target_dir}/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm");
+    let out = Command::new("node")
+        .args(["--input-type=module", "-e", WASM_HASH_JS])
+        .arg(format!("{root}/wasm/js/uncertain.js"))
+        .arg(wasm)
+        .output()
+        .expect("run node");
+    assert!(out.status.success(), "node: {}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).unwrap().trim().parse().unwrap()
+}
+
 #[test]
-#[ignore = "SVERIF F3: D4.16 needs the hash of a second target (wasm or aarch64) in RICEMATH_SVERIF_HASH"]
 fn d4_16_cross_target_hash() {
-    let other: u64 = std::env::var("RICEMATH_SVERIF_HASH")
-        .unwrap()
-        .parse()
-        .unwrap();
-    assert_eq!(output_hash(), other);
+    // Second target: wasm32-unknown-unknown under Node; the test reads its hash, no typed value.
+    assert_eq!(output_hash(), wasm_output_hash());
 }
 
 #[test]
