@@ -20,25 +20,6 @@ def digest(path: str) -> str:
     return hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
 
 
-def tiny_derivative(function: str, value: mp.mpf) -> mp.mpf:
-    """Return the exact derivative of ln, sqrt or cbrt at a tiny positive value."""
-    if function == "ln":
-        return 1 / value
-    if function == "sqrt":
-        return 1 / (2 * mp.sqrt(value))
-    if function == "cbrt":
-        return 1 / (3 * mp.root(value, 3) ** 2)
-    raise KeyError(function)
-
-
-def regenerate(script: str) -> None:
-    """Run one generator in a new interpreter process, with the fixed date."""
-    command = [sys.executable, str(ROOT / "tools/oracle" / script)]
-    if script != "gen_cases_math.py":
-        command += ["--date", "2026-11-29"]
-    subprocess.run(command, cwd=ROOT, check=True)
-
-
 def main() -> None:
     """Regenerate route X twice and check fixtures, tolerances and derivatives."""
     start = time.monotonic()
@@ -50,7 +31,10 @@ def main() -> None:
     expected = [digest(path) for path in paths]
     for _ in range(2):
         for script in ("gen_route_x_math.py",):
-            regenerate(script)
+            command = [sys.executable, str(ROOT / "tools/oracle" / script)]
+            if script != "gen_cases_math.py":
+                command += ["--date", "2026-11-29"]
+            subprocess.run(command, cwd=ROOT, check=True)
         assert [digest(path) for path in paths] == expected
         assert [digest(path) for path in arithmetic] == before
     cases = json.loads((ROOT / paths[0]).read_text())["cases"]
@@ -63,7 +47,9 @@ def main() -> None:
     for case, row in zip(cases, routes[1][1:], strict=False):
         if case["function"] in ("ln", "sqrt", "cbrt") and case["nominals"][0] == 1e-300:
             value = mp.mpf(case["nominals"][0])
-            derivative = tiny_derivative(case["function"], value)
+            derivative = {"ln": lambda v: 1 / v,
+                          "sqrt": lambda v: 1 / (2 * mp.sqrt(v)),
+                          "cbrt": lambda v: 1 / (3 * mp.root(v, 3) ** 2)}[case["function"]](value)
             assert mp.almosteq(mp.mpf(row["derivatives"][0]), derivative)
     for case, row in zip(cases, routes[1][1:], strict=False):
         if case["function"] == "gamma" and not case["composed"]:

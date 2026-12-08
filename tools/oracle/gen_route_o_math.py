@@ -19,7 +19,7 @@ from compare_math_routes import measure, tolerances
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
-    from mpmath.ctx_mp_python import _mpf as Real
+    from mpmath.ctx_mp_python import _mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "3"
@@ -32,7 +32,7 @@ RENAMED = {"ln": "log", "ln_1p": "log1p", "exp_m1": "expm1", "abs": "fabs",
            "log2": "log"}
 
 
-def evaluate(node: dict, values: Sequence[Real]) -> Real:
+def evaluate(node: dict, values: Sequence[_mpf]) -> _mpf:
     """Evaluate one expression node with mpmath at the current precision."""
     if "input" in node:
         return values[node["input"]]
@@ -51,7 +51,7 @@ def evaluate(node: dict, values: Sequence[Real]) -> Real:
     return getattr(mp, RENAMED.get(op, op))(*args)
 
 
-def encode(value: Real) -> str:
+def encode(value: _mpf) -> str:
     """Encode a value as 50 digits, or as NaN, inf or -inf."""
     if mp.isnan(value):
         return "NaN"
@@ -60,7 +60,7 @@ def encode(value: Real) -> str:
     return str(mp.nstr(value, 50))
 
 
-def stable_derivative(case: dict, values: tuple[Real, ...], index: int) -> Real:
+def stable_derivative(case: dict, values: tuple[_mpf, ...], index: int) -> _mpf:
     """Compare P and 2P digits; never accept a premature pair of zeros."""
     def depends(node: dict) -> bool:
         return node.get("input") == index if "input" in node else any(
@@ -68,7 +68,7 @@ def stable_derivative(case: dict, values: tuple[Real, ...], index: int) -> Real:
 
     dependent = depends(case["expression"])
 
-    def at_precision(precision: int) -> Real:
+    def at_precision(precision: int) -> _mpf:
         with mp.workdps(precision):
             if not dependent:
                 # The expression is constant in this coordinate. Still perform

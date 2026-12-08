@@ -11,7 +11,9 @@ from typing import TYPE_CHECKING
 import mpmath as mp
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
+
+    from mpmath.ctx_mp_python import _mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "1"
@@ -19,7 +21,7 @@ BINARY = {"add": operator.add, "sub": operator.sub,
           "mul": operator.mul, "div": operator.truediv}
 
 
-def evaluate(node: dict, values: Sequence[mp.mpf]) -> mp.mpf:
+def evaluate(node: dict, values: Sequence[_mpf]) -> _mpf:
     """Evaluate one expression node with mpmath at the current precision."""
     if "input" in node:
         return values[node["input"]]
@@ -32,13 +34,6 @@ def evaluate(node: dict, values: Sequence[mp.mpf]) -> mp.mpf:
     if op == "neg":
         return -args[0]
     raise ValueError(op)
-
-
-def expression_function(expression: dict) -> Callable[..., mp.mpf]:
-    """Return the expression as a function of its inputs, for mp.diff."""
-    def function(*x: mp.mpf) -> mp.mpf:
-        return evaluate(expression, x)
-    return function
 
 
 def main() -> None:
@@ -57,14 +52,15 @@ def main() -> None:
         stream.write(json.dumps(header) + "\n")
         for case in cases:
             values = tuple(mp.mpf(x) for x in case["nominals"])
-            f = expression_function(case["expression"])
-            derivatives = [mp.diff(f, values, tuple(int(i == j) for j in range(len(values))))
+            expression = case["expression"]
+            derivatives = [mp.diff(lambda *x, e=expression: evaluate(e, x), values,
+                                   tuple(int(i == j) for j in range(len(values))))
                            for i in range(len(values))]
             variance = mp.fsum(derivatives[i] * mp.mpf(cov) * derivatives[j]
                                for i, row in enumerate(case["covariance"])
                                for j, cov in enumerate(row))
             # Strings retain the 50-digit answers until the Rust replay parses f64.
-            row = {"id": case["id"], "nominal": mp.nstr(f(*values), 50),
+            row = {"id": case["id"], "nominal": mp.nstr(evaluate(expression, values), 50),
                    "std_dev": mp.nstr(mp.sqrt(variance), 50),
                    "derivatives": [mp.nstr(x, 50) for x in derivatives]}
             stream.write(json.dumps(row, allow_nan=False) + "\n")

@@ -6,7 +6,7 @@ import json
 import operator
 from datetime import date, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import uncertainties as unc
 
@@ -49,11 +49,12 @@ def main() -> None:
         stream.write(json.dumps(header) + "\n")
         for case in cases:
             inputs = unc.correlated_values(case["nominals"], case["covariance"])
-            result = evaluate(case["expression"], inputs)
+            result = cast("unc.UFloat", evaluate(case["expression"], inputs))
             # Correlated inputs use backend coordinates; a second evaluation exposes
             # partial derivatives with respect to the original independent inputs.
             independent = [unc.ufloat(x, 1) for x in case["nominals"]]
-            partials = evaluate(case["expression"], independent).derivatives
+            partials = cast("unc.UFloat",
+                            evaluate(case["expression"], independent)).derivatives
             row = {"id": case["id"], "nominal": str(result.nominal_value),
                    "std_dev": str(result.std_dev),
                    "derivatives": [str(partials.get(x, 0.0)) for x in independent]}
