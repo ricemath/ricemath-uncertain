@@ -29,6 +29,10 @@ Homepage = "https://github.com/ricemath/ricemath-uncertain"
 Documentation = "https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python.md"
 Repository = "https://github.com/ricemath/ricemath-uncertain"
 Issues = "https://github.com/ricemath/ricemath-uncertain/issues"
+Install = "https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-install.md"
+Wheels = "https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-wheels.md"
+"Python notes" = "https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-notes.md"
+Changelog = "https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md"
 
 [tool.maturin]
 # The wheel holds the compiled module pyrmathuncertain._native_pyo3 (abi3, Python 3.11+) and the
