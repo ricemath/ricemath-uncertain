@@ -19,30 +19,20 @@ from compare_math_routes import measure, tolerances
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
 
+    from mpmath.ctx_mp_python import _mpf as Real
+
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "3"
 ARITHMETIC = {"add": operator.add, "sub": operator.sub,
               "mul": operator.mul, "div": operator.truediv}
 
 
-def _exp2(a: mp.mpf, *_rest: mp.mpf) -> mp.mpf:
-    return mp.power(2, a)
+RENAMED = {"ln": "log", "ln_1p": "log1p", "exp_m1": "expm1", "abs": "fabs",
+           "exp2": "power", "powi": "power", "powf": "power", "pow": "power",
+           "log2": "log"}
 
 
-def _cbrt(a: mp.mpf, *_rest: mp.mpf) -> mp.mpf:
-    return mp.sign(a) * mp.root(abs(a), 3)
-
-
-def _log2(a: mp.mpf, *_rest: mp.mpf) -> mp.mpf:
-    return mp.log(a, 2)
-
-
-SPECIAL = {"exp2": _exp2, "cbrt": _cbrt, "powi": mp.power, "powf": mp.power,
-           "pow": mp.power, "log2": _log2}
-RENAMED = {"ln": "log", "ln_1p": "log1p", "exp_m1": "expm1", "abs": "fabs"}
-
-
-def evaluate(node: dict, values: Sequence[mp.mpf]) -> mp.mpf:
+def evaluate(node: dict, values: Sequence[Real]) -> Real:
     """Evaluate one expression node with mpmath at the current precision."""
     if "input" in node:
         return values[node["input"]]
@@ -52,21 +42,25 @@ def evaluate(node: dict, values: Sequence[mp.mpf]) -> mp.mpf:
     op: str = node["op"]
     if op in ARITHMETIC:
         return ARITHMETIC[op](*args)
-    if op in SPECIAL:
-        return SPECIAL[op](*args)
+    if op == "cbrt":
+        return mp.sign(args[0]) * mp.root(abs(args[0]), 3)
+    if op == "exp2":
+        args = [2, args[0]]
+    elif op == "log2":
+        args = [args[0], 2]
     return getattr(mp, RENAMED.get(op, op))(*args)
 
 
-def encode(value: mp.mpf) -> str:
+def encode(value: Real) -> str:
     """Encode a value as 50 digits, or as NaN, inf or -inf."""
     if mp.isnan(value):
         return "NaN"
     if mp.isinf(value):
         return "inf" if value > 0 else "-inf"
-    return mp.nstr(value, 50)
+    return str(mp.nstr(value, 50))
 
 
-def stable_derivative(case: dict, values: tuple[mp.mpf, ...], index: int) -> mp.mpf:
+def stable_derivative(case: dict, values: tuple[Real, ...], index: int) -> Real:
     """Compare P and 2P digits; never accept a premature pair of zeros."""
     def depends(node: dict) -> bool:
         return node.get("input") == index if "input" in node else any(
@@ -74,7 +68,7 @@ def stable_derivative(case: dict, values: tuple[mp.mpf, ...], index: int) -> mp.
 
     dependent = depends(case["expression"])
 
-    def at_precision(precision: int) -> mp.mpf:
+    def at_precision(precision: int) -> Real:
         with mp.workdps(precision):
             if not dependent:
                 # The expression is constant in this coordinate. Still perform
@@ -156,8 +150,8 @@ def main() -> None:
               "date": args.date, "tolerance_rel": 1e-13,
               "tolerance_rel_by_function": tolerances(measurements, "o")}
     with (ROOT / "tests/fixtures/math_o.jsonl").open("w") as stream:
-        for row in (header, *answers):
-            stream.write(json.dumps(row, allow_nan=False) + "\n")
+        stream.writelines(json.dumps(row, allow_nan=False) + "\n"
+                          for row in (header, *answers))
 
 
 if __name__ == "__main__":
