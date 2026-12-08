@@ -1,39 +1,51 @@
 #!/usr/bin/env python3
 """Route O: independent mpmath expression evaluation and numerical derivatives."""
+from __future__ import annotations
+
 import argparse
 import json
-from datetime import date
+import operator
+from datetime import date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import mpmath as mp
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "1"
+BINARY = {"add": operator.add, "sub": operator.sub,
+          "mul": operator.mul, "div": operator.truediv}
 
 
-def evaluate(node, values):
+def evaluate(node: dict, values: Sequence[mp.mpf]) -> mp.mpf:
+    """Evaluate one expression node with mpmath at the current precision."""
     if "input" in node:
         return values[node["input"]]
     if "constant" in node:
         return mp.mpf(node["constant"])
     args = [evaluate(arg, values) for arg in node["args"]]
     op = node["op"]
-    if op == "add":
-        return args[0] + args[1]
-    if op == "sub":
-        return args[0] - args[1]
-    if op == "mul":
-        return args[0] * args[1]
-    if op == "div":
-        return args[0] / args[1]
+    if op in BINARY:
+        return BINARY[op](args[0], args[1])
     if op == "neg":
         return -args[0]
     raise ValueError(op)
 
 
-def main():
+def expression_function(expression: dict) -> Callable[..., mp.mpf]:
+    """Return the expression as a function of its inputs, for mp.diff."""
+    def function(*x: mp.mpf) -> mp.mpf:
+        return evaluate(expression, x)
+    return function
+
+
+def main() -> None:
+    """Write tests/fixtures/arith_o.jsonl from tools/oracle/cases_arith.json."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", default=date.today().isoformat())
+    parser.add_argument("--date", default=datetime.now().astimezone().date().isoformat())
     args = parser.parse_args()
     date.fromisoformat(args.date)
     assert mp.__version__ == "1.3.0"
@@ -46,7 +58,7 @@ def main():
         stream.write(json.dumps(header) + "\n")
         for case in cases:
             values = tuple(mp.mpf(x) for x in case["nominals"])
-            f = lambda *x: evaluate(case["expression"], x)
+            f = expression_function(case["expression"])
             derivatives = [mp.diff(f, values, tuple(int(i == j) for j in range(len(values))))
                            for i in range(len(values))]
             variance = mp.fsum(derivatives[i] * mp.mpf(cov) * derivatives[j]

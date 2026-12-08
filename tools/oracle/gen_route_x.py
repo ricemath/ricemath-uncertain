@@ -1,17 +1,27 @@
 #!/usr/bin/env python3
 """Route X: uncertainties arithmetic, independent of route O's evaluator."""
+from __future__ import annotations
+
 import argparse
 import json
-from datetime import date
+import operator
+from datetime import date, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import uncertainties as unc
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "1"
+BINARY = {"add": operator.add, "sub": operator.sub,
+          "mul": operator.mul, "div": operator.truediv}
 
 
-def evaluate(node, inputs):
+def evaluate(node: dict, inputs: Sequence[unc.UFloat]) -> unc.UFloat | float:
+    """Evaluate one expression node with uncertainties arithmetic."""
     if "input" in node:
         return inputs[node["input"]]
     if "constant" in node:
@@ -20,20 +30,15 @@ def evaluate(node, inputs):
     if node["op"] == "neg":
         return -left
     right = evaluate(node["args"][1], inputs)
-    if node["op"] == "add":
-        return left + right
-    if node["op"] == "sub":
-        return left - right
-    if node["op"] == "mul":
-        return left * right
-    if node["op"] == "div":
-        return left / right
+    if node["op"] in BINARY:
+        return BINARY[node["op"]](left, right)
     raise ValueError(node["op"])
 
 
-def main():
+def main() -> None:
+    """Write tests/fixtures/arith_x.jsonl from tools/oracle/cases_arith.json."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--date", default=date.today().isoformat())
+    parser.add_argument("--date", default=datetime.now().astimezone().date().isoformat())
     args = parser.parse_args()
     date.fromisoformat(args.date)
     assert unc.__version__ == "3.2.4"
