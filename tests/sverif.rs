@@ -90,16 +90,13 @@ fn eval_f32(r: &Row) -> Option<(f64, f64)> {
     let v = eval!(r, a, b, [], return None);
     Some((f64::from(v.nominal()), f64::from(v.std_dev())))
 }
-
 /// Relative error of `a` against `e` (absolute error when `e` is 0).
 fn rel(a: f64, e: f64) -> f64 {
     (a - e).abs() / if e == 0.0 { 1.0 } else { e.abs() }
 }
-
 fn close(a: (f64, f64), e: (f64, f64), tol: f64) -> bool {
     rel(a.0, e.0) <= tol && rel(a.1, e.1) <= tol
 }
-
 fn assert_none(bad: &[String]) {
     assert!(bad.is_empty(), "failures:\n{}", bad.join("\n"));
 }
@@ -120,7 +117,6 @@ fn route_o_failures(near_flat: bool) -> Vec<String> {
 fn d2_1_d2_3_fresh_points_route_o_f64() {
     assert_none(&route_o_failures(false));
 }
-
 #[test]
 #[ignore = "SVERIF F2: gamma std dev near its minimum (derivative near 0) misses route O by 7e-12"]
 fn f2_regime_change_derivative_near_zero_route_o() {
@@ -140,9 +136,8 @@ fn d2_2_d2_4_fresh_points_route_x_f64() {
 
 #[test]
 fn d2_16_fresh_points_f32_rule() {
-    let (_, tail) = include_str!("../docs/f32.md")
-        .split_once("f32 rule factor ")
-        .unwrap();
+    let spec = include_str!("../docs/f32.md");
+    let (_, tail) = spec.split_once("f32 rule factor ").unwrap();
     let factor: f64 = tail.split_whitespace().next().unwrap().parse().unwrap();
     let slack = factor * f64::from(f32::EPSILON);
     let range = f64::from(f32::MIN_POSITIVE)..=f64::from(f32::MAX);
@@ -160,10 +155,8 @@ fn d2_16_fresh_points_f32_rule() {
 #[test]
 #[ignore = "SVERIF F1: Uncertain::new accepts an infinite std dev (D3.1)"]
 fn d3_1_new_rejects_infinite_std_dev() {
-    assert_eq!(
-        Uncertain::new(1.0, f64::INFINITY).err(),
-        Some(E::InvalidStdDev)
-    );
+    let got = Uncertain::new(1.0, f64::INFINITY).err();
+    assert_eq!(got, Some(E::InvalidStdDev));
 }
 
 /// D3.1, D3.2, D3.3, D3.10, D3.13, D3.16: error variants and edge inputs.
@@ -190,11 +183,9 @@ fn d3_errors_and_edges() {
         assert!(u.nominal().is_nan() && u.std_dev().is_nan());
     }
     type U = UncertainN<f64, 2>;
-    assert!(
-        [(2, 0.1), (0, -0.1), (0, f64::NAN)]
-            .iter()
-            .all(|&(i, s)| U::input(i, 1.0, s).is_none())
-    );
+    for (i, s) in [(2, 0.1), (0, -0.1), (0, f64::NAN)] {
+        assert!(U::input(i, 1.0, s).is_none());
+    }
     assert!(U::correlated([1.0, 2.0], [[1.0, 2.0], [2.0, 1.0]]).is_none());
     let p = at(1.5).powi(0);
     assert_eq!((p.nominal(), p.std_dev()), (1.0, 0.0));
@@ -209,10 +200,8 @@ fn d4_1_d4_3_d2_9_properties() {
         let (q, s, t, d) = (&x / &x, &x + &x, 2.0 * &x, (&x - &x).std_dev());
         assert_eq!((d, q.nominal(), q.std_dev()), (0.0, 1.0, 0.0));
         assert_eq!((s.std_dev(), bits(&s)), (2.0 * x.std_dev(), bits(&t)));
-        let (v, m) = (
-            [x.clone(), x.sin(), x.atan()],
-            covariance_matrix(&[x.clone(), x.sin(), x.atan()]),
-        );
+        let v = [x.clone(), x.sin(), x.atan()];
+        let m = covariance_matrix(&v);
         for (i, j) in (0..3).flat_map(|i| (0..3).map(move |j| (i, j))) {
             assert_eq!(m[i][j].to_bits(), covariance(&v[i], &v[j]).to_bits());
         }
