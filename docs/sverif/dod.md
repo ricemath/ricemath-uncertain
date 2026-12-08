@@ -44,7 +44,7 @@ Locators "PLAN.md Scope", "PLAN.md U1" and so on name the bullet or design-point
 | D2.14 | `McResult::agrees_with(linear, rel_tol)` is true exactly when mean and std dev agree with `linear` within `rel_tol`. | src/mc.rs:64 | two cases: one inside, one outside `rel_tol` |
 | D2.15 | The batch functions give element by element the same bits as the scalar `UncertainN` operations. | src/lib.rs:45-47 | property over 10^4 seeded elements, with and without `simd` |
 | D2.16 | f32 results of `UncertainN<f32, N>` agree with the f64 result rounded to f32 within the f32 tolerance of the fixture header. | PLAN.md Scope bullet 5 | compare f32 vs f64 runs at fresh points |
-| D3.1 | `Uncertain::new` with negative, NaN or infinite std dev returns `Err(InvalidStdDev)`; std dev 0 is accepted. | UncertainError variants (src/uncertain.rs:19-31) | four calls |
+| D3.1 | `Uncertain::new` with negative (including negative infinity) or NaN std dev returns `Err(InvalidStdDev)`; std dev 0, `-0.0` and positive infinity are accepted (doc of `new`, SVERIF F1). | UncertainError variants (src/uncertain.rs:19-31); doc of `Uncertain::new` | four calls |
 | D3.2 | `correlated_values` returns `DimensionMismatch` when `cov` is not n x n. | UncertainError | call with 2 nominals and 3x3 cov, and a ragged row |
 | D3.3 | `correlated_values` returns `NonFiniteCovariance` for a NaN or infinite entry, `NotSymmetric` for an asymmetric matrix, `NotPositiveSemidefinite` for a matrix with a negative eigenvalue. | UncertainError | three calls |
 | D3.4 | `VarIdExhausted` is reachable: the variant is returned, not a panic or wrap, when the counter is at its maximum. | PLAN.md U1; UncertainError | read the counter path, or a test hook that sets the counter |
