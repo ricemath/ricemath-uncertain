@@ -51,10 +51,12 @@ harness = false
 
 [patch.crates-io]
 ricemath-core = { path = "vendor/generated/num-core" }
+ricemath-fluid-twophase = { path = "vendor/generated/fluid-twophase" }
+ricemath-roots = { path = "vendor/generated/roots" }
 
 [workspace]
 exclude = ["python/pyo3"]
-members = ["examples/no_std_check", "capi", "wasm"]
+members = ["examples/no_std_check", "capi", "wasm", "tools/interop"]
 
 [lints]
 workspace = true

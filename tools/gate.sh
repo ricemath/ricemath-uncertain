@@ -160,6 +160,12 @@ python3 -I tools/lint/check_lints.py --self-test
 step "vendored number core matches its SNAPSHOT"
 python3 -I tools/check_core_snapshot.py
 python3 -I tools/check_core_snapshot.py --self-test
+for copy in num-core fluid-twophase roots; do
+  python3 -I tools/check_core_snapshot.py "vendor/generated/$copy"
+done
+step "real-crate example (tools/interop): offline and locked from an empty target folder"
+python3 -I -c 'import shutil; shutil.rmtree("target/interop-clean", ignore_errors=True)'
+CARGO_TARGET_DIR="$PWD/target/interop-clean" cargo test --offline --locked $J -p ricemath-interop-example
 step "public function rustdoc sections"
 python3 -I tools/lint/check_fn_docs.py
 step "C lint v1"
