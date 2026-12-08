@@ -10,10 +10,10 @@ from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 import pytest
-from pyrmuncertain._errors import check
-from pyrmuncertain._native import lib
+from pyrmathuncertain._errors import check
+from pyrmathuncertain._native import lib
 
 
 class _NativeInput(u.Uncertain):

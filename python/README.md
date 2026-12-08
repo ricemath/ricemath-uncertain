@@ -1,15 +1,15 @@
-# pyrmuncertain
+# pyrmathuncertain
 
 Measurement uncertainty and error propagation for Python. The package calls the
 C library of ricemath-uncertain (Rust) through ctypes; the wheel holds that library
-in `pyrmuncertain/_lib/`. It has no runtime dependency.
+in `pyrmathuncertain/_lib/`. It has no runtime dependency.
 
 ```sh
-pip install pyrmuncertain
+pip install pyrmathuncertain
 ```
 
 ```python
-import pyrmuncertain
+import pyrmathuncertain
 ```
 
 Source, API and licence: https://github.com/ricemath/ricemath-uncertain-rust

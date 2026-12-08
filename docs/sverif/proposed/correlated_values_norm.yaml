@@ -21,7 +21,7 @@ cases:
   - full positive and full negative correlation (singular, valid)
   - one std dev 0
   - matrix not positive semidefinite (error)
-bindings: [capi, wasm, go, go/cgo, python/pyrmuncertain, python/pyo3]
+bindings: [capi, wasm, go, go/cgo, python/pyrmathuncertain, python/pyo3]
 size: "Rust 1 row; bindings 5 rows shared with correlation_matrix"
 open:
   - "Input type: slice of pairs or two slices (the bindings prefer two slices)."

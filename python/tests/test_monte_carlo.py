@@ -6,7 +6,7 @@ import os
 import struct
 from pathlib import Path
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 import pytest
 
 

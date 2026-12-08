@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 
 ROOT = Path(__file__).resolve().parents[2]
 
