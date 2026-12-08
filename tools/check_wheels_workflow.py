@@ -162,8 +162,11 @@ def check_pins(lines: list[str], errors: list[str]) -> None:
 def check_runners(lines: list[str], errors: list[str]) -> None:
     """Reject the retired macOS runners macos-13 and macos-14."""
     for number, line in enumerate(lines, 1):
-        if RETIRED_RUNNER.search(line):
-            errors.append(f"line {number}: retired runner {RETIRED_RUNNER.search(line)[0]}; use macos-15-intel or macos-15")
+        match = RETIRED_RUNNER.search(line)
+        if match:
+            errors.append(
+                f"line {number}: retired runner {match[0]}; use macos-15-intel or macos-15"
+            )
 
 
 def check(text: str) -> list[str]:
