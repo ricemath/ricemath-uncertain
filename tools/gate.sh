@@ -148,6 +148,10 @@ for path in sorted(Path(".github/workflows").rglob("*")):
             raise SystemExit(f"{path}:{number}: uses must have a full commit hash and tag comment")
 WORKFLOW_PINS
 
+step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins"
+python3 -I tools/check_wheels_workflow.py
+python3 -I tools/check_wheels_workflow.py --self-test
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
