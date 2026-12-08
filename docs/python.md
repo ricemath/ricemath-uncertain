@@ -39,6 +39,12 @@ It loads the C library from the first of these locations:
 
 Both layers have the same names, signatures and error classes (`python/pyo3/tests/test_parity.py`).
 
+## Status
+
+The ctypes binding has loading, ownership, the whole C API, equal-bit replay, thread checks and a checked example.
+The compiled pyo3 package in `python/pyo3/` has the full API, typed errors and batch functions.
+It also has equal-bit replay, a wheel test and an overhead benchmark.
+
 ## Why ctypes
 
 There is a ctypes layer and a pyo3 module.
