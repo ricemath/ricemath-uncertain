@@ -39,7 +39,8 @@ repository. Both layers expose the same names, signatures and error classes
 (`python/pyo3/tests/test_parity.py`). To build a wheel from the repository
 (Rust needed), run `cd python && maturin build --release -o ../target/wheels`.
 The workflow `.github/workflows/wheels.yml` builds the wheels for Linux, macOS
-and Windows with maturin-action; it publishes nothing.
+and Windows with maturin. On a `py-v*` tag it publishes the wheels to PyPI by
+trusted publishing, with no token and no secret; see [python-release.md](python-release.md).
 
 ## Setup
 
