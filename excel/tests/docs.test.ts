@@ -107,13 +107,17 @@ await test("Given numeric edge cases, when formatted, then twelve significant di
   assert.equal(formatNumber(-0), "0");
 });
 
-await test("Given README, when read, then one Excel bullet is with the other bindings", (): void => {
+await test("Given README, when read, then the Excel part of the other languages links its document", (): void => {
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
-  const bullet = "- [Excel add-in](docs/excel.md)\n";
-  assert.equal(readme.split(bullet).length, 2);
-  const start = readme.indexOf("## Use other languages\n");
+  const link = "[docs/excel.md](docs/excel.md)";
+  assert.equal(readme.split(link).length, 2);
+  const start = readme.indexOf("\n## Other languages\n");
   const end = readme.indexOf("\n## ", start + 1);
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
-  assert.ok(readme.slice(start, end).includes(bullet));
+  const part = readme
+    .slice(start, end)
+    .split("\n### ")
+    .find((text) => text.startsWith("Excel (Office add-in)\n"));
+  assert.ok(part?.includes(link));
 });
