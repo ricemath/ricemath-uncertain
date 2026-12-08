@@ -33,3 +33,4 @@ Added digamma_last_bit_against_harmonic_limit and docs/mutants/16-math.md; full 
 - 2026-12-08T21:16:15Z launcher: no commit for 60 s; 1941 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
 Rerun: 27 missed (289, 291, 333 killed). First gate run hit a 10 min cap in the pyo3 step (no failure seen); rerunning with warm cache, about 6 min left.
 - 2026-12-08T21:18:16Z launcher: no commit for 60 s; 2063 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
+- 2026-12-08T21:19:17Z launcher: no commit for 60 s; 2123 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
