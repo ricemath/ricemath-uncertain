@@ -157,12 +157,10 @@ fn numeric_and_exact_paths_agree_on_smooth_inputs() {
         .zip(c["results"].as_array().unwrap())
     {
         let scale = num(&r["tolerance"]["std_scale"]);
-        {
-            println!(
-                "{}: relative step {step:e}, limit {rel:e} * max(|exact|, {scale:e})",
-                r["name"]
-            );
-        }
+        println!(
+            "{}: relative step {step:e}, limit {rel:e} * max(|exact|, {scale:e})",
+            r["name"]
+        );
         close(n.nominal(), e.nominal(), rel, 0.0, "value");
         close(n.std_dev(), e.std_dev(), rel, scale, "std_dev");
     }
@@ -207,17 +205,10 @@ fn real_crates_share_one_core_type() {
     // One Dual type through all three crates, with no adapter.
     let c = case("sqrt_p_shared_with_slip");
     let sw = case("steam_water");
-    let v = inputs(&c);
+    let (v, w) = (inputs(&c), inputs(&sw)[..5].to_vec());
     let p = Dual::<f64, 1>::variable(v[0].nominal(), 0).unwrap();
-    let fluid: [Dual<f64, 1>; 5] = steam_water([
-        Dual::constant(v[1].nominal()),
-        Dual::constant(v[2].nominal()),
-        Dual::constant(v[3].nominal()),
-        Dual::constant(num(&sw["inputs"][3]["nominal"])),
-        Dual::constant(num(&sw["inputs"][4]["nominal"])),
-        p,
-    ])
-    .unwrap();
+    let d = core::array::from_fn(|i| w.get(i).map_or(p, |u| Dual::constant(u.nominal())));
+    let fluid: [Dual<f64, 1>; 5] = steam_water::<Dual<f64, 1>>(d).unwrap();
     let x = Dual::constant(solved_root(p).unwrap().value());
     let solved: Dual<f64, 1> = attach_derivative(x.value(), x * x - p, 2.0 * x.value()).unwrap();
     let joint = Uncertain::propagate([&v[0]], |[q]| {
@@ -225,13 +216,9 @@ fn real_crates_share_one_core_type() {
     })
     .unwrap();
     assert!(joint.std_dev() > 0.0 && solved.parts()[0] > 0.0 && fluid[4].parts()[0] < 0.0);
-    for folder in ["num-core", "fluid-twophase", "roots"] {
+    for folder in ["num-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}")) {
         let ok = Command::new("python3")
-            .args([
-                "-I",
-                "tools/check_core_snapshot.py",
-                &format!("vendor/generated/{folder}"),
-            ])
+            .args(["-I", "tools/check_core_snapshot.py", folder])
             .current_dir(ROOT)
             .status()
             .unwrap()
@@ -243,30 +230,15 @@ fn real_crates_share_one_core_type() {
 #[test]
 fn example_and_snapshots_are_not_packaged() {
     let out = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-        .args([
-            "package",
-            "--list",
-            "--offline",
-            "--allow-dirty",
-            "-p",
-            "ricemath-uncertain",
-        ])
+        .args("package --list --offline --allow-dirty -p ricemath-uncertain".split(' '))
         .current_dir(ROOT)
         .output()
         .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    assert!(out.status.success(), "{out:?}");
     let list = String::from_utf8(out.stdout).unwrap();
     assert!(list.lines().any(|l| l == "src/lib.rs"));
-    assert!(
-        !list
-            .lines()
-            .any(|l| l.starts_with("tools/") || l.starts_with("vendor/")),
-        "{list}"
-    );
+    let outside = |l: &str| l.starts_with("tools/") || l.starts_with("vendor/");
+    assert!(!list.lines().any(outside), "{list}");
     let manifest =
         std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/Cargo.toml")).unwrap();
     assert!(manifest.contains("\npublish = false\n"));
