@@ -74,8 +74,20 @@ fn compare(c: &Value, outputs: &[Uncertain], rel: f64) -> R {
     for (r, out) in results.iter().zip(outputs) {
         let name = some(r["name"].as_str(), "name")?;
         let tol = &r["tolerance"];
-        close(out.nominal(), num(&r["value"])?, rel, num(&tol["abs_scale"])?, name)?;
-        close(out.std_dev(), num(&r["std_dev"])?, rel, num(&tol["std_scale"])?, name)?;
+        close(
+            out.nominal(),
+            num(&r["value"])?,
+            rel,
+            num(&tol["abs_scale"])?,
+            name,
+        )?;
+        close(
+            out.std_dev(),
+            num(&r["std_dev"])?,
+            rel,
+            num(&tol["std_scale"])?,
+            name,
+        )?;
     }
     let want = &c["result_covariance"];
     let mut scale = 0.0_f64;
@@ -88,7 +100,13 @@ fn compare(c: &Value, outputs: &[Uncertain], rel: f64) -> R {
     assert_eq!(got.len(), outputs.len());
     for (i, row) in got.iter().enumerate() {
         for (j, g) in row.iter().enumerate() {
-            close(*g, num(&want[i][j])?, rel, scale, &format!("covariance {i},{j}"))?;
+            close(
+                *g,
+                num(&want[i][j])?,
+                rel,
+                scale,
+                &format!("covariance {i},{j}"),
+            )?;
         }
     }
     Ok(())
@@ -121,18 +139,30 @@ fn real_functions_preserve_correlated_uncertainty() -> R {
 fn solved_root_preserves_shared_input_covariance() -> R {
     let c = case("sqrt_p_shared_with_slip")?;
     let sw = case("steam_water")?;
-    let mu = [num(&sw["inputs"][3]["nominal"])?, num(&sw["inputs"][4]["nominal"])?];
+    let mu = [
+        num(&sw["inputs"][3]["nominal"])?,
+        num(&sw["inputs"][4]["nominal"])?,
+    ];
     let v = inputs(&c)?;
     let four: [&Uncertain; 4] = ok(<[&Uncertain; 4]>::try_from(v.iter().collect::<Vec<_>>()))?;
     let out = ok(Uncertain::propagate_many(four, |d| shared_p(d, mu)))?;
     compare(&c, &out, 1e-12)?;
     // The derivative of the root with respect to p, from the real solver and attach_derivative.
-    let p = ok(Dual::<f64, 1>::variable(num(&c["inputs"][0]["nominal"])?, 0))?;
-    let [d] = ok(solved_root(p))?.parts();
+    let p = some(
+        Dual::<f64, 1>::variable(num(&c["inputs"][0]["nominal"])?, 0),
+        "dual p",
+    )?;
+    let [d] = *ok(solved_root(p))?.parts();
     let want = num(&c["results"][0]["gradient"][0])?;
     close(d, want, 1e-12, want.abs(), "d root / d p")?;
     let one = ok(root_exact(four[0]))?;
-    close(one.std_dev(), num(&c["results"][0]["std_dev"])?, 1e-12, 0.0, "root std_dev")
+    close(
+        one.std_dev(),
+        num(&c["results"][0]["std_dev"])?,
+        1e-12,
+        0.0,
+        "root std_dev",
+    )
 }
 
 #[test]
@@ -143,7 +173,11 @@ fn numeric_and_exact_paths_agree_on_smooth_inputs() -> R {
     let numeric = ok(steam_water_numeric(six(&v)?))?;
     let rel = 1e-7;
     let step = f64::EPSILON.cbrt();
-    for ((e, n), r) in exact.iter().zip(&numeric).zip(array(&c["results"], "results")?) {
+    for ((e, n), r) in exact
+        .iter()
+        .zip(&numeric)
+        .zip(array(&c["results"], "results")?)
+    {
         let scale = num(&r["tolerance"]["std_scale"])?;
         println!(
             "{}: relative step {step:e}, limit {rel:e} * max(|exact|, {scale:e})",
@@ -184,7 +218,7 @@ fn numeric_step_does_not_cross_the_input_range() -> R {
     );
     // The exact derivative there is undefined, as the fixture marks it.
     assert_eq!(c["results"][0]["undefined"], true);
-    assert_eq!(root_exact(p), Err(InteropError::NoDerivative));
+    assert!(matches!(root_exact(p), Err(InteropError::NoDerivative)));
     Ok(())
 }
 
@@ -197,7 +231,7 @@ fn real_crates_share_one_core_type() -> R {
     let v = inputs(&case("sqrt_p_shared_with_slip")?)?;
     let w = inputs(&case("steam_water")?)?;
     let p0 = some(v.first(), "p")?;
-    let p = ok(Dual::<f64, 1>::variable(p0.nominal(), 0))?;
+    let p = some(Dual::<f64, 1>::variable(p0.nominal(), 0), "dual p")?;
     let d = core::array::from_fn(|i| {
         w.get(i)
             .filter(|_| i < 5)
@@ -206,12 +240,14 @@ fn real_crates_share_one_core_type() -> R {
     let fluid: [Dual<f64, 1>; 5] = ok(steam_water::<Dual<f64, 1>>(d))?;
     let [.., slip_alpha] = fluid;
     let x = Dual::constant(ok(solved_root(p))?.value());
-    let solved: Dual<f64, 1> =
-        some(attach_derivative(x.value(), x * x - p, 2.0 * x.value()), "derivative")?;
+    let solved: Dual<f64, 1> = some(
+        attach_derivative(x.value(), x * x - p, 2.0 * x.value()),
+        "derivative",
+    )?;
     let joint = ok(Uncertain::propagate([p0], |[q]| {
         Ok::<_, InteropError>(solved_root(q)? + Dual::constant(slip_alpha.value()))
     }))?;
-    let ([ds], [da]) = (solved.parts(), slip_alpha.parts());
+    let ([ds], [da]) = (*solved.parts(), *slip_alpha.parts());
     assert!(joint.std_dev() > 0.0 && ds > 0.0 && da < 0.0);
     for folder in ["num-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}")) {
         let status = ok(Command::new("python3")
@@ -225,10 +261,12 @@ fn real_crates_share_one_core_type() -> R {
 
 #[test]
 fn example_and_snapshots_are_not_packaged() -> R {
-    let out = ok(Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-        .args("package --list --offline --allow-dirty -p ricemath-uncertain".split(' '))
-        .current_dir(ROOT)
-        .output())?;
+    let out = ok(
+        Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
+            .args("package --list --offline --allow-dirty -p ricemath-uncertain".split(' '))
+            .current_dir(ROOT)
+            .output(),
+    )?;
     assert!(out.status.success(), "{out:?}");
     let list = ok(String::from_utf8(out.stdout))?;
     assert!(list.lines().any(|l| l == "src/lib.rs"));
