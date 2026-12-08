@@ -210,7 +210,10 @@ fn d4_1_d4_3_d2_9_properties() {
 struct Lcg(u64);
 impl Lcg {
     fn next(&mut self) -> f64 {
-        self.0 = self.0.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        self.0 = self
+            .0
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
         f64::from(u32::try_from(self.0 >> 40).unwrap()) / f64::from(1u32 << 24)
     }
     /// A value in [lo, hi).
@@ -232,7 +235,9 @@ fn prop_tol(inputs: usize) -> f64 {
 }
 /// Seeded symmetric positive definite n x n matrix `A A^T + n I`.
 fn spd(rng: &mut Lcg, n: usize) -> Vec<Vec<f64>> {
-    let a: Vec<Vec<f64>> = (0..n).map(|_| (0..n).map(|_| rng.range(-1.0, 1.0)).collect()).collect();
+    let a: Vec<Vec<f64>> = (0..n)
+        .map(|_| (0..n).map(|_| rng.range(-1.0, 1.0)).collect())
+        .collect();
     let diag = f64::from(u32::try_from(n).unwrap());
     (0..n)
         .map(|i| {
@@ -258,13 +263,17 @@ fn quad(u: &[f64], c: &[Vec<f64>], v: &[f64]) -> (f64, f64) {
     (sum, scale)
 }
 fn inputs(rng: &mut Lcg, n: usize) -> Vec<Uncertain> {
-    (0..n).map(|_| Uncertain::new(rng.range(0.5, 2.0), rng.range(0.01, 0.3)).unwrap()).collect()
+    (0..n)
+        .map(|_| Uncertain::new(rng.range(0.5, 2.0), rng.range(0.01, 0.3)).unwrap())
+        .collect()
 }
 /// Calls `$m` with the name and the method of each of the 22 unary functions.
 macro_rules! each_unary {
     ($m:ident) => {
-        $m!(exp, exp2, exp_m1, ln, ln_1p, log10, log2, sqrt, cbrt, sin, cos, tan, asin, acos, atan,
-            sinh, cosh, tanh, asinh, acosh, atanh, abs)
+        $m!(
+            exp, exp2, exp_m1, ln, ln_1p, log10, log2, sqrt, cbrt, sin, cos, tan, asin, acos, atan,
+            sinh, cosh, tanh, asinh, acosh, atanh, abs
+        )
     };
 }
 /// The 31 functions of D1.5 on `Uncertain` at `x` (second argument `y`), as (name, value).
@@ -321,10 +330,20 @@ fn d2_5_std_dev_from_derivatives_uncorrelated() {
     for _ in 0..1000 {
         let v = inputs(&mut rng, 3);
         let f = &(&v[0].sin() * &v[1]) + &v[2].exp();
-        let sd: std::collections::HashMap<_, _> =
-            v.iter().map(|u| (u.derivatives().next().unwrap().0, u.std_dev())).collect();
-        let want = f.derivatives().map(|(id, d)| (d * sd[&id]).powi(2)).sum::<f64>().sqrt();
-        assert!((f.std_dev() - want).abs() <= ulps(4.0, want), "{} vs {want}", f.std_dev());
+        let sd: std::collections::HashMap<_, _> = v
+            .iter()
+            .map(|u| (u.derivatives().next().unwrap().0, u.std_dev()))
+            .collect();
+        let want = f
+            .derivatives()
+            .map(|(id, d)| (d * sd[&id]).powi(2))
+            .sum::<f64>()
+            .sqrt();
+        assert!(
+            (f.std_dev() - want).abs() <= ulps(4.0, want),
+            "{} vs {want}",
+            f.std_dev()
+        );
     }
 }
 
@@ -346,7 +365,11 @@ fn d2_6_d2_7_variance_and_covariance_are_quadratic_forms() {
         let (jf, jg) = jacobians(&v);
         let tol = prop_tol(3);
         let (want, scale) = quad(&jf, &cov, &jf);
-        assert!((f.variance() - want).abs() <= tol * scale, "D2.6 {} vs {want}", f.variance());
+        assert!(
+            (f.variance() - want).abs() <= tol * scale,
+            "D2.6 {} vs {want}",
+            f.variance()
+        );
         let (want, scale) = quad(&jf, &cov, &jg);
         let got = covariance(&f, &g);
         assert!((got - want).abs() <= tol * scale, "D2.7 {got} vs {want}");
@@ -377,7 +400,7 @@ fn d2_8_correlation_is_scaled_covariance() {
 }
 
 #[test]
-#[ignore = "SVERIF F5: correlation misses covariance / (sd sd) by up to 40 ulp relative (D2.8)"]
+#[ignore = "SVERIF F5: correlation misses covariance / (sd sd) by up to 151 ulp relative (D2.8)"]
 fn d2_8_correlation_relative_4_ulp() {
     let worst = d2_8_worst(f64::abs);
     assert!(worst <= 4.0, "{worst} ulp");
@@ -407,8 +430,14 @@ fn d2_11_fixed_size_matches_uncertain() {
     type U = UncertainN<f64, 2>;
     let close4 = |a: f64, b: f64| same(a, b) || (a - b).abs() <= ulps(4.0, b);
     for (x0, y0) in [(0.4, 0.7), (0.9, -0.3)] {
-        let (x, y) = (Uncertain::new(x0, 0.05).unwrap(), Uncertain::new(y0, 0.02).unwrap());
-        let (xn, yn) = (U::input(0, x0, 0.05).unwrap(), U::input(1, y0, 0.02).unwrap());
+        let (x, y) = (
+            Uncertain::new(x0, 0.05).unwrap(),
+            Uncertain::new(y0, 0.02).unwrap(),
+        );
+        let (xn, yn) = (
+            U::input(0, x0, 0.05).unwrap(),
+            U::input(1, y0, 0.02).unwrap(),
+        );
         macro_rules! check {
             ($($f:ident),+) => {$(
                 // acosh is checked at 1 + x0 (its domain starts at 1).
@@ -457,7 +486,11 @@ fn normal_quantile(p: f64) -> f64 {
     let (mut lo, mut hi) = (-4.0, 4.0);
     for _ in 0..100 {
         let mid = 0.5 * (lo + hi);
-        if normal_cdf(mid) < p { lo = mid } else { hi = mid }
+        if normal_cdf(mid) < p {
+            lo = mid
+        } else {
+            hi = mid
+        }
     }
     0.5 * (lo + hi)
 }
@@ -476,8 +509,14 @@ mod mc_statements {
         let mc = monte_carlo(&v, |x| 2.0 * x[0] - 3.0 * x[1] + 1.0, SAMPLES, 212);
         let n = f64::from(u32::try_from(SAMPLES).unwrap());
         let (se_mean, se_sd) = (lin.std_dev() / n.sqrt(), lin.std_dev() / (2.0 * n).sqrt());
-        assert!((mc.mean - lin.nominal()).abs() <= 3.0 * se_mean, "{mc:?} vs {lin:?}");
-        assert!((mc.std_dev - lin.std_dev()).abs() <= 3.0 * se_sd, "{mc:?} vs {lin:?}");
+        assert!(
+            (mc.mean - lin.nominal()).abs() <= 3.0 * se_mean,
+            "{mc:?} vs {lin:?}"
+        );
+        assert!(
+            (mc.std_dev - lin.std_dev()).abs() <= 3.0 * se_sd,
+            "{mc:?} vs {lin:?}"
+        );
     }
 
     #[test]
@@ -490,7 +529,11 @@ mod mc_statements {
             let z = normal_quantile(p);
             let density = (-0.5 * z * z).exp() / (2.0 * core::f64::consts::PI).sqrt();
             let se = s * (p * (1.0 - p) / n).sqrt() / density;
-            assert!((got - (mu + s * z)).abs() <= 3.0 * se, "p={p}: {got} vs {}", mu + s * z);
+            assert!(
+                (got - (mu + s * z)).abs() <= 3.0 * se,
+                "p={p}: {got} vs {}",
+                mu + s * z
+            );
         }
     }
 
@@ -498,7 +541,8 @@ mod mc_statements {
     fn d2_14_agrees_with_inside_and_outside() {
         let x = Uncertain::new(2.0, 0.3).unwrap();
         let mc = monte_carlo(&[x.clone()], |v| 3.0 * v[0], SAMPLES, 214);
-        let rule = |lin: &Uncertain, tol: f64| (lin.std_dev() - mc.std_dev).abs() <= tol * mc.std_dev;
+        let rule =
+            |lin: &Uncertain, tol: f64| (lin.std_dev() - mc.std_dev).abs() <= tol * mc.std_dev;
         let inside = 3.0 * &x;
         let outside = 4.0 * &x;
         assert!(mc.agrees_with(&inside, 0.02) && rule(&inside, 0.02));
@@ -517,7 +561,11 @@ mod mc_statements {
     fn d3_14_mc_degenerate_samples_and_nan() {
         let x = Uncertain::new(1.0, 0.1).unwrap();
         let zero = monte_carlo(&[x.clone()], |v| v[0], 0, 1);
-        assert!([zero.mean, zero.std_dev, zero.low, zero.high].iter().all(|f| f.is_nan()));
+        assert!(
+            [zero.mean, zero.std_dev, zero.low, zero.high]
+                .iter()
+                .all(|f| f.is_nan())
+        );
         let one = monte_carlo(&[x.clone()], |v| v[0], 1, 1);
         assert!(one.std_dev.is_nan() && one.mean.is_finite());
         let nan = monte_carlo(&[x], |_| f64::NAN, 100, 1);
@@ -543,7 +591,9 @@ mod mc_statements {
 
 #[test]
 fn d2_15_batch_matches_scalar_bits() {
-    use ricemath_uncertain::{add_batch, covariance_batch, div_batch, mul_batch, sub_batch, variance_batch};
+    use ricemath_uncertain::{
+        add_batch, covariance_batch, div_batch, mul_batch, sub_batch, variance_batch,
+    };
     type U = UncertainN<f64, 2>;
     type V = UncertainN<f32, 2>;
     let mut rng = Lcg(215);
@@ -555,7 +605,13 @@ fn d2_15_batch_matches_scalar_bits() {
     };
     let a: Vec<U> = (0..n).map(|_| draw(&mut rng)).collect();
     let b: Vec<U> = (0..n).map(|_| draw(&mut rng)).collect();
-    let key = |u: &U| (u.nominal().to_bits(), u.derivatives().map(f64::to_bits), u.std_dev().to_bits());
+    let key = |u: &U| {
+        (
+            u.nominal().to_bits(),
+            u.derivatives().map(f64::to_bits),
+            u.std_dev().to_bits(),
+        )
+    };
     let ops: [(fn(&[U], &[U], &mut [U]) -> Result<(), _>, fn(U, U) -> U); 4] = [
         (add_batch, |x, y| x + y),
         (sub_batch, |x, y| x - y),
@@ -573,16 +629,25 @@ fn d2_15_batch_matches_scalar_bits() {
     covariance_batch(&a, &b, &mut cov).unwrap();
     variance_batch(&a, &mut var).unwrap();
     for k in 0..n {
-        assert_eq!(cov[k].to_bits(), a[k].covariance(&b[k]).to_bits(), "covariance {k}");
+        assert_eq!(
+            cov[k].to_bits(),
+            a[k].covariance(&b[k]).to_bits(),
+            "covariance {k}"
+        );
         assert_eq!(var[k].to_bits(), a[k].variance().to_bits(), "variance {k}");
     }
     // f32 lanes.
-    let a32: Vec<V> = (0..n).map(|k| V::input(k % 2, 1.5, 0.1).unwrap().exp()).collect();
+    let a32: Vec<V> = (0..n)
+        .map(|k| V::input(k % 2, 1.5, 0.1).unwrap().exp())
+        .collect();
     let mut out = vec![V::exact(0.0); n];
     mul_batch(&a32, &a32, &mut out).unwrap();
     for k in 0..n {
         let s = a32[k] * a32[k];
-        assert_eq!((out[k].nominal().to_bits(), out[k].std_dev().to_bits()), (s.nominal().to_bits(), s.std_dev().to_bits()));
+        assert_eq!(
+            (out[k].nominal().to_bits(), out[k].std_dev().to_bits()),
+            (s.nominal().to_bits(), s.std_dev().to_bits())
+        );
     }
 }
 
@@ -605,7 +670,10 @@ fn d3_5_numeric_and_batch_errors_reachable() {
     let r = Uncertain::propagate_numeric([&one], Some([-1.0]), |[a]| Ok::<_, ()>(a));
     assert_eq!(r.err(), Some(NumericError::InvalidStep { index: 0 }));
     let r = Uncertain::propagate_numeric([&one], None, |_| Ok::<_, ()>(f64::INFINITY));
-    assert!(matches!(r.err(), Some(NumericError::NonFiniteResult { index: None, .. })));
+    assert!(matches!(
+        r.err(),
+        Some(NumericError::NonFiniteResult { index: None, .. })
+    ));
     let a = [UncertainN::<f64, 1>::exact(1.0); 2];
     let mut out = [UncertainN::<f64, 1>::exact(0.0); 1];
     let err = add_batch(&a, &a, &mut out).err();
@@ -636,7 +704,13 @@ fn d3_6_undefined_derivative_gives_nan_std_dev() {
     let bad: Vec<String> = cases
         .iter()
         .filter(|(_, u, want)| !(same(u.nominal(), *want) && u.std_dev().is_nan()))
-        .map(|(name, u, want)| format!("{name}: {:?} {} (want {want}, NaN)", u.nominal(), u.std_dev()))
+        .map(|(name, u, want)| {
+            format!(
+                "{name}: {:?} {} (want {want}, NaN)",
+                u.nominal(),
+                u.std_dev()
+            )
+        })
         .collect();
     assert_none(&bad);
 }
@@ -645,10 +719,19 @@ fn d3_6_undefined_derivative_gives_nan_std_dev() {
 fn d3_7_exact_value_at_undefined_point() {
     // Route X was not run (F3): this checks that the std dev is NaN or 0, as D3.7 allows.
     let at = Uncertain::exact;
-    for u in [at(0.0).sqrt(), at(0.0).ln(), at(1.0).asin(), at(1.0).acos(), at(1.0).acosh(),
-        at(1.0).atanh(), at(0.0).abs(), at(0.0).cbrt(), at(0.0).log10(), at(0.0).log2(),
-        at(0.0).powf(0.5)]
-    {
+    for u in [
+        at(0.0).sqrt(),
+        at(0.0).ln(),
+        at(1.0).asin(),
+        at(1.0).acos(),
+        at(1.0).acosh(),
+        at(1.0).atanh(),
+        at(0.0).abs(),
+        at(0.0).cbrt(),
+        at(0.0).log10(),
+        at(0.0).log2(),
+        at(0.0).powf(0.5),
+    ] {
         assert!(u.std_dev().is_nan() || u.std_dev() == 0.0, "{u:?}");
     }
 }
@@ -667,7 +750,14 @@ fn d3_8_nan_nominal_gives_nan() {
 
 #[test]
 fn d3_9_special_points_give_libm_nominal() {
-    let points = [f64::INFINITY, f64::NEG_INFINITY, 0.0, -0.0, f64::from_bits(1), f64::MAX];
+    let points = [
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        0.0,
+        -0.0,
+        f64::from_bits(1),
+        f64::MAX,
+    ];
     let y = Uncertain::new(1.5, 0.1).unwrap();
     let mut bad = Vec::new();
     for p in points {
@@ -705,8 +795,16 @@ fn d3_15_gamma_at_poles() {
     use ricemath_uncertain::gamma;
     for p in [0.0, -1.0, -2.0] {
         let g = gamma(&Uncertain::new(p, 0.1).unwrap());
-        assert!(!g.nominal().is_finite(), "gamma({p}) nominal {}", g.nominal());
-        assert!(!g.std_dev().is_finite(), "gamma({p}) std dev {}", g.std_dev());
+        assert!(
+            !g.nominal().is_finite(),
+            "gamma({p}) nominal {}",
+            g.nominal()
+        );
+        assert!(
+            !g.std_dev().is_finite(),
+            "gamma({p}) std dev {}",
+            g.std_dev()
+        );
     }
 }
 
@@ -738,14 +836,21 @@ fn d4_5_d4_6_d4_8_covariance_symmetry_and_bounds() {
     for _ in 0..1000 {
         let v = inputs(&mut rng, 3);
         let (a, b) = (&v[0] * &v[1].sin(), &v[1].exp() - &v[2]);
-        assert_eq!(covariance(&a, &b).to_bits(), covariance(&b, &a).to_bits(), "D4.5");
+        assert_eq!(
+            covariance(&a, &b).to_bits(),
+            covariance(&b, &a).to_bits(),
+            "D4.5"
+        );
         assert_eq!(covariance(&a, &a).to_bits(), a.variance().to_bits(), "D4.5");
         let r = correlation(&a, &b);
         assert!(r.abs() <= 1.0 + 4.0 * f64::EPSILON, "D4.6 {r}");
         let s = correlation(&a, &a);
         assert!((s - 1.0).abs() <= 4.0 * f64::EPSILON, "D4.6 {s}");
         let sd = a.std_dev();
-        assert!((a.variance() - sd * sd).abs() <= ulps(2.0, a.variance()), "D4.8");
+        assert!(
+            (a.variance() - sd * sd).abs() <= ulps(2.0, a.variance()),
+            "D4.8"
+        );
     }
 }
 
@@ -808,12 +913,22 @@ fn d4_11_fresh_var_ids_across_threads() {
         .map(|_| {
             std::thread::spawn(|| {
                 (0..10_000)
-                    .map(|_| Uncertain::new(1.0, 0.1).unwrap().derivatives().next().unwrap().0)
+                    .map(|_| {
+                        Uncertain::new(1.0, 0.1)
+                            .unwrap()
+                            .derivatives()
+                            .next()
+                            .unwrap()
+                            .0
+                    })
                     .collect::<Vec<_>>()
             })
         })
         .collect();
-    let mut ids: Vec<_> = handles.into_iter().flat_map(|h| h.join().unwrap()).collect();
+    let mut ids: Vec<_> = handles
+        .into_iter()
+        .flat_map(|h| h.join().unwrap())
+        .collect();
     ids.sort_unstable();
     ids.dedup();
     assert_eq!(ids.len(), 80_000);
@@ -831,7 +946,11 @@ fn d4_12_identities_on_std_dev() {
         let one = &(&x.sin() * &x.sin()) + &(&x.cos() * &x.cos());
         assert!(one.std_dev() <= tol(s), "sin^2+cos^2 {}", one.std_dev());
         let one = &(&x.cosh() * &x.cosh()) - &(&x.sinh() * &x.sinh());
-        assert!(one.std_dev() <= tol(s * x.cosh().nominal().powi(2)), "cosh^2-sinh^2 {}", one.std_dev());
+        assert!(
+            one.std_dev() <= tol(s * x.cosh().nominal().powi(2)),
+            "cosh^2-sinh^2 {}",
+            one.std_dev()
+        );
         let one = &erf(&x) + &erfc(&x);
         assert!(one.std_dev() <= tol(s), "erf+erfc {}", one.std_dev());
     }
@@ -893,7 +1012,10 @@ fn output_hash() -> u64 {
 #[test]
 #[ignore = "SVERIF F3: D4.16 needs the hash of a second target (wasm or aarch64) in RICEMATH_SVERIF_HASH"]
 fn d4_16_cross_target_hash() {
-    let other: u64 = std::env::var("RICEMATH_SVERIF_HASH").unwrap().parse().unwrap();
+    let other: u64 = std::env::var("RICEMATH_SVERIF_HASH")
+        .unwrap()
+        .parse()
+        .unwrap();
     assert_eq!(output_hash(), other);
 }
 
@@ -901,8 +1023,11 @@ fn d4_16_cross_target_hash() {
 fn d4_18_results_do_not_depend_on_call_order() {
     let v = inputs(&mut Lcg(418), 2);
     let bits = |u: &Uncertain| (u.nominal().to_bits(), u.std_dev().to_bits());
-    let calc: [fn(&[Uncertain]) -> Uncertain; 3] =
-        [|v| v[0].sin(), |v| v[1].exp() * 2.0, |v| (&v[0] * &v[1]).ln()];
+    let calc: [fn(&[Uncertain]) -> Uncertain; 3] = [
+        |v| v[0].sin(),
+        |v| v[1].exp() * 2.0,
+        |v| (&v[0] * &v[1]).ln(),
+    ];
     let forward: Vec<_> = calc.iter().map(|f| bits(&f(&v))).collect();
     let mut backward: Vec<_> = calc.iter().rev().map(|f| bits(&f(&v))).collect();
     backward.reverse();
