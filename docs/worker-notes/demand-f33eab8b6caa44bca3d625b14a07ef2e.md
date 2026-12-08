@@ -5,3 +5,4 @@ Why: tests only; src/ outside cfg(test) stays unchanged.
 - 2026-12-08T20:46:24Z launcher: no commit for 60 s; 151 s elapsed. Files changed so far: docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md.
 - 2026-12-08T20:47:25Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md.
 - 2026-12-08T20:48:26Z launcher: no commit for 60 s; 272 s elapsed. Files changed so far: docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md.
+- 2026-12-08T20:49:27Z launcher: no commit for 60 s; 333 s elapsed. Files changed so far: docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md.
