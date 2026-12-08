@@ -5,3 +5,4 @@ Then write docs/mutants/12-mc.md with counts and equivalents, run cargo mutants 
 - Cause: task command lacks --features mc, so src/mc.rs is not compiled; adding tests/mutants_12_mc.rs that includes src/mc.rs by #[path] with shims.
 - test passes (14 tests, 0.06s); running clippy and cargo mutants
 - clippy green with cfg(not(clippy)); running cargo mutants
+- 2026-12-08T04:54:24Z launcher: no commit for 60 s; 212 s elapsed. Files changed so far: docs/worker-notes/demand-0dd4653584434a2db9f79bae0cf9bce7.md, tests/mutants_12_mc.rs.
