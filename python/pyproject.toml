@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "pyrmathuncertain"
 version = "0.1.0"
-description = "Measurement uncertainty and error propagation over the ricemath-uncertain Rust core (pyo3, with a ctypes fallback)."
+description = "Calculate measurement uncertainty and error propagation with correlation tracking and Monte Carlo checks."
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -25,7 +25,10 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ricemath/ricemath-uncertain-rust"
+Homepage = "https://github.com/ricemath/ricemath-uncertain"
+Documentation = "https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python.md"
+Repository = "https://github.com/ricemath/ricemath-uncertain"
+Issues = "https://github.com/ricemath/ricemath-uncertain/issues"
 
 [tool.maturin]
 # The wheel holds the compiled module pyrmathuncertain._native_pyo3 (abi3, Python 3.11+) and the
