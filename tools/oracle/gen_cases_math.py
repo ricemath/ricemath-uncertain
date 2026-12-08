@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Seeded math domains and correlated compositions; no oracle answers."""
 import json
 import random
@@ -6,7 +5,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = 20261129
-FUNCTIONS = ["exp", "exp2", "exp_m1", "ln", "ln_1p", "log10", "log2", "log", "sqrt", "cbrt", "powi", "powf", "pow", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh", "hypot", "abs", "erf", "erfc", "gamma"]
+FUNCTIONS = [
+    "exp", "exp2", "exp_m1", "ln", "ln_1p", "log10", "log2", "log", "sqrt", "cbrt", "powi",
+    "powf", "pow", "sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sinh", "cosh", "tanh",
+    "asinh", "acosh", "atanh", "hypot", "abs", "erf", "erfc", "gamma",
+]
 # Explicit probes supplement seeded interior samples, including binary64 neighbours.
 EDGES = {
     "exp": [-700, -100, -1e-12, 0, 1e-12, 100, 700],
@@ -46,35 +49,55 @@ ENDPOINTS = {"sqrt": [0], "abs": [0], "asin": [-1, 1], "acos": [-1, 1],
              "cbrt": [0], "hypot": [0], "atan2": [0]}
 
 
-def main():
-    rng = random.Random(SEED)
+class SeededInputs(random.Random):
+    """Seeded Mersenne Twister for reproducible test inputs; it is not used for security."""
+
+
+def sample(rng: random.Random, function: str) -> float:
+    """Draw one seeded interior sample from the domain of ``function``."""
+    if function in ("asin", "acos", "atanh"):
+        return rng.uniform(-0.99, 0.99)
+    if function == "acosh":
+        return rng.uniform(1.01, 16)
+    if function in ("ln", "log10", "log2", "log", "sqrt", "powf", "pow", "gamma"):
+        return rng.uniform(0.125, 16)
+    if function == "ln_1p":
+        return rng.uniform(-0.99, 16)
+    if function == "tan":
+        return rng.uniform(-1.4, 1.4)
+    return rng.uniform(-16, 16)
+
+
+def first_input(rng: random.Random, function: str, index: int) -> float:
+    """Return the first nominal: an endpoint, an explicit probe or a seeded sample."""
+    if index >= 80:
+        return ENDPOINTS[function][index - 80]
+    if index < len(EDGES[function]):
+        return EDGES[function][index]
+    return sample(rng, function)
+
+
+def second_input(function: str, index: int, value: float) -> float:
+    """Return the second nominal (a constant argument or the second input)."""
+    second = 0.0 if index >= 80 else ([-2.0, -0.5, 0.5, 2.0][index % 4])
+    if function in ("pow", "powf"):
+        second = [0.5, 1.5, -0.5, 2.5][index % 4]
+    if function == "powi":
+        second = ([2, 3, 4, 5][index % 4] if value == 0 else [-3, -2, 0, 3][index % 4])
+    if function == "log":
+        second = [0.5, 2.0, 10.0, 1.0000000000000002][index % 4]
+    return second
+
+
+def main() -> None:
+    """Write tools/oracle/cases_math.json from the fixed seed."""
+    rng = SeededInputs(SEED)
     cases = []
     for function in FUNCTIONS:
         for index in range(80 + len(ENDPOINTS.get(function, []))):
             endpoint = index >= 80
-            if endpoint:
-                value = ENDPOINTS[function][index - 80]
-            elif index < len(EDGES[function]):
-                value = EDGES[function][index]
-            elif function in ("asin", "acos", "atanh"):
-                value = rng.uniform(-0.99, 0.99)
-            elif function == "acosh":
-                value = rng.uniform(1.01, 16)
-            elif function in ("ln", "log10", "log2", "log", "sqrt", "powf", "pow", "gamma"):
-                value = rng.uniform(0.125, 16)
-            elif function == "ln_1p":
-                value = rng.uniform(-0.99, 16)
-            elif function == "tan":
-                value = rng.uniform(-1.4, 1.4)
-            else:
-                value = rng.uniform(-16, 16)
-            second = 0.0 if endpoint else ([-2.0, -0.5, 0.5, 2.0][index % 4])
-            if function in ("pow", "powf"):
-                second = [0.5, 1.5, -0.5, 2.5][index % 4]
-            if function == "powi":
-                second = ([2, 3, 4, 5][index % 4] if value == 0 else [-3, -2, 0, 3][index % 4])
-            if function == "log":
-                second = [0.5, 2.0, 10.0, 1.0000000000000002][index % 4]
+            value = first_input(rng, function, index)
+            second = second_input(function, index, value)
             a, b = {"input": 0}, {"input": 1}
             args = [a]
             if function in ("atan2", "hypot", "pow"):
