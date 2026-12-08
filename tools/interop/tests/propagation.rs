@@ -35,7 +35,7 @@ fn case(name: &str) -> Result<Value, String> {
         "{ROOT}/tests/fixtures/propagation.json"
     )))?;
     let doc: Value = ok(serde_json::from_str(&text))?;
-    let found = array(&doc["cases"], "cases")?
+    let found = array(some(doc.get("cases"), "cases")?, "cases")?
         .iter()
         .find(|c| c["name"] == name);
     some(found, name).cloned()
@@ -102,7 +102,7 @@ fn compare(c: &Value, outputs: &[Uncertain], rel: f64) -> R {
         for (j, g) in row.iter().enumerate() {
             close(
                 *g,
-                num(&want[i][j])?,
+                num(some(want.get(i).and_then(|r| r.get(j)), "covariance")?)?,
                 rel,
                 scale,
                 &format!("covariance {i},{j}"),
