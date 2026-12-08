@@ -1,10 +1,10 @@
 """SVERIF fresh points (f32 inputs not in tests/fixtures/), route O and route X (upstream)."""
 
 import argparse
+import hashlib
 import importlib
 import json
 import math
-import hashlib
 import struct
 import sys
 from datetime import UTC, datetime
@@ -49,9 +49,11 @@ class Draw:
     """Seeded uniform draws from SHA-256 (stdlib, reproducible, not for secrets)."""
 
     def __init__(self, seed: int) -> None:
+        """Start the draw sequence at `seed`."""
         self.seed, self.n = seed, 0
 
     def uniform(self, low: float, high: float) -> float:
+        """Return the next draw in [low, high)."""
         self.n += 1
         h = hashlib.sha256(f"{self.seed}:{self.n}".encode()).digest()
         return low + (high - low) * int.from_bytes(h[:7], "big") / 2**56
