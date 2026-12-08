@@ -566,6 +566,23 @@ mod mutants_math {
             }
         }
     }
+    // Row 16: the smallest series terms move only the last bit, and only at some inputs. At
+    // these inputs the result is the correctly rounded harmonic limit, so a lost bit shows.
+    // The first two are in the root window; the last needs no recurrence step (x >= 16).
+    #[test]
+    fn digamma_last_bit_against_harmonic_limit() {
+        for x in [
+            1.497_124_235_368_362_3,
+            1.518_985_888_168_362_2,
+            16.005_357_742_309_57,
+        ] {
+            assert_eq!(
+                digamma(x).to_bits(),
+                harmonic_reference(x).to_bits(),
+                "x={x}"
+            );
+        }
+    }
     // Row 14: the high-order root-series terms matter most at the edge of the series window
     // (|x - x0| just below 1/16), so check both edges against the harmonic limit.
     #[test]
