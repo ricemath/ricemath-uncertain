@@ -35,3 +35,4 @@ Rerun: 27 missed (289, 291, 333 killed). First gate run hit a 10 min cap in the 
 - 2026-12-08T21:18:16Z launcher: no commit for 60 s; 2063 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
 - 2026-12-08T21:19:17Z launcher: no commit for 60 s; 2123 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
 - 2026-12-08T21:20:18Z launcher: no commit for 60 s; 2184 s elapsed. Files changed so far: docs/mutants/16-math.md, docs/worker-notes/demand-f33eab8b6caa44bca3d625b14a07ef2e.md, src/math.rs.
+Last line: work written and committed; tools/gate.sh did not finish within the session limit (no failure seen up to the Go tests). Left: one full gate run.
