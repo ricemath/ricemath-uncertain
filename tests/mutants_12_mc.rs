@@ -10,8 +10,9 @@
 
 extern crate alloc;
 
-/// Stand-ins for `crate::math`, with the same `libm` routes as the library.
-mod math {
+/// Stand-ins for `crate::math`.
+pub mod math {
+    /// Square root through `libm`.
     pub fn sqrt(x: f64) -> f64 {
         libm::sqrt(x)
     }
@@ -24,8 +25,8 @@ mod math {
     }
 }
 
-/// Stand-ins for `crate::uncertain`: the public items and a plain Cholesky factor.
-mod uncertain {
+/// Stand-ins for `crate::uncertain`.
+pub mod uncertain {
     use alloc::{vec, vec::Vec};
 
     pub use ricemath_uncertain::{Uncertain, covariance_matrix};
@@ -58,7 +59,8 @@ mod uncertain {
 }
 
 #[path = "../src/mc.rs"]
-mod mc;
+/// The Monte Carlo source file under audit.
+pub mod mc;
 
 use core::cell::Cell;
 use mc::{McResult, monte_carlo};
