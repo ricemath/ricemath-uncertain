@@ -12,7 +12,7 @@ host with AVX2.
 The 24 mutants of the second table are in code that only an AArch64 build compiles.
 They were not run: each kill follows from an exact assertion of the named test. Those
 tests run with `cargo test --features simd --target aarch64-unknown-linux-gnu --lib`
-(the qemu step of `tools/gate.sh`).
+(the qemu step of `tools/gate.sh`), and they pass there with the real code.
 
 The command of the row builds for the host without `--features simd`. On an x86-64
 host it compiles no line of the second table, so it is expected to report all 24 as
