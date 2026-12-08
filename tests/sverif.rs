@@ -1,8 +1,8 @@
 //! SVERIF-2: docs/sverif/dod.md checked at the fresh points of `tools/sverif/fresh_points.py`.
 //! Tolerances come from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
 #![cfg(feature = "alloc")]
-#![allow(clippy::neg_cmp_op_on_partial_ord, reason = "NaN fails")]
-#![allow(clippy::cast_possible_truncation, reason = "f32 inputs")]
+#![expect(clippy::neg_cmp_op_on_partial_ord, reason = "NaN fails")]
+#![expect(clippy::cast_possible_truncation, reason = "f32 inputs")]
 
 use ricemath_uncertain::{
     Uncertain, UncertainError as E, UncertainN, correlated_values, covariance, covariance_matrix,

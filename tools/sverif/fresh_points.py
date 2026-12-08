@@ -100,7 +100,7 @@ def main() -> None:
     if args.upstream_src:
         sys.path.insert(0, args.upstream_src)
         upstream = "uncertainties " + importlib.import_module("uncertainties").__version__
-    rng, seen = random.Random(SEED), set()  # noqa: S311
+    rng, seen = random.Random(SEED), set()
     for name in ("cases_math.json", "cases_arith.json"):
         for case in json.loads((ROOT / "tools/oracle" / name).read_text())["cases"]:
             seen.update(x for v in case["nominals"] for x in (float(v), f32(float(v))))
