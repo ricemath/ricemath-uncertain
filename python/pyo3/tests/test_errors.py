@@ -1,4 +1,4 @@
-"""Given each core error variant, when it is raised, then it is caught by its class name (D5.15, D5.16)."""
+"""Given each core error variant, when raised, then its class name catches it (D5.15)."""
 
 from array import array
 from collections.abc import Callable
@@ -10,38 +10,38 @@ INF = float("inf")
 
 
 def invalid_std_dev() -> object:
-    """A negative standard deviation is rejected."""
+    """Pass a negative standard deviation."""
     return native.Uncertain(1.0, -1.0)
 
 
 def dimension_mismatch() -> object:
-    """Two nominal values with a 1 x 1 covariance matrix."""
+    """Pass two nominal values with a 1 x 1 covariance matrix."""
     return native.correlated_values([1.0, 2.0], [[1.0]])
 
 
 def non_finite_covariance() -> object:
-    """A covariance entry that is infinite."""
+    """Pass an infinite covariance entry."""
     return native.correlated_values([1.0], [[INF]])
 
 
 def not_symmetric() -> object:
-    """The two off-diagonal entries differ."""
+    """Pass off-diagonal entries that differ."""
     return native.correlated_values([1.0, 2.0], [[1.0, 0.5], [0.1, 1.0]])
 
 
 def not_positive_semidefinite() -> object:
-    """Eigenvalues 3 and -1."""
+    """Pass a matrix with eigenvalues 3 and -1."""
     return native.correlated_values([1.0, 2.0], [[1.0, 2.0], [2.0, 1.0]])
 
 
 def var_id_exhausted() -> object:
-    """No public call exhausts 2**64 identities in a test; raise the class directly."""
-    raise native.VarIdExhaustedError("var id exhausted")
+    """Raise the class directly: no public call exhausts 2**64 identities in a test."""
+    raise native.VarIdExhaustedError
 
 
 def length_mismatch() -> object:
-    """One input column is shorter than the others."""
-    columns = [array("d", [1.0]), array("d", [0.1, 0.1]), array("d", [2.0, 2.0]), array("d", [0.2, 0.2])]
+    """Pass one input column shorter than the others."""
+    columns = [array("d", [1.0]), *(array("d", [v, v]) for v in (0.1, 2.0, 0.2))]
     out = [array("d", [0.0, 0.0]), array("d", [0.0, 0.0]), array("i", [0, 0])]
     return native.add_batch(*columns, *out)
 

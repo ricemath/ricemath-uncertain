@@ -16,7 +16,8 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 | D3.2, D3.3, D3.10, D3.13, D3.16 | yes | `d3_errors_and_edges` |
 | D5.1, D5.2, D5.3, D5.4, D5.5 | yes | capi/include/ricemath_uncertain.h and capi/tests name the 31 functions and the status words (`LengthMismatch`: no batch in C) |
 | D5.9, D5.10, D5.11, D5.13, D5.14 | yes | go/*_test.go and python/tests name all 31 functions and the error classes |
-| D5.15, D5.16 | no | recheck 2: no change; grep of `Error` names in python/pyo3/src gives `VarIdExhaustedError`, `NotSymmetricError`, `NotPositiveSemidefiniteError`, `NonFiniteCovarianceError`, `DimensionMismatchError`, `InvalidStdDevError`, `NotAnInputError`, `LengthMismatchError`, but no pyo3 test raises them and the replay of each module is not run. Recheck 1: still no file python/pyo3/tests/test_errors.py at this base; python/pyo3/tests do not name `VarIdExhausted`, `NotSymmetric`, `NotPositiveSemidefinite`, `NonFiniteCovariance`, `DimensionMismatch` (F3) |
+| D5.15 | yes | fix R2-2: python/pyo3/tests/test_errors.py raises each core error variant and `LengthMismatchError` once and catches it by class name (`VarIdExhaustedError` raised directly); run by gate step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests" |
+| D5.16 | yes | fix R2-2: gate steps "Python: package tests under pytest (ctypes over the C library)" and "Python: pyo3 package ... tests" (python/pyo3/tests/test_replay.py) and "Python: wheel install and replay through the pyo3 module" pass; gate ends GATE GREEN |
 | D6.1, D6.3, D6.4, D6.5 | yes | `python3 -I tools/lint/check_fn_docs.py`: "all public functions have required rustdoc sections" |
 | D7.1 | yes | tests/sverif.rs reads the header line of each fixture |
 | D1.12 | yes | recheck 1: `cargo tree --offline -e normal --depth 1`: `libm v0.2.16` and `ricemath-core v0.1.0` (vendor/generated/num-core) only |
@@ -26,14 +27,19 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 | D4.4, D4.5, D4.7, D4.8, D4.9, D4.10, D4.11, D4.13, D4.14, D4.15, D4.17, D4.18 | yes | recheck 1: tests `d4_4_...` to `d4_18_...` of tests/sverif.rs pass |
 | D4.6 | no | F6; `d4_6_self_correlation_exactly_one`: left 1.0000000000000002, right 1.0 |
 | D4.12 | no | F7; `d4_12_identities_on_std_dev` passes, `d4_12_tanh_identity_8_ulp` fails |
-| D4.16 | SKIPPED | F3; `d4_16_cross_target_hash` ignored: the gate builds wasm32-unknown-unknown and aarch64-unknown-linux-gnu, but no test runs the hash on a second target and passes it in |
+| D4.16 | yes | fix R2-2: `d4_16_cross_target_hash` is not ignored and passes: it builds wasm32-unknown-unknown into target/sverif-wasm, runs the hash of the 31 functions at 4 points under Node through wasm/js/uncertain.js and compares it with the native hash (no typed value) |
 | D7.2 | yes (route O) | recheck 1: copies of gen_route_o_math.py and gen_route_o.py run with `--date 2026-11-29` into a temp tree under target/; `cmp` with tests/fixtures/math_o.jsonl and arith_o.jsonl: identical. Route X (gen_route_x*.py, `uncertainties`) SKIPPED: not rerun |
 | D7.3 | yes | recheck 1: grep of `ricemath\|pyrmuncertain\|cargo` in tools/oracle/*.py: empty |
 | D7.5 | yes | recheck 1: grep of bare `#[ignore]`, `t.Skip()` and bare `pytest.mark.skip` in tests, go, python, capi: empty; each `#[ignore = ...]` of tests/sverif.rs names a finding |
 | D7.7 | yes | gate ends GATE GREEN (run of this row) |
 | D7.8 | yes | recheck 1: `cargo deny --offline check licenses`: `licenses ok` |
 | D7.9 | yes | recheck 2: `function` names of tests/fixtures/math_o.jsonl and math_x.jsonl: 31 in each, set difference empty both ways |
-| D5.6, D5.7, D5.8, D5.12, D5.17, D6.2, D6.6, D6.7, D7.4, D7.6 | SKIPPED | recheck 2: still not rerun (time budget of the row). Recheck 1: not rerun; wasm, Node and go/cgo replays and the full read of docs exceed the time budget of this row (F3) |
+| D5.6 | yes | fix R2-2: gate steps "wasm module: ... every function of the C header exported (Node)" and "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)" pass |
+| D5.8 | yes | fix R2-2: gate step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)" passes |
+| D5.12 | yes | fix R2-2: gate step "Go: tests with the race detector" passes; go/cgo/uncertaincgo_test.go `TestOracleAgreement`, `TestCovarianceAndMonteCarlo`, `TestErrorsAndLifetime` |
+| D5.17 | yes (wasm) | fix R2-2: `d4_16_cross_target_hash` (wasm bits equal native bits for the 31 functions); Python and Go replays of the gate compare with the Rust core results. Hash at 100 fresh points per binding: not run |
+| D6.7 | yes | fix R2-2: grep of `3\.2\.4\|JCGM 101` in README.md, PROVENANCE.md, docs/*.md: README.md 4, PROVENANCE.md 2, docs/monte-carlo.md 1, docs/oracle-math.md 2 lines |
+| D5.7, D6.2, D6.6, D7.4, D7.6 | SKIPPED | fix R2-2: not run (time budget of the row): Node probe of each wasm status, read of each citation, name diff of docs/c-api.md and docs/wasm.md, tolerance literal grep, test-to-route map (F3) |
 
 ## Findings
 
