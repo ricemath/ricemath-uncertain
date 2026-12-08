@@ -186,7 +186,6 @@ These documents give the separate contracts: [route exclusions](docs/oracle-math
 
 ## Batch functions and SIMD
 
-<<<<<<< HEAD
 `add_batch`, `sub_batch`, `mul_batch`, `div_batch`, `covariance_batch` and `variance_batch` work on slices of `UncertainN`.
 They do not allocate, and they work without `std`.
 Their results have the same bits as the scalar operators.
@@ -210,12 +209,11 @@ See the [measured benchmarks](docs/benchmarks.md).
 
 ### Python
 
-The repository of this crate also contains a binding over the C library for Python. Status: complete, not yet published. See [docs/python.md](docs/python.md).
+The repository of this crate also contains a binding over the C library for Python, the `PyPI` package `pyrmathuncertain`. Status: complete, not yet published. See [docs/python.md](docs/python.md).
 
 ### C
 
-The repository of this crate also contains a binding over the C library for C. Status: partial. See [docs/c-api.md](docs/c-api.md).
-The C library does not have `UncertainN`.
+The repository of this crate also contains a binding over the C library for C, without `UncertainN`. Status: partial. See [docs/c-api.md](docs/c-api.md).
 
 ### WebAssembly and JavaScript
 
@@ -223,8 +221,7 @@ The repository of this crate also contains a binding over the C library for WebA
 
 ### Go
 
-The repository of this crate also contains a port for Go. Status: partial. See [docs/go.md](docs/go.md).
-The Go port does not have the batch functions.
+The repository of this crate also contains a port for Go, without the batch functions. Status: partial. See [docs/go.md](docs/go.md).
 
 ### Perl
 
@@ -241,13 +238,6 @@ The repository of this crate also contains a binding over the C library for Exce
 ### MATLAB and Octave
 
 The repository of this crate also contains a binding over the C library for MATLAB and Octave. Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
-=======
-The `pyrmathuncertain` package in `python/` binds the whole C API with ctypes
-(standard library only), replayed bit for bit against the Rust core. It is not
-published. See [Python setup, API and example](docs/python.md).
-The `PyPI` package name is `pyrmathuncertain` (platform wheels with the C library inside).
->>>>>>> 493060eda34cbcbcb8fa744fedbb6490f1c124fc
-
 ## Citations and licence
 
 The read state shows how the repository records each source. A missing locator stays `missing`.
