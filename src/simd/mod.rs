@@ -131,3 +131,75 @@ dispatch! {
     (f64, nominal_and_factors_f64, combine_f64, covariance_step_f64)
     (f32, nominal_and_factors_f32, combine_f32, covariance_step_f32)
 }
+
+#[cfg(all(
+    test,
+    feature = "std",
+    any(
+        target_arch = "x86_64",
+        all(target_arch = "aarch64", target_feature = "neon")
+    )
+))]
+mod tests {
+    use super::*;
+    use std::process::Command;
+
+    /// The choice is cached once per process, so each value of the variable gets its own
+    /// process: this test starts itself again with the kernel name that it expects.
+    #[test]
+    fn kernel_follows_the_environment() {
+        #[cfg(target_arch = "x86_64")]
+        let (fast, vector) = (
+            avx2 as fn() -> bool,
+            if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
+                "x86-64-v3 avx2"
+            } else {
+                "scalar"
+            },
+        );
+        #[cfg(target_arch = "aarch64")]
+        let (fast, vector) = (neon as fn() -> bool, "aarch64 neon");
+
+        if let Ok(want) = std::env::var("UNCERTAIN_TEST_KERNEL") {
+            assert_eq!(kernel_name(), want);
+            assert_eq!(fast(), want != "scalar");
+            return;
+        }
+        let path = module_path!().split_once("::").map_or("", |(_, m)| m);
+        let name = std::format!("{path}::kernel_follows_the_environment");
+        let exe = std::env::current_exe().unwrap_or_default();
+        // A cross run (qemu) needs the same runner for the child process.
+        let runner = if cfg!(target_arch = "aarch64") {
+            std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER").unwrap_or_default()
+        } else {
+            std::string::String::new()
+        };
+        for (value, want) in [
+            (None, vector),
+            (Some("scalar"), "scalar"),
+            (Some("other"), vector),
+        ] {
+            let mut words = runner.split_whitespace();
+            let mut child = match words.next() {
+                Some(first) => {
+                    let mut c = Command::new(first);
+                    c.args(words).arg(&exe);
+                    c
+                }
+                None => Command::new(&exe),
+            };
+            child.args([name.as_str(), "--exact"]);
+            child.env("UNCERTAIN_TEST_KERNEL", want);
+            match value {
+                Some(v) => child.env("RICEMATH_UNCERTAIN_BATCH_KERNEL", v),
+                None => child.env_remove("RICEMATH_UNCERTAIN_BATCH_KERNEL"),
+            };
+            let out = child.output();
+            assert!(
+                out.as_ref().is_ok_and(|o| o.status.success()
+                    && std::string::String::from_utf8_lossy(&o.stdout).contains("1 passed")),
+                "{value:?}: {out:?}"
+            );
+        }
+    }
+}
