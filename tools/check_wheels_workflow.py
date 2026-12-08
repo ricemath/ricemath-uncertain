@@ -19,6 +19,8 @@ PIN = re.compile(
 USES = re.compile(r"^\s*(?:-\s+)?uses:")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 PUBLISH_ACTION = "pypa/gh-action-pypi-publish@"
+# GitHub retired these macOS runners: a job that names one never gets a runner.
+RETIRED_RUNNER = re.compile(r"macos-1[34]\b")
 Jobs = list[tuple[str, list[str]]]
 
 # Each rule of the publish job: a regular expression that must match, and the error text.
@@ -157,10 +159,18 @@ def check_pins(lines: list[str], errors: list[str]) -> None:
         errors.append("remove the 'owner: confirm the SHA' comment")
 
 
+def check_runners(lines: list[str], errors: list[str]) -> None:
+    """Reject the retired macOS runners macos-13 and macos-14."""
+    for number, line in enumerate(lines, 1):
+        if RETIRED_RUNNER.search(line):
+            errors.append(f"line {number}: retired runner {RETIRED_RUNNER.search(line)[0]}; use macos-15-intel or macos-15")
+
+
 def check(text: str) -> list[str]:
     """Return the errors of the workflow text (empty when it is correct)."""
     lines = text.splitlines()
     errors: list[str] = []
+    check_runners(lines, errors)
     top, jobs = split_jobs(lines)
     check_trigger(top, errors)
     check_jobs(jobs, errors)
@@ -182,6 +192,8 @@ MUTATIONS = (
     ("pattern: wheels-*", "pattern: wheel"),
     ("packages-dir: dist", "packages-dir: wheelhouse"),
     ("      name: pypi\n", "      name: release\n"),
+    ("os: macos-15-intel }", "os: macos-13 }"),
+    ("os: macos-15 }", "os: macos-14 }"),
     ("9000827ccba6bdab643e8b6fd33ac0654aef8333", "v8"),
     (" # v7.0.2", ""),
     ("  publish:\n", "  upload:\n"),
@@ -213,6 +225,9 @@ def main() -> int:
         print(f"check_wheels_workflow self-test: {len(MUTATIONS)} mutations rejected")
         return 0
     errors = check(text)
+    for path in sorted(pathlib.Path(".github/workflows").glob("*.yml")):
+        if path != WORKFLOW:
+            check_runners(path.read_text(encoding="utf-8").splitlines(), errors)
     for error in errors:
         print(f"gate: ERROR: {WORKFLOW}: {error}", file=sys.stderr)
     if errors:
