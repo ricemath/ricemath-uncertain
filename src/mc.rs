@@ -43,12 +43,9 @@ impl McResult {
     /// same output quantity. `linear` and this result must use the same units.
     /// Choose a finite, nonnegative, dimensionless `rel_tol`; it is a fraction,
     /// not a percentage, and is relative to the Monte Carlo standard deviation.
-    /// Both the standard deviation and the mean must agree: the linear standard
-    /// deviation and the linear nominal value may each differ from the Monte Carlo
-    /// standard deviation and mean by at most `rel_tol` times the Monte Carlo
-    /// standard deviation. Zero tolerance requires exact agreement; a zero Monte
-    /// Carlo standard deviation requires a zero linear standard deviation and an
-    /// equal mean. NaN tolerance gives `false`. Compare quantiles separately.
+    /// Zero tolerance requires exact agreement; a zero Monte Carlo standard
+    /// deviation requires a zero linear standard deviation. NaN tolerance gives
+    /// `false`. Compare means or quantiles separately; this checks only spread.
     ///
     /// # Examples
     /// ```
@@ -65,9 +62,7 @@ impl McResult {
     /// - [`Uncertain::std_dev`]: obtain the linear standard deviation directly.
     #[must_use]
     pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool {
-        let limit = rel_tol * self.std_dev;
-        (linear.std_dev() - self.std_dev).abs() <= limit
-            && (linear.nominal() - self.mean).abs() <= limit
+        (linear.std_dev() - self.std_dev).abs() <= rel_tol * self.std_dev
     }
 }
 
