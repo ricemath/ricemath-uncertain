@@ -507,7 +507,7 @@ mod mutants_math {
         )
     }
     // Independent convergent harmonic limit, extrapolated in 1/N; no Bernoulli series.
-    fn harmonic_reference(x: f64) -> f64 {
+    pub(super) fn harmonic_reference(x: f64) -> f64 {
         let ln_two = include_str!("../tests/fixtures/math_o.jsonl")
             .lines()
             .skip(1)
@@ -664,5 +664,57 @@ mod mutants_math {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod scratch {
+    use super::*;
+    fn series(x: f64, flip: usize) -> f64 {
+        let d = x - DIGAMMA_ROOT_HI - DIGAMMA_ROOT_LO;
+        let mut a = 0.0;
+        for i in (0..16).rev() {
+            let c = DIGAMMA_ROOT_SERIES[i];
+            a = a * d + if i == flip { -c } else { c };
+        }
+        a * d
+    }
+    fn tail(mut x: f64, mutate: bool) -> f64 {
+        let mut cor = 0.0;
+        while x < 16.0 {
+            cor -= 1.0 / x;
+            x += 1.0;
+        }
+        let z = 1.0 / x / x;
+        let inner = if mutate { z / (3617.0 / 8160.0) } else { z * (3617.0 / 8160.0) };
+        let s = z * (1.0/12.0 - z * (1.0/120.0 - z * (1.0/252.0 - z * (1.0/240.0 - z * (1.0/132.0 - z * (691.0/32760.0 - z * (1.0/12.0 - inner)))))));
+        cor + libm::log(x) - 0.5 / x - s
+    }
+    #[test]
+    fn scratch_search() {
+        for e in [DIGAMMA_ROOT_HI - 0.0625, DIGAMMA_ROOT_HI + 0.0625] {
+            println!("edge {e:?} real {:?} mutant {:?} ref {:?}", digamma(e), series(e, 99), mutants_math::harmonic_reference(e));
+        }
+        let find = |name: &str, start: f64, step: f64, f: &dyn Fn(f64) -> (f64, f64)| {
+            let (mut n, mut tried) = (0, 0);
+            for i in 0..4_000_000u32 {
+                let x = start + f64::from(i) * step;
+                let (a, b) = f(x);
+                assert_eq!(a.to_bits(), digamma(x).to_bits());
+                if a != b {
+                    tried += 1;
+                    if a == mutants_math::harmonic_reference(x) {
+                        println!("{name} {x:?} tried {tried}");
+                        n += 1;
+                    }
+                    if n == 3 || tried == 60 { break; }
+                }
+            }
+            println!("{name} done {n} of {tried}");
+        };
+        let start = DIGAMMA_ROOT_HI - 0.0624;
+        find("f13", start, 0.1248 / 4e6, &|x| (series(x, 99), series(x, 13)));
+        find("f15", start, 0.1248 / 4e6, &|x| (series(x, 99), series(x, 15)));
+        find("tail", 16.0, 1.0 / 1048576.0, &|x| (tail(x, false), tail(x, true)));
     }
 }
