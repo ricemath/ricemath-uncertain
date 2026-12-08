@@ -19,7 +19,7 @@ from ._native import lib
 
 def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
     def method(self: Uncertain) -> Uncertain:
-        return self._call(name, self._handle)
+        return self._call(name, self._as_parameter_)
 
     method.__doc__ = f"Apply native {name}, retaining correlations."
     return method
@@ -33,6 +33,10 @@ class Uncertain:
         handle = c.c_void_p()
         check(lib.rm_uncertain_new(nominal, std_dev, c.byref(handle)))
         self._attach(handle)
+
+    @property
+    def _as_parameter_(self) -> c.c_void_p:
+        return self._handle
 
     def _attach(self, handle: c.c_void_p) -> None:
         self._handle = handle
@@ -71,7 +75,7 @@ class Uncertain:
 
     def copy(self) -> Uncertain:
         """Clone the handle, retaining all correlations."""
-        return self._call("clone", self._handle)
+        return self._call("clone", self._as_parameter_)
 
     def __copy__(self) -> Uncertain:
         return self.copy()
@@ -147,25 +151,25 @@ class Uncertain:
             temporary._dispose()
 
     def __neg__(self) -> Uncertain:
-        return self._call("neg", self._handle)
+        return self._call("neg", self._as_parameter_)
 
     def __abs__(self) -> Uncertain:
-        return self._call("abs", self._handle)
+        return self._call("abs", self._as_parameter_)
 
     def log(self, base: float) -> Uncertain:
         """Take the logarithm with a constant base."""
-        return self._call("log", self._handle, base)
+        return self._call("log", self._as_parameter_, base)
 
     def powf(self, exponent: float) -> Uncertain:
         """Raise to a constant real exponent."""
-        return self._call("powf", self._handle, exponent)
+        return self._call("powf", self._as_parameter_, exponent)
 
     def powi(self, exponent: int) -> Uncertain:
         """Raise to a signed 32-bit integer exponent."""
         if not -(2**31) <= exponent < 2**31:
             message = "exponent must fit int32_t"
             raise OverflowError(message)
-        return self._call("powi", self._handle, exponent)
+        return self._call("powi", self._as_parameter_, exponent)
 
     def pow(self, other: Uncertain) -> Uncertain:
         """Apply native pow with a correlated operand."""
