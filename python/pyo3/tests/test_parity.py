@@ -3,11 +3,11 @@
 import inspect
 from collections.abc import Callable
 
-import pyrmuncertain
+import pyrmathuncertain
 import pytest
-from pyrmuncertain import _ctypes as ctypes
-from pyrmuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
-from pyrmuncertain._errors import _ERRORS
+from pyrmathuncertain import _ctypes as ctypes
+from pyrmathuncertain import _native_pyo3 as native  # pyright: ignore[reportMissingModuleSource]
+from pyrmathuncertain._errors import _ERRORS
 
 PUBLIC = sorted(set(ctypes.__all__) - {"__version__"})
 ERRORS = [name for name in PUBLIC if name.endswith("Error")]
@@ -50,6 +50,6 @@ def test_same_error_classes(name: str) -> None:
 
 
 def test_package_uses_pyo3() -> None:
-    """Given the compiled module is importable, when pyrmuncertain loads, then it is in use."""
-    assert pyrmuncertain.Uncertain is native.Uncertain
-    assert pyrmuncertain.UncertainError is native.UncertainError
+    """Given the compiled module is importable, when pyrmathuncertain loads, then it is in use."""
+    assert pyrmathuncertain.Uncertain is native.Uncertain
+    assert pyrmathuncertain.UncertainError is native.UncertainError

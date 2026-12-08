@@ -1,0 +1,26 @@
+id: correlation_matrix
+status: proposed
+kind: convenience
+name: correlation_matrix
+signature: "pub fn correlation_matrix(values: &[Uncertain]) -> Vec<Vec<f64>>"
+summary: Correlation matrix of many results; the normalised form of covariance_matrix.
+semantics:
+  - "Entry (i, j) equals correlation(values[i], values[j]) of 0.1."
+  - "The matrix is symmetric; the diagonal is 1 where the std dev is not 0."
+  - "Empty input gives an empty matrix."
+errors: "None; a zero std dev gives the rule chosen under open (NaN or 1 on the diagonal, NaN off it)."
+sources:
+  - source: uncertainties 3.2.4 (BSD-3-Clause)
+    locator: uncertainties/core.py:214 correlation_matrix
+    read: direct
+routes: [X, O, P]
+tolerance: "In the header of the new fixture, written by its generator."
+cases:
+  - independent inputs (identity matrix)
+  - results sharing inputs (x, x + y, x * y)
+  - an exact value among the inputs (zero std dev)
+  - correlated inputs from correlated_values
+bindings: [capi, wasm, go, go/cgo, python/pyrmathuncertain, python/pyo3]
+size: "Rust 1 row; bindings grouped with correlated_values_norm"
+open:
+  - "Diagonal and off-diagonal value when a std dev is 0."

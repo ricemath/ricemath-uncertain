@@ -72,7 +72,8 @@ impl Uncertain {
     /// [`correlated_values`] for correlated inputs. For `f32`, use [`crate::UncertainN`].
     ///
     /// # Errors
-    /// A NaN or negative deviation returns `Err(UncertainError::InvalidStdDev)`; `-0.0` returns `Ok`.
+    /// A NaN or negative deviation (including negative infinity) returns
+    /// `Err(UncertainError::InvalidStdDev)`; `-0.0` and positive infinity return `Ok`.
     /// Exhausted input identities return `Err(UncertainError::VarIdExhausted)`.
     ///
     /// # Examples

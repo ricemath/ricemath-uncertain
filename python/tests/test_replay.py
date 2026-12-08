@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 import pytest
 from replay_support import bits, case_result, evaluate, load_cases
 

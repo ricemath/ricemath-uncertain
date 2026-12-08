@@ -18,9 +18,6 @@ class MonteCarloResult(c.Structure):
     ]
 
 
-rm_uncertain_mc_result = MonteCarloResult
-
-
 def load() -> c.CDLL:
     """Load the selected shared library and set every function prototype."""
     filename = {

@@ -1,0 +1,25 @@
+id: std_score
+status: proposed
+kind: convenience
+name: Uncertain::std_score
+signature: "pub fn std_score(&self, value: f64) -> Result<f64, UncertainError>"
+summary: "(value - nominal) / std dev: how many std devs a value is from the nominal value."
+semantics:
+  - "Returns (value - self.nominal()) / self.std_dev()."
+  - "Sign: positive when value is above the nominal value."
+errors: "Std dev 0: Err (upstream raises ValueError); NaN std dev: the rule chosen under open."
+sources:
+  - source: uncertainties 3.2.4 (BSD-3-Clause)
+    locator: uncertainties/core.py:571 std_score
+    read: direct
+routes: [X, P]
+tolerance: "In the header of the new fixture, written by its generator."
+cases:
+  - value equal to the nominal value (score 0)
+  - values above and below
+  - exact value (std dev 0, error)
+  - result with NaN std dev (U4 of PLAN.md)
+bindings: [capi, wasm, go, go/cgo, python/pyrmathuncertain, python/pyo3]
+size: "Rust 1 row; bindings grouped with other scalar methods"
+open:
+  - "Error or NaN for a zero or NaN std dev; a new UncertainError variant is needed for Err."

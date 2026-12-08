@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-uncertain"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Measurement uncertainty and error propagation in Rust: GUM first-order propagation, covariance, correlation, and JCGM 101 Monte Carlo; f32/f64 and no_std."
@@ -9,8 +9,6 @@ readme = "README.md"
 keywords = ["uncertainty", "error-propagation", "measurement", "gum", "metrology"]
 categories = ["science", "mathematics", "no-std"]
 repository = "https://github.com/ricemath/ricemath-uncertain-rust"
-# Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
-publish = false
 # The files of the package (cargo package --list).
 include = [
     "/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE-MIT",

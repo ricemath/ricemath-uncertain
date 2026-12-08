@@ -193,6 +193,61 @@ mod tests {
         }
     }
 
+    /// The number with exactly the bits of `set`.
+    fn with_bits(set: &[u32]) -> u64 {
+        set.iter().fold(0, |x, &b| x | (1_u64 << b))
+    }
+
+    #[test]
+    fn split_keeps_every_element_once() {
+        let s = [1_u8, 2, 3, 4, 5];
+        assert_eq!(split(&s, 4), (&s[..4], &s[4..]));
+        assert_eq!(split(&s, 0), (&[][..], &s[..]));
+        assert_eq!(split(&s, 5), (&s[..], &[][..]));
+        // A cut past the end gives all of the slice as the head and an empty tail.
+        assert_eq!(split(&s, 6), (&s[..], &[][..]));
+        assert_eq!(split::<u8>(&[], 0), (&[][..], &[][..]));
+    }
+
+    #[test]
+    fn split_mut_keeps_every_element_once() {
+        let mut s = [1_u8, 2, 3, 4, 5];
+        let (h, t) = split_mut(&mut s, 4);
+        assert_eq!((&*h, &*t), (&[1, 2, 3, 4][..], &[5][..]));
+        h[0] = 9;
+        t[0] = 8;
+        assert_eq!(s, [9, 2, 3, 4, 8]);
+        let (h, t) = split_mut(&mut s, 0);
+        assert_eq!((h.len(), t.len()), (0, 5));
+        let (h, t) = split_mut(&mut s, 5);
+        assert_eq!((h.len(), t.len()), (5, 0));
+        // A cut past the end gives all of the slice as the head and an empty tail.
+        let (h, t) = split_mut(&mut s, 6);
+        assert_eq!((&*h, t.len()), (&[9, 2, 3, 4, 8][..], 0));
+    }
+
+    #[test]
+    fn detected_reports_the_cpu() {
+        assert_eq!(detected(), std::is_x86_feature_detected!("avx2"));
+    }
+
+    /// xorshift64 with shifts 13, 7, 17 is linear over GF(2): each step is a symmetric
+    /// difference of bit sets. The expected values below are those set operations, worked
+    /// by hand. The seed makes all three steps have common bits, so an `|=` differs.
+    #[test]
+    fn rng_is_xorshift64_13_7_17() {
+        // Seed 1: {0} -> {0, 13} -> {0, 6, 13} -> {0, 6, 13, 17, 23, 30}.
+        assert_eq!(Rng(1).next(), with_bits(&[0, 6, 13, 17, 23, 30]));
+        // Seed {0, 13, 20, 37}:
+        // << 13 gives {0, 20, 26, 33, 37, 50} (13 is common);
+        // >> 7 gives {0, 13, 19, 20, 30, 33, 37, 43, 50} (26 is common);
+        // << 17 gives the set below (30, 37 and 50 are common).
+        let mut r = Rng(with_bits(&[0, 13, 20, 37]));
+        let want = with_bits(&[0, 13, 17, 19, 20, 33, 36, 43, 47, 54, 60]);
+        assert_eq!(r.next(), want);
+        assert_eq!(r.0, want);
+    }
+
     macro_rules! suite {
         ($m:ident, $t:ty, $from:expr, $nf:ident, $cb:ident, $cs:ident) => {
             mod $m {

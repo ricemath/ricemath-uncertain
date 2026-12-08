@@ -270,6 +270,27 @@ pub(crate) fn d_erfc<T: Float>(x: T) -> (T, T) {
     (T::erfc(x), -d_erf(x).1)
 }
 
+const DIGAMMA_ROOT_HI: f64 = 1.461_632_144_968_362_2;
+const DIGAMMA_ROOT_LO: f64 = 9.549_995_429_965_697e-17;
+const DIGAMMA_ROOT_SERIES: [f64; 16] = [
+    0.967_672_245_447_621_2,
+    -0.442_763_168_983_592_1,
+    0.258_499_760_955_651,
+    -0.163_942_705_442_406_52,
+    0.107_824_050_691_262_37,
+    -0.072_199_561_256_454_71,
+    0.048_804_288_164_143_11,
+    -0.033_161_126_474_847_36,
+    0.022_597_648_232_218_104,
+    -0.015_424_765_904_948_96,
+    0.010_538_791_616_612_175,
+    -0.007_204_534_386_356_869,
+    0.004_926_781_395_729_853,
+    -0.003_369_801_655_439_328,
+    0.002_305_126_326_734_928,
+    -0.001_576_936_771_430_197_2,
+];
+
 // Logarithmic derivative of gamma: recurrence to a positive asymptotic region,
 // followed by the Bernoulli series through x^-16. Reflection bounds work for
 // large negative arguments; reduction before sin/cos preserves pole distance.
@@ -281,6 +302,19 @@ fn digamma<T: Float>(mut x: T) -> T {
         let r = x - T::round(x);
         return digamma(k::<T>(1.0) - x)
             - k::<T>(PI) * T::cos(k::<T>(PI) * r) / T::sin(k::<T>(PI) * r);
+    }
+    // Near the positive root x0 the recurrence below cancels to a small result (SVERIF F2);
+    // a Taylor series about x0 keeps the relative error near one ulp. x0 = ROOT_HI + ROOT_LO
+    // and the coefficients psi^(n)(x0) / n! come from mpmath 1.3.0 at 50 digits. The split
+    // of x0 needs f64 precision, so f32 keeps the recurrence.
+    let d = x - k(DIGAMMA_ROOT_HI);
+    if T::EPSILON < k(1e-10) && T::fabs(d) < k(0.0625) {
+        let d = d - k(DIGAMMA_ROOT_LO);
+        let sum = DIGAMMA_ROOT_SERIES
+            .iter()
+            .rev()
+            .fold(k::<T>(0.0), |acc, &c| acc * d + k(c));
+        return sum * d;
     }
     let mut correction = k::<T>(0.0);
     while x < k(16.0) {
@@ -531,6 +565,29 @@ mod mutants_math {
                 assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
             }
         }
+    }
+    // Row 14: the high-order root-series terms matter most at the edge of the series window
+    // (|x - x0| just below 1/16), so check both edges against the harmonic limit.
+    #[test]
+    fn digamma_root_series_window_edges_against_harmonic_limit() {
+        // Inputs and ulp bounds are specified in docs/mutants/14-math.md.
+        let mut checked = 0;
+        for line in include_str!("../docs/mutants/14-math.md").lines() {
+            if let Some(probe) = line.strip_prefix("window-probe: ") {
+                let (input, bound) = probe.split_once(' ').unwrap();
+                let x: f64 = input.parse().unwrap();
+                let bound: f64 = bound.parse().unwrap();
+                assert!(
+                    (x - DIGAMMA_ROOT_HI).abs() < 0.0625,
+                    "x={x} is outside the window"
+                );
+                let expected = harmonic_reference(x);
+                let ulp = (f64::from_bits(expected.to_bits() + 1) - expected).abs();
+                assert!((digamma(x) - expected).abs() <= bound * ulp, "x={x}");
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 4);
     }
     #[test]
     fn digamma_rounding_against_oracle_quotients() {

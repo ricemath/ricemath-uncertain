@@ -19,7 +19,7 @@ from ._native import lib
 
 def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
     def method(self: Uncertain) -> Uncertain:
-        return self._call(name, self._handle)
+        return self._call(name, self._as_parameter_)
 
     method.__doc__ = f"Apply native {name}, retaining correlations."
     return method
@@ -75,7 +75,7 @@ class Uncertain:
 
     def copy(self) -> Uncertain:
         """Clone the handle, retaining all correlations."""
-        return self._call("clone", self._handle)
+        return self._call("clone", self._as_parameter_)
 
     def __copy__(self) -> Uncertain:
         return self.copy()
@@ -83,15 +83,15 @@ class Uncertain:
     def _binary(
         self, other: object, name: str, *, reverse: bool = False
     ) -> Uncertain | NotImplementedType:
-        if not isinstance(other, (Uncertain, Real)):
+        if isinstance(other, Uncertain):
+            return self._combine(other, name, reverse=reverse)
+        if not isinstance(other, Real):
             return NotImplemented
-        temporary = None if isinstance(other, Uncertain) else Uncertain.exact(float(other))
-        operand = other if temporary is None else temporary
+        temporary = Uncertain.exact(float(other))
         try:
-            return self._combine(operand, name, reverse=reverse)
+            return self._combine(temporary, name, reverse=reverse)
         finally:
-            if temporary is not None:
-                Uncertain._dispose(temporary)
+            Uncertain._dispose(temporary)
 
     def _dispose(self) -> None:
         self._finalizer()
@@ -151,25 +151,25 @@ class Uncertain:
             temporary._dispose()
 
     def __neg__(self) -> Uncertain:
-        return self._call("neg", self._handle)
+        return self._call("neg", self._as_parameter_)
 
     def __abs__(self) -> Uncertain:
-        return self.abs()
+        return self._call("abs", self._as_parameter_)
 
     def log(self, base: float) -> Uncertain:
         """Take the logarithm with a constant base."""
-        return self._call("log", self._handle, base)
+        return self._call("log", self._as_parameter_, base)
 
     def powf(self, exponent: float) -> Uncertain:
         """Raise to a constant real exponent."""
-        return self._call("powf", self._handle, exponent)
+        return self._call("powf", self._as_parameter_, exponent)
 
     def powi(self, exponent: int) -> Uncertain:
         """Raise to a signed 32-bit integer exponent."""
         if not -(2**31) <= exponent < 2**31:
             message = "exponent must fit int32_t"
             raise OverflowError(message)
-        return self._call("powi", self._handle, exponent)
+        return self._call("powi", self._as_parameter_, exponent)
 
     def pow(self, other: Uncertain) -> Uncertain:
         """Apply native pow with a correlated operand."""

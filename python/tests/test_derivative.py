@@ -4,7 +4,7 @@ import json
 import math
 import struct
 
-import pyrmuncertain as u
+import pyrmathuncertain as u
 import pytest
 from replay_support import ROOT, evaluate, load_cases
 

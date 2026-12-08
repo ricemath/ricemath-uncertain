@@ -56,7 +56,7 @@ def monte_carlo(
     failure = _CallbackFailure()
 
     @rm_uncertain_mc_fn
-    def callback(values: c.POINTER(c.c_double), n: int, _data: c.c_void_p) -> float:
+    def callback(values: c._Pointer[c.c_double], n: int, _data: c.c_void_p) -> float:
         if failure.error is None:
             with failure:
                 result = f(tuple(values[i] for i in range(n)))

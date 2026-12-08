@@ -1,52 +1,35 @@
 # ricemath-uncertain
 
-<!-- factory-progress:start -->
-## Factory progress
+This crate calculates measurement uncertainty and error propagation for engineers and scientists.
+It uses GUM first-order propagation with correlation tracking.
+It also uses JCGM 101 Monte Carlo propagation of distributions.
 
-Updated: 2026-12-07 18:51:49 UTC
-Development branch: `dev-003`
-Commits main..dev-003: 97
-Commits to the 500 close: 403
+- It supports `no_std` without the default feature `std`.
+- `UncertainN` uses no allocation.
+- The default build has no unsafe code.
+- `UncertainN` supports `f32` and `f64`. `Uncertain` uses `f64`.
+- All transcendental math goes through `libm`, so results have the same bits on every platform.
 
-| Done | Ready | Blocked | In work |
-| ---: | ---: | ---: | ---: |
-| 122 | 1 | 1 | 1 |
+## Install
 
-Last 10 merged tasks:
-- None recorded.
-
-In work now:
-- `UNCERTAIN-OWNER-FIX-CRATES-IO-PACKAGE-AND-RELEASE-WORKFLOW`
-
-Last cycle close: none recorded.
-<!-- factory-progress:end -->
-
-Compute measurement uncertainty and error propagation in Rust for engineers and scientists, using GUM first-order propagation with correlation tracking and JCGM 101 Monte Carlo propagation of distributions.
-
-## What you can compute
-
-- [Propagate measurement uncertainty through arithmetic](docs/guide/propagate-measurement-uncertainty.md), keeping correlations between results from shared inputs.
-- [Compute covariance and construct correlated inputs](docs/guide/compute-covariance-and-correlated-inputs.md) with Cholesky factorization.
-- [Propagate uncertainty through math functions](docs/guide/propagate-uncertainty-through-math-functions.md), including logarithms, powers, trigonometry, error functions, and gamma.
-- [Check linear propagation with Monte Carlo](docs/guide/check-uncertainty-with-monte-carlo.md) for normally distributed inputs.
-- [Propagate uncertainty without an allocator](docs/guide/propagate-uncertainty-without-alloc.md) using fixed-size `f32` or `f64` values and batch arithmetic.
-
-- [Propagate uncertainty over slices with batch functions](docs/guide/propagate-uncertainty-over-slices-with-batch-functions.md) with `add_batch`, `mul_batch` and `variance_batch`.
-
-See the [guide index](docs/guide/index.md) for a "Which function do I need?" map.
-
-## Install and propagate measurement uncertainty
-
-Version 0.1.0 is not published yet. After publication, add this dependency under `[dependencies]`:
-
-```toml
-ricemath-uncertain = "0.1.0"
+```sh
+cargo add ricemath-uncertain
 ```
 
-For the current checkout, use a Cargo path dependency on its directory instead.
-This quick start propagates independent length and width uncertainties into area.
-Lengths and standard deviations are in metres; area and its standard deviation are in square metres.
-The repeated input also demonstrates cancellation and shared covariance.
+Or add this line under `[dependencies]` in `Cargo.toml`:
+
+```toml
+ricemath-uncertain = "0.1"
+```
+
+For `no_std`, set `default-features = false`.
+
+## Example
+
+This example propagates independent length and width uncertainties into an area.
+Lengths and their standard deviations are in metres.
+The area and its standard deviation are in square metres.
+The repeated input shows cancellation. The sum shows shared covariance.
 
 ```rust
 # #[cfg(feature = "alloc")]
@@ -67,18 +50,29 @@ assert_eq!(covariance(&length, &sum), length.variance());
 # fn main() {}
 ```
 
-Cloning an `Uncertain` preserves input identities. Separate calls to `Uncertain::new` create independent inputs.
-Arithmetic supports `+`, `-`, `*`, `/`, and negation with uncertain values and scalars.
-Use Monte Carlo to check the linear approximation when the model varies nonlinearly across the input distributions.
+A clone of an `Uncertain` keeps its input identities.
+Each call to `Uncertain::new` creates an independent input.
+You can use `+`, `-`, `*`, `/` and negation with uncertain values and scalars.
+The model can be nonlinear across the input distributions.
+In that condition, use Monte Carlo to check the linear approximation.
 
-A pure Go port is in `go/` (package `uncertain`, standard library only); see [docs/go.md](docs/go.md).
+## What you can calculate
 
-## Find a function and its units
+- [Propagate measurement uncertainty through arithmetic](docs/guide/propagate-measurement-uncertainty.md). Results from shared inputs stay correlated.
+- [Compute covariance and construct correlated inputs](docs/guide/compute-covariance-and-correlated-inputs.md) with Cholesky factorization.
+- [Propagate uncertainty through math functions](docs/guide/propagate-uncertainty-through-math-functions.md): logarithms, powers, trigonometry, error functions and gamma.
+- [Check linear propagation with Monte Carlo](docs/guide/check-uncertainty-with-monte-carlo.md) for normally distributed inputs.
+- [Propagate uncertainty without an allocator](docs/guide/propagate-uncertainty-without-alloc.md) with fixed-size `f32` or `f64` values and batch arithmetic.
+- [Propagate uncertainty over slices](docs/guide/propagate-uncertainty-over-slices-with-batch-functions.md) with `add_batch`, `mul_batch` and `variance_batch`.
 
-The table lists every free function re-exported by `src/lib.rs`, including optional features.
-The crate stores numbers without unit types: choose consistent units yourself.
-Here `U` and `V` mean the units of two inputs; `1` means dimensionless.
-Returned uncertainties have the same units as their nominal values.
+The [guide index](docs/guide/index.md) has a "Which function do I need?" map.
+
+## Functions and units
+
+The table lists each free function that the crate root exports, with the optional features.
+The crate has no unit types. Use consistent units.
+`U` and `V` are the units of two inputs. `1` means dimensionless.
+A returned uncertainty has the same units as its nominal value.
 
 | Function | Returns (units) | Main inputs (units) | Note |
 |---|---|---|---|
@@ -98,23 +92,31 @@ Returned uncertainties have the same units as their nominal values.
 | `variance_batch` | Writes variances (`U²`); `Result<(), BatchError>` | `UncertainN` slice (`U`), scalar output (`U²`) | No feature required; one variance per lane. |
 | `batch_kernel` | Kernel name (text; no units) | None | Reports scalar, x86-64-v3 AVX2, or aarch64 NEON kernel. |
 
-For constructors and associated methods, start with `Uncertain` (`alloc`, `f64`) or `UncertainN<T, N>` (all feature sets).
-Both expose `nominal`, `std_dev`, `variance`, and `derivatives`.
-Nominals and deviations use the quantity's units, variances use squared units, and derivatives use output units divided by input units.
-`UncertainN` also exposes `covariance` and `correlation` as methods.
-Its `input(index, nominal, std_dev)` declares shared inputs by index; keep indices and their deviations consistent across a calculation.
+Use `Uncertain` (feature `alloc`, `f64`) or `UncertainN<T, N>` (all feature sets).
+Both have `nominal`, `std_dev`, `variance` and `derivatives`.
+Nominals and deviations use the units of the quantity. Variances use squared units.
+Derivatives use output units divided by input units.
+`UncertainN` also has the methods `covariance` and `correlation`.
+`UncertainN::input(index, nominal, std_dev)` declares a shared input by its index.
+Keep each index and its deviation the same through a calculation.
 
-Both types provide `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, `log2`, `log`, `sqrt`, `cbrt`, `powi`, `powf`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `abs`, and `hypot`.
-`UncertainN` provides `erf`, `erfc`, and `gamma` as methods; `Uncertain` uses the free functions above.
-Trigonometric inputs and inverse-trigonometric outputs use radians; logarithms, exponentials, hyperbolic functions, and special functions use dimensionless arguments.
-Powers and roots transform the units; `abs` and `hypot` preserve them, and `atan2` takes inputs with the same units.
-See [derivative domains](docs/derivatives.md) for individual method rules.
+Both types have these methods: `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, `log2`, `log`, `sqrt`, `cbrt`, `powi`, `powf`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `abs` and `hypot`.
+`UncertainN` has `erf`, `erfc` and `gamma` as methods. For `Uncertain`, use the free functions.
 
-## Handle errors and choose a floating-point type
+- Trigonometric inputs and inverse trigonometric outputs use radians.
+- Logarithms, exponentials, hyperbolic functions and special functions use dimensionless arguments.
+- Powers and roots change the units.
+- `abs` and `hypot` keep the units.
+- `atan2` takes two inputs with the same units.
+
+The [derivative domains](docs/derivatives.md) give the rules for each method.
+
+## Errors and number types
 
 `Uncertain::new` returns `UncertainError::InvalidStdDev` for a negative or NaN standard deviation.
-Negative zero is accepted. Positive infinity is accepted, but may produce nonfinite propagated results.
-`Uncertain::new` and `correlated_values` can return `VarIdExhausted` if independent input identities are exhausted.
+It accepts negative zero.
+It accepts positive infinity, but the propagated results can be nonfinite.
+`Uncertain::new` and `correlated_values` can return `VarIdExhausted` when no input identity is left.
 `Uncertain::exact` creates a value with no uncertain inputs.
 
 `correlated_values` returns these `UncertainError` variants:
@@ -126,71 +128,119 @@ Negative zero is accepted. Positive infinity is accepted, but may produce nonfin
 | `NotSymmetric` | Covariance must be symmetric within the documented tolerance. |
 | `NotPositiveSemidefinite` | Cholesky residuals must satisfy the positive semidefinite check. |
 
-Empty inputs and singular positive semidefinite matrices are accepted.
-The matrix-relative tolerance and residual rules are in [the core specification](docs/core-spec.md).
-`UncertainN::input` returns `None` for an index outside `0..N`, a negative deviation, or a NaN deviation.
-`UncertainN::correlated` returns `None` for a nonfinite, asymmetric, or non-positive-semidefinite covariance matrix.
-Its type-dependent tolerance is in [the f32 specification](docs/f32.md).
-Batch functions return `BatchError::LengthMismatch` before writing output if slice lengths differ; empty slices are valid.
+It accepts empty inputs and singular positive semidefinite matrices.
+The [core specification](docs/core-spec.md) gives the matrix-relative tolerance and residual rules.
 
-Math domain errors do not return `UncertainError`: nominal results follow `libm`, and undefined derivatives propagate NaN uncertainty.
-For example, an uncertain `sqrt` at zero has an undefined derivative.
-`monte_carlo` returns NaN summary fields for zero samples or an unfactorable input covariance matrix.
-Its standard deviation uses the sample divisor `samples - 1`; one sample therefore gives NaN standard deviation.
-Monte Carlo supports normal input distributions only; its output is a sample summary, not a general accuracy guarantee.
+`UncertainN::input` returns `None` for an index outside `0..N`, or a negative or NaN deviation.
+`UncertainN::correlated` returns `None` for a nonfinite, asymmetric or non-positive-semidefinite covariance matrix.
+The [f32 specification](docs/f32.md) gives its tolerance for each type.
+
+Batch functions return `BatchError::LengthMismatch` when slice lengths differ.
+They return it before they write output. Empty slices are valid.
+
+Math domain errors do not return `UncertainError`.
+The nominal results follow `libm`. An undefined derivative gives a NaN uncertainty.
+For example, `sqrt` of an uncertain zero has an undefined derivative.
+
+`monte_carlo` returns NaN summary fields for zero samples.
+It does the same for an input covariance matrix that it cannot factor.
+Its standard deviation uses the sample divisor `samples - 1`.
+Thus one sample gives a NaN standard deviation.
+Monte Carlo supports normal input distributions only.
+Its output is a sample summary. It is not a general accuracy guarantee.
 
 | Feature selection | Available types and functions |
 |---|---|
-| Default `std` | Enables `alloc`; `Uncertain` and the allocated root functions use `f64`. |
-| `default-features = false` | `no_std`, no allocator; `UncertainN<f32, N>`, `UncertainN<f64, N>`, and batch functions. |
-| No defaults, `features = ["alloc"]` | `no_std` with an allocator; also enables `Uncertain` and allocated root functions. |
-| `features = ["mc"]` | Enables `alloc`, `monte_carlo`, and `McResult`; can also be used without `std`. |
+| Default `std` | Turns on `alloc`. `Uncertain` and the root functions that allocate use `f64`. |
+| `default-features = false` | `no_std`, no allocator: `UncertainN<f32, N>`, `UncertainN<f64, N>` and batch functions. |
+| No defaults, `features = ["alloc"]` | `no_std` with an allocator: also `Uncertain` and the root functions that allocate. |
+| `features = ["mc"]` | Turns on `alloc`, `monte_carlo` and `McResult`. It also works without `std`. |
 
-`UncertainN` tracks at most `N` declared inputs without allocation.
-All transcendental math goes through `libm`, the only library dependency.
-The [f32 replay rule](docs/f32.md) distinguishes input rounding from arithmetic error; do not apply the f64 tolerances to f32.
+`UncertainN` tracks a maximum of `N` declared inputs.
+The library depends on `libm` and `ricemath-core`.
+The [f32 replay rule](docs/f32.md) separates input rounding from arithmetic error.
+Do not apply the `f64` tolerances to `f32`.
 
-## Check accuracy and validation coverage
+## Accuracy and validation
 
-[The validation report](docs/validation-report.json) records `Uncertain` f64 replay against route X (`uncertainties` 3.2.4, binary64) and independent route O (mpmath 1.3.0 derivatives at 50 decimal digits).
-Each route has 2,048 arithmetic cases and 2,494 math cases; math includes 14 undefined-derivative endpoints, with 232 named components skipped only on route X.
-Largest recorded relative errors are arithmetic X `2.12e-15`, arithmetic O `3.16e-15`, math X `9.53e-11`, and math O `9.42e-14`.
-The metric takes the largest error over nominal values, standard deviations, and derivatives, using absolute error when the reference is zero; these are fixture results, not bounds for every input.
-The gate regenerates the report and checks fixture-header tolerances; [route exclusions](docs/oracle-math.md#replay-contract), [function validation](docs/validation/README.md), [fixed-size replay](docs/f32.md), and [Monte Carlo checks](docs/monte-carlo.md) explain the separate contracts.
+The [validation report](docs/validation-report.json) records a replay of `Uncertain` (`f64`) against two routes:
 
-## Batch API and SIMD
+- Route X: `uncertainties` 3.2.4, binary64.
+- Route O: independent mpmath 1.3.0 derivatives at 50 decimal digits.
 
-`add_batch`, `sub_batch`, `mul_batch`, `div_batch`, `covariance_batch`, and
-`variance_batch` work on slices of `UncertainN` without allocation, including
-without `std`. Mismatched slice lengths return `BatchError::LengthMismatch`.
-Results have the same bits as the scalar operators.
+Each route has 2,048 arithmetic cases and 2,494 math cases.
+The math cases include 14 endpoints with an undefined derivative.
+Only route X skips 232 named components.
 
-The default build uses scalar kernels and forbids unsafe code; enable the opt-in SIMD kernels with `cargo add ricemath-uncertain --features simd`, which compiles unsafe code only in `src/simd/`.
-With `simd`, the x86-64-v3 AVX2 kernel is chosen at run time; aarch64 uses NEON. Other targets
-use the scalar kernel, as does `no_std` without the required target feature.
-The libm functions stay scalar. Set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`
-to force the scalar kernel. See [measured benchmarks](docs/benchmarks.md).
+| Cases | Largest relative error, route X | Largest relative error, route O |
+|---|---|---|
+| Arithmetic | `2.12e-15` | `3.16e-15` |
+| Math | `9.53e-11` | `9.42e-14` |
 
-## Use other languages
+The error is the largest one over nominal values, standard deviations and derivatives.
+It is an absolute error when the reference is zero.
+These are fixture results. They are not bounds for each input.
+The repository checks make the report again and check the tolerances in the fixture headers.
 
-- C: [C library and C99 header](docs/c-api.md) in [capi/](capi/).
-- JavaScript and WebAssembly: [build and wrapper instructions](docs/wasm.md) for [wasm/](wasm/) and [wasm/js/](wasm/js/).
-- [Excel add-in](docs/excel.md)
-- [Excel XLL](docs/excel-xll.md)
-- Go: [standard-library-only Go module](go/) ports the public API.
-- MATLAB/Octave: functions over the C library; see [docs/matlab.md](docs/matlab.md).
-- Perl: [docs/perl.md](docs/perl.md) describes the pure-Perl dist in [perl/](perl/).
+These documents give the separate contracts: [route exclusions](docs/oracle-math.md#replay-contract), [function validation](docs/validation/README.md), [fixed-size replay](docs/f32.md) and [Monte Carlo checks](docs/monte-carlo.md).
 
-## Python
+## Batch functions and SIMD
 
-The `pyrmuncertain` package in `python/` binds the whole C API with ctypes
-(standard library only), replayed bit for bit against the Rust core. It is not
-published. See [Python setup, API and example](docs/python.md).
-The `PyPI` package name is `pyrmuncertain` (platform wheels with the C library inside).
+`add_batch`, `sub_batch`, `mul_batch`, `div_batch`, `covariance_batch` and `variance_batch` work on slices of `UncertainN`.
+They do not allocate, and they work without `std`.
+Their results have the same bits as the scalar operators.
 
+The default build uses scalar kernels and forbids unsafe code.
+To turn on the SIMD kernels, run this command:
+
+```sh
+cargo add ricemath-uncertain --features simd
+```
+
+The `simd` feature compiles unsafe code only in `src/simd/`.
+On x86-64, it selects the x86-64-v3 AVX2 kernel at run time. On aarch64, it uses NEON.
+Other targets use the scalar kernel.
+`no_std` without the necessary target feature also uses the scalar kernel.
+The `libm` functions stay scalar.
+To force the scalar kernel, set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`.
+See the [measured benchmarks](docs/benchmarks.md).
+
+## Other languages
+
+### Python
+
+The repository of this crate also contains a binding over the C library for Python, the `PyPI` package `pyrmathuncertain`. Status: complete, not yet published. See [docs/python.md](docs/python.md).
+
+### C
+
+The repository of this crate also contains a binding over the C library for C, without `UncertainN`. Status: partial. See [docs/c-api.md](docs/c-api.md).
+
+### WebAssembly and JavaScript
+
+The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+
+### Go
+
+The repository of this crate also contains a port for Go, without the batch functions. Status: partial. See [docs/go.md](docs/go.md).
+
+### Perl
+
+The repository of this crate also contains a complete port for Perl. Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
+
+### Excel (Office add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (Office add-in). Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
+
+### Excel (XLL add-in)
+
+The repository of this crate also contains a binding over the C library for Excel (XLL add-in). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
+
+### MATLAB and Octave
+
+The repository of this crate also contains a binding over the C library for MATLAB and Octave. Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
 ## Citations and licence
 
-Read states identify the repository records used here; a missing source locator remains `missing`.
+The read state shows how the repository records each source. A missing locator stays `missing`.
 
 | Source | Locator | Recorded read state |
 |---|---|---|
