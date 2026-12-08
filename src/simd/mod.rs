@@ -143,22 +143,23 @@ dispatch! {
 mod tests {
     use super::*;
     use std::process::Command;
+    use std::string::String;
 
     /// The choice is cached once per process, so each value of the variable gets its own
     /// process: this test starts itself again with the kernel name that it expects.
     #[test]
     fn kernel_follows_the_environment() {
         #[cfg(target_arch = "x86_64")]
-        let (fast, vector) = (
-            avx2 as fn() -> bool,
+        let fast: fn() -> bool = avx2;
+        #[cfg(target_arch = "x86_64")]
+        let vector =
             if std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma") {
                 "x86-64-v3 avx2"
             } else {
                 "scalar"
-            },
-        );
+            };
         #[cfg(target_arch = "aarch64")]
-        let (fast, vector) = (neon as fn() -> bool, "aarch64 neon");
+        let (fast, vector): (fn() -> bool, _) = (neon, "aarch64 neon");
 
         if let Ok(want) = std::env::var("UNCERTAIN_TEST_KERNEL") {
             assert_eq!(kernel_name(), want);
@@ -172,7 +173,7 @@ mod tests {
         let runner = if cfg!(target_arch = "aarch64") {
             std::env::var("CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER").unwrap_or_default()
         } else {
-            std::string::String::new()
+            String::new()
         };
         for (value, want) in [
             (None, vector),
@@ -197,7 +198,7 @@ mod tests {
             let out = child.output();
             assert!(
                 out.as_ref().is_ok_and(|o| o.status.success()
-                    && std::string::String::from_utf8_lossy(&o.stdout).contains("1 passed")),
+                    && String::from_utf8_lossy(&o.stdout).contains("1 passed")),
                 "{value:?}: {out:?}"
             );
         }
