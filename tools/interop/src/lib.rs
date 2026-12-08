@@ -1,7 +1,6 @@
 //! Correlated uncertainty through the real `ricemath-fluid-twophase` and `ricemath-roots`
 //! crates, with the one shared number core. Example only: not part of any package.
-//!
-//! The functions here call the real crates. They do not write the formulas again.
+//! These functions call the real crates; they do not write the formulas again.
 
 use num_core::{Dual, Real};
 use ricemath_fluid_twophase::{
@@ -34,11 +33,8 @@ impl From<ricemath_roots::Error<f64>> for InteropError {
     }
 }
 
-/// The five steam-water results of the real crate, in fixture order.
-///
-/// `v` is `[x, rho_liquid, rho_gas, mu_liquid, mu_gas, slip]`. The results are the
-/// homogeneous void fraction, homogeneous density, `McAdams` viscosity, Lockhart-Martinelli
-/// parameter and slip void fraction.
+/// The five steam-water results of the real crate, in fixture order, from
+/// `v = [x, rho_liquid, rho_gas, mu_liquid, mu_gas, slip]`.
 ///
 /// # Errors
 /// Returns the first error of the real functions.
@@ -62,10 +58,8 @@ pub fn solve_root(p: f64) -> Result<f64, InteropError> {
     Ok(brent(|x: f64| x * x - p, 0.0, p.max(1.0), &Options::default())?.root)
 }
 
-/// The root of `x^2 - p = 0` with the derivatives of the dual `p` attached.
-///
-/// The solver runs in plain `f64`; the residual is calculated at that constant root with
-/// `p` dual, and `attach_derivative` gives the root its derivatives.
+/// The plain `f64` root, with the residual at that constant root and dual `p` given to
+/// `attach_derivative`.
 ///
 /// # Errors
 /// Returns the solver error, or [`InteropError::NoDerivative`] at a zero slope.
@@ -75,10 +69,8 @@ pub fn solved_root<const K: usize>(p: Dual<f64, K>) -> Result<Dual<f64, K>, Inte
     attach_derivative(root, x * x - p, 2.0 * root).ok_or(InteropError::NoDerivative)
 }
 
-/// The shared-p case: the solved root and the slip void fraction with slip `p`.
-///
-/// `v` is `[p, x, rho_liquid, rho_gas]`; the exact viscosities `mu` are
-/// `[mu_liquid, mu_gas]` (the slip void fraction does not use them).
+/// The shared-p case `[root, slip void fraction]` from `v = [p, x, rho_liquid, rho_gas]`
+/// and the exact viscosities `mu`.
 ///
 /// # Errors
 /// Returns the first error of the real calls.
@@ -107,12 +99,9 @@ pub fn steam_water_exact(v: [&Uncertain; 6]) -> Result<[Uncertain; 5], InteropEr
 pub fn steam_water_numeric(
     v: [&Uncertain; 6],
 ) -> Result<Vec<Uncertain>, NumericError<InteropError>> {
+    let pick = |a: [f64; 6], i: usize| steam_water(a).map(|o| o.get(i).copied().unwrap_or(f64::NAN));
     (0..5)
-        .map(|i| {
-            Uncertain::propagate_numeric(v, None, |a| {
-                steam_water(a).map(|o| o.get(i).copied().unwrap_or(f64::NAN))
-            })
-        })
+        .map(|i| Uncertain::propagate_numeric(v, None, |a| pick(a, i)))
         .collect()
 }
 
@@ -128,9 +117,6 @@ pub fn root_exact(p: &Uncertain) -> Result<Uncertain, InteropError> {
 ///
 /// # Errors
 /// Returns the solver error when a step leaves the range where `x^2 = p` has a root.
-pub fn root_numeric(
-    p: &Uncertain,
-    step: Option<f64>,
-) -> Result<Uncertain, NumericError<InteropError>> {
+pub fn root_numeric(p: &Uncertain, step: Option<f64>) -> Result<Uncertain, NumericError<InteropError>> {
     Uncertain::propagate_numeric([p], step.map(|h| [h]), |[q]| solve_root(q))
 }
