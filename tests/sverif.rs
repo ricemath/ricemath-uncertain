@@ -466,35 +466,35 @@ fn d2_11_fixed_size_matches_uncertain() {
     }
 }
 
-/// Standard normal CDF from the erf Taylor series (independent of the crate), |z| < 4.
-fn normal_cdf(z: f64) -> f64 {
-    let t = z / core::f64::consts::SQRT_2;
-    let (mut term, mut sum) = (t, t);
-    for n in 1..200 {
-        let k = f64::from(n);
-        term *= -t * t / k;
-        sum += term / (2.0 * k + 1.0);
-    }
-    0.5 + sum / core::f64::consts::PI.sqrt()
-}
-/// Standard normal quantile by bisection of `normal_cdf`.
-fn normal_quantile(p: f64) -> f64 {
-    let (mut lo, mut hi) = (-4.0, 4.0);
-    for _ in 0..100 {
-        let mid = f64::midpoint(lo, hi);
-        if normal_cdf(mid) < p {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    f64::midpoint(lo, hi)
-}
-
 #[cfg(feature = "mc")]
 mod mc_statements {
-    use super::{Lcg, inputs, normal_quantile};
+    use super::{Lcg, inputs};
     use ricemath_uncertain::{Uncertain, monte_carlo};
+
+    /// Standard normal CDF from the erf Taylor series (independent of the crate), |z| < 4.
+    fn normal_cdf(z: f64) -> f64 {
+        let t = z / core::f64::consts::SQRT_2;
+        let (mut term, mut sum) = (t, t);
+        for n in 1..200 {
+            let k = f64::from(n);
+            term *= -t * t / k;
+            sum += term / (2.0 * k + 1.0);
+        }
+        0.5 + sum / core::f64::consts::PI.sqrt()
+    }
+    /// Standard normal quantile by bisection of `normal_cdf`.
+    fn normal_quantile(p: f64) -> f64 {
+        let (mut lo, mut hi) = (-4.0, 4.0);
+        for _ in 0..100 {
+            let mid = f64::midpoint(lo, hi);
+            if normal_cdf(mid) < p {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        f64::midpoint(lo, hi)
+    }
 
     const SAMPLES: usize = 100_000;
 
