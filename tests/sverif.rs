@@ -1,4 +1,4 @@
-//! SVERIF-2: docs/sverif/dod.md checked at the fresh points of tools/sverif/fresh_points.py.
+//! SVERIF-2: docs/sverif/dod.md checked at the fresh points of `tools/sverif/fresh_points.py`.
 //! Tolerances come from the fixture headers (AGENTS.md 2.5) and docs/f32.md, not typed here.
 #![cfg(feature = "alloc")]
 #![allow(clippy::neg_cmp_op_on_partial_ord, reason = "NaN fails")]
@@ -176,11 +176,10 @@ fn d3_errors_and_edges() {
     for u in [lo.ln(), lo.sqrt(), hi.asin(), at(0.5).acosh(), hi.atanh()] {
         assert!(u.nominal().is_nan() && u.std_dev().is_nan());
     }
-    type U = UncertainN<f64, 2>;
     for (i, s) in [(2, 0.1), (0, -0.1), (0, f64::NAN)] {
-        assert!(U::input(i, 1.0, s).is_none());
+        assert!(UncertainN::<f64, 2>::input(i, 1.0, s).is_none());
     }
-    assert!(U::correlated([1.0, 2.0], [[1.0, 2.0], [2.0, 1.0]]).is_none());
+    assert!(UncertainN::<f64, 2>::correlated([1.0, 2.0], [[1.0, 2.0], [2.0, 1.0]]).is_none());
     let p = at(1.5).powi(0);
     assert_eq!((p.nominal(), p.std_dev()), (1.0, 0.0));
     let _ = at(1.5).powi(i32::MIN);
