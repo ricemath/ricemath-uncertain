@@ -98,8 +98,9 @@ def main() -> None:
             endpoint = index >= 80
             value = first_input(rng, function, index)
             second = second_input(function, index, value)
-            a, b = {"input": 0}, {"input": 1}
-            args = [a]
+            a: dict[str, object] = {"input": 0}
+            b: dict[str, object] = {"input": 1}
+            args: list[dict[str, object]] = [a]
             if function in ("atan2", "hypot", "pow"):
                 args.append(b)
             elif function in ("log", "powi", "powf"):
