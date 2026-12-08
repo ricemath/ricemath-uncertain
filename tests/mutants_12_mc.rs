@@ -115,8 +115,18 @@ fn draws_use_nominal_plus_scaled_normal() {
     assert_eq!((r.mean, r.std_dev, r.low, r.high), (4.5, 0.0, 4.5, 4.5));
     // Given scale 2 and scale 1 with the same seed, the draws differ by a factor 2
     // around the nominal, so the spreads have an exact ratio of two.
-    let one = monte_carlo(&[Uncertain::new(10.0, 1.0).unwrap()], |v| v[0] - 10.0, 64, 5);
-    let two = monte_carlo(&[Uncertain::new(10.0, 2.0).unwrap()], |v| v[0] - 10.0, 64, 5);
+    let one = monte_carlo(
+        &[Uncertain::new(10.0, 1.0).unwrap()],
+        |v| v[0] - 10.0,
+        64,
+        5,
+    );
+    let two = monte_carlo(
+        &[Uncertain::new(10.0, 2.0).unwrap()],
+        |v| v[0] - 10.0,
+        64,
+        5,
+    );
     assert!(one.std_dev > 0.1 && one.std_dev < 10.0);
     assert!((two.std_dev / one.std_dev - 2.0).abs() < 1e-12);
     assert!(one.low < 0.0 && one.high > 0.0);
@@ -129,7 +139,10 @@ fn large_sample_matches_unit_normal() {
     let r = monte_carlo(&[Uncertain::new(0.0, 1.0).unwrap()], |v| v[0], 20_000, 42);
     assert!(r.mean.abs() < 0.05, "{r:?}");
     assert!((r.std_dev - 1.0).abs() < 0.05, "{r:?}");
-    assert!((r.low + 1.96).abs() < 0.1 && (r.high - 1.96).abs() < 0.1, "{r:?}");
+    assert!(
+        (r.low + 1.96).abs() < 0.1 && (r.high - 1.96).abs() < 0.1,
+        "{r:?}"
+    );
     assert!(r.agrees_with(&Uncertain::new(0.0, 1.0).unwrap(), 0.05));
 }
 
