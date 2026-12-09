@@ -3605,3 +3605,11 @@ ok 29 - Given the results file, when replay runs, then bound rows match bits
 
 == XLL: UDF harness under wine
 wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/target/xll/wine'
+XLL replay: 18360 replayed, 4350 unregistered, 0 differences
+UNCERTAIN.COVARIANCE(x,x): 0.01
+UNCERTAIN.ERF(x): 0.84270079295 +/- 0.0415107497421
+UNCERTAIN.GAMMA(x): 1 +/- 0.0577215664902
+UNCERTAIN.CORRELATION(exact,exact): #NUM!
+XLL: 7 registrations, 0 failures
+
+GATE GREEN
