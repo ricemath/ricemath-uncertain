@@ -3,7 +3,7 @@
 // Run: node --test wasm/tests/package.mjs (wasm/build-npm.sh runs first when its output is missing).
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -45,6 +45,33 @@ test('package.json: no private key, version of the root Cargo.toml, files list',
   for (const file of ['uncertain.js', 'uncertain.d.ts', wasmName, 'README.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE']) {
     assert.ok(manifest.files.includes(file), `files list lacks ${file}`);
   }
+});
+
+test('package.json: repository, homepage, bugs and version name the root Cargo.toml repository', () => {
+  const cargo = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+  const repository = /^repository\s*=\s*"([^"]+)"/m.exec(cargo)?.[1];
+  assert.ok(repository, 'repository.url: root Cargo.toml has no repository field');
+  assert.equal(manifest.repository?.url, `git+${repository}.git`, 'repository.url must be "git+" + Cargo.toml repository + ".git"');
+  assert.equal(manifest.repository?.directory, 'wasm/js', 'repository.directory must be "wasm/js"');
+  assert.ok(typeof manifest.homepage === 'string' && manifest.homepage.startsWith(repository), 'homepage must start with the Cargo.toml repository');
+  assert.ok(typeof manifest.bugs?.url === 'string' && manifest.bugs.url.startsWith(repository), 'bugs.url must start with the Cargo.toml repository');
+  const cargoVersion = /^version\s*=\s*"([^"]+)"/m.exec(cargo)?.[1];
+  assert.equal(manifest.version, cargoVersion, 'version must equal the root Cargo.toml version');
+  assert.ok(Array.isArray(manifest.keywords) && manifest.keywords.includes('webassembly') && manifest.keywords.includes('wasm'), 'keywords must include webassembly and wasm');
+});
+
+test('tarball contains no file with the old repository name', () => {
+  const extract = join(work, 'unpacked');
+  execFileSync('mkdir', ['-p', extract]);
+  execFileSync('tar', ['-xzf', join(work, packed.filename), '-C', extract]);
+  const scan = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) scan(path);
+      else assert.ok(!readFileSync(path).includes('ricemath-uncertain-rust'), `packed file names the old repository: ${entry.name}`);
+    }
+  };
+  scan(extract);
 });
 
 test('tarball lists the .wasm file and no file outside the files list', () => {
