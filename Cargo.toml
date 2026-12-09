@@ -8,7 +8,7 @@ license = "MIT OR Apache-2.0"
 readme = "README.md"
 keywords = ["uncertainty", "error-propagation", "measurement", "gum", "metrology"]
 categories = ["science", "mathematics", "no-std"]
-repository = "https://github.com/ricemath/ricemath-uncertain-rust"
+repository = "https://github.com/ricemath/ricemath-uncertain"
 # Guard: refuses `cargo publish`. The owner removes it for the first publish of the name.
 publish = false
 # The files of the package (cargo package --list).
