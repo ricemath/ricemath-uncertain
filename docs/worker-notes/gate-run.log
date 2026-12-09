@@ -3604,3 +3604,4 @@ ok 29 - Given the results file, when replay runs, then bound rows match bits
 240540 warnings generated.
 
 == XLL: UDF harness under wine
+wine: created the configuration directory '/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/target/xll/wine'
