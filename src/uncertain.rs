@@ -1239,8 +1239,17 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     let (sa, sb) = (a.std_dev(), b.std_dev());
     if sa == 0.0 || sb == 0.0 {
         f64::NAN
+    } else if sa.is_finite() && a.derivatives == b.derivatives && a.std_devs == b.std_devs {
+        1.0
     } else {
-        scaled_covariance(a, b, sa, sb)
+        let direct = covariance(a, b) / (sa * sb);
+        // Overflow or underflow of the product: fall back to the pre-scaled sum.
+        let r = if direct.is_finite() && direct != 0.0 {
+            direct
+        } else {
+            scaled_covariance(a, b, sa, sb)
+        };
+        r.clamp(-1.0, 1.0)
     }
 }
 
