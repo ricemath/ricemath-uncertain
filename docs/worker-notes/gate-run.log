@@ -3349,3 +3349,23 @@ perl/t/00-dist.t ....... ok
 perl/t/12-uncertain.t .. ok
 # Replayed 26 rows, plus uniform and normal stream pins and callback edges
 perl/t/13-mc.t ......... ok
+# Replayed 9084 oracle rows, plus fixed constructor and identity edges
+perl/t/14-fixed.t ...... ok
+perl/t/20-docs.t ....... ok
+perl/t/21-dist.t ....... ok
+All tests successful.
+Files=6, Tests=48190, 37 wallclock secs ( 4.77 usr  0.35 sys + 30.05 cusr  1.06 csys = 36.23 CPU)
+Result: PASS
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 51 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 51 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 51 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4456 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.26s
