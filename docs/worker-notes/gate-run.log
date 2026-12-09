@@ -501,3 +501,57 @@ check_fn_docs: all public functions have required rustdoc sections
 == C lint v1
    Compiling libm v0.2.16
    Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+    Finished `release` profile [optimized] target(s) in 4.55s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi/examples/example.c.
+1452 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi/tests/smoke.c.
+5551 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== oracle fixture headers and case counts (Rust only)
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling serde_json v1.0.154
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.69s
+     Running tests/replay_arith.rs (target/debug/build/ricemath-uncertain/945c691d5c99e281/out/replay_arith-945c691d5c99e281)
+
+running 1 test
+test fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.21s
+
+
+== math oracle fixture headers and case counts (Rust only)
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.77s
+     Running tests/fixtures_math.rs (target/debug/build/ricemath-uncertain/b00e9ea1e45401b1/out/fixtures_math-b00e9ea1e45401b1)
+
+running 1 test
+test math_fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.27s
+
+
+== cargo test
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling ricemath-fluid-twophase v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/fluid-twophase)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/roots)
+   Compiling ricemath-interop-example v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/tools/interop)
+   Compiling no-std-check v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/examples/no_std_check)
+   Compiling ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+   Compiling ricemath-uncertain-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/wasm)
