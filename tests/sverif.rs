@@ -960,8 +960,7 @@ fn d4_12_tanh_identity_8_ulp() {
     for _ in 0..500 {
         let x = inputs(&mut rng, 1).remove(0);
         let (t, q) = (x.tanh().std_dev(), (&x.sinh() / &x.cosh()).std_dev());
-        assert!((t - q).abs() <= ulps(24.0, t), "tanh {t} vs {q}");
-    }
+        assert!((t - q).abs() <= ulps(24.0, t), "tanh {t} vs {q}");    }
 }
 
 #[test]
