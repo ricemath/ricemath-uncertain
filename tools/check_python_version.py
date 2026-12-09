@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Fail when the version of python/pyproject.toml differs from the root Cargo.toml.
 
 Run from the repository root. `--self-test` checks the check on small inputs.
@@ -32,7 +31,8 @@ def self_test() -> None:
     ]
     for cargo_text, pyproject_text, passes in cases:
         if (check(cargo_text, pyproject_text) is None) != passes:
-            raise SystemExit(f"self-test failed for {cargo_text!r} and {pyproject_text!r}")
+            message = f"self-test failed for {cargo_text!r} and {pyproject_text!r}"
+            raise SystemExit(message)
 
 
 def main() -> None:
