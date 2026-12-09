@@ -68,6 +68,7 @@ fn each_language_has_a_status_and_a_document_link() {
         assert_eq!(part.lines().next(), Some(title));
         assert!(
             part.contains("Status: complete, not yet published.")
+                || part.contains("Status: complete. Install it with")
                 || part.contains("Status: partial."),
             "{title} has no status"
         );
