@@ -3165,3 +3165,56 @@ all doctests ran in 1.85s; merged doctests compilation took 1.30s
    Compiling itoa v1.0.19
    Compiling memchr v2.8.3
    Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `release` profile [optimized] target(s) in 11.35s
+     Running tests/mc.rs (target/release/build/ricemath-uncertain/4fdc8ef6e7187ed2/out/mc-4fdc8ef6e7187ed2)
+
+running 4 tests
+test degenerate_inputs ... ok
+test same_seed_gives_same_bits ... ok
+test exp_shows_linear_underestimate ... ok
+test linear_function_agrees_with_linear_method ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+
+== no_std build for a target without an operating system (wasm32-unknown-unknown)
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling no-std-check v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/examples/no_std_check)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.20s
+
+== C library: release build
+    Finished `release` profile [optimized] target(s) in 0.03s
+
+== C library: C99 smoke test
+C smoke: 278 checks
+
+== C library: header is valid C++11
+
+== C library: example of docs/c-api.md, static and shared library, output as in the document
+
+== wasm module: release build and clippy for wasm32-unknown-unknown, every function of the C header exported (Node)
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+   Compiling ricemath-uncertain-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/wasm)
+    Finished `release` profile [optimized] target(s) in 5.52s
+    Checking libm v0.2.16
+    Checking ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+    Checking ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Checking ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+    Checking ricemath-uncertain-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/wasm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.96s
+wasm exports: 51 functions of capi/include/ricemath_uncertain.h, memory, rm_wasm_alloc, rm_wasm_free; smoke calls passed
+
+== JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)
+JavaScript wrapper: 4 module exports, 41 methods, 10 module members, 11 status codes agree with uncertain.d.ts and the header; calls passed
+
+== wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)
+wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 4 Monte Carlo cases, 67254 values compared, 0 differences
+
+== wasm module: example of docs/wasm.md under Node, output as in the document and as the C example
+
+== Go: build, vet, standard library only (go/)
