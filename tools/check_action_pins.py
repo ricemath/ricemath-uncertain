@@ -47,7 +47,8 @@ def self_test() -> None:
     ]
     for text, passes in cases:
         if (check("test.yml", text) == []) != passes:
-            raise SystemExit(f"self-test failed for {text!r}")
+            failure = f"self-test failed for {text!r}"
+            sys.exit(failure)
 
 
 def main() -> None:
@@ -59,7 +60,7 @@ def main() -> None:
     for path in sorted(Path(".github/workflows").glob("*.yml")):
         errors += check(str(path), path.read_text(encoding="utf-8"))
     if errors:
-        raise SystemExit("\n".join(errors))
+        sys.exit("\n".join(errors))
 
 
 if __name__ == "__main__":
