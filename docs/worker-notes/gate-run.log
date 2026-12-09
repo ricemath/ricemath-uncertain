@@ -3218,3 +3218,10 @@ wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 4 Monte Ca
 == wasm module: example of docs/wasm.md under Node, output as in the document and as the C example
 
 == Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
