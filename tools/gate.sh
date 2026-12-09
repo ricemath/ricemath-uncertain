@@ -152,6 +152,10 @@ step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on pub
 python3 -I tools/check_wheels_workflow.py
 python3 -I tools/check_wheels_workflow.py --self-test
 
+step "workflow action pins: no known-bad publish pin, every uses sha is 40 hex"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "Python package version equals the crate version"
 python3 -I tools/check_python_version.py
 python3 -I tools/check_python_version.py --self-test
