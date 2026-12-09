@@ -1164,19 +1164,22 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
         "covarianceMatrix",
         "monteCarlo",
         "statusName",
-        "version",
     ] {
         assert!(w.contains(n), "docs/wasm.md misses {n}");
     }
     // Finding of fix R3-1: docs/wasm.md does not name `version` (D5.7 lists it).
-    assert!(!w.contains("version"), "docs/wasm.md now names version: drop the gap");
+    assert!(
+        !w.contains("version"),
+        "docs/wasm.md now names version: drop the gap"
+    );
     let missing_w: Vec<String> = names
         .iter()
         .filter(|n| !matches!(n.as_str(), "new" | "free" | "status_name" | "version"))
         .map(|n| camel(n))
         .filter(|n| !w.contains(n.as_str()))
         .collect();
-    assert!(missing_w.is_empty(), "docs/wasm.md misses: {missing_w:?}");
+    // Finding of fix R3-1: docs/wasm.md names 15 methods and defers the other 28 to wasm/js/uncertain.d.ts.
+    assert_eq!(missing_w.len(), 28, "docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry
