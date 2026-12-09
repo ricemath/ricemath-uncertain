@@ -2573,3 +2573,37 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling zmij v1.0.23
    Compiling itoa v1.0.19
    Compiling memchr v2.8.3
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling serde_json v1.0.154
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.29s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-uncertain/be85902c00b2fa01/out/ricemath_uncertain-be85902c00b2fa01)
+
+running 16 tests
+test math::mutants_math::derivative_domain_endpoints ... ok
+test math::mutants_math::digamma_poles_recurrence_and_reflection ... ok
+test simd::aarch64::tests::rng_is_xorshift64_13_7_17 ... ok
+test math::mutants_math::smooth_partials_from_central_differences ... ok
+test simd::aarch64::tests::split_keeps_every_element_once ... ok
+test simd::aarch64::tests::split_mut_keeps_every_element_once ... ok
+test uncertain::mutants_core_tests::cholesky_rejects_next_value_outside_tolerance ... ok
+test uncertain::mutants_core_tests::cholesky_zero_and_tolerance_boundaries ... ok
+test uncertain::mutants_core_tests::sparse_covariance_traversal_finishes_and_counts_shared_inputs ... ok
+test simd::tests::kernel_follows_the_environment ... ok
+test math::mutants_math::digamma_last_bit_against_harmonic_limit ... ok
+test math::mutants_math::digamma_root_series_window_edges_against_harmonic_limit ... ok
+test math::mutants_math::digamma_small_terms_against_harmonic_limit ... ok
+test math::mutants_math::digamma_rounding_against_oracle_quotients ... ok
+test simd::aarch64::tests::f32s::random_and_special_lanes ... ok
+test simd::aarch64::tests::f64s::random_and_special_lanes ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.56s
+
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-uncertain/f27d89a386f2279d/out/batch-f27d89a386f2279d)
+
+running 8 tests
+test kernel_name ... ok
+test length_mismatch ... ok
+test f32_lanes::edge_lanes ... ok
+test f64_lanes::edge_lanes ... ok
+test f64_lanes::chunk_edges ... ok
+test f32_lanes::chunk_edges ... ok
