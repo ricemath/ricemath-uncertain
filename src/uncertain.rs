@@ -1239,8 +1239,10 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     let (sa, sb) = (a.std_dev(), b.std_dev());
     if sa == 0.0 || sb == 0.0 {
         f64::NAN
+    } else if sa.is_finite() && a.derivatives == b.derivatives && a.std_devs == b.std_devs {
+        1.0
     } else {
-        scaled_covariance(a, b, sa, sb)
+        (covariance(a, b) / (sa * sb)).clamp(-1.0, 1.0)
     }
 }
 
