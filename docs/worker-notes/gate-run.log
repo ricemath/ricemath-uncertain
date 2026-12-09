@@ -3243,3 +3243,9 @@ ok  	github.com/ricemath/ricemath-uncertain-rust/go/cgo	0.084s
 ?   	github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+35 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
