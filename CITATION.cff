@@ -6,7 +6,7 @@ abstract: "Numbers with uncertainty in Rust: first-order (linear) propagation wi
 authors:
   - family-names: "Rice"
     given-names: "Kevin J."
-version: "0.1.0"
+version: "0.1.1"
 license: "MIT OR Apache-2.0"
 repository-code: "https://github.com/ricemath/ricemath-uncertain-rust"
 keywords:

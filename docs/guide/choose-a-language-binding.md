@@ -32,7 +32,7 @@ Use a Cargo path dependency for this checkout. The crate documentation's
 post-publication dependency example is:
 
 ```toml
-ricemath-uncertain = "0.1.0"
+ricemath-uncertain = "0.1.1"
 ```
 
 The version is not published yet. See the [crate installation section](../../README.md#install-and-propagate-measurement-uncertainty)

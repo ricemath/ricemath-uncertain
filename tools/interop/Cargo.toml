@@ -1,6 +1,6 @@
 [package]
 name = "ricemath-interop-example"
-version = "0.0.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.85"
 description = "Example: correlated uncertainty through the real fluid-twophase and roots crates."
@@ -11,7 +11,7 @@ publish = false
 # The two copied crates come by version requirement; their patch paths are in the workspace
 # root only, like the shared number core.
 [dependencies]
-ricemath-uncertain = { path = "../..", version = "0.1.0" }
+ricemath-uncertain = { path = "../..", version = "0.1.1" }
 num_core = { package = "ricemath-core", version = "0.1.0" }
 ricemath-fluid-twophase = "0.1.0"
 ricemath-roots = "0.1.0"
