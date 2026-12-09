@@ -1844,3 +1844,185 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/replay_math.rs (target/debug/build/ricemath-uncertain/79a985509fdae942/out/replay_math-79a985509fdae942)
 
 running 2 tests
+test replay::route_x ... ok
+test replay::route_o ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-uncertain/a010fa4478f074b1/out/sverif-a010fa4478f074b1)
+
+running 36 tests
+test d2_11_fixed_size_matches_uncertain ... ok
+test d2_10_correlated_values_reproduce_covariance ... ok
+test d2_8_correlation_relative_4_ulp ... ignored, SVERIF F5: correlation misses covariance / (sd sd) by up to 151 ulp relative (D2.8)
+test d3_11_division_by_zero_nominal ... ok
+test d3_12_f32_overflow_to_inf ... ok
+test d3_15_gamma_at_poles ... ok
+test d3_17_hypot_and_atan2_at_origin ... ok
+test d3_1_new_rejects_infinite_std_dev ... ok
+test d3_4_var_id_exhausted_is_returned_not_wrapped ... ok
+test d3_5_numeric_and_batch_errors_reachable ... ok
+test d3_6_undefined_derivative_gives_nan_std_dev ... ok
+test d3_7_exact_value_at_undefined_point ... ok
+test d3_8_nan_nominal_gives_nan ... ok
+test d2_16_fresh_points_f32_rule ... ok
+test d3_errors_and_edges ... ok
+test d3_9_special_points_give_libm_nominal ... ok
+test d2_1_d2_3_fresh_points_route_o_f64 ... ok
+test d4_12_tanh_identity_8_ulp ... ignored, SVERIF F7: std dev of tanh and of sinh / cosh differ by about 10 ulp, D4.12 asks for 8
+test d2_2_d2_4_fresh_points_route_x_f64 ... ok
+test d2_6_d2_7_variance_and_covariance_are_quadratic_forms ... ok
+test d2_8_correlation_is_scaled_covariance ... ok
+test d4_13_linear_invariance ... ok
+test d4_18_results_do_not_depend_on_call_order ... ok
+test d4_12_identities_on_std_dev ... ok
+test d4_1_d4_3_d2_9_properties ... ok
+test d4_6_self_correlation_exactly_one ... ignored, SVERIF F6: correlation(a, a) can be 1 + 1 ulp, D4.6 asks for exactly 1
+test d4_4_independent_inputs_have_zero_covariance ... ok
+test d4_7_covariance_matrix_symmetric_psd ... ok
+test f2_regime_change_derivative_near_zero_route_o ... ok
+test d4_9_d4_10_exact_values_and_sorted_ids ... ok
+test d4_14_correlated_values_round_trip ... ok
+test d4_5_d4_6_d4_8_covariance_symmetry_and_bounds ... ok
+test d2_5_std_dev_from_derivatives_uncorrelated ... ok
+test d4_16_cross_target_hash ... ok
+test d4_11_fresh_var_ids_across_threads ... ok
+test d2_15_batch_matches_scalar_bits ... ok
+
+test result: ok. 33 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/validation_pages.rs (target/debug/build/ricemath-uncertain/dacc318674930b3c/out/validation_pages-dacc318674930b3c)
+
+running 4 tests
+test case_counts_match_the_fixtures ... ok
+test report_lines_match ... ok
+test every_function_has_a_page ... ok
+test routes_are_named ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+   Doc-tests ricemath_uncertain
+
+running 94 tests
+test src/batch.rs - batch::add_batch (line 153) ... ok
+test src/batch.rs - batch::variance_batch (line 252) ... ok
+test src/batch.rs - batch::batch_kernel (line 45) ... ok
+test src/batch.rs - batch::sub_batch (line 153) ... ok
+test src/batch.rs - batch::covariance_batch (line 190) ... ok
+test src/batch.rs - batch::div_batch (line 153) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::acos (line 36) ... ok
+test src/batch.rs - batch::mul_batch (line 153) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::abs (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::atan2 (line 469) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::asin (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::acosh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::atan (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::asinh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::atanh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::cosh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::cos (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::correlated (line 130) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::cbrt (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::correlation (line 321) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::derivatives (line 220) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::covariance (line 296) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::erfc (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exact (line 95) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exp (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::gamma (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exp2 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::input (line 67) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::erf (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::ln (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exp_m1 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::ln_1p (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::log10 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::hypot (line 497) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::nominal (line 198) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::log2 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::pow (line 440) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::powf (line 412) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::powi (line 384) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::sqrt (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::sinh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::sin (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::std_dev (line 243) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::log (line 356) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::tan (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::tanh (line 36) ... ok
+test src/propagate.rs - propagate::dynamic::Uncertain::propagate (line 122) ... ok
+test src/propagate.rs - propagate::UncertainN<T,N>::propagate_many (line 56) ... ok
+test src/numeric.rs - numeric::Uncertain::propagate_numeric (line 91) ... ok
+test src/propagate.rs - propagate::dynamic::Uncertain::propagate_many (line 148) ... ok
+test src/uncertain.rs - uncertain::Uncertain::abs (line 896) ... ok
+test src/uncertain.rs - uncertain::Uncertain::acosh (line 836) ... ok
+test src/uncertain.rs - uncertain::Uncertain::asin (line 631) ... ok
+test src/uncertain.rs - uncertain::Uncertain::acos (line 661) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::variance (line 272) ... ok
+test src/uncertain.rs - uncertain::Uncertain::atan (line 689) ... ok
+test src/uncertain.rs - uncertain::Uncertain::atanh (line 866) ... ok
+test src/uncertain.rs - uncertain::Uncertain::atan2 (line 1048) ... ok
+test src/uncertain.rs - uncertain::Uncertain::cos (line 572) ... ok
+test src/lib.rs - (line 35) ... ok
+test src/uncertain.rs - uncertain::Uncertain::cbrt (line 516) ... ok
+test src/uncertain.rs - uncertain::Uncertain::cosh (line 747) ... ok
+test src/propagate.rs - propagate::UncertainN<T,N>::propagate (line 30) ... ok
+test src/uncertain.rs - uncertain::Uncertain::exp (line 276) ... ok
+test src/uncertain.rs - uncertain::Uncertain::exp_m1 (line 335) ... ok
+test src/uncertain.rs - uncertain::Uncertain::derivatives (line 247) ... ok
+test src/uncertain.rs - uncertain::Uncertain::exact (line 124) ... ok
+test src/uncertain.rs - uncertain::Uncertain::exp2 (line 305) ... ok
+test src/uncertain.rs - uncertain::Uncertain::log10 (line 426) ... ok
+test src/uncertain.rs - uncertain::Uncertain::log (line 924) ... ok
+test src/uncertain.rs - uncertain::Uncertain::log2 (line 456) ... ok
+test src/uncertain.rs - uncertain::Uncertain::ln (line 366) ... ok
+test src/uncertain.rs - uncertain::Uncertain::hypot (line 1079) ... ok
+test src/uncertain.rs - uncertain::Uncertain::new (line 80) ... ok
+test src/uncertain.rs - uncertain::Uncertain::ln_1p (line 396) ... ok
+test src/uncertain.rs - uncertain::Uncertain::powf (line 984) ... ok
+test src/uncertain.rs - uncertain::Uncertain::nominal (line 155) ... ok
+test src/uncertain.rs - uncertain::Uncertain::powi (line 954) ... ok
+test src/uncertain.rs - uncertain::Uncertain::sin (line 543) ... ok
+test src/uncertain.rs - uncertain::Uncertain::sqrt (line 487) ... ok
+test src/uncertain.rs - uncertain::Uncertain::pow (line 1014) ... ok
+test src/uncertain.rs - uncertain::Uncertain::std_dev (line 183) ... ok
+test src/uncertain.rs - uncertain::Uncertain::sinh (line 718) ... ok
+test src/uncertain.rs - uncertain::Uncertain::tanh (line 777) ... ok
+test src/uncertain.rs - uncertain::Uncertain::tan (line 601) ... ok
+test src/uncertain.rs - uncertain::Uncertain::variance (line 220) ... ok
+test src/uncertain.rs - uncertain::correlated_values (line 1308) ... ok
+test src/uncertain.rs - uncertain::covariance (line 1179) ... ok
+test src/uncertain.rs - uncertain::correlation (line 1225) ... ok
+test src/uncertain.rs - uncertain::covariance_matrix (line 1257) ... ok
+test src/uncertain.rs - uncertain::erfc (line 1599) ... ok
+test src/uncertain.rs - uncertain::Uncertain::asinh (line 806) ... ok
+test src/uncertain.rs - uncertain::erf (line 1571) ... ok
+test src/uncertain.rs - uncertain::gamma (line 1628) ... ok
+
+test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+all doctests ran in 1.11s; merged doctests compilation took 1.05s
+
+== cargo doc, warnings are errors
+    Checking ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+ Documenting ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Checking ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+ Documenting no-std-check v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/examples/no_std_check)
+ Documenting ricemath-uncertain-wasm v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/wasm)
+ Documenting ricemath-interop-example v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/tools/interop)
+ Documenting ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.35s
+   Generated /home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/target/doc/no_std_check/index.html and 4 other files
+
+== no_std build for a microcontroller target (thumbv7em-none-eabihf)
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.02s
+   Compiling no-std-check v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/examples/no_std_check)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+
+== SIMD feature: clippy and tests with --features simd
+    Checking ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.75s
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
