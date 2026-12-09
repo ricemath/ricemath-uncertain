@@ -3392,3 +3392,205 @@ gate: green
 == Excel: tsc --strict --noEmit
 
 == Excel: eslint (typescript-eslint strict) and prettier --check
+Checking formatting...
+All matched files use Prettier code style!
+
+== Excel: manifest check
+
+== Excel: custom functions under Node over the wasm module
+TAP version 13
+# Subtest: Given the head, when step (a) runs, then check passes and seven functions are listed
+ok 1 - Given the head, when step (a) runs, then check passes and seven functions are listed
+  ---
+  duration_ms: 140.375697
+  type: 'test'
+  ...
+# Subtest: Given the base, when step (a) runs, then it prints SKIPPED
+ok 2 - Given the base, when step (a) runs, then it prints SKIPPED
+  ---
+  duration_ms: 8.230664
+  type: 'test'
+  ...
+# Subtest: Given one changed @param text, when --check runs, then it fails and names the function
+ok 3 - Given one changed @param text, when --check runs, then it fails and names the function
+  ---
+  duration_ms: 122.26502
+  type: 'test'
+  ...
+# Subtest: Given a missing description or param text, when functions-json runs, then it names the function and writes nothing
+ok 4 - Given a missing description or param text, when functions-json runs, then it names the function and writes nothing
+  ---
+  duration_ms: 285.885666
+  type: 'test'
+  ...
+# Subtest: Given the manifest, when step (d) runs, then check-manifest passes
+ok 5 - Given the manifest, when step (d) runs, then check-manifest passes
+  ---
+  duration_ms: 190.937999
+  type: 'test'
+  ...
+# Subtest: Given a wrong namespace or a missing resource, when check-manifest runs, then it fails
+ok 6 - Given a wrong namespace or a missing resource, when check-manifest runs, then it fails
+  ---
+  duration_ms: 206.878011
+  type: 'test'
+  ...
+# Subtest: Given functions.json, when the register map is read, then it holds every id and no other
+ok 7 - Given functions.json, when the register map is read, then it holds every id and no other
+  ---
+  duration_ms: 6.762376
+  type: 'test'
+  ...
+# Subtest: Given no manifest, when build runs, then it fails
+ok 8 - Given no manifest, when build runs, then it fails
+  ---
+  duration_ms: 122.190311
+  type: 'test'
+  ...
+# Subtest: Given tsc and Node, when build runs, then the out directory holds the add-in files
+ok 9 - Given tsc and Node, when build runs, then the out directory holds the add-in files
+  ---
+  duration_ms: 4998.525073
+  type: 'test'
+  ...
+# Subtest: Given no engine, when read, then initialization fails
+ok 10 - Given no engine, when read, then initialization fails
+  ---
+  duration_ms: 9.689998
+  type: 'test'
+  ...
+# Subtest: Given wasm values, dispatch equals the wrapper and analytic results
+ok 11 - Given wasm values, dispatch equals the wrapper and analytic results
+  ---
+  duration_ms: 9.271093
+  type: 'test'
+  ...
+# Subtest: Given invalid std_dev, call throws NUM naming the input
+ok 12 - Given invalid std_dev, call throws NUM naming the input
+  ---
+  duration_ms: 25.19561
+  type: 'test'
+  ...
+# Subtest: Given wrapper status errors, call maps input and internal failures
+ok 13 - Given wrapper status errors, call maps input and internal failures
+  ---
+  duration_ms: 1.474303
+  type: 'test'
+  ...
+# Subtest: Given an Office error factory, call throws its result
+ok 14 - Given an Office error factory, call throws its result
+  ---
+  duration_ms: 1.554065
+  type: 'test'
+  ...
+# Subtest: Given missing optional tools, Excel steps skip and finish green
+ok 15 - Given missing optional tools, Excel steps skip and finish green
+  ---
+  duration_ms: 82.745534
+  type: 'test'
+  ...
+# Subtest: Given malformed suppressions, the gate reports file and line
+ok 16 - Given malformed suppressions, the gate reports file and line
+  ---
+  duration_ms: 431.13035
+  type: 'test'
+  ...
+# Subtest: Given the head, when the example runs, then its output equals the document
+ok 17 - Given the head, when the example runs, then its output equals the document
+  ---
+  duration_ms: 579.027217
+  type: 'test'
+  ...
+# Subtest: Given one changed output line, when compared, then failure names its document line
+ok 18 - Given one changed output line, when compared, then failure names its document line
+  ---
+  duration_ms: 14.360298
+  type: 'test'
+  ...
+# Subtest: Given the source, when read, then the ts block equals it
+ok 19 - Given the source, when read, then the ts block equals it
+  ---
+  duration_ms: 0.621748
+  type: 'test'
+  ...
+# Subtest: Given metadata, when the document is read, then every id has a function row
+ok 20 - Given metadata, when the document is read, then every id has a function row
+  ---
+  duration_ms: 0.891048
+  type: 'test'
+  ...
+# Subtest: Given the document, when read, then it has the required sections and owner steps
+ok 21 - Given the document, when read, then it has the required sections and owner steps
+  ---
+  duration_ms: 1.411847
+  type: 'test'
+  ...
+# Subtest: Given numeric edge cases, when formatted, then twelve significant digits are used
+ok 22 - Given numeric edge cases, when formatted, then twelve significant digits are used
+  ---
+  duration_ms: 0.817099
+  type: 'test'
+  ...
+# Subtest: Given README, when read, then the Excel part of the other languages links its document
+ok 23 - Given README, when read, then the Excel part of the other languages links its document
+  ---
+  duration_ms: 0.629521
+  type: 'test'
+  ...
+# Subtest: Given an unset results path, when it is required, then it fails
+ok 24 - Given an unset results path, when it is required, then it fails
+  ---
+  duration_ms: 3.321799
+  type: 'test'
+  ...
+# Subtest: Given a wrapper member without a custom function, then the check names it
+ok 25 - Given a wrapper member without a custom function, then the check names it
+  ---
+  duration_ms: 0.524173
+  type: 'test'
+  ...
+# Subtest: Given a dash field, when bits are parsed, then it is none
+ok 26 - Given a dash field, when bits are parsed, then it is none
+  ---
+  duration_ms: 3.133516
+  type: 'test'
+  ...
+# replay: core 4542, r 0, mc 4, matrices 4542, unary erf 64 erfc 64 gamma 64, unbound lines 4350 (abs, acos, acosh, add, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, div, exp, exp2, exp_m1, hypot, ln, ln_1p, log, log10, log2, mul, neg, pow, powf, powi, sin, sinh, sqrt, sub, tan, tanh)
+# Subtest: Given an error status, when correlated values run, then Excel maps it
+ok 27 - Given an error status, when correlated values run, then Excel maps it
+  ---
+  duration_ms: 3.822598
+  type: 'test'
+  ...
+# Subtest: Given an R value line, when erf runs, then the result bits match
+ok 28 - Given an R value line, when erf runs, then the result bits match
+  ---
+  duration_ms: 76.455361
+  type: 'test'
+  ...
+# Subtest: Given the results file, when replay runs, then bound rows match bits
+ok 29 - Given the results file, when replay runs, then bound rows match bits
+  ---
+  duration_ms: 801.431756
+  type: 'test'
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6516.697409
+
+== Excel: add-in build
+
+== XLL: capi static library (windows-gnu)
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling ricemath-uncertain-capi v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/capi)
+    Finished `release` profile [optimized] target(s) in 7.09s
+
+== XLL: cross build with -Werror
