@@ -548,7 +548,7 @@ mod mc_statements {
     }
 
     #[test]
-        fn d2_14_agrees_with_checks_mean() {
+    fn d2_14_agrees_with_checks_mean() {
         let x = Uncertain::new(2.0, 0.3).unwrap();
         let mc = monte_carlo(core::slice::from_ref(&x), |v| 3.0 * v[0], SAMPLES, 214);
         assert!(!mc.agrees_with(&(&(3.0 * &x) + 100.0), 0.02));
@@ -960,7 +960,8 @@ fn d4_12_tanh_identity_8_ulp() {
     for _ in 0..500 {
         let x = inputs(&mut rng, 1).remove(0);
         let (t, q) = (x.tanh().std_dev(), (&x.sinh() / &x.cosh()).std_dev());
-        assert!((t - q).abs() <= ulps(24.0, t), "tanh {t} vs {q}");    }
+        assert!((t - q).abs() <= ulps(24.0, t), "tanh {t} vs {q}");
+    }
 }
 
 #[test]
