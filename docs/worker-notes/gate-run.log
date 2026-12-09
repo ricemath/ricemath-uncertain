@@ -3271,3 +3271,21 @@ All checks passed!
     Checking once_cell v1.21.4
     Checking ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
    Compiling pyo3-macros v0.30.1
+    Checking ricemath-uncertain-pyo3 v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/python/pyo3)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 26.05s
+   Compiling target-lexicon v0.13.6
+   Compiling proc-macro2 v1.0.107
+   Compiling pyo3-build-config v0.30.1
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling pyo3-ffi v0.30.1
+   Compiling pyo3-macros-backend v0.30.1
+   Compiling libm v0.2.16
+   Compiling libc v0.2.191
+   Compiling syn v3.0.10
+   Compiling heck v0.5.0
+   Compiling pyo3 v0.30.1
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/vendor/generated/num-core)
+   Compiling once_cell v1.21.4
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+   Compiling pyo3-macros v0.30.1
