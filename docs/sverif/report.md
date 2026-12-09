@@ -39,9 +39,9 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 | D5.12 | yes | fix R2-2: gate step "Go: tests with the race detector" passes; go/cgo/uncertaincgo_test.go `TestOracleAgreement`, `TestCovarianceAndMonteCarlo`, `TestErrorsAndLifetime` |
 | D5.17 | yes (wasm) | fix R2-2: `d4_16_cross_target_hash` (wasm bits equal native bits for the 31 functions); Python and Go replays of the gate compare with the Rust core results. Hash at 100 fresh points per binding: not run |
 | D6.7 | yes | fix R2-2: grep of `3\.2\.4\|JCGM 101` in README.md, PROVENANCE.md, docs/*.md: README.md 4, PROVENANCE.md 2, docs/monte-carlo.md 1, docs/oracle-math.md 2 lines |
-| D6.6 | SKIPPED | recheck 3: partial name diff only: docs/wasm.md names `correlatedValues`, `covarianceMatrix`, `monteCarlo`, `statusName`; the full diff against docs/c-api.md not run |
-| D7.4 | SKIPPED | recheck 3: grep of float literals in tests/sverif.rs finds `1e-12` (line 883, PSD slack) and `1e-16` (line 105); not compared with the header tolerances |
-| D5.7, D6.2, D7.6 | SKIPPED | fix R2-2: not run (time budget of the row): Node probe of each wasm status, read of each citation, name diff of docs/c-api.md and docs/wasm.md, tolerance literal grep, test-to-route map (F3) |
+| D6.6 | SKIPPED | recheck 4: full diff still not run; recheck 3: partial name diff only: docs/wasm.md names `correlatedValues`, `covarianceMatrix`, `monteCarlo`, `statusName`; the full diff against docs/c-api.md not run |
+| D7.4 | yes | recheck 4: grep of float literals in tests/sverif.rs: `1e-16` (line 105) is the 17-digit print floor of route O, applied as `max` with the header tolerance read by `tolerance`; `1e-12` (line 883) is the PSD pivot slack of a property, not a fixture tolerance; no literal widens a header tolerance |
+| D5.7, D6.2, D7.6 | SKIPPED | recheck 4: still not run (no Node status probe, citation read or route map exists; no code change allowed in this row); earlier note, fix R2-2: not run (time budget of the row): Node probe of each wasm status, read of each citation, name diff of docs/c-api.md and docs/wasm.md, tolerance literal grep, test-to-route map (F3) |
 
 ## Findings
 
@@ -60,4 +60,5 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 Recheck 1 (2026-12-08, base c28d8017, mpmath 1.3.0): `cargo test --offline --features mc --test sverif -- --include-ignored`: `test result: FAILED. 36 passed; 7 failed; 0 ignored`; the 7 failures are the ignored tests of F1, F2, F4, F5, F6, F7 and D4.16 (F3). Without `--include-ignored`: all tests that are not ignored pass. No finding closed; grade C (F1, F2, F4).
 Recheck 2 (2026-12-08, base 2becde22, mpmath 1.3.0): `cargo test --offline --features mc --test sverif -- --include-ignored`: `test result: FAILED. 38 passed; 5 failed; 0 ignored`; the 5 failures are the ignored tests of F4, F5, F6, F7 and D4.16 (F3). Without `--include-ignored`: `ok. 38 passed; 0 failed; 5 ignored`; `cargo test --offline --test sverif`: `ok. 32 passed; 0 failed; 4 ignored`. F1 and F2 closed; grade C (F4).
 Recheck 3 (2026-12-09, base d32db209, mpmath 1.3.0): `cargo test --offline --features mc --test sverif -- --include-ignored`: `ok. 43 passed; 0 failed; 0 ignored`. No `#[ignore]` remains in tests/sverif.rs. F4, F5, F6, F7 closed; F3 open for SKIPPED statements; grade B.
-SVERIF: B 2026-12-09 d32db209
+Recheck 4 (2026-12-09, base fae285c2, mpmath 1.3.0): `cargo test --offline --features mc --test sverif -- --include-ignored`: `ok. 43 passed; 0 failed; 0 ignored`. No `#[ignore]` remains. D7.4 closed; F3 open for D5.7, D6.2, D6.6, D7.6 and D7.2 route X; grade B.
+SVERIF: B 2026-12-09 fae285c2
