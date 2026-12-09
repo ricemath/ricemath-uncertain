@@ -43,9 +43,7 @@ def if_value(lines: list[str], indent: int) -> str:
     return values[-1] if values else ""
 
 
-def publish_problems(
-    name: str, number: int, body: list[tuple[int, str]]
-) -> list[tuple[int, str]]:
+def publish_problems(name: str, number: int, body: list[tuple[int, str]]) -> list[tuple[int, str]]:
     """Return (line, message) pairs for the non-dry-run publish lines of one job."""
     lines = [text for _, text in body]
     job_if = if_value(lines, 4)
@@ -57,7 +55,7 @@ def publish_problems(
             continue
         publishing = True
         starts = [i for i in range(index + 1) if lines[i].startswith("      - ")]
-        step_if = if_value(lines[starts[-1]:], 8) if starts else ""
+        step_if = if_value(lines[starts[-1] :], 8) if starts else ""
         if TAG_IF not in job_if and TAG_IF not in step_if:
             problems.append((line_no, "npm publish without --dry-run can run on workflow_dispatch"))
     has_env = any(
@@ -106,7 +104,9 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: tag check
         if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "npm-v$(node -p 'require(\\"./wasm/js/package.json\\").version')"
+        run: |
+          v=$(node -p "require('./wasm/js/package.json').version")
+          test "$GITHUB_REF_NAME" = "npm-v$v"
       - name: dry run
         if: github.event_name == 'workflow_dispatch'
         run: npm publish --dry-run --access public
@@ -123,7 +123,9 @@ CASES: list[tuple[str, str, str | None]] = [
     ("good file", GOOD, None),
     (
         "publish on dispatch",
-        GOOD.replace("    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", ""),
+        GOOD.replace(
+            "    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", ""
+        ),
         "can run on workflow_dispatch",
     ),
     (
@@ -131,10 +133,14 @@ CASES: list[tuple[str, str, str | None]] = [
         GOOD.replace("    environment:\n      name: npm\n", ""),
         "has no environment: npm",
     ),
-    ("tag pattern", GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"), "tag pattern must be npm-v*"),
+    (
+        "tag pattern",
+        GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"),
+        "tag pattern must be npm-v*",
+    ),
     (
         "tag check missing",
-        GOOD.replace("npm-v$(node", "v$(node"),
+        GOOD.replace('"npm-v$v"', '"v$v"'),
         "tag/version check missing",
     ),
     (
