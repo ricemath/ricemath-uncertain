@@ -2,7 +2,7 @@ package Math::RiceMath::Uncertain;
 use strict;
 use warnings;
 use Exporter 'import';
-our $VERSION = '0.1.0';
+our $VERSION = '0.1.1';
 use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);

@@ -1,6 +1,6 @@
 {
   "generator": "examples/validation_report.rs",
-  "crate_version": "0.1.0",
+  "crate_version": "0.1.1",
   "type": "Uncertain (f64, feature alloc)",
   "routes": {"x": "uncertainties 3.2.4, binary64", "o": "mpmath 1.3.0, 50 decimal digits"},
   "error": "abs(actual - expected) / abs(expected); abs(actual - expected) when expected is 0; largest over nominal, std_dev and derivatives",

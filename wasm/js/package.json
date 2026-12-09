@@ -1,6 +1,6 @@
 {
   "name": "@ricemath/uncertain",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "JavaScript objects for the ricemath uncertainty WebAssembly module",
   "type": "module",
   "main": "uncertain.js",

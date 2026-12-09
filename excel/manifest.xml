@@ -6,7 +6,7 @@
   xsi:type="TaskPaneApp">
   <!-- https://localhost:3000/ is a sideload placeholder, not a deployed host. -->
   <Id>7c1e9a24-5b38-4f06-8d2a-6e4b0c9f1d73</Id>
-  <Version>0.1.0.0</Version>
+  <Version>0.1.1.0</Version>
   <ProviderName>ricemath</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Ricemath uncertain"/>
