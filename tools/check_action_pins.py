@@ -18,23 +18,26 @@ def check(path: str, text: str) -> list[str]:
     errors = []
     for number, line in enumerate(text.splitlines(), start=1):
         if BAD_PYPI_PIN in line:
-            errors.append(f"{path}:{number}: pypa/gh-action-pypi-publish pinned to a commit that does not exist")
+            message = "pypa/gh-action-pypi-publish pinned to a commit that does not exist"
+            errors.append(f"{path}:{number}: {message}")
             continue
         match = USES.match(line)
         if not match:
             continue
         ref = match.group(1)
-        if ref.startswith("./") or ref.startswith("docker://"):
+        if ref.startswith(("./", "docker://")):
             continue
         sha = ref.rsplit("@", 1)[1]
         if not SHA.match(sha):
-            errors.append(f"{path}:{number}: uses {ref!r} is not a 40-character lowercase commit sha")
+            message = f"uses {ref!r} is not a 40-character lowercase commit sha"
+            errors.append(f"{path}:{number}: {message}")
     return errors
 
 
 def self_test() -> None:
     """Check that the bad pin, a short sha and a correct file behave as expected."""
-    good = "      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3\n"
+    pin = "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
+    good = f"      - uses: {pin} # v1.14.3\n"
     bad_pin = f"        uses: pypa/gh-action-pypi-publish@{BAD_PYPI_PIN} # v1.14.3\n"
     short = "      - uses: actions/checkout@3d3c42e5 # v7\n"
     cases = [
