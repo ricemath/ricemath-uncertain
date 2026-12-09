@@ -3225,3 +3225,21 @@ wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 4 Monte Ca
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	github.com/ricemath/ricemath-uncertain-rust/go	57.120s
+ok  	github.com/ricemath/ricemath-uncertain-rust/go/cgo	5.644s
+?   	github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture	[no test files]
+PASS
+ok  	github.com/ricemath/ricemath-uncertain-rust/go	0.019s
+goos: linux
+goarch: amd64
+pkg: github.com/ricemath/ricemath-uncertain-rust/go/cgo
+cpu: Intel(R) Xeon(R) CPU E5-2699 v4 @ 2.20GHz
+BenchmarkExpressionGo-88     	       1	     22024 ns/op
+BenchmarkExpressionCgo-88    	       1	     39433 ns/op
+BenchmarkMonteCarloGo-88     	       1	    439831 ns/op
+BenchmarkMonteCarloCgo-88    	       1	    595953 ns/op
+PASS
+ok  	github.com/ricemath/ricemath-uncertain-rust/go/cgo	0.084s
+?   	github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
