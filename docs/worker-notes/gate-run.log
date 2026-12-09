@@ -1214,3 +1214,633 @@ test math::mutants_math::smooth_partials_from_central_differences ... ok
 test math::mutants_math::digamma_last_bit_against_harmonic_limit ... ok
 test math::mutants_math::digamma_root_series_window_edges_against_harmonic_limit ... ok
 test math::mutants_math::digamma_small_terms_against_harmonic_limit ... ok
+test math::mutants_math::digamma_rounding_against_oracle_quotients ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/batch.rs (target/debug/build/ricemath-uncertain/f7d7d32e0bd6fd36/out/batch-f7d7d32e0bd6fd36)
+
+running 9 tests
+test default_build_uses_scalar_kernel ... ok
+test length_mismatch ... ok
+test f32_lanes::edge_lanes ... ok
+test kernel_name ... ok
+test f64_lanes::edge_lanes ... ok
+test f32_lanes::chunk_edges ... ok
+test f64_lanes::chunk_edges ... ok
+test f64_lanes::cases_lanes_equal_scalar_f64 ... ok
+test f32_lanes::cases_lanes_equal_scalar_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/batch_kernels.rs (target/debug/build/ricemath-uncertain/650ce94dd2e3a249/out/batch_kernels-650ce94dd2e3a249)
+
+running 6 tests
+test f32_kernels::odd_lane_counts ... ok
+test f32_kernels::special_values ... ok
+test f64_kernels::special_values ... ok
+test f64_kernels::dispatch_matches_scalar_operators ... ok
+test f32_kernels::dispatch_matches_scalar_operators ... ok
+test f64_kernels::odd_lane_counts ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/benchmarks_doc.rs (target/debug/build/ricemath-uncertain/4025ba048276e431/out/benchmarks_doc-4025ba048276e431)
+
+running 2 tests
+test benchmark_harness_covers_both_operations_and_kernel_override ... ok
+test benchmark_document_has_all_measurements ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/core.rs (target/debug/build/ricemath-uncertain/389870ca668ecadb/out/core-389870ca668ecadb)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-uncertain/87827ff58c99babd/out/doc_examples-87827ff58c99babd)
+
+running 2 tests
+test propagate_uncertainty_over_slices_with_batch_functions_block_1 ... ok
+test propagate_uncertainty_without_alloc_block_1 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-uncertain/ecfc3bf92e2ee088/out/edge_inputs-ecfc3bf92e2ee088)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/fixtures_math.rs (target/debug/build/ricemath-uncertain/963b13905e95a892/out/fixtures_math-963b13905e95a892)
+
+running 2 tests
+test route_o_exp_m1_extreme_derivative_is_nonzero ... ok
+test math_fixture_headers_and_counts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
+
+     Running tests/fn_docs_lint.rs (target/debug/build/ricemath-uncertain/b8ea95e15e021e67/out/fn_docs_lint-b8ea95e15e021e67)
+
+running 5 tests
+test given_headings_in_example_when_checked_then_they_do_not_satisfy_sections ... ok
+test given_missing_sections_when_checked_then_report_file_line_and_fail ... ok
+test given_templates_and_literals_when_checked_then_only_public_functions_count ... ok
+test given_result_when_errors_missing_then_fail_but_documented_result_passes ... ok
+test given_crate_when_documentation_lint_runs_then_it_passes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/math_boundary.rs (target/debug/build/ricemath-uncertain/0c9f5d3010c635a4/out/math_boundary-0c9f5d3010c635a4)
+
+running 1 test
+test transcendental_calls_stay_in_math_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/mc.rs (target/debug/build/ricemath-uncertain/8916f2d05f42ae86/out/mc-8916f2d05f42ae86)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mc_statistics.rs (target/debug/build/ricemath-uncertain/98b8ec2f77177816/out/mc_statistics-98b8ec2f77177816)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_11_math.rs (target/debug/build/ricemath-uncertain/0d23a0e3c10950b1/out/mutants_11_math-0d23a0e3c10950b1)
+
+running 4 tests
+test atan2_slope_on_the_negative_axis_with_signed_zeros ... ok
+test digamma_loop_ends_for_large_and_infinite_inputs ... ok
+test power_slope_on_both_sides_of_exponent_one_at_zero ... ok
+test digamma_recurrence_across_the_series_and_reflection_bounds ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_12_mc.rs (target/debug/build/ricemath-uncertain/febc2f0187c5a3cf/out/mutants_12_mc-febc2f0187c5a3cf)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_15_x86_64.rs (target/debug/build/ricemath-uncertain/4c3b91a89f4cd837/out/mutants_15_x86_64-4c3b91a89f4cd837)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_17_aarch64_src_mod.rs (target/debug/build/ricemath-uncertain/826a83b662a943cd/out/mutants_17_aarch64_src_mod-826a83b662a943cd)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_mc.rs (target/debug/build/ricemath-uncertain/1c7131630905b59d/out/mutants_4_mc-1c7131630905b59d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_mc.rs (target/debug/build/ricemath-uncertain/e2ccf7f008cfcdf7/out/mutants_6_mc-e2ccf7f008cfcdf7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_math.rs (target/debug/build/ricemath-uncertain/3dd3284ce0e02289/out/mutants_7_math-3dd3284ce0e02289)
+
+running 3 tests
+test zero_base_power_shortcuts_precede_the_domain_guard ... ok
+test single_precision_equality_guards_match_their_double_precision_domains ... ok
+test signed_zero_absolute_value_and_atan2_origin_have_undefined_slopes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_mc.rs (target/debug/build/ricemath-uncertain/1906c3517ed5fa98/out/mutants_8_mc-1906c3517ed5fa98)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_9_math.rs (target/debug/build/ricemath-uncertain/6abe7366c5dab79d/out/mutants_9_math-6abe7366c5dab79d)
+
+running 4 tests
+test absolute_value_slope_signs_at_the_smallest_magnitudes ... ok
+test atan2_slopes_on_the_branch_cut_and_at_the_origin ... ok
+test gamma_slope_signs_and_poles_around_the_reflection_threshold ... ok
+test power_slope_on_both_sides_of_the_exponent_one_guard ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_core.rs (target/debug/build/ricemath-uncertain/1731a409fdff2534/out/mutants_core-1731a409fdff2534)
+
+running 7 tests
+test fixed_f32_boundaries ... ok
+test fixed_f32_singular_covariance ... ok
+test fixed_f32_tolerance_accepts_boundary_and_rejects_next_value ... ok
+test fixed_f64_boundaries ... ok
+test fixed_f64_singular_covariance ... ok
+test fixed_f64_tolerance_rejects_next_value_outside_boundary ... ok
+test fixed_scaled_tolerance_and_negative_boundary ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/numeric.rs (target/debug/build/ricemath-uncertain/7096ebffac5a5cf0/out/numeric-7096ebffac5a5cf0)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/propagate.rs (target/debug/build/ricemath-uncertain/f020649969dfe74f/out/propagate-f020649969dfe74f)
+
+running 5 tests
+test input_identity_and_output_covariance_are_preserved ... ok
+test inactive_gradients_do_not_create_or_hide_nan ... ok
+test propagation_returns_function_errors_and_calls_once ... ok
+test fixed_size_propagation_matches_the_oracle ... ok
+check_core_snapshot: changed file: NOTICE
+test core_snapshot_is_valid_and_has_one_package ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+
+     Running tests/propagation_fixtures.rs (target/debug/build/ricemath-uncertain/71f88bc626e659df/out/propagation_fixtures-71f88bc626e659df)
+
+running 4 tests
+test undefined_case_is_not_saved_as_zero ... ok
+test propagation_cases_cover_shared_and_correlated_inputs ... ok
+test fixture_changes_when_density_correlation_is_removed ... ok
+test propagation_fixture_records_sources_and_input_types ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/properties.rs (target/debug/build/ricemath-uncertain/6da90bd8c342e7f8/out/properties-6da90bd8c342e7f8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-uncertain/37ddd19ee1b587ed/out/readme_for_users-37ddd19ee1b587ed)
+
+running 5 tests
+test first_line_is_the_crate_name ... ok
+test each_language_has_a_status_and_a_document_link ... ok
+test other_languages_come_after_the_example ... ok
+test user_headings_are_in_order ... ok
+test has_no_repository_work_text ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_arith.rs (target/debug/build/ricemath-uncertain/90bbc1a6bb12cd8b/out/replay_arith-90bbc1a6bb12cd8b)
+
+running 1 test
+test fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/replay_fixed.rs (target/debug/build/ricemath-uncertain/15febf52cb1580a1/out/replay_fixed-15febf52cb1580a1)
+
+running 4 tests
+test correlated_rejects_invalid_matrices ... ok
+test inputs_covariance_and_correlation ... ok
+test replay_f32_route_o ... ok
+test replay_f64_routes_x_and_o ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+
+     Running tests/replay_math.rs (target/debug/build/ricemath-uncertain/7ddb87e4e5a92088/out/replay_math-7ddb87e4e5a92088)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sverif.rs (target/debug/build/ricemath-uncertain/9a7d54c1894f41b4/out/sverif-9a7d54c1894f41b4)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/validation_pages.rs (target/debug/build/ricemath-uncertain/d1873d1786273ce5/out/validation_pages-d1873d1786273ce5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ricemath_uncertain
+
+running 50 tests
+test src/batch.rs - batch::covariance_batch (line 190) ... ok
+test src/batch.rs - batch::div_batch (line 153) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::abs (line 36) ... ok
+test src/batch.rs - batch::variance_batch (line 252) ... ok
+test src/batch.rs - batch::add_batch (line 153) ... ok
+test src/batch.rs - batch::batch_kernel (line 45) ... ok
+test src/batch.rs - batch::mul_batch (line 153) ... ok
+test src/batch.rs - batch::sub_batch (line 153) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::asinh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::atan2 (line 469) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::atan (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::acosh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::asin (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::atanh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::acos (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::correlated (line 130) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::cbrt (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::covariance (line 296) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::derivatives (line 220) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::cosh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::erf (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::correlation (line 321) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::cos (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::erfc (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exact (line 95) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exp (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exp_m1 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::exp2 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::hypot (line 497) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::gamma (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::input (line 67) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::ln_1p (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::ln (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::log (line 356) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::log10 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::nominal (line 198) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::log2 (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::powi (line 384) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::powf (line 412) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::sin (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::sinh (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::pow (line 440) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::sqrt (line 36) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::std_dev (line 243) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::tanh (line 36) ... ok
+test src/lib.rs - (line 35) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::variance (line 272) ... ok
+test src/fixed.rs - fixed::UncertainN<T,N>::tan (line 36) ... ok
+test src/propagate.rs - propagate::UncertainN<T,N>::propagate (line 30) ... ok
+test src/propagate.rs - propagate::UncertainN<T,N>::propagate_many (line 56) ... ok
+
+test result: ok. 50 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+all doctests ran in 0.87s; merged doctests compilation took 0.84s
+
+== no_std check crate, library without std and alloc (host)
+   Compiling no-std-check v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/examples/no_std_check)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.20s
+    Checking ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.02s
+
+== cargo clippy and test with alloc but no std
+    Checking ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.47s
+   Compiling ricemath-uncertain v0.1.1 (/home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.14s
+     Running unittests src/lib.rs (target/debug/build/ricemath-uncertain/bb6801abb07a6568/out/ricemath_uncertain-bb6801abb07a6568)
+
+running 10 tests
+test math::mutants_math::derivative_domain_endpoints ... ok
+test uncertain::mutants_core_tests::cholesky_rejects_next_value_outside_tolerance ... ok
+test math::mutants_math::digamma_poles_recurrence_and_reflection ... ok
+test uncertain::mutants_core_tests::cholesky_zero_and_tolerance_boundaries ... ok
+test uncertain::mutants_core_tests::sparse_covariance_traversal_finishes_and_counts_shared_inputs ... ok
+test math::mutants_math::smooth_partials_from_central_differences ... ok
+test math::mutants_math::digamma_last_bit_against_harmonic_limit ... ok
+test math::mutants_math::digamma_root_series_window_edges_against_harmonic_limit ... ok
+test math::mutants_math::digamma_small_terms_against_harmonic_limit ... ok
+test math::mutants_math::digamma_rounding_against_oracle_quotients ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/batch.rs (target/debug/build/ricemath-uncertain/98e657959b53e614/out/batch-98e657959b53e614)
+
+running 9 tests
+test default_build_uses_scalar_kernel ... ok
+test kernel_name ... ok
+test length_mismatch ... ok
+test f64_lanes::edge_lanes ... ok
+test f32_lanes::edge_lanes ... ok
+test f32_lanes::chunk_edges ... ok
+test f64_lanes::chunk_edges ... ok
+test f32_lanes::cases_lanes_equal_scalar_f32 ... ok
+test f64_lanes::cases_lanes_equal_scalar_f64 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s
+
+     Running tests/batch_kernels.rs (target/debug/build/ricemath-uncertain/05a0e1339d16b407/out/batch_kernels-05a0e1339d16b407)
+
+running 6 tests
+test f32_kernels::special_values ... ok
+test f64_kernels::special_values ... ok
+test f64_kernels::odd_lane_counts ... ok
+test f32_kernels::odd_lane_counts ... ok
+test f64_kernels::dispatch_matches_scalar_operators ... ok
+test f32_kernels::dispatch_matches_scalar_operators ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/benchmarks_doc.rs (target/debug/build/ricemath-uncertain/89c0e841464d4d2c/out/benchmarks_doc-89c0e841464d4d2c)
+
+running 2 tests
+test benchmark_harness_covers_both_operations_and_kernel_override ... ok
+test benchmark_document_has_all_measurements ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/core.rs (target/debug/build/ricemath-uncertain/ac3766bff0b0a8ab/out/core-ac3766bff0b0a8ab)
+
+running 6 tests
+test identities_and_input_derivatives ... ok
+test invalid_inputs ... ok
+test numerical_route ... ok
+test matrix_cases ... ok
+test operator_forms ... ok
+test deterministic_quadratic_forms ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-uncertain/9e2730339f2f9ad9/out/doc_examples-9e2730339f2f9ad9)
+
+running 6 tests
+test compute_covariance_and_correlated_inputs_block_1 ... ok
+test propagate_uncertainty_through_math_functions_block_1 ... ok
+test propagate_uncertainty_over_slices_with_batch_functions_block_1 ... ok
+test propagate_uncertainty_without_alloc_block_1 ... ok
+test propagate_measurement_uncertainty_block_1 ... ok
+test readme_quick_start_block_1 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-uncertain/2e5899ff09a87108/out/edge_inputs-2e5899ff09a87108)
+
+running 6 tests
+test constructor_special_floats ... ok
+test covariance_slice_boundaries ... ok
+test documented_endpoints ... ok
+test allocated_functions_special_floats ... ok
+test fixed_f32_special_floats ... ok
+test fixed_f64_special_floats ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fixtures_math.rs (target/debug/build/ricemath-uncertain/3c85ba57c28dc385/out/fixtures_math-3c85ba57c28dc385)
+
+running 2 tests
+test route_o_exp_m1_extreme_derivative_is_nonzero ... ok
+test math_fixture_headers_and_counts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/fn_docs_lint.rs (target/debug/build/ricemath-uncertain/facdcc352d7061c2/out/fn_docs_lint-facdcc352d7061c2)
+
+running 5 tests
+test given_templates_and_literals_when_checked_then_only_public_functions_count ... ok
+test given_missing_sections_when_checked_then_report_file_line_and_fail ... ok
+test given_headings_in_example_when_checked_then_they_do_not_satisfy_sections ... ok
+test given_crate_when_documentation_lint_runs_then_it_passes ... ok
+test given_result_when_errors_missing_then_fail_but_documented_result_passes ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/math_boundary.rs (target/debug/build/ricemath-uncertain/a2c65bb5dfc4a575/out/math_boundary-a2c65bb5dfc4a575)
+
+running 1 test
+test transcendental_calls_stay_in_math_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/mc.rs (target/debug/build/ricemath-uncertain/81ab17d5b5d48eb7/out/mc-81ab17d5b5d48eb7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mc_statistics.rs (target/debug/build/ricemath-uncertain/197cddf4f186033c/out/mc_statistics-197cddf4f186033c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_11_math.rs (target/debug/build/ricemath-uncertain/3dab84e72bc9380d/out/mutants_11_math-3dab84e72bc9380d)
+
+running 4 tests
+test atan2_slope_on_the_negative_axis_with_signed_zeros ... ok
+test digamma_loop_ends_for_large_and_infinite_inputs ... ok
+test power_slope_on_both_sides_of_exponent_one_at_zero ... ok
+test digamma_recurrence_across_the_series_and_reflection_bounds ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_12_mc.rs (target/debug/build/ricemath-uncertain/1b87b14db1b239dd/out/mutants_12_mc-1b87b14db1b239dd)
+
+running 14 tests
+test agrees_with_boundary_is_inclusive ... ok
+test four_samples_have_exact_summary ... ok
+test draws_use_nominal_plus_scaled_normal ... ok
+test mc::tests::agreement_at_and_around_exact_boundary ... ok
+test mc::tests::exact_sample_summary_and_evaluation_count ... ok
+test mc::tests::invalid_and_single_sample_boundaries ... ok
+test mc::tests::normal_consumes_spare_without_advancing_state ... ok
+test mc::tests::nearest_rank_boundaries_and_sorted_output ... ok
+test mc::tests::present_stream_bits ... ok
+test mc::tests::shared_input_cancels_for_every_draw ... ok
+test mc::tests::sparse_state_has_exact_transition_and_output ... ok
+test mc::tests::uniform_lower_endpoint_and_first_bins_are_exact ... ok
+test zero_samples_and_bad_covariance_give_nan ... ok
+test large_sample_matches_unit_normal ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/mutants_15_x86_64.rs (target/debug/build/ricemath-uncertain/c2d38a96acc8857d/out/mutants_15_x86_64-c2d38a96acc8857d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_17_aarch64_src_mod.rs (target/debug/build/ricemath-uncertain/90c73cb3a0397a35/out/mutants_17_aarch64_src_mod-90c73cb3a0397a35)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_4_mc.rs (target/debug/build/ricemath-uncertain/79616ae69626158f/out/mutants_4_mc-79616ae69626158f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_6_mc.rs (target/debug/build/ricemath-uncertain/9c1b375c0edc3f6e/out/mutants_6_mc-9c1b375c0edc3f6e)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_7_math.rs (target/debug/build/ricemath-uncertain/6c078b659dd8351d/out/mutants_7_math-6c078b659dd8351d)
+
+running 3 tests
+test single_precision_equality_guards_match_their_double_precision_domains ... ok
+test signed_zero_absolute_value_and_atan2_origin_have_undefined_slopes ... ok
+test zero_base_power_shortcuts_precede_the_domain_guard ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_8_mc.rs (target/debug/build/ricemath-uncertain/5f322dba4b075caa/out/mutants_8_mc-5f322dba4b075caa)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_9_math.rs (target/debug/build/ricemath-uncertain/66eee997c96a90ad/out/mutants_9_math-66eee997c96a90ad)
+
+running 4 tests
+test absolute_value_slope_signs_at_the_smallest_magnitudes ... ok
+test gamma_slope_signs_and_poles_around_the_reflection_threshold ... ok
+test power_slope_on_both_sides_of_the_exponent_one_guard ... ok
+test atan2_slopes_on_the_branch_cut_and_at_the_origin ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/mutants_core.rs (target/debug/build/ricemath-uncertain/3d31a7d610b90c3c/out/mutants_core-3d31a7d610b90c3c)
+
+running 7 tests
+test fixed_f32_boundaries ... ok
+test fixed_f32_singular_covariance ... ok
+test fixed_f32_tolerance_accepts_boundary_and_rejects_next_value ... ok
+test fixed_f64_singular_covariance ... ok
+test fixed_f64_boundaries ... ok
+test fixed_scaled_tolerance_and_negative_boundary ... ok
+test fixed_f64_tolerance_rejects_next_value_outside_boundary ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/numeric.rs (target/debug/build/ricemath-uncertain/246ee293f5b767fd/out/numeric-246ee293f5b767fd)
+
+running 5 tests
+test numeric_call_count_and_order_are_documented ... ok
+test invalid_numeric_steps_are_reported ... ok
+test numeric_domain_ends_return_the_function_error ... ok
+test numeric_propagation_keeps_correlations ... ok
+test numeric_propagation_matches_smooth_oracle_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/propagate.rs (target/debug/build/ricemath-uncertain/cd6644dd5f967099/out/propagate-cd6644dd5f967099)
+
+running 6 tests
+test inactive_gradients_do_not_create_or_hide_nan ... ok
+test propagation_returns_function_errors_and_calls_once ... ok
+test input_identity_and_output_covariance_are_preserved ... ok
+test fixed_size_propagation_matches_the_oracle ... ok
+test exact_propagation_matches_values_gradients_and_covariances ... ok
+check_core_snapshot: changed file: NOTICE
+test core_snapshot_is_valid_and_has_one_package ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/propagation_fixtures.rs (target/debug/build/ricemath-uncertain/11b20b24ee547685/out/propagation_fixtures-11b20b24ee547685)
+
+running 4 tests
+test fixture_changes_when_density_correlation_is_removed ... ok
+test propagation_cases_cover_shared_and_correlated_inputs ... ok
+test propagation_fixture_records_sources_and_input_types ... ok
+test undefined_case_is_not_saved_as_zero ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/properties.rs (target/debug/build/ricemath-uncertain/179f131c7501da5d/out/properties-179f131c7501da5d)
+
+running 16 tests
+test fixed_f32::self_difference_is_exact ... ok
+test fixed_f64::self_difference_is_exact ... ok
+test fixed_f32::scaling ... ok
+test fixed_f64::scaling ... ok
+test independent_product ... ok
+test erf_erfc_sum ... ok
+test covariance_symmetry_and_self ... ok
+test self_difference_is_exact ... ok
+test fixed_f64::inverse_round_trips ... ok
+test scaling ... ok
+test sum_of_equal_inputs ... ok
+test fixed_f32::inverse_round_trips ... ok
+test pythagorean_identity ... ok
+test inverse_round_trips ... ok
+test matches_uncertain ... ok
+test correlated_round_trip ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/readme_for_users.rs (target/debug/build/ricemath-uncertain/3a9d3d452954a40d/out/readme_for_users-3a9d3d452954a40d)
+
+running 5 tests
+test each_language_has_a_status_and_a_document_link ... ok
+test user_headings_are_in_order ... ok
+test first_line_is_the_crate_name ... ok
+test has_no_repository_work_text ... ok
+test other_languages_come_after_the_example ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replay_arith.rs (target/debug/build/ricemath-uncertain/621cabb1d1e8042b/out/replay_arith-621cabb1d1e8042b)
+
+running 3 tests
+test fixture_headers_and_counts ... ok
+test replay::route_x ... ok
+test replay::route_o ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+     Running tests/replay_fixed.rs (target/debug/build/ricemath-uncertain/7c7743c3e81e8e3b/out/replay_fixed-7c7743c3e81e8e3b)
+
+running 4 tests
+test correlated_rejects_invalid_matrices ... ok
+test inputs_covariance_and_correlation ... ok
+test replay_f32_route_o ... ok
+test replay_f64_routes_x_and_o ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.93s
+
+     Running tests/replay_math.rs (target/debug/build/ricemath-uncertain/79a985509fdae942/out/replay_math-79a985509fdae942)
+
+running 2 tests
