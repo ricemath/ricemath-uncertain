@@ -3594,3 +3594,8 @@ ok 29 - Given the results file, when replay runs, then bound rows match bits
     Finished `release` profile [optimized] target(s) in 7.09s
 
 == XLL: cross build with -Werror
+
+== XLL: clang-tidy and cppcheck
+[1/3] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/excel-xll/src/xll.c.
+78510 warnings generated.
+[2/3] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-117597-caacc74540514d0b8e6ff99ee1c54e48/demand-9820b15d003642e2a85058a625cbc6bc-20261208-230411/work/excel-xll/tests/harness.c.
