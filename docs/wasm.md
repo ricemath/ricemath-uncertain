@@ -2,8 +2,18 @@
 
 The module is the C library compiled for `wasm32-unknown-unknown`, with no
 formula of its own. All calculations use the Rust core. It uses a plain C ABI,
-without wasm-bindgen. Nothing is published; the package name
-`@ricemath/uncertain` is private.
+without wasm-bindgen.
+
+## Install from npm
+
+```sh
+npm install @ricemath/uncertain
+```
+
+Use Node 22 or later. The npm page is https://www.npmjs.com/package/@ricemath/uncertain.
+The package is an ES module and contains the `.wasm` file.
+
+To build from source, read the next section.
 
 ## Build
 
