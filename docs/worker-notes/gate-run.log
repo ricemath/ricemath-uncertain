@@ -3369,3 +3369,26 @@ MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 51 file(s) 
 
 == MATLAB: mkoctfile --mex build and Octave tests
     Finished `release` profile [optimized] target(s) in 0.26s
+warning: doc_cache_create: unusable help text found in file 'ricemath_uncertain_mex'
+warning: called from
+    doc_cache_create>handle_function at line 98 column 5
+    doc_cache_create>create_cache at line 118 column 6
+    gen_doc_cache_in_dir>@<anonymous> at line 150 column 20
+    doc_cache_create>gen_doc_cache_in_dir at line 151 column 3
+    doc_cache_create at line 62 column 6
+    install>generate_lookfor_cache at line 846 column 5
+    install at line 241 column 7
+    pkg at line 692 column 9
+    test_pkg>install_package at line 33 column 5
+    test_pkg at line 5 column 9
+
+replayed 127 lines, 0 differences
+functions without an R line: covariance_matrix derivative monte_carlo
+
+gate: green
+
+== Excel: functions.json matches the JSDoc
+
+== Excel: tsc --strict --noEmit
+
+== Excel: eslint (typescript-eslint strict) and prettier --check
