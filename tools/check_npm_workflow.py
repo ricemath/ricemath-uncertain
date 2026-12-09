@@ -11,16 +11,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_action_pins import check as check_pins  # noqa: E402
+from check_action_pins import check as check_pins
 
 TAG_IF = "github.ref_type == 'tag'"
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
 TAGS = re.compile(r"^\s*tags:\s*\[(.*)\]\s*$")
 
 
-def jobs_of(lines):
+def jobs_of(lines: list[str]) -> dict[str, tuple[int, list[tuple[int, str]]]]:
     """Map each job name to (header line number, [(line number, text)])."""
-    jobs, name, in_jobs = {}, None, False
+    jobs: dict[str, tuple[int, list[tuple[int, str]]]] = {}
+    name: str | None = None
+    in_jobs = False
     for number, line in enumerate(lines, 1):
         in_jobs = in_jobs or line.startswith("jobs:")
         if in_jobs and line[:1] not in ("", " ", "#") and not line.startswith("jobs:"):
@@ -34,16 +36,21 @@ def jobs_of(lines):
     return jobs
 
 
-def if_value(lines, indent):
+def if_value(lines: list[str], indent: int) -> str:
     """Return the last `if:` value written at this indent, or ''."""
-    values = [m[1] for m in (re.match(rf"^{' ' * indent}if:\s*(.*)$", x) for x in lines) if m]
+    pattern = re.compile(rf"^{' ' * indent}if:\s*(.*)$")
+    values = [m[1] for m in (pattern.match(x) for x in lines) if m]
     return values[-1] if values else ""
 
 
-def publish_problems(name, number, body):
+def publish_problems(
+    name: str, number: int, body: list[tuple[int, str]]
+) -> list[tuple[int, str]]:
     """Return (line, message) pairs for the non-dry-run publish lines of one job."""
     lines = [text for _, text in body]
-    job_if, problems, publishing = if_value(lines, 4), [], False
+    job_if = if_value(lines, 4)
+    problems: list[tuple[int, str]] = []
+    publishing = False
     for index, (line_no, text) in enumerate(body):
         code = text.strip()
         if "npm publish" not in code or code.startswith("#") or "--dry-run" in code:
@@ -55,7 +62,7 @@ def publish_problems(name, number, body):
             problems.append((line_no, "npm publish without --dry-run can run on workflow_dispatch"))
     has_env = any(
         re.match(r"^    environment:\s*(name:\s*)?'?npm'?\s*$", x)
-        or re.match(r"^      name:\s*'?npm'?\s*$", x) and i and lines[i - 1] == "    environment:"
+        or (re.match(r"^      name:\s*'?npm'?\s*$", x) and i and lines[i - 1] == "    environment:")
         for i, x in enumerate(lines)
     )
     if publishing and not has_env:
@@ -63,7 +70,7 @@ def publish_problems(name, number, body):
     return problems
 
 
-def tag_problems(lines):
+def tag_problems(lines: list[str]) -> list[tuple[int, str]]:
     """Return (line, message) pairs when the push tags are not exactly npm-v*."""
     for number, line in enumerate(lines, 1):
         found = TAGS.match(line)
@@ -73,14 +80,16 @@ def tag_problems(lines):
     return [(1, "tag pattern must be npm-v*: no tags line found")]
 
 
-def check(text, name):
+def check(text: str, name: str) -> list[str]:
     """Return one `name:line: message` string per problem."""
     lines = text.splitlines()
     found = tag_problems(lines)
     for job_name, (number, body) in jobs_of(lines).items():
         found += publish_problems(job_name, number, body)
     if "npm-v$" not in text or "wasm/js/package.json" not in text:
-        found.append((1, "tag/version check missing: compare the tag with npm-v plus the package version"))
+        found.append(
+            (1, "tag/version check missing: compare the tag with npm-v plus the package version")
+        )
     out = [f"{name}:{n}: {m}" for n, m in sorted(found)]
     return out + check_pins(name, text)
 
@@ -110,28 +119,50 @@ jobs:
       - run: npm publish --provenance --access public
 """
 
-CASES = [
+CASES: list[tuple[str, str, str | None]] = [
     ("good file", GOOD, None),
-    ("publish on dispatch", GOOD.replace("    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", ""),
-     "can run on workflow_dispatch"),
-    ("no environment", GOOD.replace("    environment:\n      name: npm\n", ""), "has no environment: npm"),
+    (
+        "publish on dispatch",
+        GOOD.replace("    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')\n", ""),
+        "can run on workflow_dispatch",
+    ),
+    (
+        "no environment",
+        GOOD.replace("    environment:\n      name: npm\n", ""),
+        "has no environment: npm",
+    ),
     ("tag pattern", GOOD.replace("tags: ['npm-v*']", "tags: ['v*']"), "tag pattern must be npm-v*"),
-    ("tag check missing", GOOD.replace("npm-v$(node", "v$(node"), "tag/version check missing"),
-    ("unpinned action", GOOD.replace("@11bd71901bbe5b1630ceea73d27597364c9af683", "@v4"), "40-character"),
+    (
+        "tag check missing",
+        GOOD.replace("npm-v$(node", "v$(node"),
+        "tag/version check missing",
+    ),
+    (
+        "unpinned action",
+        GOOD.replace("@11bd71901bbe5b1630ceea73d27597364c9af683", "@v4"),
+        "40-character",
+    ),
 ]
 
 
-def self_test():
+def self_test() -> int:
     """Return 0 when every case gives its expected result, else 1."""
-    failed = [label for label, text, expected in CASES
-              if (check(text, "<self-test>") == []) != (expected is None)
-              or (expected and not any(expected in p for p in check(text, "<self-test>")))]
-    print(f"self-test failed: {failed}" if failed else f"self-test ok: {len(CASES)} cases",
-          file=sys.stderr if failed else sys.stdout)
-    return 1 if failed else 0
+    failed = []
+    for label, text, expected in CASES:
+        problems = check(text, "<self-test>")
+        if expected is None:
+            if problems:
+                failed.append(label)
+        elif not any(expected in p for p in problems):
+            failed.append(label)
+    if failed:
+        print(f"self-test failed: {failed}", file=sys.stderr)
+        return 1
+    print(f"self-test ok: {len(CASES)} cases")
+    return 0
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
     """Run --self-test, or check the workflow file named in argv."""
     if argv == ["--self-test"]:
         return self_test()
