@@ -469,7 +469,7 @@ pub unsafe extern "C" fn rm_uncertain_monte_carlo(
     }
 }
 
-const CORE_VERSION: &CStr = c"0.1.0";
+const CORE_VERSION: &CStr = c"0.1.1";
 
 /// Returns immutable, NUL-terminated core version text valid for the library's lifetime.
 #[unsafe(no_mangle)]

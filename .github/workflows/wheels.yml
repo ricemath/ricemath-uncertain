@@ -1,15 +1,12 @@
 # Platform wheels of the Python package pyrmathuncertain (python/): the compiled pyo3 module
 # pyrmathuncertain._native_pyo3 (abi3, Python 3.11+) with the ctypes layer as fallback.
-# This workflow builds and tests wheels and keeps them as a workflow artifact only:
-# it has no publish step and uses no secret. The owner uploads to PyPI by hand.
-# The commit hashes of actions/checkout and actions/upload-artifact were not read from the
-# upstream tags in the authoring session: check them against the tags before the first run.
-# PyO3/maturin-action is not used yet: its commit hash was not read, and the gate wants every
-# action pinned by hash. Until the owner pins it, maturin is installed with pip and run directly.
+# This workflow builds the wheels and publishes them on a `py-v*` tag, to PyPI, with trusted
+# publishing (OIDC, no token and no secret). Only the publish job holds id-token: write.
+# A push of a Rust tag `v*` does not start it. See docs/python-release.md.
 name: wheels
 on:
   push:
-    tags: ["v*"]
+    tags: ["py-v*"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,13 +20,13 @@ jobs:
         include:
           - { name: linux-x86_64, os: ubuntu-24.04 }
           - { name: linux-aarch64, os: ubuntu-24.04-arm }
-          - { name: macos-x86_64, os: macos-13 }
-          - { name: macos-arm64, os: macos-14 }
+          - { name: macos-x86_64, os: macos-15-intel }
+          - { name: macos-arm64, os: macos-15 }
           - { name: windows-amd64, os: windows-2022 }
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: build the wheel with maturin
         shell: bash
         working-directory: python
@@ -47,8 +44,52 @@ jobs:
           cd wheelhouse
           python -c 'import pyrmathuncertain, pyrmathuncertain._native_pyo3 as n; assert pyrmathuncertain.Uncertain is n.Uncertain'
           RICEMATH_UNCERTAIN_CORE="$GITHUB_WORKSPACE/target-core_results.jsonl" python -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/python/tests/test_replay.py"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pyrmathuncertain-wheels-${{ matrix.name }}
+          name: wheels-${{ matrix.name }}
           path: wheelhouse/*.whl
           if-no-files-found: error
+  publish:
+    name: publish to PyPI
+    needs: wheels
+    if: startsWith(github.ref, 'refs/tags/py-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: pypi
+      url: https://pypi.org/p/pyrmathuncertain
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: download all wheels
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: wheels-*
+          merge-multiple: true
+          path: dist
+      - name: check the version against the tag
+        shell: bash
+        run: |
+          tag_version="${GITHUB_REF_NAME#py-v}"
+          package_version=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"])')
+          if [ "$tag_version" != "$package_version" ]; then
+            echo "tag py-v$tag_version does not match version $package_version in python/pyproject.toml" >&2
+            exit 1
+          fi
+      - name: check the file names
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=(dist/*)
+          [ "${#files[@]}" -gt 0 ] || { echo "no files in dist" >&2; exit 1; }
+          for file in "${files[@]}"; do
+            case "$(basename "$file")" in
+              pyrmathuncertain-*) ;;
+              *) echo "unexpected file in dist: $file" >&2; exit 1 ;;
+            esac
+          done
+      - name: publish to PyPI with trusted publishing
+        uses: pypa/gh-action-pypi-publish@aef6c9b6e301dc803e1bc9133e9ce67ae9b0906b # v1.14.3
+        with:
+          packages-dir: dist

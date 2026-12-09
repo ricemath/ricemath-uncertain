@@ -7,7 +7,7 @@ import (
 )
 
 // Version is the public API version.
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 // VarID identifies an independent input.
 type VarID uint64

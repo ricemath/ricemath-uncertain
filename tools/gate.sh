@@ -148,6 +148,14 @@ for path in sorted(Path(".github/workflows").rglob("*")):
             raise SystemExit(f"{path}:{number}: uses must have a full commit hash and tag comment")
 WORKFLOW_PINS
 
+step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins"
+python3 -I tools/check_wheels_workflow.py
+python3 -I tools/check_wheels_workflow.py --self-test
+
+step "Python package version equals the crate version"
+python3 -I tools/check_python_version.py
+python3 -I tools/check_python_version.py --self-test
+
 step "cargo fmt --check"
 cargo fmt --all --check
 
@@ -366,9 +374,9 @@ step "Python: wheel install and replay through the pyo3 module"
   (
     python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheel-venv", "target/wheel-run")]'
     shopt -s nullglob
-    wheels=(target/pyo3/wheels/pyrmathuncertain-0.1.0-cp311-abi3-*.whl)
+    wheels=(target/pyo3/wheels/pyrmathuncertain-0.1.1-cp311-abi3-*.whl)
     all=(target/pyo3/wheels/*.whl)
-    [ "${#wheels[@]}" -eq 1 ] && [ "${#all[@]}" -eq 1 ] || fail "want exactly one pyrmathuncertain-0.1.0-cp311-abi3-*.whl, found: ${all[*]}"
+    [ "${#wheels[@]}" -eq 1 ] && [ "${#all[@]}" -eq 1 ] || fail "want exactly one pyrmathuncertain-0.1.1-cp311-abi3-*.whl, found: ${all[*]}"
     listing=$(python3 -I -m zipfile -l "${wheels[0]}")
     grep -Eq '^pyrmathuncertain/_native_pyo3\.[^ ]*(so|pyd) ' <<<"$listing" || fail "wheel holds no pyrmathuncertain/_native_pyo3 module: ${wheels[0]}"
     grep -q '^pyrmathuncertain/_ctypes\.py ' <<<"$listing" || fail "wheel holds no ctypes layer: ${wheels[0]}"

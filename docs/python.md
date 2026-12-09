@@ -15,21 +15,22 @@ The platform wheels have the tag `cp311-abi3-<platform>`.
 Wheels are built for Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (amd64).
 A wheel holds the compiled pyo3 module `pyrmathuncertain._native_pyo3`.
 Thus you need no compiler and no Rust. A wheel has no runtime dependency.
+The workflow `.github/workflows/wheels.yml` builds and tests the wheels for Linux, macOS
+and Windows with maturin. On a `py-v*` tag it publishes the wheels to PyPI by
+trusted publishing, with no token and no secret; see [python-release.md](python-release.md).
 
 ### Build from source
 
-You need Rust and maturin. From the repository root, run this command:
+You need Rust and maturin. To build a wheel from the repository root, run this command:
 
 ```sh
 cd python && maturin build --release -o ../target/wheels
 ```
 
-The workflow `.github/workflows/wheels.yml` builds and tests the wheels with maturin.
-
 ### Which layer loads
 
 `import pyrmathuncertain` loads `pyrmathuncertain._native_pyo3` when it is present.
-The ctypes layer (`pyrmathuncertain._ctypes`) stays for a C library that you build.
+The ctypes layer (`pyrmathuncertain._ctypes`) remains for a self-built C library.
 Without the compiled module (for example `PYTHONPATH=python` in a checkout), the ctypes layer loads.
 It loads the C library from the first of these locations:
 

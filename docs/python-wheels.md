@@ -10,13 +10,13 @@ Each wheel is an abi3 wheel for Python 3.11 and newer.
 |---|---|---|---|
 | Linux | x86_64 | `ubuntu-24.04` | `manylinux` |
 | Linux | aarch64 | `ubuntu-24.04-arm` | `manylinux` |
-| macOS | x86_64 | `macos-13` | `macosx` |
-| macOS | arm64 | `macos-14` | `macosx` |
+| macOS | x86_64 | `macos-15-intel` | `macosx` |
+| macOS | arm64 | `macos-15` | `macosx` |
 | Windows | amd64 | `windows-2022` | `win_amd64` |
 
 Each wheel has the Python tag `cp311-abi3`.
 The workflow builds no `musllinux` wheel and no `py3-none` wheel.
-A local build on a Linux x86_64 machine made the file `pyrmathuncertain-0.1.0-cp311-abi3-manylinux_2_34_x86_64.whl`.
+A local build on a Linux x86_64 machine made the file `pyrmathuncertain-0.1.1-cp311-abi3-manylinux_2_34_x86_64.whl`.
 The workflow sets `MACOSX_DEPLOYMENT_TARGET` to `11.0` for macOS.
 The workflow and `python/pyproject.toml` set no minimum glibc version.
 
