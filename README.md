@@ -24,6 +24,8 @@ ricemath-uncertain = "0.1"
 
 For `no_std`, set `default-features = false`.
 
+For JavaScript, run `npm install @ricemath/uncertain`. See [docs/wasm.md](docs/wasm.md).
+
 ## Example
 
 This example propagates independent length and width uncertainties into an area.
@@ -217,7 +219,7 @@ The repository of this crate also contains a binding over the C library for C, w
 
 ### WebAssembly and JavaScript
 
-The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript. Status: complete, not yet published. See [docs/wasm.md](docs/wasm.md).
+The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript. Status: complete. Install it with `npm install @ricemath/uncertain`. See [docs/wasm.md](docs/wasm.md).
 
 ### Go
 

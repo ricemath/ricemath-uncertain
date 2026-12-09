@@ -298,6 +298,9 @@ node tools/wasm/exports.mjs "$WASM"
 step "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)"
 node tools/wasm/check-dts.mjs "$WASM"
 
+step "npm page: first example of wasm/js/README.md runs on the packed package, sections and links (Node)"
+node --test wasm/tests/readme.mjs
+
 step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)"
 cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |
   node tools/wasm/replay.mjs "$WASM"
