@@ -3342,3 +3342,10 @@ perl/t/21-dist.t source OK
 perl/t/lib/Fixture.pm source OK
 
 == Perl: perltidy -st shows no change
+
+== Perl: tests under prove
+perl/t/00-dist.t ....... ok
+# Replayed 417 rows
+perl/t/12-uncertain.t .. ok
+# Replayed 26 rows, plus uniform and normal stream pins and callback edges
+perl/t/13-mc.t ......... ok
