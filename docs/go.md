@@ -19,14 +19,14 @@ only and does not call the Rust or C library.
 
 ## Use
 
-Use Go 1.24 or newer. The module path is `github.com/ricemath/ricemath-uncertain-rust/go`; its package is
+Use Go 1.24 or newer. The module path is `ricemath.com/uncertain`; its package is
 `uncertain`. Nothing is published yet. Clone this repository and use a local `replace` line in your
 application's `go.mod`, with the path adjusted to your clone:
 
 ```gomod
-require github.com/ricemath/ricemath-uncertain-rust/go v0.0.0
+require ricemath.com/uncertain v0.0.0
 
-replace github.com/ricemath/ricemath-uncertain-rust/go => ../ricemath-uncertain-rust/go
+replace ricemath.com/uncertain => ../ricemath-uncertain-rust/go
 ```
 
 The library has no third-party dependencies or `go.sum`. Copies preserve input identities; separate `New`
@@ -146,7 +146,7 @@ The gate reports unavailable optional tools as skipped and ends with `gate: gree
 
 ## Example
 
-Import `fmt` and `github.com/ricemath/ricemath-uncertain-rust/go`, then place this body inside a function. It
+Import `fmt` and `ricemath.com/uncertain`, then place this body inside a function. It
 creates independent inputs and propagates their deviations into a sum and product:
 
 ```go
@@ -180,7 +180,7 @@ invalid deviation: true
 ## cgo package
 
 The optional package `uncertaincgo` has import path
-`github.com/ricemath/ricemath-uncertain-rust/go/cgo`. Build the static library before building a cgo client:
+`ricemath.com/uncertain/cgo`. Build the static library before building a cgo client:
 
 ```sh
 cargo build --release -p ricemath-uncertain-capi

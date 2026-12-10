@@ -1,3 +1,3 @@
-module github.com/ricemath/ricemath-uncertain-rust/go
+module ricemath.com/uncertain
 
 go 1.24

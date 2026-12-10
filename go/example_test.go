@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	uncertain "github.com/ricemath/ricemath-uncertain-rust/go"
+	uncertain "ricemath.com/uncertain"
 )
 
 func ExampleNew() {

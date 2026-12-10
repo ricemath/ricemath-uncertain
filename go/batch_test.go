@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 type batchOperation[T Float] struct {
