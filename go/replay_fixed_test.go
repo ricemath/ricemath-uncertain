@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 func evalFixed[T Float](node fixture.Node, inputs []Fixed[T], convert func(float64) T) Fixed[T] {
@@ -59,9 +59,9 @@ func fixedComponents[T Float](t *testing.T, c fixture.Case, convert func(float64
 
 func fixedCases(t *testing.T, kind, route string) ([]fixture.Case, map[string]any, []map[string]any) {
 	t.Helper()
-	cases, err := fixture.ReadCases("../tools/oracle/cases_" + kind + ".json")
+	cases, err := fixture.ReadCases(repoPath(t, "tools/oracle/cases_"+kind+".json"))
 	check(t, err == nil, err)
-	header, rows, err := fixture.ReadJSONL("../tests/fixtures/" + kind + "_" + route + ".jsonl")
+	header, rows, err := fixture.ReadJSONL("testdata/fixtures/" + kind + "_" + route + ".jsonl")
 	check(t, err == nil && len(cases) == len(rows), err)
 
 	return cases, header, rows

@@ -11,7 +11,7 @@ import (
 
 func readGoDocument(t *testing.T) string {
 	t.Helper()
-	data, err := os.ReadFile("../docs/go.md")
+	data, err := fs.ReadFile(repoDir(t, "docs"), "go.md")
 	if err != nil {
 		t.Fatal(err)
 	}

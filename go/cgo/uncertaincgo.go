@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package uncertaincgo
 
@@ -27,7 +27,7 @@ import (
 	"runtime/cgo"
 	"unsafe"
 
-	uncertain "github.com/ricemath/ricemath-uncertain-rust/go"
+	uncertain "ricemath.com/uncertain"
 )
 
 // Value owns a C handle. Copies share ownership; Clone creates a separate owner.

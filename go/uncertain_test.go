@@ -9,11 +9,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 func TestVersionAndInputs(t *testing.T) {
-	cargo, err := os.ReadFile("../Cargo.toml")
+	cargo, err := repoFile(t, "Cargo.toml"), error(nil)
 	check(t, err == nil, err)
 	check(t, strings.Contains(string(cargo), "\nversion = \""+Version+"\"\n"), "version differs from Cargo.toml")
 	for _, deviation := range []float64{math.NaN(), -1} {
@@ -80,14 +80,14 @@ func TestErrorTexts(t *testing.T) {
 
 func TestFixtureReaders(t *testing.T) {
 	for _, family := range []string{"arith", "math"} {
-		cases, err := fixture.ReadCases("../tools/oracle/cases_" + family + ".json")
+		cases, err := fixture.ReadCases(repoPath(t, "tools/oracle/cases_"+family+".json"))
 		check(t, err == nil, err)
 		want := 2048
 		if family == "math" {
 			want = 2494
 		}
 		for _, route := range []string{"o", "x"} {
-			header, rows, readErr := fixture.ReadJSONL("../tests/fixtures/" + family + "_" + route + ".jsonl")
+			header, rows, readErr := fixture.ReadJSONL("testdata/fixtures/" + family + "_" + route + ".jsonl")
 			check(t, readErr == nil, readErr)
 			check(t, len(rows) == want && len(cases) == want && header["generator"] != nil, "fixture counts or header")
 			check(t, !(fixture.Tolerance(header, "other") != header["tolerance_rel"]), "default tolerance")

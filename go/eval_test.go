@@ -3,7 +3,7 @@ package uncertain
 import (
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 // unaryOps and binaryOps use the operation names of tests/replay_math.rs.

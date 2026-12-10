@@ -1,4 +1,4 @@
-//go:build cgo
+//go:build cgo && ricemath_capi
 
 package uncertaincgo
 
@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	uncertain "github.com/ricemath/ricemath-uncertain-rust/go"
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	uncertain "ricemath.com/uncertain"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 func require(t testing.TB, ok bool, detail any) {
@@ -72,7 +72,7 @@ func closeEnough(t *testing.T, got, want, tolerance float64) {
 func TestOracleAgreement(t *testing.T) {
 	for _, kind := range []string{"arith", "math"} {
 		cases := must(fixture.ReadCases("../../tools/oracle/cases_" + kind + ".json"))
-		header, _, err := fixture.ReadJSONL("../../tests/fixtures/" + kind + "_o.jsonl")
+		header, _, err := fixture.ReadJSONL("../testdata/fixtures/" + kind + "_o.jsonl")
 		must(header, err)
 		equal := 0
 		for _, c := range cases {

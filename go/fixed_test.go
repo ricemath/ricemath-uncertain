@@ -39,7 +39,7 @@ func testFixedInputs[T Float](t *testing.T) {
 func TestUncertainNInputs(t *testing.T) {
 	testFixedInputs[float32](t)
 	testFixedInputs[float64](t)
-	text, err := os.ReadFile("../docs/f32.md")
+	text, err := repoFile(t, "docs/f32.md"), error(nil)
 	check(t, err == nil, err)
 	_, after, _ := strings.Cut(string(text), "f32 rule factor ")
 	var factor float64
