@@ -328,14 +328,20 @@ diff -u target/wasm/c-example.expected target/wasm/example.c-part
 
 
 export PATH="$PATH:$HOME/.local/go/bin:$HOME/.local/bin:$HOME/go/bin"
-export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=
+export GOTOOLCHAIN=local GOPROXY=off GOWORK=off GOFLAGS=-trimpath
+export RICEMATH_REPO_TESTS=1
 step "Go: build, vet, standard library only (go/)"
 test ! -e go/go.sum
 ! grep -q '^require' go/go.mod
+for copy in go/testdata/fixtures/*; do
+  original="tests/fixtures/$(basename "$copy")"
+  cmp -s "$copy" "$original" || fail "fixture copy differs: $copy and $original"
+done
+GO_CGO_TAGS="-tags ricemath_capi"
 (
   cd go
   go build ./...
-  go vet ./...
+  go vet $GO_CGO_TAGS ./...
 )
 step "Go: gofumpt -l and goimports -l print nothing"
 for tool in gofumpt goimports; do
@@ -346,19 +352,35 @@ step "Go: staticcheck and golangci-lint"
 # Keep analyzer caches with build artifacts, including when the home directory is read-only.
 export STATICCHECK_CACHE="$PWD/target/staticcheck" GOLANGCI_LINT_CACHE="$PWD/target/golangci-lint"
 for tool in staticcheck golangci-lint; do
-  if [ "$tool" = staticcheck ]; then (cd go && staticcheck ./...);
-  else (cd go && golangci-lint run ./...); fi
+  if [ "$tool" = staticcheck ]; then (cd go && staticcheck -tags ricemath_capi ./...);
+  else (cd go && golangci-lint run --build-tags ricemath_capi ./...); fi
 done
 step "Go: tests with the race detector, benchmarks once"
 (
   cd go
-  CGO_ENABLED=1 go test -race -count=1 ./...
-  CGO_ENABLED=1 go test -run '^$' -bench . -benchtime 1x ./...
+  CGO_ENABLED=1 go test -tags ricemath_capi -race -count=1 ./...
+  CGO_ENABLED=1 go test -tags ricemath_capi -run '^$' -bench . -benchtime 1x ./...
 )
 step "Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x"
 for pair in linux/arm64 darwin/arm64 windows/amd64 js/wasm linux/s390x; do
   (cd go && export CGO_ENABLED=0 GOOS="${pair%/*}" GOARCH="${pair#*/}"; go build ./...; if [ "$GOARCH" = s390x ]; then go vet ./...; fi)
 done
+step "Go: the module alone (a copy of go/ outside the repository)"
+if have_go_alone=$(command -v go); then
+  go_alone=$(mktemp -d)
+  git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
+  (
+    cd "$go_alone/go"
+    unset RICEMATH_REPO_TESTS
+    export CGO_ENABLED=0
+    test "$(go list -m)" = ricemath.com/uncertain
+    go build ./...
+    go vet ./...
+    go test -count=1 ./...
+    go mod tidy -diff
+  )
+  rm -rf "$go_alone"
+fi
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
