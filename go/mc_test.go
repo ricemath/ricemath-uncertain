@@ -1,9 +1,7 @@
 package uncertain
 
 import (
-	"io/fs"
 	"math"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,8 +10,7 @@ import (
 
 func mcSpec(t *testing.T, path, marker string) float64 {
 	t.Helper()
-	data, err := fs.ReadFile(os.DirFS(".."), path)
-	check(t, err == nil, err)
+	data := repoFile(t, path)
 	_, tail, _ := strings.Cut(string(data), marker)
 	value, err := strconv.ParseFloat(strings.Trim(strings.Fields(tail)[0], "`,."), 64)
 	check(t, err == nil, err)
@@ -21,8 +18,7 @@ func mcSpec(t *testing.T, path, marker string) float64 {
 }
 
 func TestStream(t *testing.T) {
-	data, err := os.ReadFile("../src/mc.rs")
-	check(t, err == nil, err)
+	data := repoFile(t, "src/mc.rs")
 	arrays := regexp.MustCompile(`let expected = \[([^]]+)\]`).FindAllStringSubmatch(string(data), -1)
 	check(t, len(arrays) == 6, "Rust pin arrays")
 	for group, array := range arrays[:3] {

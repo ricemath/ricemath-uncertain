@@ -5,12 +5,12 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 func closeHeader(t *testing.T, route string, actual, expected float64) {
 	t.Helper()
-	header, _, err := fixture.ReadJSONL("../tests/fixtures/math_" + route + ".jsonl")
+	header, _, err := fixture.ReadJSONL("testdata/fixtures/math_" + route + ".jsonl")
 	check(t, err == nil, err)
 	check(t, isFinite(actual) && math.Abs(actual-expected) <= fixture.Tolerance(header, "")*math.Max(math.Abs(expected), 1), []float64{actual, expected})
 }

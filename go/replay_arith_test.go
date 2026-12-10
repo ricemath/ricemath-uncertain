@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 func TestReplayArithRouteO(t *testing.T) { replayArith(t, "o") }
@@ -12,11 +12,11 @@ func TestReplayArithRouteX(t *testing.T) { replayArith(t, "x") }
 
 func replayArith(t *testing.T, route string) {
 	t.Helper()
-	cases, err := fixture.ReadCases("../tools/oracle/cases_arith.json")
+	cases, err := fixture.ReadCases(repoPath(t, "tools/oracle/cases_arith.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	header, rows, err := fixture.ReadJSONL("../tests/fixtures/arith_" + route + ".jsonl")
+	header, rows, err := fixture.ReadJSONL("testdata/fixtures/arith_" + route + ".jsonl")
 	if err != nil {
 		t.Fatal(err)
 	}

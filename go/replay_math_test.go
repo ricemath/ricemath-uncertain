@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ricemath/ricemath-uncertain-rust/go/internal/fixture"
+	"ricemath.com/uncertain/internal/fixture"
 )
 
 // The replay follows tests/replay_math.rs: the same cases, rows, tolerances,
@@ -31,11 +31,11 @@ type mathReplay struct {
 
 func loadMath(t *testing.T, route string) ([]fixture.Case, map[string]any, []map[string]any) {
 	t.Helper()
-	cases, err := fixture.ReadCases("../tools/oracle/cases_math.json")
+	cases, err := fixture.ReadCases(repoPath(t, "tools/oracle/cases_math.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	header, rows, err := fixture.ReadJSONL("../tests/fixtures/math_" + route + ".jsonl")
+	header, rows, err := fixture.ReadJSONL("testdata/fixtures/math_" + route + ".jsonl")
 	if err != nil {
 		t.Fatal(err)
 	}
