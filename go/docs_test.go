@@ -117,7 +117,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func readModuleFile(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name) //nolint:gosec // test reads fixed module files
+	data, err := fs.ReadFile(os.DirFS("."), name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func TestNoReplaceLines(t *testing.T) {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		data, err := os.ReadFile(path) //nolint:gosec // test walks the module folder
+		data, err := fs.ReadFile(os.DirFS("."), path)
 		if err != nil {
 			return err
 		}
