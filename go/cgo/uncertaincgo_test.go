@@ -5,6 +5,8 @@ package uncertaincgo
 import (
 	"errors"
 	"math"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -18,6 +20,20 @@ func require(t testing.TB, ok bool, detail any) {
 	if !ok {
 		t.Fatal(detail)
 	}
+}
+
+// repoPath returns the path of rel, a path from the repository root (two levels above this
+// folder). It fails when RICEMATH_REPO_TESTS is 1 and the path is missing, else it skips.
+func repoPath(t *testing.T, rel string) string {
+	t.Helper()
+	path := filepath.Join("..", "..", filepath.FromSlash(rel))
+	if _, err := os.Stat(path); err != nil {
+		if os.Getenv("RICEMATH_REPO_TESTS") == "1" {
+			t.Fatalf("%s: missing (%v)", rel, err)
+		}
+		t.Skipf("%s: not in a clone of the repository", rel)
+	}
+	return path
 }
 
 func closeValues[T any](values ...T) {
@@ -71,7 +87,7 @@ func closeEnough(t *testing.T, got, want, tolerance float64) {
 // Given every oracle case, when both packages evaluate it, then header tolerances hold.
 func TestOracleAgreement(t *testing.T) {
 	for _, kind := range []string{"arith", "math"} {
-		cases := must(fixture.ReadCases("../../tools/oracle/cases_" + kind + ".json"))
+		cases := must(fixture.ReadCases(repoPath(t, "tools/oracle/cases_"+kind+".json")))
 		header, _, err := fixture.ReadJSONL("../testdata/fixtures/" + kind + "_o.jsonl")
 		must(header, err)
 		equal := 0
