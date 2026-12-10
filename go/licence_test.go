@@ -2,6 +2,7 @@ package uncertain
 
 import (
 	"bytes"
+	"io/fs"
 	"os"
 	"testing"
 )
@@ -11,7 +12,7 @@ var licenceNames = []string{"LICENSE-MIT", "LICENSE-APACHE", "NOTICE"}
 // TestLicenceFilesPresent checks that each licence file is in the module folder and not empty.
 func TestLicenceFilesPresent(t *testing.T) {
 	for _, name := range licenceNames {
-		data, err := os.ReadFile(name) //nolint:gosec // name comes from the fixed list above
+		data, err := fs.ReadFile(os.DirFS("."), name)
 		if err != nil {
 			t.Errorf("%s: %v", name, err)
 			continue
@@ -27,7 +28,7 @@ func TestLicenceFilesEqualRoot(t *testing.T) {
 	for _, name := range licenceNames {
 		t.Run(name, func(t *testing.T) {
 			root := repoFile(t, name)
-			copyData, err := os.ReadFile(name) //nolint:gosec // name comes from the fixed list above
+			copyData, err := fs.ReadFile(os.DirFS("."), name)
 			if err != nil {
 				t.Fatalf("%s: %v", name, err)
 			}
