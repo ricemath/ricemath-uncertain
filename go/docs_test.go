@@ -146,17 +146,15 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 	readme := readModuleFile(t, "README.md")
 	source := readModuleFile(t, "example_test.go")
 	_, body, _ := strings.Cut(source, "func ExampleNew()")
+	body, _, _ = strings.Cut(body, "\n}\n")
+	body += "\n"
 	code, output := markedExample(t, body)
 	_, block, found := strings.Cut(readme, "```go\n")
 	if !found {
 		t.Fatal("README.md: missing go block")
 	}
 	program, _, _ := strings.Cut(block, "\n```")
-	var kept []string
-	for _, line := range strings.Split(program, "\n") {
-		kept = append(kept, line)
-	}
-	text := strings.Join(kept, "\n")
+	text := program
 	_, inner, found := strings.Cut(text, "func main() {\n")
 	if !found {
 		t.Fatal("README.md: missing func main")
