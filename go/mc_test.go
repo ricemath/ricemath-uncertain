@@ -21,8 +21,7 @@ func mcSpec(t *testing.T, path, marker string) float64 {
 }
 
 func TestStream(t *testing.T) {
-	data, err := repoFile(t, "src/mc.rs"), error(nil)
-	check(t, err == nil, err)
+	data := repoFile(t, "src/mc.rs")
 	arrays := regexp.MustCompile(`let expected = \[([^]]+)\]`).FindAllStringSubmatch(string(data), -1)
 	check(t, len(arrays) == 6, "Rust pin arrays")
 	for group, array := range arrays[:3] {

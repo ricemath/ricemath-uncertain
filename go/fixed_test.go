@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"math"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -39,11 +38,10 @@ func testFixedInputs[T Float](t *testing.T) {
 func TestUncertainNInputs(t *testing.T) {
 	testFixedInputs[float32](t)
 	testFixedInputs[float64](t)
-	text, err := repoFile(t, "docs/f32.md"), error(nil)
-	check(t, err == nil, err)
+	text := repoFile(t, "docs/f32.md")
 	_, after, _ := strings.Cut(string(text), "f32 rule factor ")
 	var factor float64
-	_, err = fmt.Sscanf(after, "%f", &factor)
+	_, err := fmt.Sscanf(after, "%f", &factor)
 	check(t, err == nil, err)
 	x, _ := InputN[float32](2, 0, 1.5, 0.25)
 	got := x.Sin().StdDev()

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -13,8 +12,8 @@ import (
 )
 
 func TestVersionAndInputs(t *testing.T) {
-	cargo, err := repoFile(t, "Cargo.toml"), error(nil)
-	check(t, err == nil, err)
+	cargo := repoFile(t, "Cargo.toml")
+	var err error
 	check(t, strings.Contains(string(cargo), "\nversion = \""+Version+"\"\n"), "version differs from Cargo.toml")
 	for _, deviation := range []float64{math.NaN(), -1} {
 		_, err = New(1, deviation)

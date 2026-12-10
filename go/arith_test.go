@@ -2,7 +2,6 @@ package uncertain
 
 import (
 	"math"
-	"os"
 	"strconv"
 	"strings"
 	"testing"
@@ -20,10 +19,7 @@ func mustNew(t *testing.T, nominal, stdDev float64) Uncertain {
 
 func specNumber(t *testing.T, marker string) float64 {
 	t.Helper()
-	text, err := repoFile(t, "docs/core-spec.md"), error(nil)
-	if err != nil {
-		t.Fatal(err)
-	}
+	text := repoFile(t, "docs/core-spec.md")
 	_, after, ok := strings.Cut(string(text), marker)
 	if !ok {
 		t.Fatalf("missing %q", marker)
