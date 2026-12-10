@@ -160,6 +160,11 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 		t.Fatal("README.md: missing func main")
 	}
 	inner = strings.TrimSuffix(inner, "}")
+	lines := strings.Split(strings.TrimSuffix(inner, "\n"), "\n")
+	for i := range lines {
+		lines[i] = strings.TrimPrefix(lines[i], "\t")
+	}
+	inner = strings.Join(lines, "\n")
 	if strings.TrimSpace(inner) != strings.TrimSpace(code) {
 		t.Errorf("README.md: go block body differs from example_test.go:\n%s", inner)
 	}
