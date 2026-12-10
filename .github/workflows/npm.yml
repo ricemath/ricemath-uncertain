@@ -1,15 +1,16 @@
 name: npm
 # Publish @ricemath/uncertain (wasm/js/) to npm with trusted publishing (OIDC).
-# No token secret: npm trusts the id-token of this workflow. The owner does the first publish.
+# No token secret: npm trusts the id-token of this workflow, in the environment `npm`.
+# A tag npm-v<version> publishes. A manual run (workflow_dispatch) is a dry run only.
 on:
   push:
     tags: ['npm-v*']
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write
 jobs:
-  publish:
+  test:
+    name: build and test
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -21,8 +22,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
-      - name: npm 11 (trusted publishing needs npm 11.5.1 or later)
-        run: npm install -g npm@11
+      - name: npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.5.1
       - name: Build the package folder
         run: bash wasm/build-npm.sh
       - name: Replay the oracle cases through the wrapper
@@ -31,6 +32,49 @@ jobs:
             node tools/wasm/replay.mjs target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
       - name: Package test (npm pack, offline install, load())
         run: node --test wasm/tests/package.mjs
-      - name: Publish
+      - name: Check the tag against the package version (tag runs only)
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          package_version=$(node -p 'require("./wasm/js/package.json").version')
+          if [ "$GITHUB_REF_NAME" != "npm-v$package_version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match npm-v$package_version (wasm/js/package.json)" >&2
+            exit 1
+          fi
+      - name: Dry run of the publish (manual run only)
+        if: github.event_name == 'workflow_dispatch'
         working-directory: wasm/js
-        run: npm publish --access public
+        run: npm publish --dry-run --access public
+      - name: Upload the package folder (tag runs only)
+        if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: wasm/js
+          if-no-files-found: error
+  publish:
+    name: publish to npm
+    needs: test
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'npm-v')
+    runs-on: ubuntu-24.04
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@ricemath/uncertain
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download the package folder
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: wasm/js
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: npm 11.5.1 (trusted publishing needs npm 11.5.1 or later)
+        run: npm install -g npm@11.5.1
+      - name: Publish with provenance
+        working-directory: wasm/js
+        run: npm publish --provenance --access public

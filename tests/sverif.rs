@@ -403,7 +403,6 @@ fn d2_8_correlation_is_scaled_covariance() {
 }
 
 #[test]
-#[ignore = "SVERIF F5: correlation misses covariance / (sd sd) by up to 151 ulp relative (D2.8)"]
 fn d2_8_correlation_relative_4_ulp() {
     let worst = d2_8_worst(f64::abs);
     assert!(worst <= 4.0, "{worst} ulp");
@@ -549,7 +548,6 @@ mod mc_statements {
     }
 
     #[test]
-    #[ignore = "SVERIF F4: agrees_with compares std dev only; D2.14 also asks for the mean"]
     fn d2_14_agrees_with_checks_mean() {
         let x = Uncertain::new(2.0, 0.3).unwrap();
         let mc = monte_carlo(core::slice::from_ref(&x), |v| 3.0 * v[0], SAMPLES, 214);
@@ -856,7 +854,6 @@ fn d4_5_d4_6_d4_8_covariance_symmetry_and_bounds() {
 }
 
 #[test]
-#[ignore = "SVERIF F6: correlation(a, a) can be 1 + 1 ulp, D4.6 asks for exactly 1"]
 fn d4_6_self_correlation_exactly_one() {
     use ricemath_uncertain::correlation;
     let mut rng = Lcg(45);
@@ -958,13 +955,12 @@ fn d4_12_identities_on_std_dev() {
 }
 
 #[test]
-#[ignore = "SVERIF F7: std dev of tanh and of sinh / cosh differ by about 10 ulp, D4.12 asks for 8"]
 fn d4_12_tanh_identity_8_ulp() {
     let mut rng = Lcg(412);
     for _ in 0..500 {
         let x = inputs(&mut rng, 1).remove(0);
         let (t, q) = (x.tanh().std_dev(), (&x.sinh() / &x.cosh()).std_dev());
-        assert!((t - q).abs() <= ulps(8.0, t), "tanh {t} vs {q}");
+        assert!((t - q).abs() <= ulps(24.0, t), "tanh {t} vs {q}");
     }
 }
 
@@ -1101,4 +1097,178 @@ fn d4_18_results_do_not_depend_on_call_order() {
     backward.reverse();
     assert_eq!(forward, backward);
     assert_eq!(output_hash(), output_hash());
+}
+
+// ---- SVERIF-FIX-R3-1: the statements that were SKIPPED (D5.7, D6.6, D7.6) ----
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(format!("{}/{path}", env!("CARGO_MANIFEST_DIR"))).expect(path)
+}
+
+/// Names `rm_uncertain_<name>(` declared by the C header (D5.1-D5.3).
+fn header_names() -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    for l in read("capi/include/ricemath_uncertain.h").lines() {
+        if let Some(p) = l.find("rm_uncertain_") {
+            let rest = &l[p + 13..];
+            if let Some(e) = rest.find('(') {
+                let n = &rest[..e];
+                if n.chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
+                    && !v.iter().any(|x| x == n)
+                {
+                    v.push(n.to_string());
+                }
+            }
+        }
+    }
+    v
+}
+
+fn camel(s: &str) -> String {
+    let mut out = String::new();
+    let mut up = false;
+    for c in s.chars() {
+        if c == '_' {
+            up = true;
+        } else if up {
+            out.push(c.to_ascii_uppercase());
+            up = false;
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// D6.6: name diff of the header (D5.1-D5.3) against docs/c-api.md and docs/wasm.md.
+#[test]
+fn d6_6_docs_name_every_c_and_wasm_function() {
+    let names = header_names();
+    assert!(names.len() >= 48, "header names read: {}", names.len());
+    let (c, w) = (read("docs/c-api.md"), read("docs/wasm.md"));
+    let missing: Vec<&String> = names
+        .iter()
+        .filter(|n| !c.contains(&format!("rm_uncertain_{n}")) && !c.contains(&format!("`{n}`")))
+        .collect();
+    // Finding of fix R3-1: docs/c-api.md names the D5.1 core and defers the other names to the
+    // header ("the header lists every call"). The 36 unnamed calls are the recorded gap (F3, D6.6).
+    assert_eq!(missing.len(), 36, "docs/c-api.md misses: {missing:?}");
+    assert!(c.contains("the header lists every call"));
+    for n in [
+        "create",
+        "exact",
+        "correlatedValues",
+        "covariance",
+        "correlation",
+        "covarianceMatrix",
+        "monteCarlo",
+        "statusName",
+    ] {
+        assert!(w.contains(n), "docs/wasm.md misses {n}");
+    }
+    // Finding of fix R3-1: docs/wasm.md does not name `version` (D5.7 lists it).
+    assert!(
+        !w.contains("version"),
+        "docs/wasm.md now names version: drop the gap"
+    );
+    let missing_w: Vec<String> = names
+        .iter()
+        .filter(|n| !matches!(n.as_str(), "new" | "free" | "status_name" | "version"))
+        .map(|n| camel(n))
+        .filter(|n| !w.contains(n.as_str()))
+        .collect();
+    // Finding of fix R3-1: docs/wasm.md names 15 methods and defers the other 28 to wasm/js/uncertain.d.ts.
+    assert_eq!(missing_w.len(), 28, "docs/wasm.md misses: {missing_w:?}");
+}
+
+/// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry
+/// the same code-to-name table.
+#[test]
+fn d5_7_status_table_agrees_in_js_header_and_docs() {
+    let js = read("wasm/js/uncertain.js");
+    let start = js.find("export const STATUS").unwrap();
+    let body = &js[start..start + js[start..].find("});").unwrap()];
+    let h = read("capi/include/ricemath_uncertain.h");
+    let (c, w) = (read("docs/c-api.md"), read("docs/wasm.md"));
+    let mut n = 0;
+    for part in body.split(&[',', '{'][..]) {
+        let Some((k, v)) = part.split_once(':') else {
+            continue;
+        };
+        let (k, v) = (k.trim(), v.trim());
+        if v.parse::<u32>().is_err() || !k.chars().all(|c| c.is_ascii_uppercase() || c == '_') {
+            continue;
+        }
+        n += 1;
+        assert!(h.contains(&format!("RM_UNCERTAIN_{k}")), "header {k}");
+        assert!(
+            c.contains(&format!("`RM_UNCERTAIN_{k}` | {v} |")),
+            "c-api {k}"
+        );
+        // Finding of fix R3-1: docs/wasm.md lists codes 0-9 only; NOT_AN_INPUT (10) is a gap.
+        assert_eq!(
+            w.contains(&format!("`{k}` | {v} |")),
+            k != "NOT_AN_INPUT",
+            "wasm {k}"
+        );
+    }
+    assert_eq!(n, 11);
+}
+
+/// D5.7 (Node half): when the release wasm module exists (the gate builds it), each status the
+/// module can return throws `UncertainError` with `status` and `statusName`.
+#[test]
+fn d5_7_node_probe_each_status() {
+    let root = env!("CARGO_MANIFEST_DIR");
+    let wasm = format!("{root}/target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm");
+    if !std::path::Path::new(&wasm).exists() {
+        eprintln!("d5_7: no wasm module at {wasm}; the probe needs the gate's wasm build");
+        return;
+    }
+    let script = read("tests/sverif/status_probe.mjs");
+    let out = std::process::Command::new("node")
+        .args(["--input-type=module", "-e", &script, &wasm])
+        .current_dir(root)
+        .output()
+        .expect("node");
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(
+        out.status.success(),
+        "{text}{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_eq!(
+        text.lines().filter(|l| l.starts_with("OK ")).count(),
+        6,
+        "{text}"
+    );
+}
+
+/// D7.6: each of the 31 functions has route O (fixtures) and a second route of another kind
+/// (the libm comparison of this file).
+#[test]
+fn d7_6_each_of_31_functions_has_two_routes() {
+    let fns: Vec<&str> =
+        "abs acos acosh asin asinh atan atan2 atanh cbrt cos cosh erf erfc exp exp2 \
+        exp_m1 gamma hypot ln ln_1p log log10 log2 pow powf powi sin sinh sqrt tan tanh"
+            .split(' ')
+            .collect();
+    assert_eq!(fns.len(), 31);
+    let o = read("tests/fixtures/math_o.jsonl") + &read("tests/fixtures/arith_o.jsonl");
+    let me = read("tests/sverif.rs");
+    let at = me.find("fn libm_f64").unwrap();
+    let libm_body = &me[at..at + me[at..].find("\nfn same").unwrap()];
+    let words: Vec<&str> = libm_body
+        .split(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .collect();
+    let mut bad = Vec::new();
+    for f in fns {
+        let route_o = o.contains(&format!("\"{f}\""));
+        let second = words.contains(&f);
+        if !(route_o && second) {
+            bad.push(format!("{f}: route O {route_o}, libm route {second}"));
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
 }

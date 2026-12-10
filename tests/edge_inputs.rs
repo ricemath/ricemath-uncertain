@@ -374,7 +374,7 @@ mod mc {
                                         let linear = Uncertain::new(n, s).unwrap();
                                         assert_eq!(
                                             r.agrees_with(&linear, tolerance),
-                                            s == 0.0 && tolerance.is_finite()
+                                            s == 0.0 && tolerance.is_finite() && n == 3.0
                                         );
                                     });
                                 }

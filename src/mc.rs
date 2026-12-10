@@ -45,7 +45,8 @@ impl McResult {
     /// not a percentage, and is relative to the Monte Carlo standard deviation.
     /// Zero tolerance requires exact agreement; a zero Monte Carlo standard
     /// deviation requires a zero linear standard deviation. NaN tolerance gives
-    /// `false`. Compare means or quantiles separately; this checks only spread.
+    /// `false`. The nominal value must also lie within `rel_tol` times the Monte Carlo
+    /// standard deviation of the Monte Carlo mean. Compare quantiles separately.
     ///
     /// # Examples
     /// ```
@@ -63,6 +64,7 @@ impl McResult {
     #[must_use]
     pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool {
         (linear.std_dev() - self.std_dev).abs() <= rel_tol * self.std_dev
+            && (linear.nominal() - self.mean).abs() <= rel_tol * self.std_dev
     }
 }
 

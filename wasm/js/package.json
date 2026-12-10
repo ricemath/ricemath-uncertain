@@ -2,6 +2,19 @@
   "name": "@ricemath/uncertain",
   "version": "0.1.1",
   "description": "JavaScript objects for the ricemath uncertainty WebAssembly module",
+  "keywords": [
+    "uncertainty",
+    "error-propagation",
+    "measurement",
+    "gum",
+    "metrology",
+    "webassembly",
+    "wasm"
+  ],
+  "homepage": "https://github.com/ricemath/ricemath-uncertain/blob/HEAD/docs/wasm.md",
+  "bugs": {
+    "url": "https://github.com/ricemath/ricemath-uncertain/issues"
+  },
   "type": "module",
   "main": "uncertain.js",
   "types": "uncertain.d.ts",
@@ -22,7 +35,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ricemath/ricemath-uncertain-rust.git",
+    "url": "git+https://github.com/ricemath/ricemath-uncertain.git",
     "directory": "wasm/js"
   },
   "publishConfig": {

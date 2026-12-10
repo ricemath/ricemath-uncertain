@@ -152,6 +152,14 @@ step "wheels workflow: py-v* trigger, publish needs wheels, id-token only on pub
 python3 -I tools/check_wheels_workflow.py
 python3 -I tools/check_wheels_workflow.py --self-test
 
+step "npm workflow: tag-only publish, dry run on manual run, npm-v* tag, version check, pins"
+python3 -I tools/check_npm_workflow.py .github/workflows/npm.yml
+python3 -I tools/check_npm_workflow.py --self-test
+
+step "workflow action pins: no known-bad publish pin, every uses sha is 40 hex"
+python3 -I tools/check_action_pins.py
+python3 -I tools/check_action_pins.py --self-test
+
 step "Python package version equals the crate version"
 python3 -I tools/check_python_version.py
 python3 -I tools/check_python_version.py --self-test
@@ -289,6 +297,9 @@ node tools/wasm/exports.mjs "$WASM"
 
 step "JavaScript wrapper: names of wasm/js/uncertain.js and wasm/js/uncertain.d.ts agree (Node)"
 node tools/wasm/check-dts.mjs "$WASM"
+
+step "npm page: first example of wasm/js/README.md runs on the packed package, sections and links (Node)"
+node --test wasm/tests/readme.mjs
 
 step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)"
 cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |
