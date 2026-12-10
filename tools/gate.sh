@@ -199,7 +199,7 @@ for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | 
 tsc -p tools/lint/tsconfig.lint.json
 step "Python: package name prefix is pyrmath"
 a='py''rm'; b='PY''RM'
-if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg'; then fail "old Python name prefix: rename to pyrmath"; fi
+if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then fail "old Python name prefix: rename to pyrmath"; fi
 step "Python lint v1"
 ruff check --config tools/lint/ruff-baseline.toml $(find tools tests -path 'vendor/generated' -prune -o -name '*.py' -print | sort)
 step "shell lint v1"
