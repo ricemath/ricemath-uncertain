@@ -117,7 +117,7 @@ func TestDocsGoNamesEveryFunction(t *testing.T) {
 
 func readModuleFile(t *testing.T, name string) string {
 	t.Helper()
-	data, err := os.ReadFile(name)
+	data, err := os.ReadFile(name) //nolint:gosec // test reads fixed module files
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,12 +168,12 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 	if strings.TrimSpace(inner) != strings.TrimSpace(code) {
 		t.Errorf("README.md: go block body differs from example_test.go:\n%s", inner)
 	}
-	_, textBlock, found := strings.Cut(readme, "```text\n")
+	before, textBlock, found := strings.Cut(readme, "```text\n")
 	if !found {
 		t.Fatal("README.md: missing text block")
 	}
 	got, _, _ := strings.Cut(textBlock, "\n```")
-	start := strings.Count(readme[:strings.Index(readme, "```text\n")], "\n") + 2
+	start := strings.Count(before, "\n") + 2
 	wanted, actual := strings.Split(output, "\n"), strings.Split(got, "\n")
 	for i := 0; i < max(len(wanted), len(actual)); i++ {
 		switch {
@@ -226,7 +226,7 @@ func TestNoReplaceLines(t *testing.T) {
 		if err != nil || d.IsDir() {
 			return err
 		}
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) //nolint:gosec // test walks the module folder
 		if err != nil {
 			return err
 		}
