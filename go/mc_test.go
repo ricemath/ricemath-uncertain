@@ -1,9 +1,7 @@
 package uncertain
 
 import (
-	"io/fs"
 	"math"
-	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -12,8 +10,7 @@ import (
 
 func mcSpec(t *testing.T, path, marker string) float64 {
 	t.Helper()
-	data, err := fs.ReadFile(os.DirFS(".."), path)
-	check(t, err == nil, err)
+	data := repoFile(t, path)
 	_, tail, _ := strings.Cut(string(data), marker)
 	value, err := strconv.ParseFloat(strings.Trim(strings.Fields(tail)[0], "`,."), 64)
 	check(t, err == nil, err)
