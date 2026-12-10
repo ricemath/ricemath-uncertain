@@ -20,14 +20,13 @@ only and does not call the Rust or C library.
 ## Use
 
 Use Go 1.24 or newer. The module path is `ricemath.com/uncertain`; its package is
-`uncertain`. Nothing is published yet. Clone this repository and use a local `replace` line in your
-application's `go.mod`, with the path adjusted to your clone:
+`uncertain`. Install it from the module proxy:
 
-```gomod
-require ricemath.com/uncertain v0.0.0
-
-replace ricemath.com/uncertain => ../ricemath-uncertain-rust/go
+```sh
+go get ricemath.com/uncertain@latest
 ```
+
+See [go/README.md](../go/README.md) and https://pkg.go.dev/ricemath.com/uncertain.
 
 The library has no third-party dependencies or `go.sum`. Copies preserve input identities; separate `New`
 calls create independent inputs. Use consistent units and radians for trigonometric arguments.

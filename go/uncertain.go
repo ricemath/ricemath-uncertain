@@ -1,4 +1,3 @@
-// Package uncertain tracks first-order uncertainty with independent input identities.
 package uncertain
 
 import (
