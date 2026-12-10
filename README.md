@@ -223,7 +223,7 @@ The repository of this crate also contains a binding over the C library for WebA
 
 ### Go
 
-The repository of this crate also contains a port for Go, without the batch functions. Status: partial. See [docs/go.md](docs/go.md).
+The repository of this crate also contains a port for Go, without the batch functions. Status: partial. Install it with `go get ricemath.com/uncertain@latest`. See [docs/go.md](docs/go.md) and https://pkg.go.dev/ricemath.com/uncertain.
 
 ### Perl
 
