@@ -3,7 +3,13 @@
 use ricemath_uncertain::{McResult, Uncertain};
 
 fn mc(mean: f64, std_dev: f64) -> McResult {
-    McResult { samples: 10, mean, std_dev, low: mean - 2.0, high: mean + 2.0 }
+    McResult {
+        samples: 10,
+        mean,
+        std_dev,
+        low: mean - 2.0,
+        high: mean + 2.0,
+    }
 }
 
 #[test]
