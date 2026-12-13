@@ -1,1006 +1,830 @@
-# ricemath-orthopoly
+# ricemath-uncertain
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-orthopoly/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-orthopoly/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-orthopoly/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-orthopoly/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-orthopoly/blob/main/docs/pages/under-construction.md#vb)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb)
 
 ## In plain words
 
-This library does two jobs with special families of curves called orthogonal polynomials. First, it gives you the values of those curves at any point. Second, it gives you short lists of points and factors, called Gauss rules, to find the area under a curve. Engineers, scientists and data analysts use it when they must integrate or fit a smooth curve and do not want to compute it at thousands of points. For example, suppose each computation of your curve takes a long time. A Gauss rule with 5 points lets you compute the curve only 5 times, multiply each result by its factor and add them. For a smooth curve, the sum is very close to the true area. The library works on small devices, makes no memory requests and gives the same result on every platform.
+Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
+
+Each number has a best guess and an uncertainty. The uncertainty tells you how far the true value can be from the guess. The library follows the uncertainty through each step of your formula.
+
+For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.09 square metres. You then know how much paint or floor board to buy.
+
+Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers. The library works in Rust, and you can use it from other languages.
 
 ## Words to know
 
-- **polynomial**: A sum of powers of a number, such as 1 + 2x + 3x squared.
-- **order**: The highest power in a polynomial; also the position of a polynomial in its family.
-- **orthogonal polynomials**: A family of polynomials that do not overlap in a special sense, one for each order.
-- **family**: A set of polynomials with one rule, for example the Legendre family.
-- **weight**: A function that says how much each point counts in an integral; also the factor in a Gauss rule.
-- **derivative**: The slope of a curve at a point.
-- **recurrence**: A rule that gives each polynomial from the two before it.
-- **monic**: A form of a polynomial where the highest power has the factor 1.
-- **quadrature**: The calculation of an area under a curve by a sum of a few values.
-- **Gauss rule**: A list of nodes and weights that gives a very good area for few points.
-- **node**: A point where you compute your function in a Gauss rule.
-- **Clenshaw summation**: A fast, stable way to add a series of polynomials.
-- **Golub–Welsch method**: A way to find a Gauss rule from the eigenvalues of a small matrix.
-- **Stieltjes procedure**: A way to find recurrence coefficients for a list of weighted points.
-- **Lanczos method**: A second way to find these coefficients, which keeps more digits.
-- **discrete measure**: A finite list of points, each with a mass.
-- **slice**: A list of numbers that the caller makes and gives to a function.
-- **`f32` and `f64`**: Number types with about 7 and 16 digits.
-- **`MAX_ORDER`**: The largest order that the library accepts: 1,048,576.
-- **NaN**: A value that means 'not a number'.
+- **Uncertainty:** a number that tells you how far a value can be from the truth.
+- **Nominal value:** the best guess of a measured value.
+- **Standard deviation:** the usual size of the error. It is the measure of uncertainty in this library.
+- **Variance:** the standard deviation multiplied by itself.
+- **Covariance:** a number that tells you how much two values change together.
+- **Correlation:** the covariance scaled to a number from -1 to 1.
+- **Derivative:** how fast a result changes when an input changes. It is the slope.
+- **Propagation:** carrying the uncertainty of the inputs through a formula to the result.
+- **First order:** a method that treats the formula as a straight line near the input. It is good when the uncertainty is small.
+- **Monte Carlo:** a check that tries many random inputs.
+- **Dual number:** a number that carries its own slope.
+- **Cholesky factorisation:** a way to split a covariance table so that you can make values that move together.
+- **Positive semidefinite:** a property of a covariance table. It means that no direction has a negative spread.
+- **Kernel:** a block of fast code that does many calculations at once.
+- **Slice:** a list of values in one block of memory.
 
-## Polynomial values
+## Making and reading uncertain numbers
 
-Each family has three functions: one for a single value, one for the value and the slope, and one for a whole list of orders.
+A measured value has a best guess and a spread. These functions make such values and read them back. The functions of `Uncertain` are methods: you call them on a value.
 
-### legendre_p
+### Uncertain::new
 
-**In plain words:** Tells you the value of the Legendre polynomial of order `n` at the point `x`. Use it when you need one value, because it is the basic family on the range -1 to 1, used for averages and for curve fitting.
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
 **Inputs:**
+- `nominal`: the best guess, in any unit. Any `f64` number.
+- `std_dev`: the uncertainty (standard deviation), in the same unit. It must be zero or more, and not NaN.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** A new uncertain number that is independent of all others.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** `std_dev` is negative or NaN (error `InvalidStdDev`). It also fails if all input identities are used (`VarIdExhausted`).
 
-**It fails when:**
+**Method:** It stores the value, and gives the value a new identity with derivative 1.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::exact
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### legendre_p_with_derivative
-
-**In plain words:** Tells you the value of the Legendre polynomial and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Makes a constant that has no uncertainty. Use it for a number that you know exactly, such as a conversion factor.
 
 **Inputs:**
+- `value`: the number, in any unit. Any `f64`, also infinity and NaN.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number with uncertainty zero.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It stores the value with no input identity.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::nominal
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### legendre_p_all
-
-**In plain words:** Fills a list with the values of the Legendre polynomial for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
 
 **Inputs:**
+- None. You call it on a value.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** The best guess, in the unit of the value.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It returns the stored value.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `x` is NaN or infinite.
+### Uncertain::std_dev
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### chebyshev_t
-
-**In plain words:** Tells you the value of the Chebyshev polynomial of the first kind of order `n` at the point `x`. Use it when you need one value, because it stays between -1 and 1 on the range -1 to 1, so it is good for curve fitting.
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
 **Inputs:**
+- None. You call it on a value.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** The standard deviation, in the unit of the value. It is zero or more, or NaN if an input was NaN.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::variance
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### chebyshev_t_with_derivative
-
-**In plain words:** Tells you the value of the Chebyshev polynomial of the first kind and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
 **Inputs:**
+- None. You call it on a value.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** The variance, in the square of the unit of the value.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It is the covariance of the value with itself.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::derivatives
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### chebyshev_t_all
-
-**In plain words:** Fills a list with the values of the Chebyshev polynomial of the first kind for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
 
 **Inputs:**
+- None. You call it on a value.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** A list of pairs. Each pair has an input identity (`VarId`) and the slope of the value for that input.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It returns the stored first-order derivatives.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `x` is NaN or infinite.
+## Combining values in a calculation
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
+These functions follow the rules of calculus to carry the uncertainty through a formula. They keep track of which inputs are shared, so a value that depends on the same input twice is handled right.
 
-### chebyshev_u
+### Uncertain::powi
 
-**In plain words:** Tells you the value of the Chebyshev polynomial of the second kind of order `n` at the point `x`. Use it when you need one value, because it is the partner of the first kind and is used in some integrals.
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
 
 **Inputs:**
+- `argument`: the exponent, a whole number (`i32`).
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is zero and the exponent is negative, or the result is out of range. The result is then infinite or NaN. No error is returned.
 
-**It fails when:**
+**Method:** It multiplies the uncertainty by n times the value to the power n-1.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::powf
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### chebyshev_u_with_derivative
-
-**In plain words:** Tells you the value of the Chebyshev polynomial of the second kind and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
 
 **Inputs:**
+- `argument`: the exponent, any `f64`, with no uncertainty.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** The value is negative and the exponent is not a whole number, or the value is zero and the exponent is negative. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It uses the derivative n times x to the power n-1.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::pow
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### chebyshev_u_all
-
-**In plain words:** Fills a list with the values of the Chebyshev polynomial of the second kind for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
 
 **Inputs:**
+- `rhs`: the exponent, an uncertain number.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** The power is undefined, for example a negative base with a fraction as exponent. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It adds the derivative for the base and the derivative for the exponent.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `x` is NaN or infinite.
+### Uncertain::log
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### hermite_h
-
-**In plain words:** Tells you the value of the Hermite polynomial in the physicists' form of order `n` at the point `x`. Use it when you need one value, because it fits problems on the whole number line, such as the quantum oscillator.
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
 
 **Inputs:**
+- `argument`: the base, a positive `f64` that is not 1.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Any finite number is allowed.
+**Result:** An uncertain number.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is zero or negative, or the base is not valid. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::atan2
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### hermite_h_with_derivative
-
-**In plain words:** Tells you the value of the Hermite polynomial in the physicists' form and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
 
 **Inputs:**
+- `self`: the y coordinate, in any unit.
+- `rhs`: the x coordinate, in the same unit.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Any finite number is allowed.
+**Result:** The angle in radians, from -pi to pi.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** Both coordinates are zero. The slope is then NaN. No error is returned.
 
-**It fails when:**
+**Method:** It uses the partial derivatives of the two-argument arc tangent.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::hypot
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### hermite_h_all
-
-**In plain words:** Fills a list with the values of the Hermite polynomial in the physicists' form for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
 
 **Inputs:**
+- `self`: one side, in any unit.
+- `rhs`: the other side, in the same unit.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** The length, in the same unit.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** Both sides are zero. The slope is then NaN. No error is returned.
 
-**It fails when:**
+**Method:** It uses the partial derivatives of the square root of the sum of squares.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `x` is NaN or infinite.
+### Uncertain::abs
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### hermite_he
-
-**In plain words:** Tells you the value of the Hermite polynomial in the probabilists' form of order `n` at the point `x`. Use it when you need one value, because it fits problems with the bell curve of statistics.
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
 
 **Inputs:**
+- None. You call it on a value.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Any finite number is allowed.
+**Result:** An uncertain number that is zero or more.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is exactly zero. The slope there is not defined, so the result can be NaN. No error is returned.
 
-**It fails when:**
+**Method:** It copies the value and changes the sign of the derivatives if the value is negative.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+## Math functions of one value
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
+Each function here takes one uncertain value and gives a new one. Angles are in radians. All of them have the same method: the result is the function of the best guess, and the uncertainty is the slope of the function times the input uncertainty. A value outside the allowed range gives NaN or infinity, and no error is returned. The fixed-size type `UncertainN` has the same functions.
 
-### hermite_he_with_derivative
+### Uncertain::exp
 
-**In plain words:** Tells you the value of the Hermite polynomial in the probabilists' form and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
-
-**Inputs:**
-
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Any finite number is allowed.
-
-**Result:** A pair: the value and the slope, both of the same type as `x`.
-
-**It fails when:**
-
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
-
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### hermite_he_all
-
-**In plain words:** Fills a list with the values of the Hermite polynomial in the probabilists' form for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `x` is NaN or infinite.
+### Uncertain::exp2
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### laguerre_l
-
-**In plain words:** Tells you the value of the Laguerre polynomial of order `n` at the point `x`. Use it when you need one value, because it fits problems on the range from 0 to infinity, with a weight that falls fast.
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` of 0 or more for this family.
+**Result:** An uncertain number.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::exp_m1
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### laguerre_l_with_derivative
-
-**In plain words:** Tells you the value of the Laguerre polynomial and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` of 0 or more for this family.
+**Result:** An uncertain number.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `x` is NaN or infinite.
+### Uncertain::ln
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### laguerre_l_all
-
-**In plain words:** Fills a list with the values of the Laguerre polynomial for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be greater than zero.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `x` is NaN or infinite.
+### Uncertain::ln_1p
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### gen_laguerre_l
-
-**In plain words:** Tells you the value of the generalized Laguerre polynomial of order `n` at the point `x`. Use it when you need one value, because it fits problems on the range from 0 to infinity when you must tune the weight with `alpha`.
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be greater than -1.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`alpha`**: the shape parameter. It is a number with no unit. It must be finite and greater than -1. The value 0 gives the plain Laguerre polynomial.
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` of 0 or more for this family.
+**Result:** An uncertain number.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is not greater than -1. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `alpha` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::log10
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### gen_laguerre_l_with_derivative
-
-**In plain words:** Tells you the value of the generalized Laguerre polynomial and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be greater than zero.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`alpha`**: the shape parameter. It is a number with no unit. It must be finite and greater than -1. The value 0 gives the plain Laguerre polynomial.
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` of 0 or more for this family.
+**Result:** An uncertain number.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `alpha` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::log2
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### gen_laguerre_l_all
-
-**In plain words:** Fills a list with the values of the generalized Laguerre polynomial for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be greater than zero.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`alpha`**: the shape parameter. It is a number with no unit. It must be finite and greater than -1. The value 0 gives the plain Laguerre polynomial.
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `alpha` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::sqrt
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### gegenbauer_c
-
-**In plain words:** Tells you the value of the Gegenbauer polynomial of order `n` at the point `x`. Use it when you need one value, because it fits problems on the range -1 to 1 with a weight that you tune with `lambda`.
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be zero or more.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`lambda`**: the shape parameter. It is a number with no unit. It must be finite, greater than -1/2 and not 0.
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is not zero or more. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `lambda` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::cbrt
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### gegenbauer_c_with_derivative
-
-**In plain words:** Tells you the value of the Gegenbauer polynomial and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`lambda`**: the shape parameter. It is a number with no unit. It must be finite, greater than -1/2 and not 0.
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `lambda` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::sin
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### gegenbauer_c_all
-
-**In plain words:** Fills a list with the values of the Gegenbauer polynomial for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any angle in radians.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`lambda`**: the shape parameter. It is a number with no unit. It must be finite, greater than -1/2 and not 0.
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `lambda` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::cos
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### jacobi_p
-
-**In plain words:** Tells you the value of the Jacobi polynomial of order `n` at the point `x`. Use it when you need one value, because it is the general family on the range -1 to 1; the Legendre, Chebyshev and Gegenbauer families are special cases.
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any angle in radians.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`alpha`**: the first shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`beta`**: the second shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number.
 
-**Result:** The value, as a number of the same type as `x` (`f32` or `f64`).
+**It fails when:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `alpha` is NaN, infinite or outside its allowed range.
-- `beta` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::tan
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### jacobi_p_with_derivative
-
-**In plain words:** Tells you the value of the Jacobi polynomial and its slope at the point `x`. Use it when you need both, for example to find where the polynomial crosses zero. It works at the ends of the range too.
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any angle in radians, but not near an odd multiple of pi/2.
 
-- **`n`**: the order of the polynomial. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
-- **`alpha`**: the first shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`beta`**: the second shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`x`**: the point where you want the value. It is a number with no unit. It must be finite (not NaN and not infinite). Most uses take `x` from -1 to 1 for this family.
+**Result:** An uncertain number.
 
-**Result:** A pair: the value and the slope, both of the same type as `x`.
+**It fails when:** The value is not any angle in radians, but not near an odd multiple of pi/2. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `n` is above `MAX_ORDER` (1,048,576).
-- `alpha` is NaN, infinite or outside its allowed range.
-- `beta` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::asin
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-### jacobi_p_all
-
-**In plain words:** Fills a list with the values of the Jacobi polynomial for every order from 0 up to the length of the list minus one. All values are for the same point `x`. Use it when you need many orders at one point.
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be -1 to 1.
 
-- **`x`**: the point where you want the values. It is a number with no unit. It must be finite (not NaN and not infinite).
-- **`alpha`**: the first shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`beta`**: the second shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`out`**: the list (slice) that receives the values. The caller makes it. Its length is the number of orders. It must have 1 or more entries, and at most 1,048,577.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `out[k]` holds the value for order `k`. On failure, `out` stays unchanged.
+**It fails when:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `out` is empty.
-- `out` has more than 1,048,577 entries (the order is above `MAX_ORDER`).
-- `alpha` is NaN, infinite or outside its allowed range.
-- `beta` is NaN, infinite or outside its allowed range.
-- `x` is NaN or infinite.
+### Uncertain::acos
 
-**Method:** Each order comes from the two orders before it by the three-term recurrence.
-
-## Recurrence coefficients
-
-A recurrence coefficient pair links one order of a family to the next. You need these pairs to build your own Gauss rule.
-
-### recurrence_coefficients
-
-**In plain words:** Tells you the two numbers that link order `k` of a family to the next order, in the monic form. Use it when you build a Gauss rule for your own weight or check a family by hand.
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be -1 to 1.
 
-- **`family`**: the family, as a `Family` value (for example `Family::Legendre` or `Family::Jacobi { alpha, beta }`). Its shape parameters have no unit. Laguerre and Jacobi need `alpha` and Jacobi needs `beta`, each finite and greater than -1. Gegenbauer needs `lambda`, finite, greater than -1/2 and not 0.
-- **`k`**: the step. It is a whole number with no unit. It must be 0 or more and at most `MAX_ORDER` (1,048,576).
+**Result:** An uncertain number.
 
-**Result:** A pair `(alpha, beta)` of numbers of the same type as the shape parameters of `family`.
+**It fails when:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `k` is above `MAX_ORDER`.
-- A shape parameter of `family` is NaN, infinite or outside its allowed range.
+### Uncertain::atan
 
-**Method:** It uses closed formulas for each family.
-
-### recurrence_table
-
-**In plain words:** Fills two lists with the recurrence coefficients of a family for many steps at once. Use it when you need the whole table, for example to feed `gauss_from_recurrence`.
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`family`**: the family, as a `Family` value (for example `Family::Legendre` or `Family::Jacobi { alpha, beta }`). Its shape parameters have no unit. Laguerre and Jacobi need `alpha` and Jacobi needs `beta`, each finite and greater than -1. Gegenbauer needs `lambda`, finite, greater than -1/2 and not 0.
-- **`alpha`**: the list that receives the first number of each pair. It must have 1 or more entries, and at most 1,048,577.
-- **`beta`**: the list that receives the second number of each pair. It must have the same length as `alpha`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `alpha[k]` and `beta[k]` hold the pair for step `k`.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `alpha` is empty.
-- `alpha` has more than 1,048,577 entries.
-- `beta` and `alpha` have different lengths.
-- A shape parameter of `family` is NaN, infinite or outside its allowed range.
+### Uncertain::sinh
 
-**Method:** It uses closed formulas for each family.
-
-## Gauss rules
-
-A Gauss rule is a list of points (nodes) and factors (weights). To integrate, you compute your function at each node, multiply by its weight and add. The number of nodes is the length of the slice that you give.
-
-### gauss_legendre
-
-**In plain words:** Gives you the points and factors for a Gauss rule that integrates a smooth function over the range -1 to 1. Use it when you need an area under a curve and each computation of the curve is costly.
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` has a different length than `nodes`.
-- The method does not converge.
+### Uncertain::cosh
 
-**Method:** It refines each node with Newton steps on the Legendre polynomial.
-
-### gauss_chebyshev_t
-
-**In plain words:** Gives you the points and factors for a Gauss rule on the range -1 to 1, with the weight that is large near both ends. Use it when your integral has this kind of weight in it.
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` has a different length than `nodes`.
+### Uncertain::tanh
 
-**Method:** It writes the nodes and weights from closed formulas with the cosine and sine functions.
-
-### gauss_chebyshev_u
-
-**In plain words:** Gives you the points and factors for a Gauss rule on the range -1 to 1, with the weight that is small near both ends. Use it when your integral has this kind of weight in it.
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` has a different length than `nodes`.
+### Uncertain::asinh
 
-**Method:** It writes the nodes and weights from closed formulas with the cosine and sine functions.
-
-### gauss_lobatto_legendre
-
-**In plain words:** Gives you a Gauss rule on the range -1 to 1 that uses both ends of the range as nodes. Use it when your method needs the values at the ends, as in some solvers of differential equations.
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be any real number.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576. It needs at least 2 nodes.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` has a different length than `nodes`.
-- `nodes` has exactly 1 entry.
-- The Newton steps do not converge in 64 steps. Then the outputs may be partly written.
+### Uncertain::acosh
 
-**Method:** It finds the inner nodes with Newton steps on the slope of a Legendre polynomial.
-
-### gauss_radau_legendre
-
-**In plain words:** Gives you a Gauss rule on the range -1 to 1 that uses the left end, -1, as a node. Use it when your method needs the value at that end but not at the other.
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be 1 or more.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576. One node is allowed.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not 1 or more. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` has a different length than `nodes`.
-- The Newton steps do not converge in 64 steps. Then the outputs may be partly written.
+### Uncertain::atanh
 
-**Method:** It finds the other nodes with Newton steps on a mix of two Legendre polynomials.
-
-### gauss_hermite
-
-**In plain words:** Gives you the points and factors for a Gauss rule on the whole number line, with a bell-shaped weight (physicists' form). Use it when your integral has this kind of weight in it.
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- None. You call it on a value. The value must be greater than -1 and less than 1.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
-- **`work`**: scratch space that the function overwrites. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not greater than -1 and less than 1. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` or `work` has a different length than `nodes`.
-- The method does not converge, or a node or weight cannot be stored as a number of the chosen type.
+## Special functions
 
-**Method:** It builds the recurrence coefficients of the family and then finds the nodes with the Golub–Welsch method.
+These functions take a reference to an uncertain value.
 
-### gauss_hermite_e
+### erf
 
-**In plain words:** Gives you the points and factors for a Gauss rule on the whole number line, with the bell curve of statistics as the weight (probabilists' form). Use it when your integral has this kind of weight in it.
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- `value`: an uncertain number, any real number. It has no unit.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
-- **`work`**: scratch space that the function overwrites. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` or `work` has a different length than `nodes`.
-- The method does not converge, or a node or weight cannot be stored as a number of the chosen type.
+### erfc
 
-**Method:** It builds the recurrence coefficients of the family and then finds the nodes with the Golub–Welsch method.
-
-### gauss_laguerre
-
-**In plain words:** Gives you the points and factors for a Gauss rule on the range from 0 to infinity, with a weight that falls fast. Use it when your integral has this kind of weight in it.
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- `value`: an uncertain number, any real number. It has no unit.
 
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
-- **`work`**: scratch space that the function overwrites. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` or `work` has a different length than `nodes`.
-- The method does not converge, or a node or weight cannot be stored as a number of the chosen type.
+### gamma
 
-**Method:** It builds the recurrence coefficients of the family and then finds the nodes with the Golub–Welsch method.
-
-### gauss_gen_laguerre
-
-**In plain words:** Gives you the points and factors for a Gauss rule on the range from 0 to infinity, with a weight that you tune with `alpha`. Use it when your integral has this kind of weight in it.
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
 
 **Inputs:**
+- `value`: an uncertain number, not zero and not a negative whole number. It has no unit.
 
-- **`alpha`**: the shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
-- **`work`**: scratch space that the function overwrites. It must have the same length as `nodes`.
+**Result:** An uncertain number.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** The value is not not zero and not a negative whole number. The result is then NaN or infinite. No error is returned.
 
-**It fails when:**
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` or `work` has a different length than `nodes`.
-- `alpha` is NaN, infinite or outside its allowed range.
-- The method does not converge, or a node or weight cannot be stored as a number of the chosen type.
+## Shared inputs and covariance
 
-**Method:** It builds the recurrence coefficients of the family and then finds the nodes with the Golub–Welsch method.
+Two values that depend on the same input move together. Covariance (how two values change together) and correlation (the same, scaled from -1 to 1) measure this.
 
-### gauss_gegenbauer
+### covariance
 
-**In plain words:** Gives you the points and factors for a Gauss rule on the range -1 to 1, with a weight that you tune with `lambda`. Use it when your integral has this kind of weight in it.
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
 **Inputs:**
+- `a`: an uncertain number.
+- `b`: an uncertain number.
 
-- **`lambda`**: the shape parameter. It is a number with no unit. It must be finite, greater than -1/2 and not 0.
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
-- **`work`**: scratch space that the function overwrites. It must have the same length as `nodes`.
+**Result:** The covariance, in the unit of `a` times the unit of `b`.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** It does not fail. A NaN input gives NaN.
 
-**It fails when:**
+**Method:** It sums, over the shared inputs, the two derivatives times the input variance.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` or `work` has a different length than `nodes`.
-- `lambda` is NaN, infinite or outside its allowed range.
-- The method does not converge, or a node or weight cannot be stored as a number of the chosen type.
+### correlation
 
-**Method:** It builds the recurrence coefficients of the family and then finds the nodes with the Golub–Welsch method.
-
-### gauss_jacobi
-
-**In plain words:** Gives you the points and factors for a Gauss rule on the range -1 to 1, with a weight that you tune with `alpha` and `beta`. Use it when your integral has this kind of weight in it.
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
 **Inputs:**
+- `a`: an uncertain number.
+- `b`: an uncertain number.
 
-- **`alpha`**: the first shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`beta`**: the second shape parameter. It is a number with no unit. It must be finite and greater than -1.
-- **`nodes`**: the list that receives the nodes. The caller makes it. Its length is the number of nodes. It must have 1 or more entries, and at most 1,048,576.
-- **`weights`**: the list that receives the weights. It must have the same length as `nodes`.
-- **`work`**: scratch space that the function overwrites. It must have the same length as `nodes`.
+**Result:** The correlation coefficient. It has no unit.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** It does not fail. A value with zero uncertainty gives NaN.
 
-**It fails when:**
+**Method:** It divides the covariance by the product of the two standard deviations.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights` or `work` has a different length than `nodes`.
-- `alpha` or `beta` is NaN, infinite or outside its allowed range.
-- The method does not converge, or a node or weight cannot be stored as a number of the chosen type.
+### covariance_matrix
 
-**Method:** It builds the recurrence coefficients of the family and then finds the nodes with the Golub–Welsch method.
-
-### gauss_from_recurrence
-
-**In plain words:** Gives you a Gauss rule for your own weight, when you know its recurrence coefficients. Use it when no ready function fits your weight.
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
 
 **Inputs:**
+- `values`: a slice of uncertain numbers. It can be empty.
 
-- **`alpha`**: the first number of each recurrence pair. It has the unit of your variable. Each entry must be finite.
-- **`beta`**: the second number of each recurrence pair. Entry 0 is the total mass; it sets the unit of the weights. Each entry must be finite and greater than 0. Give the monic form, not the orthonormal form.
-- **`nodes`**, **`weights`** and **`work`**: lists that the caller makes. All five lists must have the same length, from 1 to 1,048,576. The nodes come out sorted.
+**Result:** A square table (list of lists) with one row for each value.
 
-**Result:** Nothing. On success, `nodes` and `weights` hold the rule.
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It finds the covariance of each pair.
 
-- `alpha` (the first list) is empty.
-- The length is above 1,048,576.
-- The five lists have different lengths.
-- An entry of `alpha` is NaN or infinite, or an entry of `beta` is NaN, infinite or not above 0.
-- The method uses more than 30 times the length of QL sweeps, a value overflows, or a node or weight cannot be stored.
+### correlated_values
 
-**Method:** It finds the nodes as the eigenvalues of a small matrix that the coefficients make (Golub–Welsch method).
-
-## Series sums
-
-A series sum adds many polynomials of one family, each times its own factor. It is the usual way to store a smooth curve.
-
-### chebyshev_series
-
-**In plain words:** Tells you the value at `x` of a sum of Chebyshev polynomials, when you know the factor of each one. Use it when you fitted a curve with this family and now need its value at a point.
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
 
 **Inputs:**
+- `nominals`: the best guesses, any `f64`.
+- `cov`: a square table of covariances. It must be as wide as `nominals`, symmetric and positive semidefinite.
 
-- **`coeffs`**: the factor of each polynomial; entry `k` goes with order `k`. They have the unit of the curve. It must have 1 or more entries. Each entry must be finite.
-- **`x`**: the point. It has no unit. It must be finite. The accuracy limits hold for `x` from -1 to 1.
+**Result:** A list of uncertain numbers, one for each nominal.
 
-**Result:** The value of the sum, as a number of the same type as `x`.
+**It fails when:** The table has the wrong size (`DimensionMismatch`), has an entry that is not finite (`NonFiniteCovariance`), is not symmetric (`NotSymmetric`) or is not positive semidefinite (`NotPositiveSemidefinite`).
 
-**It fails when:**
+**Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
 
-- `coeffs` is empty.
-- `coeffs` has more than 1,048,577 entries.
-- An entry of `coeffs` is NaN or infinite.
-- `x` is NaN or infinite.
+## Numeric propagation
 
-**Method:** It uses Clenshaw summation, which adds the terms from the last one back to the first, with no list in memory.
+Use this when you have a formula that you cannot write with the functions above.
 
-### legendre_series
+### Uncertain::propagate_numeric
 
-**In plain words:** Tells you the value at `x` of a sum of Legendre polynomials, when you know the factor of each one. Use it when you fitted a curve with this family and now need its value at a point.
+**In plain words:** Carries uncertainty through any formula that you write as a Rust function. Use it when no ready function fits the formula.
 
 **Inputs:**
+- `inputs`: the uncertain inputs, as an array of references.
+- `steps`: a small step for each input, or `None` to choose one. An input that is zero and uncertain needs its own step. A step must be more than zero and finite.
+- `f`: your function. It takes the numbers and gives a number or your own error.
 
-- **`coeffs`**: the factor of each polynomial; entry `k` goes with order `k`. They have the unit of the curve. It must have 1 or more entries. Each entry must be finite.
-- **`x`**: the point. It has no unit. It must be finite. The accuracy limits hold for `x` from -1 to 1.
+**Result:** An uncertain number.
 
-**Result:** The value of the sum, as a number of the same type as `x`.
+**It fails when:** An input is zero and uncertain, and has no step (`StepRequired`). A step is not valid (`InvalidStep`). Your function gives a value that is not finite (`NonFiniteResult`). Your own error is passed on unchanged.
 
-**It fails when:**
+**Method:** It calls your function at two points near each input, and estimates the slope by the central difference.
 
-- `coeffs` is empty.
-- `coeffs` has more than 1,048,577 entries.
-- An entry of `coeffs` is NaN or infinite.
-- `x` is NaN or infinite.
+## Fixed-size values
 
-**Method:** It uses Clenshaw summation, which adds the terms from the last one back to the first, with no list in memory.
+`UncertainN` keeps a fixed number of inputs. It needs no memory allocation, and it works with `f32` and `f64`. Its functions return `None` in place of an error.
 
-## Discrete measures
+### UncertainN::input
 
-A discrete measure is a finite list of points, each with a mass. These two functions find the recurrence coefficients of such a list. You can then feed them to `gauss_from_recurrence`.
-
-### stieltjes
-
-**In plain words:** Finds the recurrence coefficients of a list of weighted points. Use it when you have measured points with masses and want the polynomials that fit them.
+**In plain words:** Makes a measured value for a fixed-size calculation. Use it for each input that you measured.
 
 **Inputs:**
+- `index`: the place of the input. It must be less than N.
+- `nominal`: the best guess, any number.
+- `std_dev`: the uncertainty, zero or more, not NaN.
 
-- **`nodes`**: the points, `N` of them, in the unit of your variable. Each must be finite. `N` is from 1 to 1,048,576.
-- **`weights`**: the mass of each point, `N` of them. Each must be finite and greater than 0.
-- **`alpha`** and **`beta`**: lists that receive the coefficients. They must have the same length, from 1 up to `N`.
-- **`work`**: scratch space of exactly 2 times `N` entries.
+**Result:** `Some` value, or `None`.
 
-**Result:** Nothing. On success, `alpha` and `beta` hold the coefficients. `beta[0]` is the total mass.
+**It fails when:** `index` is N or more, or `std_dev` is negative or NaN. The result is `None`.
 
-**It fails when:**
+**Method:** It stores the value with derivative 1 in slot `index`.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights`, `alpha`, `beta` or `work` has a wrong length.
-- A node is NaN or infinite, or a weight is NaN, infinite or not above 0.
-- A residual norm is not above 0 or is not finite. This happens when there are too few different points.
+### UncertainN::exact
 
-**Method:** It builds each polynomial from the two before it and measures its size with the weights (the discrete Stieltjes procedure).
-
-### lanczos
-
-**In plain words:** Finds the recurrence coefficients of a list of weighted points, with a method that stays accurate when `stieltjes` loses digits. Use it for larger lists.
+**In plain words:** Makes a constant for a fixed-size calculation.
 
 **Inputs:**
+- `value`: any number.
 
-- **`nodes`**: the points, `N` of them, in the unit of your variable. Each must be finite. `N` is from 1 to 1,048,576.
-- **`weights`**: the mass of each point, `N` of them. Each must be finite and greater than 0.
-- **`alpha`** and **`beta`**: lists that receive the coefficients. They must have the same length, from 1 up to `N`.
-- **`work`**: scratch space of exactly 2 times `N` entries.
+**Result:** A value with uncertainty zero.
 
-**Result:** Nothing. On success, `alpha` and `beta` hold the coefficients. `beta[0]` is the total mass.
+**It fails when:** It does not fail.
 
-**It fails when:**
+**Method:** It stores the value with all derivatives zero.
 
-- `nodes` is empty.
-- `nodes` has more than 1,048,576 entries.
-- `weights`, `alpha`, `beta` or `work` has a wrong length.
-- A node is NaN or infinite, or a weight is NaN, infinite or not above 0.
+### UncertainN::correlated
 
-**Method:** It turns the problem into a matrix and reduces it with plane rotations (the Lanczos method).
-
-## The `Family` type
-
-`Family` names one of the families. Its methods help you check a family before you use it.
-
-### Family::check
-
-**In plain words:** Tells you if the shape parameters of a family are allowed. Use it before you build a rule.
+**In plain words:** Makes a set of fixed-size values that move together, from a covariance table.
 
 **Inputs:**
+- `nominals`: N best guesses.
+- `cov`: an N by N table. It must be finite, symmetric and positive semidefinite.
 
-- **`self`**: the family. Shape parameters have no unit. Laguerre and Jacobi need `alpha` greater than -1, and Jacobi needs `beta` greater than -1. Gegenbauer needs `lambda` greater than -1/2 and not 0. All must be finite.
+**Result:** `Some` array of N values, or `None`.
 
-**Result:** Nothing on success.
+**It fails when:** An entry is not finite, the table is not symmetric, or it is not positive semidefinite. The result is `None`.
 
-**It fails when:**
+**Method:** It uses a Cholesky factorisation of the table.
 
-- A shape parameter is NaN, infinite or outside its allowed range.
+### UncertainN::propagate
 
-**Method:** It compares each parameter with its bound.
-
-### Family::support
-
-**In plain words:** Tells you the range where the weight of the family lives. Use it to know where the nodes of a rule will fall.
+**In plain words:** Carries uncertainty through a formula that you write with dual numbers (numbers that carry their slope). Use it for a custom formula with exact slopes.
 
 **Inputs:**
+- `inputs`: K fixed-size values, as references.
+- `f`: your function on dual numbers. It gives a dual number or your error.
 
-- **`self`**: the family.
+**Result:** A fixed-size value, or your error.
 
-**Result:** A pair with the low end and the high end of the range. An end can be infinite.
+**It fails when:** Your function returns an error. The error is passed on unchanged.
 
-**It fails when:**
+**Method:** It runs your function once, and combines the slopes with the input slopes.
 
-- It does not fail. It does not check the parameters.
+### UncertainN::propagate_many
 
-**Method:** It reads the range from a table of families.
-
-### Family::is_symmetric
-
-**In plain words:** Tells you if the polynomials of the family are mirror images about zero. Use it to know if the nodes of a rule come in pairs of equal size and opposite sign.
+**In plain words:** Like `propagate`, but the formula gives several results. The results keep their shared inputs.
 
 **Inputs:**
+- `inputs`: K fixed-size values.
+- `f`: your function. It gives M dual numbers or your error.
 
-- **`self`**: the family.
+**Result:** An array of M fixed-size values, or your error.
+
+**It fails when:** Your function returns an error. No partial result is given.
+
+**Method:** It runs your function once, and combines the slopes for each output.
+
+## Batch functions
+
+These functions work on whole slices of `UncertainN` values at once. All slices must have the same length. An empty slice is allowed.
+
+### add_batch
+
+**In plain words:** Adds two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Inputs:**
+- `a`: the first slice.
+- `b`: the second slice.
+- `out`: the slice for the results.
+
+**Result:** The results are written to `out`. The function gives `Ok`.
+
+**It fails when:** The three slices have different lengths (`LengthMismatch`). Nothing is written then.
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### sub_batch
+
+**In plain words:** Subtracts two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Inputs:**
+- `a`: the first slice.
+- `b`: the second slice.
+- `out`: the slice for the results.
+
+**Result:** The results are written to `out`. The function gives `Ok`.
+
+**It fails when:** The three slices have different lengths (`LengthMismatch`). Nothing is written then.
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### mul_batch
+
+**In plain words:** Multiplies two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Inputs:**
+- `a`: the first slice.
+- `b`: the second slice.
+- `out`: the slice for the results.
+
+**Result:** The results are written to `out`. The function gives `Ok`.
+
+**It fails when:** The three slices have different lengths (`LengthMismatch`). Nothing is written then.
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### div_batch
+
+**In plain words:** Divides two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Inputs:**
+- `a`: the first slice.
+- `b`: the second slice.
+- `out`: the slice for the results.
+
+**Result:** The results are written to `out`. The function gives `Ok`.
+
+**It fails when:** The three slices have different lengths (`LengthMismatch`). Nothing is written then.
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### covariance_batch
+
+**In plain words:** Finds how pairs of items move together, item by item.
+
+**Inputs:**
+- `a`: the first slice.
+- `b`: the second slice.
+- `out`: the slice of numbers for the results.
+
+**Result:** The covariances are written to `out`.
+
+**It fails when:** The three slices have different lengths (`LengthMismatch`).
+
+**Method:** It computes the covariance of `a[k]` and `b[k]` for each k.
+
+### variance_batch
+
+**In plain words:** Finds the spread of each item in a list.
+
+**Inputs:**
+- `values`: the slice.
+- `out`: the slice of numbers for the results. It must have the same length.
+
+**Result:** The variances are written to `out`.
+
+**It fails when:** The two slices have different lengths (`LengthMismatch`).
+
+**Method:** It is the covariance batch of the slice with itself.
+
+### batch_kernel
+
+**In plain words:** Tells you which fast code the batch functions use on this machine. Use it for reports and checks.
+
+**Inputs:**
+- None.
+
+**Result:** A name: `x86-64-v3 avx2`, `aarch64 neon` or `scalar`.
+
+**It fails when:** It does not fail.
+
+**Method:** It reads the kernel that was chosen at build time.
+
+## Monte Carlo check
+
+Monte Carlo means that the computer tries many random inputs. It is a slow but simple check of the fast method.
+
+### monte_carlo
+
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
+
+**Inputs:**
+- `inputs`: the uncertain inputs, as a slice. It can be empty.
+- `f`: your function. It takes the numbers and gives one number.
+- `samples`: how many tries. Use 2 or more.
+- `seed`: any `u64`. The same seed gives the same result.
+
+**Result:** A `McResult` with the number of samples, mean, standard deviation, and the 2.5 % and 97.5 % points.
+
+**It fails when:** It gives NaN in all fields but `samples` when `samples` is 0, or when the covariance of the inputs cannot be factored. No error is returned.
+
+**Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
+
+### McResult::agrees_with
+
+**In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
+
+**Inputs:**
+- `linear`: the uncertain result from the quick method, in the same unit.
+- `rel_tol`: the allowed difference as a fraction of the Monte Carlo spread. Zero or more, not NaN.
 
 **Result:** `true` or `false`.
 
-**It fails when:**
+**It fails when:** It returns `false` when a value is NaN or the tolerance is NaN.
 
-- It does not fail.
-
-**Method:** It reads the answer from a table of families.
+**Method:** It compares the two standard deviations, and the two means, within the tolerance.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-orthopoly/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-orthopoly/blob/main/LICENSE-APACHE), at your option.
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
