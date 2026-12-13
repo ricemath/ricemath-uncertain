@@ -12,14 +12,25 @@ README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 BLOCK = re.compile(r"^```(\w*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 
 
-def test_readme_example(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    """Given the first Python block, it prints the output block that follows it."""
+def test_readme_examples(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Given each Python block, it prints the text block that follows it."""
     blocks = BLOCK.findall(README)
-    first = next(index for index, (language, _) in enumerate(blocks) if language == "python")
-    example = tmp_path / "example.py"
-    example.write_text(blocks[first][1], encoding="utf-8")
-    runpy.run_path(str(example))
-    assert capsys.readouterr().out == blocks[first + 1][1]
+    examples = [index for index, (language, _) in enumerate(blocks) if language == "python"]
+    assert len(examples) > 50
+    for index in examples:
+        assert blocks[index + 1][0] == "text"
+        example = tmp_path / f"example{index}.py"
+        example.write_text(blocks[index][1], encoding="utf-8")
+        runpy.run_path(str(example))
+        assert capsys.readouterr().out == blocks[index + 1][1]
+
+
+def test_readme_section_order() -> None:
+    """Given the readme, its main sections come in the planned order."""
+    titles = re.findall(r"^## (.+)$", README, re.MULTILINE)
+    order = ["Install", "Quick start", "Functions", "Errors", "Number types", "Accuracy"]
+    order += ["Release notes", "Help"]
+    assert titles == order
 
 
 def test_readme_metadata() -> None:
@@ -37,6 +48,6 @@ def test_readme_text() -> None:
     html = re.findall(r"""(?:href|src)=["']([^"']*)""", README)
     links = inline + reference + html
     assert links
-    assert [link for link in links if not link.startswith("https://")] == []
+    assert [link for link in links if not link.startswith(("https://", "#"))] == []
     for text in ("factory-progress", "dev-0", "owner", "path/to/"):
         assert text not in README
