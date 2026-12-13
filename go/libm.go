@@ -35,8 +35,8 @@ func sq(x float64) (hi, lo float64) {
 	xc := x * hypotSplit
 	xh := x - xc + xc
 	xl := x - xh
-	hi := x * x
-	lo := float64(xh*xh) + (-hi)
+	hi = x * x
+	lo = float64(xh*xh) + (-hi)
 	lo = float64(2*xh*xl) + lo
 	lo = float64(xl*xl) + lo
 	return hi, lo
