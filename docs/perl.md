@@ -2206,7 +2206,7 @@ yes
 
 ## Errors
 
-A bad input dies with an object of `Math::RiceMath::Uncertain::Error` or of a subclass. Each of them is of the class that `UncertainError()` names. The object has these parts:
+A bad input dies with an object of `Math::RiceMath::Uncertain::Error` or of a subclass. Each of them is of the class that the function `UncertainError` names. The object has these parts:
 
 - `->isa(UncertainError())` is true for each library error.
 - `->kind` gives the name of the error.
