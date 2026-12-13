@@ -83,15 +83,20 @@ await test("Given metadata, when the document is read, then every id has a funct
 
 await test("Given the document, when read, then it has the required sections and owner steps", (): void => {
   for (const section of [
-    "Status",
+    "Install",
+    "Quick start",
     "Functions",
     "Errors",
-    "How it works",
-    "Build and sideload",
-    "Lint and tests",
-    "Example",
+    "Number types",
+    "Accuracy",
+    "Release notes",
+    "Help",
+    "Technical notes",
   ]) {
     assert.ok(document.includes(`\n## ${section}\n`), section);
+  }
+  for (const section of ["How it works", "Build and sideload", "Lint and tests", "Example"]) {
+    assert.ok(document.includes(`\n### ${section}\n`), section);
   }
   assert.match(document, /Owner steps; these are not run by the gate/);
   assert.match(document, /Insert > Add-ins > Upload My Add-in/);
@@ -120,4 +125,37 @@ await test("Given README, when read, then the Excel part of the other languages 
     .split("\n### ")
     .find((text) => text.startsWith("Excel (Office add-in)\n"));
   assert.ok(part?.includes(link));
+});
+
+await test("Given the function sections, when the example runs, then each shown line is a printed line", (): void => {
+  const wasm = process.env.RICEMATH_UNCERTAIN_WASM;
+  assert.ok(wasm, "RICEMATH_UNCERTAIN_WASM must name the compiled module");
+  const result = spawnSync(
+    process.execPath,
+    ["--experimental-strip-types", fileURLToPath(sourcePath), wasm],
+    { encoding: "utf8", timeout: 10_000 },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  const printed = new Set(result.stdout.split("\n"));
+  const body = document.slice(0, document.indexOf("\n## Technical notes\n"));
+  const blocks = [...body.matchAll(/```text\n([\s\S]*?)\n```/g)];
+  assert.ok(blocks.length >= 9, "quick start (2) and seven function examples");
+  for (const match of blocks) {
+    for (const line of (match[1] ?? "").split("\n")) {
+      assert.ok(printed.has(line), `docs/excel.md: not printed by the example: ${line}`);
+    }
+  }
+  const ids = [
+    "COVARIANCE",
+    "CORRELATION",
+    "COVARIANCE_MATRIX",
+    "CORRELATED_VALUES",
+    "ERF",
+    "ERFC",
+    "GAMMA",
+  ];
+  for (const id of ids) {
+    assert.ok(body.includes(`\n### \`${id}\`\n`), id);
+    assert.ok(body.includes(`(#${id.toLowerCase()})`), id);
+  }
 });

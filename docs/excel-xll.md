@@ -9,6 +9,8 @@ and a real Excel workbook check remain owner steps.
 
 ## Which route
 
+The [Excel page](excel.md) is the main page. It describes every function in plain words. This page keeps the install and technical text of the XLL.
+
 Use the [Office.js add-in](excel.md) where its custom-function runtime is
 available: Excel on the web, Mac and Windows. It needs an HTTPS server and the
 Office.js runtime. The XLL runs inside Windows desktop Excel without a web
