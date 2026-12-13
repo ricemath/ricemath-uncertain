@@ -44,17 +44,16 @@ func ReadCases(path string) ([]Case, error) {
 }
 
 // ReadJSONL reads the mandatory header followed by the oracle rows.
-func ReadJSONL(path string) (map[string]any, []map[string]any, error) {
+func ReadJSONL(path string) (header map[string]any, rows []map[string]any, err error) {
 	data, err := os.ReadFile(path) //nolint:gosec // Callers choose repository fixture paths.
 	if err != nil {
 		return nil, nil, fmt.Errorf("read JSONL: %w", err)
 	}
 	lines := bytes.Split(bytes.TrimSpace(data), []byte("\n"))
-	var header map[string]any
 	if err = json.Unmarshal(lines[0], &header); err != nil {
 		return nil, nil, fmt.Errorf("decode header: %w", err)
 	}
-	rows := make([]map[string]any, 0, len(lines)-1)
+	rows = make([]map[string]any, 0, len(lines)-1)
 	for _, line := range lines[1:] {
 		var row map[string]any
 		if err = json.Unmarshal(line, &row); err != nil {

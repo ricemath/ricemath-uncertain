@@ -31,12 +31,12 @@ import "math"
 const hypotSplit = 134217728.0 + 1.0 // 0x1p27 + 1
 
 // sq splits x*x into (hi, lo). Each product that feeds a sum is rounded first.
-func sq(x float64) (float64, float64) {
+func sq(x float64) (hi, lo float64) {
 	xc := x * hypotSplit
 	xh := x - xc + xc
 	xl := x - xh
-	hi := x * x
-	lo := float64(xh*xh) + (-hi)
+	hi = x * x
+	lo = float64(xh*xh) + (-hi)
 	lo = float64(2*xh*xl) + lo
 	lo = float64(xl*xl) + lo
 	return hi, lo
