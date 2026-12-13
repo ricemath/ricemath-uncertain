@@ -137,7 +137,8 @@ func testBatchReplay[T Float](t *testing.T, convert func(float64) T) {
 	t.Helper()
 	for _, kind := range []string{"arith", "math"} {
 		cases, _, _ := fixedCases(t, kind, "o")
-		for _, c := range cases {
+		for i := range cases {
+			c := &cases[i]
 			if len(c.Nominals) > 4 {
 				continue
 			}

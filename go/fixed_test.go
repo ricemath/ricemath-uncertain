@@ -90,7 +90,8 @@ func TestFixedFunctions(t *testing.T) {
 				}
 				args = append(args, arg)
 			}
-			a := call.Call(args)[0].Interface().(Fixed[float64])
+			a, ok := call.Call(args)[0].Interface().(Fixed[float64])
+			check(t, ok, "Fixed result")
 			b := op(mustNew(t, nominal, 0.25))
 			d := 0.0
 			if ds := b.Derivatives(); len(ds) > 0 {

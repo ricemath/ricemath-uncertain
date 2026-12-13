@@ -28,10 +28,14 @@ func evalFixed[T Float](node fixture.Node, inputs []Fixed[T], convert func(float
 		}
 		args = append(args, arg)
 	}
-	return method.Call(args)[0].Interface().(Fixed[T])
+	out, ok := method.Call(args)[0].Interface().(Fixed[T])
+	if !ok {
+		panic("method result is not Fixed")
+	}
+	return out
 }
 
-func fixedComponents[T Float](t *testing.T, c fixture.Case, convert func(float64) T) []float64 {
+func fixedComponents[T Float](t *testing.T, c *fixture.Case, convert func(float64) T) []float64 {
 	t.Helper()
 	nom, cov := make([]T, 4), make([][]T, 4)
 	units := make([]Fixed[T], len(c.Nominals))
@@ -57,11 +61,11 @@ func fixedComponents[T Float](t *testing.T, c fixture.Case, convert func(float64
 	return out
 }
 
-func fixedCases(t *testing.T, kind, route string) ([]fixture.Case, map[string]any, []map[string]any) {
+func fixedCases(t *testing.T, kind, route string) (cases []fixture.Case, header map[string]any, rows []map[string]any) {
 	t.Helper()
 	cases, err := fixture.ReadCases(repoPath(t, "tools/oracle/cases_"+kind+".json"))
 	check(t, err == nil, err)
-	header, rows, err := fixture.ReadJSONL("testdata/fixtures/" + kind + "_" + route + ".jsonl")
+	header, rows, err = fixture.ReadJSONL("testdata/fixtures/" + kind + "_" + route + ".jsonl")
 	check(t, err == nil && len(cases) == len(rows), err)
 
 	return cases, header, rows
@@ -77,7 +81,8 @@ func TestReplayFixedF64(t *testing.T) {
 		for _, route := range []string{"x", "o"} {
 			cases, header, rows := fixedCases(t, kind, route)
 			count, endpoints, skipped, maximum := 0, 0, 0, 0.0
-			for i, c := range cases {
+			for i := range cases {
+				c := &cases[i]
 				if len(c.Nominals) > 4 {
 					continue
 				}
@@ -92,7 +97,7 @@ func TestReplayFixedF64(t *testing.T) {
 					}
 					continue
 				}
-				expected := append([]any{row["nominal"], row["std_dev"]}, row["derivatives"].([]any)...)
+				expected := append([]any{row["nominal"], row["std_dev"]}, derivativeList(t, row)...)
 				skips, _ := row["x_skip"].(map[string]any)
 				for j, a := range actual {
 					component := []string{"nominal", "std_dev", "d0", "d1", "d2", "d3"}[j]
@@ -127,7 +132,8 @@ func TestReplayFixedF32(t *testing.T) {
 		cases, _, rows := fixedCases(t, kind, "o")
 		replayed, outOfScope, endpoints := 0, 0, 0
 		maximum, excess := 0.0, 0.0
-		for i, c := range cases {
+		for i := range cases {
+				c := &cases[i]
 			if len(c.Nominals) > 4 {
 				continue
 			}
@@ -151,7 +157,7 @@ func TestReplayFixedF32(t *testing.T) {
 				continue
 			}
 			rounded := fixedComponents(t, c, func(v float64) float64 { return float64(float32(v)) })
-			expected := append([]any{rows[i]["nominal"], rows[i]["std_dev"]}, rows[i]["derivatives"].([]any)...)
+			expected := append([]any{rows[i]["nominal"], rows[i]["std_dev"]}, derivativeList(t, rows[i])...)
 			for j, raw := range expected {
 				scope = scope && fixedNormal(number(raw)) && isFinite(rounded[j])
 			}
@@ -169,4 +175,12 @@ func TestReplayFixedF32(t *testing.T) {
 		}
 		t.Logf("f32 %s: %d cases replayed, %d out of f32 scope, U4 endpoints %d, maximum scaled error %e, maximum excess %.2f f32::EPSILON", kind, replayed, outOfScope, endpoints, maximum, excess)
 	}
+}
+
+// derivativeList returns the derivatives array of a fixture row.
+func derivativeList(t *testing.T, row map[string]any) []any {
+	t.Helper()
+	list, ok := row["derivatives"].([]any)
+	check(t, ok, "derivatives array")
+	return list
 }
