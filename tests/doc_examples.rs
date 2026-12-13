@@ -150,8 +150,8 @@ fn propagate_uncertainty_without_alloc_block_1() -> Result<(), &'static str> {
 #[cfg(feature = "mc")]
 #[rustfmt::skip]
 mod readme_examples {
-    use std::cell::RefCell;
-    use std::fmt::Write as _;
+    use core::cell::RefCell;
+    use core::fmt::Write as _;
 
     thread_local! { pub(super) static OUT: RefCell<String> = const { RefCell::new(String::new()) }; }
 
