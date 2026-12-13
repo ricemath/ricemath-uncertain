@@ -16,7 +16,7 @@ type readmePair struct {
 
 func readmePairs(t *testing.T) []readmePair {
 	t.Helper()
-	pattern := regexp.MustCompile("(?s)```go\n(.*?)\n```\n\n```text\n(.*?)\n```")
+	pattern := regexp.MustCompile("(?s)```go\n((?:[^`]|`[^`]|``[^`])*?)\n```\n\n```text\n(.*?)\n```")
 	var pairs []readmePair
 	for _, m := range pattern.FindAllStringSubmatch(readModuleFile(t, "README.md"), -1) {
 		pairs = append(pairs, readmePair{code: m[1], want: m[2]})

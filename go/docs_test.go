@@ -191,7 +191,8 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 func TestModuleDocLinks(t *testing.T) {
 	link := regexp.MustCompile(`\]\(([^)]*)\)`)
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
-		for _, m := range link.FindAllStringSubmatch(readModuleFile(t, name), -1) {
+		text := regexp.MustCompile("`[^`\n]*`").ReplaceAllString(readModuleFile(t, name), "")
+		for _, m := range link.FindAllStringSubmatch(text, -1) {
 			target := m[1]
 			if strings.HasPrefix(target, "#") {
 				continue
