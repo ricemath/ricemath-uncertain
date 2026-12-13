@@ -253,7 +253,7 @@ mod tests {
             .env("UNCERTAIN_TEST_DETECTION_CHILD", "1")
             .output()
             .unwrap();
-        let stdout = std::string::String::from_utf8_lossy(&out.stdout);
+        let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(out.status.success(), "{out:?}");
         assert!(stdout.contains("1 passed"), "{stdout}");
         assert_eq!(stdout.contains("SKIPPED: no avx2"), !available);
