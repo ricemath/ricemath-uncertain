@@ -25,7 +25,7 @@ my $doc  = slurp($doc_file);
 my $code = slurp($script);
 
 my $marker = '<!-- expected output of perl/examples/example.pl -->';
-my ($perl_block) = $doc =~ m{.*^```perl\n((?:(?!^```).*\n)*)^```\n\n\Q$marker\E}msx;
+my ($perl_block) = $doc =~ m{.*^```perl\n((?:(?!^```)[^\n]*\n)*)^```\n\n\Q$marker\E}msx;
 is( $perl_block, $code, 'the perl block before the marker equals the script' );
 
 my ($expected) = $doc =~ m{\Q$marker\E\n\n```text\n(.*?)^```\n}msx;
@@ -42,7 +42,7 @@ for my $i ( 0 .. ( @want > @got ? $#want : $#got ) ) {
 }
 
 my $count = 0;
-while ( $doc =~ m{^```perl\n((?:(?!^```).*\n)*)^```\n\nPrinted result:\n\n```text\n(.*?)^```\n}msgx ) {
+while ( $doc =~ m{^```perl\n((?:(?!^```)[^\n]*\n)*)^```\n\nPrinted\x20result:\n\n```text\n(.*?)^```\n}msgx ) {
     my ( $example, $printed ) = ( $1, $2 );
     $count++;
     open my $out, '-|', $^X, "-I$lib", '-e', $example or croak "cannot run example $count: $!";
