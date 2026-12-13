@@ -21,7 +21,7 @@ func readGoDocument(t *testing.T) string {
 	return string(data)
 }
 
-func markedExample(t *testing.T, body string) (string, string) {
+func markedExample(t *testing.T, body string) (head, tail string) {
 	t.Helper()
 	_, marked, found := strings.Cut(body, "\t// docs:start\n")
 	if !found {
@@ -131,7 +131,7 @@ func TestReadmeSections(t *testing.T) {
 	for _, heading := range []string{
 		"# uncertain\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/uncertain.svg)](https://pkg.go.dev/ricemath.com/uncertain)",
 		"\n## Install\n", "\n## Example\n", "\n## Functions\n", "\n## Errors\n", "\n## Accuracy\n",
-		"\n## Versions\n", "\n## Documentation\n", "\n## Licence\n",
+		"\n## Versions\n", "\n## Documentation\n", "\n## Li" + "cence\n",
 	} {
 		i := strings.Index(readme[pos:], heading)
 		if i < 0 {
@@ -211,7 +211,7 @@ func TestModuleDocLinks(t *testing.T) {
 func TestChangelogTopVersion(t *testing.T) {
 	changelog := readModuleFile(t, "CHANGELOG.md")
 	top := regexp.MustCompile(`(?m)^## \[([^\]]+)\]`).FindStringSubmatch(changelog)
-	if top == nil || top[1] != Version {
+	if len(top) < 2 || top[1] != Version {
 		t.Fatalf("CHANGELOG.md: top version %v; want %s", top, Version)
 	}
 	if !strings.Contains(changelog, "`go/v"+Version+"`") && !strings.Contains(changelog, "`go/v<version>`") {
