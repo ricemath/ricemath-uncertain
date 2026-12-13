@@ -12,14 +12,55 @@ fn first_line_is_the_crate_name() {
 }
 
 #[test]
-fn user_headings_are_in_order() {
+fn languages_line_and_description_come_before_install() {
+    let languages = README
+        .lines()
+        .position(|line| line.starts_with("**Languages:**"));
     let install = line_of("## Install");
-    let example = line_of("## Example");
-    let citations = line_of("## Citations and licence");
-    assert!(install.is_some(), "no Install heading");
-    assert!(install < example, "Install must come before Example");
-    assert!(example < citations, "Example must come before Citations");
+    assert!(languages.is_some(), "no Languages line");
+    assert!(languages < install, "Languages must come before Install");
+    assert!(README.contains("Every measurement has a small error."));
+    let plain = README.find("Every measurement has a small error.");
+    assert!(
+        plain < README.find("\n## Install"),
+        "description must come before Install"
+    );
+}
+
+#[test]
+fn user_headings_are_in_order() {
+    let order = [
+        "## Install",
+        "## Quick start",
+        "## Functions",
+        "## Errors",
+        "## Number types",
+        "## Accuracy",
+        "## Sources",
+        "## Release notes",
+        "## Help",
+    ];
+    let mut last = 0;
+    for heading in order {
+        let at = line_of(heading).unwrap_or_else(|| panic!("no {heading} heading"));
+        assert!(at > last, "{heading} is out of order");
+        last = at;
+    }
     assert!(README.contains("cargo add ricemath-uncertain"));
+}
+
+#[test]
+fn old_sections_are_gone() {
+    for heading in [
+        "## Other languages",
+        "## Example",
+        "## Citations and licence",
+    ] {
+        assert!(
+            line_of(heading).is_none(),
+            "{heading} must not be in README.md"
+        );
+    }
 }
 
 #[test]
@@ -34,48 +75,68 @@ fn has_no_repository_work_text() {
         "publish = false",
         "path/to/",
         "ready for the",
+        "not yet published",
     ] {
         assert!(!README.contains(text), "README.md contains {text:?}");
     }
 }
 
 #[test]
-fn other_languages_come_after_the_example() {
-    if let Some(other) = line_of("## Other languages") {
-        assert!(line_of("## Example").is_some_and(|example| example < other));
+fn every_public_function_has_a_complete_section() {
+    let functions = [
+        "covariance",
+        "correlation",
+        "covariance_matrix",
+        "correlated_values",
+        "erf",
+        "erfc",
+        "gamma",
+        "monte_carlo",
+        "add_batch",
+        "sub_batch",
+        "mul_batch",
+        "div_batch",
+        "covariance_batch",
+        "variance_batch",
+        "batch_kernel",
+    ];
+    for function in functions {
+        let heading = format!("### `{function}`");
+        let (_, rest) = README
+            .split_once(&format!("\n{heading}\n"))
+            .unwrap_or_else(|| panic!("no section for {function}"));
+        let section = rest.split("\n### ").next().unwrap_or("");
+        for label in [
+            "**In plain words:**",
+            "- **Call:**",
+            "- **Inputs:**",
+            "- **Result:**",
+            "- **Errors:**",
+            "- **Example:**",
+            "- **Method:**",
+        ] {
+            assert!(section.contains(label), "{function}: no {label}");
+        }
     }
 }
 
 #[test]
-fn each_language_has_a_status_and_a_document_link() {
-    let languages = [
-        ("Python", "docs/python.md"),
-        ("C", "docs/c-api.md"),
-        ("WebAssembly and JavaScript", "docs/wasm.md"),
-        ("Go", "docs/go.md"),
-        ("Perl", "docs/perl.md"),
-        ("Excel (Office add-in)", "docs/excel.md"),
-        ("Excel (XLL add-in)", "docs/excel-xll.md"),
-        ("MATLAB and Octave", "docs/matlab.md"),
-    ];
-    let section = README
-        .split_once("\n## Other languages\n")
-        .and_then(|(_, rest)| rest.split_once("\n## "))
-        .map_or("", |(section, _)| section);
-    let mut parts = section.split("\n### ").skip(1);
-    for (title, document) in languages {
-        let part = parts.next().unwrap_or("");
-        assert_eq!(part.lines().next(), Some(title));
+fn has_release_notes_with_dates_and_the_footer() {
+    assert!(README.contains("(2026-12-08)"));
+    assert!(README.contains("CHANGELOG.md"));
+    assert!(README.contains("[justanyone.com](https://justanyone.com)"));
+    assert!(README.contains("Copyright (c) 2026 Kevin J. Rice."));
+    assert!(README.contains("LICENSE-MIT") && README.contains("LICENSE-APACHE"));
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
+}
+
+#[test]
+fn links_are_absolute_or_inside_the_page() {
+    for part in README.split("](").skip(1) {
+        let target = part.split(')').next().unwrap_or("");
         assert!(
-            part.contains("Status: complete, not yet published.")
-                || part.contains("Status: complete. Install it with")
-                || part.contains("Status: partial."),
-            "{title} has no status"
-        );
-        assert!(
-            part.contains(&format!("[{document}]({document})")),
-            "{title} has no link"
+            target.starts_with("https://") || target.starts_with('#'),
+            "relative link: {target}"
         );
     }
-    assert_eq!(parts.next(), None);
 }
