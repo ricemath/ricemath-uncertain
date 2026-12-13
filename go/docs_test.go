@@ -129,9 +129,9 @@ func TestReadmeSections(t *testing.T) {
 	readme := readModuleFile(t, "README.md")
 	pos := 0
 	for _, heading := range []string{
-		"# uncertain\n", "[![Go Reference](https://pkg.go.dev/badge/ricemath.com/uncertain.svg)](https://pkg.go.dev/ricemath.com/uncertain)",
-		"\n## Install\n", "\n## Example\n", "\n## Functions\n", "\n## Errors\n", "\n## Accuracy\n",
-		"\n## Versions\n", "\n## Documentation\n", "\n## Li" + "cence\n",
+		"# uncertain, for Go\n", "**Languages:**", "\n## Install\n", "\n## Quick start\n",
+		"\n## Functions\n", "\n## Errors\n", "\n## Number types\n", "\n## Accuracy\n",
+		"\n## Release notes\n", "\n## Help\n", "\n## Technical notes\n", "<!-- user-page -->",
 	} {
 		i := strings.Index(readme[pos:], heading)
 		if i < 0 {
@@ -149,7 +149,7 @@ func TestReadmeHoldsTheExample(t *testing.T) {
 	body, _, _ = strings.Cut(body, "\n}\n")
 	body += "\n"
 	code, output := markedExample(t, body)
-	_, block, found := strings.Cut(readme, "```go\n")
+	_, block, found := strings.Cut(readme, "```go\npackage main\n")
 	if !found {
 		t.Fatal("README.md: missing go block")
 	}
@@ -193,6 +193,9 @@ func TestModuleDocLinks(t *testing.T) {
 	for _, name := range []string{"README.md", "INSTALL.md", "CONTRIBUTING.md"} {
 		for _, m := range link.FindAllStringSubmatch(readModuleFile(t, name), -1) {
 			target := m[1]
+			if strings.HasPrefix(target, "#") {
+				continue
+			}
 			if strings.HasPrefix(target, "https://") {
 				continue
 			}
