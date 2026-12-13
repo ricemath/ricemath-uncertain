@@ -92,6 +92,6 @@ end
 %! % Given a changed example result, when checked, then the failure names the example.
 %! root = fileparts(fileparts(fileparts(which('test_docs'))));
 %! document = fileread(fullfile(root, 'docs', 'matlab.md'));
-%! changed = strrep(document, '14 +- 0.5', '15 +- 0.5');
+%! changed = strrep(document, '10 +- 0.3', '11 +- 0.3');
 %! assert(~strcmp(changed, document));
 %! fail('test_docs(changed)', 'docs/matlab.md example near line');
