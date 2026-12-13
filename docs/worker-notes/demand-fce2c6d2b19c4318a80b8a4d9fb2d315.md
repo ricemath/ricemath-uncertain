@@ -2,3 +2,4 @@ Go page was already written. Two doc tests failed: the example regex crossed the
 Fixed both in go/docs_run_test.go and go/docs_test.go. Go tests and check_pages pass. Next: run the gate.
 - 2026-12-13T23:40:13Z launcher: no commit for 61 s; 243 s elapsed. Files changed so far: docs/worker-notes/demand-fce2c6d2b19c4318a80b8a4d9fb2d315.md, go/docs_run_test.go, go/docs_test.go.
 - 2026-12-13T23:41:14Z launcher: no commit for 60 s; 304 s elapsed. Files changed so far: docs/worker-notes/demand-fce2c6d2b19c4318a80b8a4d9fb2d315.md, go/docs_run_test.go, go/docs_test.go.
+- 2026-12-13T23:42:15Z launcher: no commit for 60 s; 364 s elapsed. Files changed so far: docs/worker-notes/demand-fce2c6d2b19c4318a80b8a4d9fb2d315.md, go/docs_run_test.go, go/docs_test.go.
