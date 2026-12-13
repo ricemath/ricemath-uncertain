@@ -246,7 +246,8 @@ mod tests {
             }
             None => std::process::Command::new(exe),
         };
-        let name = std::format!("{}::detected_reports_the_cpu", module_path!());
+        let path = module_path!().split_once("::").map_or("", |(_, m)| m);
+        let name = std::format!("{path}::detected_reports_the_cpu");
         let out = child
             .args([name.as_str(), "--exact", "--nocapture"])
             .env("UNCERTAIN_TEST_DETECTION_CHILD", "1")
