@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Check the user pages: function sections, plain words, Languages line, footer, banned text."""
 import re
 import sys
@@ -15,7 +14,7 @@ MARK = "<!-- user-page -->"
 BANNED = ("factory-progress", "dev-0", "PLAN.md", "mutants", "lint standard", "fixture",
           "route O", "route X", "not yet published", "names no overlap")
 PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md")
-PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.M)
+PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULTILINE)
 
 
 def norm(name):
@@ -25,7 +24,7 @@ def norm(name):
 
 def root_functions(lib_text):
     names = set()
-    for block in re.findall(r"pub use [^;]*;", lib_text, re.S):
+    for block in re.findall(r"pub use [^;]*;", lib_text, re.DOTALL):
         body = block[len("pub use"):]
         if "{" in body:
             body = body[body.index("{") + 1:]
@@ -38,7 +37,7 @@ def root_functions(lib_text):
 def sections(text):
     """Map a normalised header name to its plain-words paragraph (or None)."""
     found = {}
-    for part in re.split(r"^(?=### )", text, flags=re.M):
+    for part in re.split(r"^(?=### )", text, flags=re.MULTILINE):
         if part.startswith("### "):
             title = part.splitlines()[0][4:].strip()
             match = PLAIN.search(part)
@@ -64,7 +63,7 @@ def check_page(path, text, functions, truth):
         return faults
     have = sections(body)
     left_out = set()
-    for line in re.findall(r"^Not in this language:(.*)$", body, re.M):
+    for line in re.findall(r"^Not in this language:(.*)$", body, re.MULTILINE):
         left_out.update(norm(n) for n in re.split(r"[,\s]+", line.replace("`", "")) if n)
     for fn in functions:
         key = norm(fn)
