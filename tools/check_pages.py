@@ -112,7 +112,7 @@ def check_page(
         faults.append("footer missing")
     if name not in ("functions.md", "under-construction.md") and "## Release notes" not in text:
         faults.append("## Release notes missing")
-    body = text.split("\n## Technical notes")[0]
+    body = text.partition("\n## Technical notes")[0]
     faults += [f"banned text: {word}" for word in BANNED if word in body]
     if name != "under-construction.md":
         faults += check_functions(body, functions, {} if name == "functions.md" else truth)
