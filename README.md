@@ -51,7 +51,7 @@ For another language, use the Languages line at the top of this page.
 Each value has a best guess and a standard deviation (the usual size of the error).
 Lengths and their standard deviations are in metres.
 The area and its standard deviation are in square metres.
-The program shows that `length - length` has no uncertainty, because both sides are the same input.
+The program shows that `length - clone` has no uncertainty, because a clone keeps the identity of its input.
 
 ### Get a result
 
@@ -63,8 +63,9 @@ fn main() -> Result<(), UncertainError> {
     let width = Uncertain::new(3.0, 0.2)?; // metres
     let area = &length * &width; // square metres
     println!("area = {} +/- {}", area.nominal(), area.std_dev());
-    let repeated = &length - &length;
-    println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
+    let same = length.clone();
+    let repeated = &length - &same;
+    println!("length - clone = {} +/- {}", repeated.nominal(), repeated.std_dev());
     Ok(())
 }
 ```

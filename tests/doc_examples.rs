@@ -149,18 +149,17 @@ fn propagate_uncertainty_without_alloc_block_1() -> Result<(), &'static str> {
 // The README example blocks, as tested copies. Generated from the README blocks; the output of each is compared with the text block after the README block.
 #[cfg(feature = "mc")]
 #[rustfmt::skip]
-pub mod readme_examples {
-    #![allow(missing_docs, unused_imports, unused_variables, clippy::print_stdout, clippy::unwrap_used, clippy::pedantic, clippy::nursery, clippy::restriction, clippy::too_many_lines, clippy::eq_op, clippy::let_unit_value)]
+mod readme_examples {
     use std::cell::RefCell;
     use std::fmt::Write as _;
 
-    thread_local! { pub static OUT: RefCell<String> = const { RefCell::new(String::new()) }; }
+    thread_local! { pub(super) static OUT: RefCell<String> = const { RefCell::new(String::new()) }; }
 
     macro_rules! println {
         ($($t:tt)*) => { OUT.with(|o| writeln!(o.borrow_mut(), $($t)*).unwrap()) };
     }
 
-    pub mod quick_start_result {
+    mod quick_start_result {
         use super::*;
         use ricemath_uncertain::{Uncertain, UncertainError};
 
@@ -169,15 +168,16 @@ pub mod readme_examples {
             let width = Uncertain::new(3.0, 0.2)?; // metres
             let area = &length * &width; // square metres
             println!("area = {} +/- {}", area.nominal(), area.std_dev());
-            let repeated = &length - &length;
-            println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
+            let same = length.clone();
+            let repeated = &length - &same;
+            println!("length - clone = {} +/- {}", repeated.nominal(), repeated.std_dev());
             Ok(())
         }
-        pub fn run() {
+        pub(super) fn run() {
             main().unwrap();
         }
     }
-    pub mod quick_start_error {
+    mod quick_start_error {
         use super::*;
         use ricemath_uncertain::{Uncertain, UncertainError};
 
@@ -188,38 +188,38 @@ pub mod readme_examples {
                 Err(other) => println!("other error: {other:?}"),
             }
         }
-        pub fn run() {
+        pub(super) fn run() {
             main();
         }
     }
-    pub fn ex_uncertain_new() {
+    fn ex_uncertain_new() {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5).unwrap();
         println!("{} +/- {}", length.nominal(), length.std_dev());
         let bad = Uncertain::new(10.0, -0.5);
         println!("{:?}", bad.err());
     }
-    pub fn ex_uncertain_exact() {
+    fn ex_uncertain_exact() {
         use ricemath_uncertain::Uncertain;
         let factor = Uncertain::exact(2.54);
         println!("{} +/- {}", factor.nominal(), factor.std_dev());
     }
-    pub fn ex_uncertain_nominal() {
+    fn ex_uncertain_nominal() {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5).unwrap();
         println!("{}", length.nominal());
     }
-    pub fn ex_uncertain_std_dev() {
+    fn ex_uncertain_std_dev() {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5).unwrap();
         println!("{}", length.std_dev());
     }
-    pub fn ex_uncertain_variance() {
+    fn ex_uncertain_variance() {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5).unwrap();
         println!("{}", length.variance());
     }
-    pub fn ex_uncertain_derivatives() {
+    fn ex_uncertain_derivatives() {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5).unwrap();
         let width = Uncertain::new(3.0, 0.2).unwrap();
@@ -228,210 +228,210 @@ pub mod readme_examples {
             println!("slope {slope}");
         }
     }
-    pub fn ex_uncertain_powi() {
+    fn ex_uncertain_powi() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(3.0, 0.1).unwrap();
         let y = x.powi(2);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_powf() {
+    fn ex_uncertain_powf() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(4.0, 0.1).unwrap();
         let y = x.powf(0.5);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_pow() {
+    fn ex_uncertain_pow() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(3.0, 0.1).unwrap();
         let e = Uncertain::new(2.0, 0.05).unwrap();
         let y = x.pow(&e);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_log() {
+    fn ex_uncertain_log() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(100.0, 1.0).unwrap();
         let y = x.log(10.0);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_atan2() {
+    fn ex_uncertain_atan2() {
         use ricemath_uncertain::Uncertain;
         let north = Uncertain::new(1.0, 0.05).unwrap();
         let east = Uncertain::new(2.0, 0.05).unwrap();
         let y = north.atan2(&east);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_hypot() {
+    fn ex_uncertain_hypot() {
         use ricemath_uncertain::Uncertain;
         let a = Uncertain::new(3.0, 0.1).unwrap();
         let b = Uncertain::new(4.0, 0.1).unwrap();
         let y = a.hypot(&b);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_abs() {
+    fn ex_uncertain_abs() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(-2.0, 0.1).unwrap();
         let y = x.abs();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_exp() {
+    fn ex_uncertain_exp() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.exp();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_exp2() {
+    fn ex_uncertain_exp2() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.exp2();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_exp_m1() {
+    fn ex_uncertain_exp_m1() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.exp_m1();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_ln() {
+    fn ex_uncertain_ln() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.ln();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_ln_1p() {
+    fn ex_uncertain_ln_1p() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.ln_1p();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_log10() {
+    fn ex_uncertain_log10() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.log10();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_log2() {
+    fn ex_uncertain_log2() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.log2();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_sqrt() {
+    fn ex_uncertain_sqrt() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(4.0, 0.1).unwrap();
         let y = x.sqrt();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_cbrt() {
+    fn ex_uncertain_cbrt() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(8.0, 0.1).unwrap();
         let y = x.cbrt();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_sin() {
+    fn ex_uncertain_sin() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.sin();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_cos() {
+    fn ex_uncertain_cos() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.cos();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_tan() {
+    fn ex_uncertain_tan() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.tan();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_asin() {
+    fn ex_uncertain_asin() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.asin();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_acos() {
+    fn ex_uncertain_acos() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.acos();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_atan() {
+    fn ex_uncertain_atan() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.atan();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_sinh() {
+    fn ex_uncertain_sinh() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.sinh();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_cosh() {
+    fn ex_uncertain_cosh() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.cosh();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_tanh() {
+    fn ex_uncertain_tanh() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.tanh();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_asinh() {
+    fn ex_uncertain_asinh() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.asinh();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_acosh() {
+    fn ex_uncertain_acosh() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(2.0, 0.01).unwrap();
         let y = x.acosh();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertain_atanh() {
+    fn ex_uncertain_atanh() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = x.atanh();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_erf() {
+    fn ex_erf() {
         use ricemath_uncertain::{Uncertain, erf};
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = erf(&x);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_erfc() {
+    fn ex_erfc() {
         use ricemath_uncertain::{Uncertain, erfc};
         let x = Uncertain::new(0.5, 0.01).unwrap();
         let y = erfc(&x);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_gamma() {
+    fn ex_gamma() {
         use ricemath_uncertain::{Uncertain, gamma};
         let x = Uncertain::new(3.0, 0.1).unwrap();
         let y = gamma(&x);
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_covariance() {
+    fn ex_covariance() {
         use ricemath_uncertain::{Uncertain, covariance};
         let length = Uncertain::new(10.0, 0.5).unwrap();
         let width = Uncertain::new(3.0, 0.2).unwrap();
         let sum = &length + &width;
         println!("{}", covariance(&length, &sum));
     }
-    pub fn ex_correlation() {
+    fn ex_correlation() {
         use ricemath_uncertain::{Uncertain, correlation};
         let length = Uncertain::new(10.0, 0.5).unwrap();
         let width = Uncertain::new(3.0, 0.2).unwrap();
         let sum = &length + &width;
         println!("{}", correlation(&length, &sum));
     }
-    pub fn ex_covariance_matrix() {
+    fn ex_covariance_matrix() {
         use ricemath_uncertain::{Uncertain, covariance_matrix};
         let length = Uncertain::new(10.0, 0.5).unwrap();
         let width = Uncertain::new(3.0, 0.2).unwrap();
@@ -439,48 +439,48 @@ pub mod readme_examples {
         let matrix = covariance_matrix(&[length, sum]);
         println!("{matrix:?}");
     }
-    pub fn ex_correlated_values() {
+    fn ex_correlated_values() {
         use ricemath_uncertain::{correlated_values, covariance};
         let inputs = correlated_values(&[3.0, 2.0], &[vec![1.0, 0.5], vec![0.5, 1.0]]).unwrap();
         println!("{}", covariance(&inputs[0], &inputs[1]));
         let bad = correlated_values(&[3.0], &[]);
         println!("{:?}", bad.err());
     }
-    pub fn ex_uncertain_propagate_numeric() {
+    fn ex_uncertain_propagate_numeric() {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(2.0, 0.1).unwrap();
         let y = Uncertain::propagate_numeric([&x], None, |[a]| Ok::<_, ()>(a * a)).unwrap();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertainn_input() {
+    fn ex_uncertainn_input() {
         use ricemath_uncertain::UncertainN;
         let length = UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap();
         println!("{} +/- {}", length.nominal(), length.std_dev());
         println!("{}", UncertainN::<f64, 2>::input(2, 10.0, 0.5).is_none());
     }
-    pub fn ex_uncertainn_exact() {
+    fn ex_uncertainn_exact() {
         use ricemath_uncertain::UncertainN;
         let factor = UncertainN::<f64, 2>::exact(2.54);
         println!("{} +/- {}", factor.nominal(), factor.std_dev());
     }
-    pub fn ex_uncertainn_correlated() {
+    fn ex_uncertainn_correlated() {
         use ricemath_uncertain::UncertainN;
         let [a, b] = UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]).unwrap();
         println!("{}", a.covariance(&b));
     }
-    pub fn ex_uncertainn_propagate() {
+    fn ex_uncertainn_propagate() {
         use ricemath_uncertain::UncertainN;
         let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).unwrap();
         let y = UncertainN::<f64, 1>::propagate([&x], |[a]| Ok::<_, ()>(a * a)).unwrap();
         println!("{} +/- {}", y.nominal(), y.std_dev());
     }
-    pub fn ex_uncertainn_propagate_many() {
+    fn ex_uncertainn_propagate_many() {
         use ricemath_uncertain::UncertainN;
         let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).unwrap();
         let [a, b] = UncertainN::<f64, 1>::propagate_many([&x], |[v]| Ok::<_, ()>([v, v * v])).unwrap();
         println!("{}", a.covariance(&b));
     }
-    pub fn ex_add_batch() {
+    fn ex_add_batch() {
         use ricemath_uncertain::{UncertainN, add_batch};
         let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
         let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
@@ -490,7 +490,7 @@ pub mod readme_examples {
         let mut short = [UncertainN::<f64, 2>::exact(0.0); 1];
         println!("{:?}", add_batch(&a, &b, &mut short));
     }
-    pub fn ex_sub_batch() {
+    fn ex_sub_batch() {
         use ricemath_uncertain::{UncertainN, sub_batch};
         let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
         let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
@@ -500,7 +500,7 @@ pub mod readme_examples {
         let mut short = [UncertainN::<f64, 2>::exact(0.0); 1];
         println!("{:?}", sub_batch(&a, &b, &mut short));
     }
-    pub fn ex_mul_batch() {
+    fn ex_mul_batch() {
         use ricemath_uncertain::{UncertainN, mul_batch};
         let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
         let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
@@ -510,7 +510,7 @@ pub mod readme_examples {
         let mut short = [UncertainN::<f64, 2>::exact(0.0); 1];
         println!("{:?}", mul_batch(&a, &b, &mut short));
     }
-    pub fn ex_div_batch() {
+    fn ex_div_batch() {
         use ricemath_uncertain::{UncertainN, div_batch};
         let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
         let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
@@ -520,7 +520,7 @@ pub mod readme_examples {
         let mut short = [UncertainN::<f64, 2>::exact(0.0); 1];
         println!("{:?}", div_batch(&a, &b, &mut short));
     }
-    pub fn ex_covariance_batch() {
+    fn ex_covariance_batch() {
         use ricemath_uncertain::{UncertainN, covariance_batch};
         let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
         let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
@@ -530,7 +530,7 @@ pub mod readme_examples {
         let mut short = [0.0; 1];
         println!("{:?}", covariance_batch(&a, &b, &mut short));
     }
-    pub fn ex_variance_batch() {
+    fn ex_variance_batch() {
         use ricemath_uncertain::{UncertainN, variance_batch};
         let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [0.0; 2];
@@ -539,18 +539,18 @@ pub mod readme_examples {
         let mut short = [0.0; 1];
         println!("{:?}", variance_batch(&b, &mut short));
     }
-    pub fn ex_batch_kernel() {
+    fn ex_batch_kernel() {
         use ricemath_uncertain::batch_kernel;
         let name = batch_kernel();
         println!("{}", ["scalar", "x86-64-v3 avx2", "aarch64 neon"].contains(&name));
     }
-    pub fn ex_monte_carlo() {
+    fn ex_monte_carlo() {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3).unwrap();
         let result = monte_carlo(&[length], |v| v[0] * v[0], 200_000, 20_261_129);
         println!("{} samples, mean {:.3}, std dev {:.3}", result.samples, result.mean, result.std_dev);
     }
-    pub fn ex_mcresult_agrees_with() {
+    fn ex_mcresult_agrees_with() {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3).unwrap();
         let linear = 3.0 * &length;
@@ -558,7 +558,7 @@ pub mod readme_examples {
         println!("{}", result.agrees_with(&linear, 0.02));
     }
 
-    pub const RUNNERS: &[(&str, fn())] = &[
+    pub(super) const RUNNERS: &[(&str, fn())] = &[
         ("Get a result", quick_start_result::run),
         ("Show an error", quick_start_error::run),
         ("Uncertain::new", ex_uncertain_new),
@@ -638,11 +638,7 @@ fn readme_blocks() -> Vec<(String, String, String)> {
                 code.push('\n');
             }
             while lines.next_if(|l| l.is_empty()).is_some() {}
-            assert_eq!(
-                lines.next(),
-                Some("```text"),
-                "no output block after {heading}"
-            );
+            assert_eq!(lines.next(), Some("```text"), "no output block after {heading}");
             let mut output = String::new();
             for l in lines.by_ref().take_while(|l| *l != "```") {
                 output.push_str(l);
@@ -665,15 +661,8 @@ fn run_example(run: fn()) -> String {
 #[test]
 fn each_readme_example_runs_and_gives_the_printed_result() {
     let blocks = readme_blocks();
-    assert!(
-        blocks.len() > 60,
-        "too few README examples: {}",
-        blocks.len()
-    );
-    let source: Vec<&str> = include_str!("doc_examples.rs")
-        .lines()
-        .map(str::trim)
-        .collect();
+    assert!(blocks.len() > 60, "too few README examples: {}", blocks.len());
+    let source: Vec<&str> = include_str!("doc_examples.rs").lines().map(str::trim).collect();
     for (heading, code, output) in blocks {
         let wanted: Vec<&str> = code.lines().map(str::trim).collect();
         assert!(
@@ -682,11 +671,7 @@ fn each_readme_example_runs_and_gives_the_printed_result() {
         );
         let run = readme_examples::RUNNERS.iter().find(|(k, _)| *k == heading);
         let (_, run) = run.unwrap_or_else(|| panic!("{heading}: no runner"));
-        assert_eq!(
-            run_example(*run),
-            output,
-            "{heading}: printed result differs"
-        );
+        assert_eq!(run_example(*run), output, "{heading}: printed result differs");
     }
 }
 
