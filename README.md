@@ -70,7 +70,8 @@ fn main() -> Result<(), UncertainError> {
 ```
 
 ```text
-TODO
+area = 30 +/- 2.5
+length - length = 0 +/- 0
 ```
 
 ### Show an error
@@ -90,7 +91,7 @@ fn main() {
 ```
 
 ```text
-TODO
+the standard deviation must be zero or more
 ```
 
 ## Functions
@@ -224,7 +225,8 @@ println!("{:?}", bad.err());
 ```
 
 ```text
-TODO
+10 +/- 0.5
+Some(InvalidStdDev)
 ```
 
 - **Method:** It stores the value, and gives the value a new identity with derivative 1.
@@ -258,7 +260,7 @@ println!("{} +/- {}", factor.nominal(), factor.std_dev());
 ```
 
 ```text
-TODO
+2.54 +/- 0
 ```
 
 - **Method:** It stores the value with no input identity.
@@ -292,7 +294,7 @@ println!("{}", length.nominal());
 ```
 
 ```text
-TODO
+10
 ```
 
 - **Method:** It returns the stored value.
@@ -326,7 +328,7 @@ println!("{}", length.std_dev());
 ```
 
 ```text
-TODO
+0.5
 ```
 
 - **Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
@@ -360,7 +362,7 @@ println!("{}", length.variance());
 ```
 
 ```text
-TODO
+0.25
 ```
 
 - **Method:** It is the covariance of the value with itself.
@@ -400,7 +402,8 @@ for (_id, slope) in area.derivatives() {
 ```
 
 ```text
-TODO
+slope 3
+slope 10
 ```
 
 - **Method:** It returns the stored first-order derivatives.
@@ -438,7 +441,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+9 +/- 0.6000000000000001
 ```
 
 - **Method:** It multiplies the uncertainty by n times the value to the power n-1.
@@ -474,7 +477,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+2 +/- 0.025
 ```
 
 - **Method:** It uses the derivative n times x to the power n-1.
@@ -511,7 +514,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+9 +/- 0.7774362768513879
 ```
 
 - **Method:** It adds the derivative for the base and the derivative for the exponent.
@@ -547,7 +550,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+2 +/- 0.004342944819032518
 ```
 
 - **Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
@@ -584,7 +587,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.4636476090008061 +/- 0.022360679774997897
 ```
 
 - **Method:** It uses the partial derivatives of the two-argument arc tangent.
@@ -621,7 +624,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+5 +/- 0.1
 ```
 
 - **Method:** It uses the partial derivatives of the square root of the sum of squares.
@@ -656,7 +659,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+2 +/- 0.1
 ```
 
 - **Method:** It copies the value and changes the sign of the derivatives if the value is negative.
@@ -693,7 +696,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+1.6487212707001282 +/- 0.01648721270700128
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -728,7 +731,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+1.4142135623730951 +/- 0.009802581434685473
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -763,7 +766,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.6487212707001282 +/- 0.01648721270700128
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -798,7 +801,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+-0.6931471805599453 +/- 0.02
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -833,7 +836,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.4054651081081644 +/- 0.006666666666666666
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -868,7 +871,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+-0.3010299956639812 +/- 0.008685889638065035
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -903,7 +906,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+-1 +/- 0.02885390081777927
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -938,7 +941,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+2 +/- 0.025
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -973,7 +976,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+2 +/- 0.008333333333333333
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1008,7 +1011,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.479425538604203 +/- 0.008775825618903728
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1043,7 +1046,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.8775825618903728 +/- 0.00479425538604203
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1078,7 +1081,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.5463024898437905 +/- 0.012984464104095246
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1113,7 +1116,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.5235987755982989 +/- 0.011547005383792518
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1148,7 +1151,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+1.0471975511965979 +/- 0.011547005383792518
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1183,7 +1186,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.4636476090008061 +/- 0.008
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1218,7 +1221,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.5210953054937474 +/- 0.011276259652063808
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1253,7 +1256,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+1.1276259652063807 +/- 0.005210953054937474
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1288,7 +1291,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.46211715726000974 +/- 0.007864477329659275
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1323,7 +1326,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.48121182505960347 +/- 0.00894427190999916
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1358,7 +1361,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+1.3169578969248166 +/- 0.005773502691896259
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1393,7 +1396,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.5493061443340548 +/- 0.013333333333333332
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1430,7 +1433,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.5204998778130465 +/- 0.008787825789354447
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1465,7 +1468,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+0.4795001221869535 +/- 0.008787825789354447
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1500,7 +1503,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+2 +/- 0.18455686701969345
 ```
 
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1539,7 +1542,7 @@ println!("{}", covariance(&length, &sum));
 ```
 
 ```text
-TODO
+0.25
 ```
 
 - **Method:** It sums, over the shared inputs, the two derivatives times the input variance.
@@ -1576,7 +1579,7 @@ println!("{}", correlation(&length, &sum));
 ```
 
 ```text
-TODO
+0.9284766908852592
 ```
 
 - **Method:** It divides the covariance by the product of the two standard deviations.
@@ -1613,7 +1616,7 @@ println!("{matrix:?}");
 ```
 
 ```text
-TODO
+[[0.25, 0.25], [0.25, 0.29000000000000004]]
 ```
 
 - **Method:** It finds the covariance of each pair.
@@ -1650,7 +1653,8 @@ println!("{:?}", bad.err());
 ```
 
 ```text
-TODO
+0.5
+Some(DimensionMismatch)
 ```
 
 - **Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
@@ -1692,7 +1696,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+4 +/- 0.3999999999981666
 ```
 
 - **Method:** It calls your function at two points near each input, and estimates the slope by the central difference.
@@ -1733,7 +1737,8 @@ println!("{}", UncertainN::<f64, 2>::input(2, 10.0, 0.5).is_none());
 ```
 
 ```text
-TODO
+10 +/- 0.5
+true
 ```
 
 - **Method:** It stores the value with derivative 1 in slot `index`.
@@ -1767,7 +1772,7 @@ println!("{} +/- {}", factor.nominal(), factor.std_dev());
 ```
 
 ```text
-TODO
+2.54 +/- 0
 ```
 
 - **Method:** It stores the value with all derivatives zero.
@@ -1802,7 +1807,7 @@ println!("{}", a.covariance(&b));
 ```
 
 ```text
-TODO
+0.5
 ```
 
 - **Method:** It uses a Cholesky factorisation of the table.
@@ -1839,7 +1844,7 @@ println!("{} +/- {}", y.nominal(), y.std_dev());
 ```
 
 ```text
-TODO
+4 +/- 0.4
 ```
 
 - **Method:** It runs your function once, and combines the slopes with the input slopes.
@@ -1876,7 +1881,7 @@ println!("{}", a.covariance(&b));
 ```
 
 ```text
-TODO
+0.04000000000000001
 ```
 
 - **Method:** It runs your function once, and combines the slopes for each output.
@@ -1921,7 +1926,8 @@ println!("{:?}", add_batch(&a, &b, &mut short));
 ```
 
 ```text
-TODO
+16 +/- 0.5385164807134505
+Err(LengthMismatch { a: 2, b: 2, out: 1 })
 ```
 
 - **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
@@ -1962,7 +1968,8 @@ println!("{:?}", sub_batch(&a, &b, &mut short));
 ```
 
 ```text
-TODO
+8 +/- 0.5385164807134505
+Err(LengthMismatch { a: 2, b: 2, out: 1 })
 ```
 
 - **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
@@ -2003,7 +2010,8 @@ println!("{:?}", mul_batch(&a, &b, &mut short));
 ```
 
 ```text
-TODO
+48 +/- 3.124099870362662
+Err(LengthMismatch { a: 2, b: 2, out: 1 })
 ```
 
 - **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
@@ -2044,7 +2052,8 @@ println!("{:?}", div_batch(&a, &b, &mut short));
 ```
 
 ```text
-TODO
+3 +/- 0.19525624189766638
+Err(LengthMismatch { a: 2, b: 2, out: 1 })
 ```
 
 - **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
@@ -2085,7 +2094,8 @@ println!("{:?}", covariance_batch(&a, &b, &mut short));
 ```
 
 ```text
-TODO
+[0.25, 0.25]
+Err(LengthMismatch { a: 2, b: 2, out: 1 })
 ```
 
 - **Method:** It computes the covariance of `a[k]` and `b[k]` for each k.
@@ -2124,7 +2134,8 @@ println!("{:?}", variance_batch(&b, &mut short));
 ```
 
 ```text
-TODO
+[0.04000000000000001, 0.04000000000000001]
+Err(LengthMismatch { a: 2, b: 2, out: 1 })
 ```
 
 - **Method:** It is the covariance batch of the slice with itself.
@@ -2156,7 +2167,7 @@ println!("{}", ["scalar", "x86-64-v3 avx2", "aarch64 neon"].contains(&name));
 ```
 
 ```text
-TODO
+true
 ```
 
 - **Method:** It reads the kernel that was chosen at build time.
@@ -2196,7 +2207,7 @@ println!("{} samples, mean {:.3}, std dev {:.3}", result.samples, result.mean, r
 ```
 
 ```text
-TODO
+200000 samples, mean 4.093, std dev 1.209
 ```
 
 - **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
@@ -2234,7 +2245,7 @@ println!("{}", result.agrees_with(&linear, 0.02));
 ```
 
 ```text
-TODO
+true
 ```
 
 - **Method:** It compares the two standard deviations, and the two means, within the tolerance.
