@@ -1,4 +1,9 @@
 //! Run each C example of `docs/c-api.md` and compare its output with the block after it.
+#![expect(
+    clippy::panic,
+    clippy::map_unwrap_or,
+    reason = "test code: a failed step stops the test"
+)]
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -27,7 +32,10 @@ fn blocks(page: &str) -> Vec<(String, String)> {
 fn library(root: &Path) -> PathBuf {
     let name = "libricemath_uncertain_capi.a";
     let exe = std::env::current_exe().unwrap_or_default();
-    let beside = exe.parent().and_then(Path::parent).map(|dir| dir.join(name));
+    let beside = exe
+        .parent()
+        .and_then(Path::parent)
+        .map(|dir| dir.join(name));
     [beside, Some(root.join("target/release").join(name))]
         .into_iter()
         .flatten()
@@ -54,7 +62,9 @@ fn run_program(root: &Path, source: &str, index: usize) -> String {
         "example {index} does not compile:\n{}\n{source}",
         String::from_utf8_lossy(&build.stderr)
     );
-    let run = Command::new(&exe).output().unwrap_or_else(|e| panic!("run: {e}"));
+    let run = Command::new(&exe)
+        .output()
+        .unwrap_or_else(|e| panic!("run: {e}"));
     assert!(run.status.success(), "example {index} failed");
     let _ = std::fs::remove_dir_all(&dir);
     String::from_utf8_lossy(&run.stdout).into_owned()
@@ -63,8 +73,8 @@ fn run_program(root: &Path, source: &str, index: usize) -> String {
 #[test]
 fn every_example_of_the_c_page_prints_the_text_after_it() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
-    let page = std::fs::read_to_string(root.join("docs/c-api.md"))
-        .unwrap_or_else(|e| panic!("page: {e}"));
+    let page =
+        std::fs::read_to_string(root.join("docs/c-api.md")).unwrap_or_else(|e| panic!("page: {e}"));
     let all = blocks(&page);
     let setup = all
         .iter()
@@ -74,7 +84,9 @@ fn every_example_of_the_c_page_prints_the_text_after_it() {
     let (head, tail) = setup.split_once(MARK).unwrap_or_default();
     let mut checked = 0;
     for (index, pair) in all.windows(2).enumerate() {
-        let [(lang, code), (next, shown)] = pair else { continue };
+        let [(lang, code), (next, shown)] = pair else {
+            continue;
+        };
         if lang != "c" || next != "text" || code.contains(MARK) {
             continue;
         }
