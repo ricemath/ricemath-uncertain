@@ -125,6 +125,19 @@ func fixedNormal(v float64) bool {
 	return v == 0 || (math.Abs(v) >= 0x1p-126 && math.Abs(v) <= math.MaxFloat32)
 }
 
+func fixedInputsNormal(c *fixture.Case) bool {
+	scope := true
+	for _, v := range c.Nominals {
+		scope = scope && fixedNormal(v)
+	}
+	for _, row := range c.Covariance {
+		for _, v := range row {
+			scope = scope && fixedNormal(v)
+		}
+	}
+	return scope
+}
+
 func TestReplayFixedF32(t *testing.T) {
 	number := func(raw any) float64 { value, err := fixture.Number(raw); check(t, err == nil, err); return value }
 	factor := mcSpec(t, "docs/f32.md", "f32 rule factor ")
@@ -137,15 +150,7 @@ func TestReplayFixedF32(t *testing.T) {
 			if len(c.Nominals) > 4 {
 				continue
 			}
-			scope := true
-			for _, v := range c.Nominals {
-				scope = scope && fixedNormal(v)
-			}
-			for _, row := range c.Covariance {
-				for _, v := range row {
-					scope = scope && fixedNormal(v)
-				}
-			}
+			scope := fixedInputsNormal(c)
 			if !scope {
 				outOfScope++
 				continue
