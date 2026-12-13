@@ -148,18 +148,9 @@ fn propagate_uncertainty_without_alloc_block_1() -> Result<(), &'static str> {
 
 // The README example blocks, as tested copies. Generated from the README blocks; the output of each is compared with the text block after the README block.
 #[cfg(feature = "mc")]
+#[rustfmt::skip]
 pub mod readme_examples {
-    #![allow(
-        missing_docs,
-        unused_imports,
-        unused_variables,
-        clippy::print_stdout,
-        clippy::unwrap_used,
-        clippy::pedantic,
-        clippy::nursery,
-        clippy::restriction,
-        clippy::too_many_lines
-    )]
+    #![allow(missing_docs, unused_imports, unused_variables, clippy::print_stdout, clippy::unwrap_used, clippy::pedantic, clippy::nursery, clippy::restriction, clippy::too_many_lines, clippy::eq_op, clippy::let_unit_value)]
     use std::cell::RefCell;
     use std::fmt::Write as _;
 
@@ -179,11 +170,7 @@ pub mod readme_examples {
             let area = &length * &width; // square metres
             println!("area = {} +/- {}", area.nominal(), area.std_dev());
             let repeated = &length - &length;
-            println!(
-                "length - length = {} +/- {}",
-                repeated.nominal(),
-                repeated.std_dev()
-            );
+            println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
             Ok(())
         }
         pub fn run() {
@@ -197,14 +184,12 @@ pub mod readme_examples {
         fn main() {
             match Uncertain::new(3.0, -0.5) {
                 Ok(_) => println!("made a value"),
-                Err(UncertainError::InvalidStdDev) => {
-                    println!("the standard deviation must be zero or more")
-                }
+                Err(UncertainError::InvalidStdDev) => println!("the standard deviation must be zero or more"),
                 Err(other) => println!("other error: {other:?}"),
             }
         }
         pub fn run() {
-            let _ = main();
+            main();
         }
     }
     pub fn ex_uncertain_new() {
@@ -480,8 +465,7 @@ pub mod readme_examples {
     }
     pub fn ex_uncertainn_correlated() {
         use ricemath_uncertain::UncertainN;
-        let [a, b] =
-            UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]).unwrap();
+        let [a, b] = UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]).unwrap();
         println!("{}", a.covariance(&b));
     }
     pub fn ex_uncertainn_propagate() {
@@ -493,20 +477,13 @@ pub mod readme_examples {
     pub fn ex_uncertainn_propagate_many() {
         use ricemath_uncertain::UncertainN;
         let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).unwrap();
-        let [a, b] =
-            UncertainN::<f64, 1>::propagate_many([&x], |[v]| Ok::<_, ()>([v, v * v])).unwrap();
+        let [a, b] = UncertainN::<f64, 1>::propagate_many([&x], |[v]| Ok::<_, ()>([v, v * v])).unwrap();
         println!("{}", a.covariance(&b));
     }
     pub fn ex_add_batch() {
         use ricemath_uncertain::{UncertainN, add_batch};
-        let a = [
-            UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(),
-            UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap(),
-        ];
-        let b = [
-            UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(),
-            UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap(),
-        ];
+        let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
+        let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [UncertainN::<f64, 2>::exact(0.0); 2];
         add_batch(&a, &b, &mut out).unwrap();
         println!("{} +/- {}", out[1].nominal(), out[1].std_dev());
@@ -515,14 +492,8 @@ pub mod readme_examples {
     }
     pub fn ex_sub_batch() {
         use ricemath_uncertain::{UncertainN, sub_batch};
-        let a = [
-            UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(),
-            UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap(),
-        ];
-        let b = [
-            UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(),
-            UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap(),
-        ];
+        let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
+        let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [UncertainN::<f64, 2>::exact(0.0); 2];
         sub_batch(&a, &b, &mut out).unwrap();
         println!("{} +/- {}", out[1].nominal(), out[1].std_dev());
@@ -531,14 +502,8 @@ pub mod readme_examples {
     }
     pub fn ex_mul_batch() {
         use ricemath_uncertain::{UncertainN, mul_batch};
-        let a = [
-            UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(),
-            UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap(),
-        ];
-        let b = [
-            UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(),
-            UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap(),
-        ];
+        let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
+        let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [UncertainN::<f64, 2>::exact(0.0); 2];
         mul_batch(&a, &b, &mut out).unwrap();
         println!("{} +/- {}", out[1].nominal(), out[1].std_dev());
@@ -547,14 +512,8 @@ pub mod readme_examples {
     }
     pub fn ex_div_batch() {
         use ricemath_uncertain::{UncertainN, div_batch};
-        let a = [
-            UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(),
-            UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap(),
-        ];
-        let b = [
-            UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(),
-            UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap(),
-        ];
+        let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
+        let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [UncertainN::<f64, 2>::exact(0.0); 2];
         div_batch(&a, &b, &mut out).unwrap();
         println!("{} +/- {}", out[1].nominal(), out[1].std_dev());
@@ -563,14 +522,8 @@ pub mod readme_examples {
     }
     pub fn ex_covariance_batch() {
         use ricemath_uncertain::{UncertainN, covariance_batch};
-        let a = [
-            UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(),
-            UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap(),
-        ];
-        let b = [
-            UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(),
-            UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap(),
-        ];
+        let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
+        let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [0.0; 2];
         covariance_batch(&a, &a, &mut out).unwrap();
         println!("{out:?}");
@@ -579,10 +532,7 @@ pub mod readme_examples {
     }
     pub fn ex_variance_batch() {
         use ricemath_uncertain::{UncertainN, variance_batch};
-        let b = [
-            UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(),
-            UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap(),
-        ];
+        let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
         let mut out = [0.0; 2];
         variance_batch(&b, &mut out).unwrap();
         println!("{out:?}");
@@ -592,19 +542,13 @@ pub mod readme_examples {
     pub fn ex_batch_kernel() {
         use ricemath_uncertain::batch_kernel;
         let name = batch_kernel();
-        println!(
-            "{}",
-            ["scalar", "x86-64-v3 avx2", "aarch64 neon"].contains(&name)
-        );
+        println!("{}", ["scalar", "x86-64-v3 avx2", "aarch64 neon"].contains(&name));
     }
     pub fn ex_monte_carlo() {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3).unwrap();
         let result = monte_carlo(&[length], |v| v[0] * v[0], 200_000, 20_261_129);
-        println!(
-            "{} samples, mean {:.3}, std dev {:.3}",
-            result.samples, result.mean, result.std_dev
-        );
+        println!("{} samples, mean {:.3}, std dev {:.3}", result.samples, result.mean, result.std_dev);
     }
     pub fn ex_mcresult_agrees_with() {
         use ricemath_uncertain::{Uncertain, monte_carlo};
@@ -658,10 +602,7 @@ pub mod readme_examples {
         ("correlation", ex_correlation),
         ("covariance_matrix", ex_covariance_matrix),
         ("correlated_values", ex_correlated_values),
-        (
-            "Uncertain::propagate_numeric",
-            ex_uncertain_propagate_numeric,
-        ),
+        ("Uncertain::propagate_numeric", ex_uncertain_propagate_numeric),
         ("UncertainN::input", ex_uncertainn_input),
         ("UncertainN::exact", ex_uncertainn_exact),
         ("UncertainN::correlated", ex_uncertainn_correlated),
