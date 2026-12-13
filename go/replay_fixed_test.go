@@ -133,7 +133,7 @@ func TestReplayFixedF32(t *testing.T) {
 		replayed, outOfScope, endpoints := 0, 0, 0
 		maximum, excess := 0.0, 0.0
 		for i := range cases {
-				c := &cases[i]
+			c := &cases[i]
 			if len(c.Nominals) > 4 {
 				continue
 			}
