@@ -2,23 +2,34 @@
 import re
 import subprocess
 import sys
+from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, "tools")
-import check_pages as cp
+import check_pages as cp  # pyright: ignore[reportMissingImports]
 
 BASE = cp.BASE
-T = open("docs/pages/functions.md").read()
-truth = {}
-for part in re.split(r"^(?=### )", T, flags=re.M):
-    if part.startswith("### "):
-        key = cp.norm(part.splitlines()[0][4:])
-        g = lambda label: (re.search(r"^\*\*" + label + r":\*\*[ \t]*(.+(?:\n(?!\n).+)*)", part, re.M) or [None, None])[1]
-        truth[key] = {"plain": g("In plain words"), "method": g("Method"), "fails": g("It fails when")}
+T = Path("docs/pages/functions.md").read_text()
+truth: dict[str, dict] = {}
+def grab(block, label):
+    m = re.search(r"^\*\*" + label + r":\*\*[ \t]*(.+(?:\n(?!\n).+)*)", block, re.MULTILINE)
+    return m[1] if m else None
+
+
+for chunk in re.split(r"^(?=### )", T, flags=re.MULTILINE):
+    if chunk.startswith("### "):
+        key = cp.norm(chunk.splitlines()[0][4:])
+        truth[key] = {"plain": grab(chunk, "In plain words"), "method": grab(chunk, "Method"),
+                      "fails": grab(chunk, "It fails when")}
 intro = T.split("## In plain words\n", 1)[1].split("\n## Words to know")[0].strip()
 
 U = "ricemath.uncertain."
 H = "handle array (class double)"
 D = "double array"
+
+
+def S(**kw: Any) -> dict[str, Any]:
+    return kw
 
 
 def P(v):
@@ -27,31 +38,31 @@ def P(v):
 
 def unary(name, v, unit="same unit as the value", out_unit="same unit as the function result"):
     code = f"x = {U}new({v}, 0.1);\ny = {U}{name}(x);\n{P('y')}\n{U}free([x, y]);"
-    return dict(call=f"y = {U}{name}(x)", inputs=[("x", H, unit, "the uncertain value", "a live handle")],
+    return S(call=f"y = {U}{name}(x)", inputs=[("x", H, unit, "the uncertain value", "a live handle")],
                 result=f"{H}: a new handle for the result, with the shape of `x`. Unit: {out_unit}. Free it with `{U}free`.", code=code)
 
 
 def binary(name, av, bv, extra="", unit="same unit for both"):
     code = (f"a = {U}new({av[0]}, {av[1]});\nb = {U}new({bv[0]}, {bv[1]});\nc = {U}{name}(a, b);\n{P('c')}\n"
             f"{U}free([a, b, c]);")
-    return dict(call=f"c = {U}{name}(a, b)",
+    return S(call=f"c = {U}{name}(a, b)",
                 inputs=[("a", H, unit, "first uncertain value", "a live handle"), ("b", H, unit, "second uncertain value", "a live handle" + extra)],
                 result=f"{H}: a new handle for the result. `a` and `b` broadcast to one shape. Free it with `{U}free`.", code=code)
 
 
-spec = {}
+spec: dict[str, dict[str, Any]] = {}
 RAD = "radians"
-for n, v in [("exp", 1), ("exp2", 1), ("exp_m1", 1), ("ln", 2), ("ln_1p", 1), ("log10", 100), ("log2", 8), ("sqrt", 10),
+for n, v in (("exp", 1), ("exp2", 1), ("exp_m1", 1), ("ln", 2), ("ln_1p", 1), ("log10", 100), ("log2", 8), ("sqrt", 10),
              ("cbrt", 27), ("sinh", 1), ("cosh", 1), ("tanh", 1), ("asinh", 1), ("acosh", 2), ("atanh", 0.5),
-             ("atan", 1), ("erf", 0.5), ("erfc", 0.5), ("gamma", 5), ("abs", -3)]:
+             ("atan", 1), ("erf", 0.5), ("erfc", 0.5), ("gamma", 5), ("abs", -3)):
     spec[n] = unary(n, v)
-for n, v in [("sin", 0.5), ("cos", 0.5), ("tan", 0.5)]:
-    spec[n] = unary(n, v, unit=RAD, out_unit="no unit" if n != "tan" else "no unit")
-for n, v in [("asin", 0.5), ("acos", 0.5)]:
+for n, v in (("sin", 0.5), ("cos", 0.5), ("tan", 0.5)):
+    spec[n] = unary(n, v, unit=RAD, out_unit="no unit")
+for n, v in (("asin", 0.5), ("acos", 0.5)):
     spec[n] = unary(n, v, unit="no unit", out_unit=RAD)
 spec["atan"] = unary("atan", 1, unit="no unit", out_unit=RAD)
 spec["neg"] = unary("neg", 5)
-spec["clone"] = dict(
+spec["clone"] = S(
     call=f"y = {U}clone(x)", inputs=[("x", H, "any", "the uncertain value", "a live handle")],
     result=f"{H}: a new handle with the same value and the same input identities as `x`. Free it with `{U}free`.",
     code=f"x = {U}new(3, 0.1);\ny = {U}clone(x);\nz = {U}sub(x, y);\n{P('z')}\n{U}free([x, y, z]);")
@@ -69,21 +80,21 @@ spec["atan2"]["inputs"][1] = ("b", H, "any, same as `a`", "the x coordinate", "a
 spec["atan2"]["result"] = f"{H}: a new handle for the angle. Unit: radians. Free it with `{U}free`."
 spec["hypot"]["inputs"][0] = ("a", H, "any, same as `b`", "the first side", "a live handle")
 spec["hypot"]["inputs"][1] = ("b", H, "any, same as `a`", "the second side", "a live handle")
-spec["new"] = dict(
+spec["new"] = S(
     call=f"x = {U}new(nominal, std_dev)",
     inputs=[("nominal", "real double array", "any", "the best guess", "any real number"),
             ("std_dev", "real double array", "same as `nominal`", "the uncertainty (standard deviation)", "zero or more, not NaN")],
     result=f"{H}: a new handle with the broadcast shape of the inputs. Each handle is independent of all others. Free it with `{U}free`.",
     code=f"x = {U}new(10, 0.3);\n{P('x')}\n{U}free(x);")
-spec["exact"] = dict(
+spec["exact"] = S(
     call=f"x = {U}exact(value)", inputs=[("value", "real double array", "any", "the number", "any double, also infinity and NaN")],
     result=f"{H}: a new handle with uncertainty zero. Free it with `{U}free`.",
     code=f"x = {U}exact(2.5);\n{P('x')}\n{U}free(x);")
-for n, w in [("nominal", "best guess"), ("std_dev", "uncertainty (standard deviation)"), ("variance", "variance")]:
-    spec[n] = dict(call=f"r = {U}{n}(x)", inputs=[("x", H, "any", "the uncertain value", "a live handle")],
+for n, w in (("nominal", "best guess"), ("std_dev", "uncertainty (standard deviation)"), ("variance", "variance")):
+    spec[n] = S(call=f"r = {U}{n}(x)", inputs=[("x", H, "any", "the uncertain value", "a live handle")],
                    result=f"{D} with the shape of `x`: the {w}, in the unit of the value" + (" squared" if n == "variance" else "") + ".",
                    code=f"x = {U}new(10, 0.3);\nfprintf('%.12g\\n', {U}{n}(x));\n{U}free(x);")
-spec["derivative"] = dict(
+spec["derivative"] = S(
     call=f"r = {U}derivative(value, input)",
     inputs=[("value", H, "any", "the uncertain result", "a live handle"),
             ("input", H, "any", "the input to differentiate by", "a live handle that came from `new`, with one input identity")],
@@ -93,40 +104,40 @@ spec["derivative"] = dict(
     method="It reads the first-order derivative that the value stores for that input.",
     errors=[("ricemath:uncertain:not_an_input", "`input` does not hold exactly one independent input (status 10).", "Pass a handle that `new` made.")],
     fails="")
-spec["covariance"] = dict(
+spec["covariance"] = S(
     call=f"r = {U}covariance(a, b)", inputs=[("a", H, "any", "first value", "a live handle"), ("b", H, "any", "second value", "a live handle")],
     result=f"{D}: the covariance, in the unit of `a` times the unit of `b`.",
     code=f"a = {U}new(1, 0.1);\nb = {U}add(a, {U}new(2, 0.2));\nfprintf('%.12g\\n', {U}covariance(a, b));\n{U}free(a);\n{U}free(b);")
-spec["correlation"] = dict(
+spec["correlation"] = S(
     call=f"r = {U}correlation(a, b)", inputs=[("a", H, "any", "first value", "a live handle"), ("b", H, "any", "second value", "a live handle")],
     result=f"{D}: the correlation, with no unit, from -1 to 1.",
     code=f"a = {U}new(1, 0.1);\nb = {U}add(a, {U}new(2, 0.2));\nfprintf('%.12g\\n', {U}correlation(a, b));\n{U}free(a);\n{U}free(b);")
-spec["covariance_matrix"] = dict(
+spec["covariance_matrix"] = S(
     call=f"r = {U}covariance_matrix(values)", inputs=[("values", H + ", a vector of n handles", "any", "the values", "live handles")],
     result=f"{D}: a column of n*n covariance entries in row-major order. It is not a square matrix. Use `reshape(r, n, n)'` to make one.",
     code=f"v = {U}correlated_values([1 2], [0.04 0.01 0.01 0.09]);\nfprintf('%.12g\\n', {U}covariance_matrix(v));\n{U}free(v);")
-spec["correlated_values"] = dict(
+spec["correlated_values"] = S(
     call=f"v = {U}correlated_values(nominals, cov)",
     inputs=[("nominals", "real double vector, n items", "any", "the best guesses", "finite or not, n is 1 or more"),
             ("cov", "real double vector, n*n items", "unit of each nominal times the other", "the covariance table, row by row", "symmetric, finite, positive semidefinite")],
     result=f"{H}: a column of n new handles that move together as `cov` says. Free them with `{U}free`.",
     code=f"v = {U}correlated_values([1 2], [0.04 0.01 0.01 0.09]);\nfprintf('%.12g\\n', {U}correlation(v(1), v(2)));\n{U}free(v);")
-spec["powf"] = dict(
+spec["powf"] = S(
     call=f"y = {U}powf(x, exponent)",
     inputs=[("x", H, "any", "the base", "a live handle"), ("exponent", "real double array", "no unit", "the exponent, a number without uncertainty", "any real number")],
     result=f"{H}: a new handle. Free it with `{U}free`.",
     code=f"x = {U}new(4, 0.2);\ny = {U}powf(x, 0.5);\n{P('y')}\n{U}free([x, y]);")
-spec["powi"] = dict(
+spec["powi"] = S(
     call=f"y = {U}powi(x, exponent)",
     inputs=[("x", H, "any", "the base", "a live handle"), ("exponent", "real double array", "no unit", "the exponent, a whole number", "a whole number in the int32 range")],
     result=f"{H}: a new handle. Free it with `{U}free`.",
     code=f"x = {U}new(3, 0.1);\ny = {U}powi(x, 2);\n{P('y')}\n{U}free([x, y]);")
-spec["log"] = dict(
+spec["log"] = S(
     call=f"y = {U}log(x, base)",
     inputs=[("x", H, "any", "the value", "a live handle"), ("base", "real double array", "no unit", "the base of the logarithm", "greater than zero and not 1")],
     result=f"{H}: a new handle. Free it with `{U}free`.",
     code=f"x = {U}new(8, 0.1);\ny = {U}log(x, 2);\n{P('y')}\n{U}free([x, y]);")
-spec["monte_carlo"] = dict(
+spec["monte_carlo"] = S(
     call=f"r = {U}monte_carlo(inputs, f, samples, seed)",
     inputs=[("inputs", H + ", a vector", "any", "the uncertain inputs", "live handles"),
             ("f", "function handle", "any", "your function: it takes a column of sampled values and returns one real scalar", "must return a real scalar"),
@@ -135,19 +146,19 @@ spec["monte_carlo"] = dict(
     result=f"{D}: a column [mean; std_dev; low; high; samples]. The `low` and `high` entries are the 2.5% and 97.5% quantiles. The first four have the unit of the result of `f`.",
     code=(f"a = {U}new(10, 0.3);\nb = {U}new(4, 0.4);\nr = {U}monte_carlo([a, b], @(x) x(1) * x(2), 1000, 42);\n"
           f"fprintf('samples: %d\\n', r(5));\nfprintf('mean is near 40: %d\\n', abs(r(1) - 40) < 1);\n{U}free([a, b]);"))
-spec["status_name"] = dict(
+spec["status_name"] = S(
     call=f"s = {U}status_name(status)", inputs=[("status", "real double", "no unit", "a status code", "a whole number")],
     result="character vector: the name of the status, or `unknown`.",
     code=f"fprintf('%s\\n', {U}status_name(1));",
     plain="Gives the name of a status code. Use it to read a status number as text.",
     method="It looks up the code in a fixed table.")
-spec["free"] = dict(
+spec["free"] = S(
     call=f"{U}free(x)", inputs=[("x", H, "any", "the handles to release", "live handles")],
     result="empty array. The handles are no longer valid.",
     code=(f"x = {U}new(1, 0.1);\n{U}free(x);\ntry\n    {U}nominal(x);\ncatch err\n    fprintf('%s\\n', err.identifier);\nend"),
     plain="Releases uncertain values that you no longer need. Call it once for each handle that you own.",
     method="It removes each handle from the table of the gateway.")
-spec["version"] = dict(
+spec["version"] = S(
     call=f"v = {U}version()", inputs=[], result="character vector: the version text of the C library.",
     code=f"v = {U}version();\nfprintf('%d\\n', ischar(v) && ~isempty(v));",
     plain="Gives the version of the library. Use it in a bug report.",
@@ -162,7 +173,7 @@ own = {
     "div": ("Divides one value by another and combines their uncertainties.", "It uses the quotient rule for the derivatives."),
 }
 
-functions = cp.root_functions(open("src/lib.rs").read())
+functions = cp.root_functions(Path("src/lib.rs").read_text())
 not_here = [f for f in functions if f.endswith("_batch") or f == "batch_kernel"]
 order = ["new", "exact", "free", "clone", "nominal", "std_dev", "variance", "derivative", "neg", "add", "sub", "mul", "div",
          "powi", "powf", "pow", "log", "atan2", "hypot", "abs", "exp", "exp2", "exp_m1", "ln", "ln_1p", "log10", "log2", "sqrt",
@@ -172,7 +183,6 @@ assert set(order) == set(spec) | set(own) and len(order) == len(set(order)), set
 for f in functions:
     assert f in order or f in not_here, f
 
-IDARG = ("ricemath:uncertain:invalid_argument", "A wrong argument count or type, or a handle that is not live.", "Check the arguments and free each handle only once.")
 STATUS = {
     "new": [("ricemath:uncertain:invalid_std_dev", "`std_dev` is negative or NaN.", "Pass a `std_dev` of zero or more."),
             ("ricemath:uncertain:var_id_exhausted", "All input identities are used.", "Start a new MATLAB or Octave session.")],
@@ -184,21 +194,10 @@ STATUS = {
 }
 
 
-def run_octave(code):
-    prog = "addpath('matlab/src', 'matlab/generated', 'target/matlab');\n" + code
-    r = subprocess.run(["octave", "--no-gui", "-q", "--eval", "eval(sprintf('%s', evalc(" + repr_m(prog) + ")))"],
-                       capture_output=True, text=True)
-    return r
-
-
-def repr_m(s):
-    return "'" + s.replace("'", "''").replace("\n", "'\"\\n\"'") .replace("'\"\\n\"'", "', char(10), '") + "'"
-
-
 def example_output(code):
     path = "target/ex_run.m"
-    open(path, "w").write("addpath('matlab/src', 'matlab/generated', 'target/matlab');\n" + code + "\n")
-    r = subprocess.run(["octave", "--no-gui", "-q", path], capture_output=True, text=True)
+    Path(path).write_text("addpath('matlab/src', 'matlab/generated', 'target/matlab');\n" + code + "\n")
+    r = subprocess.run(["octave", "--no-gui", "-q", path], capture_output=True, text=True, check=False)
     if r.returncode:
         raise SystemExit("octave failed:\n" + code + "\n" + r.stderr)
     return r.stdout.strip()
@@ -257,7 +256,7 @@ After the build, call each function by its full name, `ricemath.uncertain.<name>
 - **Tests:** the repository checks run only in Octave. MATLAB code analysis (`checkcode`) is a manual step.
 - **Import:** only MATLAB has `import`.
 """)
-w(f"""## Quick start
+w("""## Quick start
 
 A program that gets a result. Make two measured values, add them, and print the best guess and the uncertainty:
 """)
@@ -284,7 +283,7 @@ for n in order:
     plain = t["plain"] if t else (s.get("plain") or own[n][0])
     method = (t["method"] if t else None) or s.get("method") or own[n][1]
     w(f"### `{n}`\n")
-    w(f"- **In plain words:** {plain}" if False else f"**In plain words:** {plain}\n")
+    w(f"**In plain words:** {plain}\n")
     w(f"- **Call:** `{s['call']}`")
     if s["inputs"]:
         w("- **Inputs:**\n\n  | Name | Type | Unit | Meaning | Limits |\n  |---|---|---|---|---|")
@@ -294,7 +293,7 @@ for n in order:
     else:
         w("- **Inputs:** none.")
     w(f"- **Result:** {s['result']}")
-    errs = list(s.get("errors", [])) or []
+    errs = list(s.get("errors", []))
     errs = STATUS.get(n, []) + errs
     note = ""
     if t and t["fails"] and n not in ("new", "correlated_values"):
@@ -302,8 +301,8 @@ for n in order:
     w("- **Errors:**\n")
     for e in errs:
         w(f"  - `{e[0]}`: {e[1]} Correct it: {e[2]}")
-    w(f"  - `ricemath:uncertain:invalid_argument`: a wrong argument count or type, or a handle that is not live. Check the arguments.")
-    w(f"  - Catch an error with `try ... catch err`, and read `err.identifier`. Or call with two outputs: `[r, err] = ...` gives `err.status`, `err.kind_name` and `err.message`.")
+    w("  - `ricemath:uncertain:invalid_argument`: a wrong argument count or type, or a handle that is not live. Check the arguments.")
+    w("  - Catch an error with `try ... catch err`, and read `err.identifier`. Or call with two outputs: `[r, err] = ...` gives `err.status`, `err.kind_name` and `err.message`.")
     if note:
         w(f"  -{note}")
     w("")
@@ -370,15 +369,13 @@ Ask a question or report a fault on the [issues page](https://github.com/ricemat
 
 """)
 # technical notes
-old = __import__("subprocess").run(["git", "show", "HEAD:docs/matlab.md"], capture_output=True, text=True).stdout
-def part(h, nxt):
+old = subprocess.run(["git", "show", "HEAD:docs/matlab.md"], capture_output=True, text=True, check=False).stdout
+def section(h, nxt):
     return old.split(h + "\n", 1)[1].split("\n## " + nxt, 1)[0].strip() if nxt else old.split(h + "\n", 1)[1].strip()
-api = part("## API", "Bits")
-bits = part("## Bits", "Lint and tests")
-lint = part("## Lint and tests", "Example")
+api = section("## API", "Bits")
+bits = section("## Bits", "Lint and tests")
+lint = section("## Lint and tests", "Example")
 script = old.split("## Example\n", 1)[1].strip()
-script = script.replace("The script `matlab/examples/example.m`:", "The script `matlab/examples/example.m`:")
 tech = ("\n## Technical notes\n\nThis part is for maintainers.\n\n### Build checks\n\n" + lint + "\n\n### Bits\n\n" + bits
         + "\n\n### C exports and argument notes\n\n" + api.replace("\n## ", "\n### ") + "\n\n### The example script\n\n" + script + "\n")
-open("docs/matlab.md", "w").write("".join(
-    [x if x.endswith("\n") else x + "\n" for x in []]) + "\n".join(out).rstrip("\n").replace("\n\n\n", "\n\n") + "\n" + tech + "\n" + cp.FOOTER + "\n")
+Path("docs/matlab.md").write_text("\n".join(out).rstrip("\n").replace("\n\n\n", "\n\n") + "\n" + tech + "\n" + cp.FOOTER + "\n")
