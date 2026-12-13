@@ -155,7 +155,9 @@ Index of the functions:
 - Shared inputs and covariance: [`rm_uncertain_covariance`](#rm_uncertain_covariance), [`rm_uncertain_correlation`](#rm_uncertain_correlation), [`rm_uncertain_covariance_matrix`](#rm_uncertain_covariance_matrix), [`rm_uncertain_correlated_values`](#rm_uncertain_correlated_values)
 - Monte Carlo check: [`rm_uncertain_monte_carlo`](#rm_uncertain_monte_carlo), [`rm_uncertain_status_name`](#rm_uncertain_status_name), [`rm_uncertain_version`](#rm_uncertain_version)
 
-Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel. The C library does not have the batch functions or the fixed-size type `UncertainN`.
+Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+
+The C library does not have the batch functions or the fixed-size type `UncertainN`.
 
 ### `rm_uncertain_new`
 
