@@ -72,7 +72,7 @@ fn main() -> Result<(), UncertainError> {
 
 ```text
 area = 30 +/- 2.5
-length - length = 0 +/- 0
+length - clone = 0 +/- 0
 ```
 
 ### Show an error

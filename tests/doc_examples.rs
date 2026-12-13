@@ -638,7 +638,11 @@ fn readme_blocks() -> Vec<(String, String, String)> {
                 code.push('\n');
             }
             while lines.next_if(|l| l.is_empty()).is_some() {}
-            assert_eq!(lines.next(), Some("```text"), "no output block after {heading}");
+            assert_eq!(
+                lines.next(),
+                Some("```text"),
+                "no output block after {heading}"
+            );
             let mut output = String::new();
             for l in lines.by_ref().take_while(|l| *l != "```") {
                 output.push_str(l);
@@ -661,8 +665,15 @@ fn run_example(run: fn()) -> String {
 #[test]
 fn each_readme_example_runs_and_gives_the_printed_result() {
     let blocks = readme_blocks();
-    assert!(blocks.len() > 60, "too few README examples: {}", blocks.len());
-    let source: Vec<&str> = include_str!("doc_examples.rs").lines().map(str::trim).collect();
+    assert!(
+        blocks.len() > 60,
+        "too few README examples: {}",
+        blocks.len()
+    );
+    let source: Vec<&str> = include_str!("doc_examples.rs")
+        .lines()
+        .map(str::trim)
+        .collect();
     for (heading, code, output) in blocks {
         let wanted: Vec<&str> = code.lines().map(str::trim).collect();
         assert!(
@@ -671,7 +682,11 @@ fn each_readme_example_runs_and_gives_the_printed_result() {
         );
         let run = readme_examples::RUNNERS.iter().find(|(k, _)| *k == heading);
         let (_, run) = run.unwrap_or_else(|| panic!("{heading}: no runner"));
-        assert_eq!(run_example(*run), output, "{heading}: printed result differs");
+        assert_eq!(
+            run_example(*run),
+            output,
+            "{heading}: printed result differs"
+        );
     }
 }
 
