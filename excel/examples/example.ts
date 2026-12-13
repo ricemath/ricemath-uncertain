@@ -4,7 +4,15 @@ import { fileURLToPath } from "node:url";
 import { load, STATUS, UncertainError } from "../../wasm/js/uncertain.js";
 import type { Uncertain } from "../../wasm/js/uncertain.js";
 import { call, setEngine } from "../src/engine.ts";
-import { correlatedValues, correlation, covariance, erf, erfc, gamma } from "../src/functions.ts";
+import {
+  correlatedValues,
+  correlation,
+  covariance,
+  covarianceMatrix,
+  erf,
+  erfc,
+  gamma,
+} from "../src/functions.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
@@ -50,6 +58,8 @@ async function main(): Promise<void> {
     cell("=UNCERTAIN.ERF(x)", (): Uncertain => erf(x));
     cell("=UNCERTAIN.ERFC(x)", (): Uncertain => erfc(x));
     cell("=UNCERTAIN.GAMMA(y)", (): Uncertain => gamma(y));
+    const rows = covarianceMatrix([x, y]).map((row) => row.map(formatNumber).join(", "));
+    console.log(`=UNCERTAIN.COVARIANCE_MATRIX(x,y) | ${rows.join(" ; ")}`);
     cell("=UNCERTAIN.CORRELATED_VALUES({1},{-1})", (): number => {
       const invalid = correlatedValues([1], [[-1]]);
       for (const value of invalid) value.free();
