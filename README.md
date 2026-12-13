@@ -2115,7 +2115,6 @@ pub fn variance_batch<T: Float, const N: usize>(values: &[UncertainN<T, N>], out
 
 ```rust,ignore
 use ricemath_uncertain::{UncertainN, variance_batch};
-let a = [UncertainN::<f64, 2>::input(0, 10.0, 0.5).unwrap(), UncertainN::<f64, 2>::input(0, 12.0, 0.5).unwrap()];
 let b = [UncertainN::<f64, 2>::input(1, 3.0, 0.2).unwrap(), UncertainN::<f64, 2>::input(1, 4.0, 0.2).unwrap()];
 let mut out = [0.0; 2];
 variance_batch(&b, &mut out).unwrap();
