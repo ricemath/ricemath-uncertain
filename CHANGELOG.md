@@ -1,17 +1,21 @@
-# Changelog
+# Release notes
 
 ## Unreleased
 
-- SIMD kernels now require the opt-in `simd` feature; the default scalar build forbids unsafe code.
+- SIMD kernels now need the opt-in `simd` feature. The default scalar build forbids unsafe code.
+- C library: `rm_uncertain_monte_carlo` runs a Monte Carlo check with a C callback.
+- C library: `rm_uncertain_covariance_matrix` gives the covariance matrix of many handles.
+- C library in `capi/`: a static and a shared library, with the header `capi/include/ricemath_uncertain.h`.
+- WebAssembly module and JavaScript wrapper with TypeScript declarations (`wasm/`, `wasm/js/`).
 
-- WebAssembly module `wasm/` (target wasm32-unknown-unknown, plain C ABI) and the JavaScript wrapper `wasm/js/` with TypeScript declarations; not published.
-- C library: `rm_uncertain_monte_carlo` (Monte Carlo mode with a C callback).
-- C library: `rm_uncertain_covariance_matrix` (covariance matrix of many handles).
-- C library `capi/`: static and shared library, header `capi/include/ricemath_uncertain.h`, not published.
+## 0.1.1 (2026-12-08)
 
-## 0.1.0 (not published yet; the owner publishes)
+- Rust crate `ricemath-uncertain` on crates.io. Python package `pyrmathuncertain` and npm package `@ricemath/uncertain` follow in version 0.1.1 on 2026-12-11.
 
-- Repository seeded from the ricemath-psychro template (gate, rules, licences).
-- Feature `mc`: Monte Carlo mode (`monte_carlo`, `McResult`) with an in-crate deterministic generator.
-- `UncertainN<T, N>` for `f32` and `f64`: `no_std` without `alloc`, fixture replay in both types (`docs/f32.md`); `libm` is no longer optional; no_std check crate in the gate.
-- Version 0.1.0: README with a doc-tested example per feature, validation summary and limitations; `examples/validation_report.rs` writes `docs/validation-report.json` (per function and route: cases, largest relative error, tolerance), regenerated and compared by the gate; `CITATION.cff`; `include` list of the package; `docs/release-checklist-0.1.md`. `publish = false` stays until the owner publishes.
+## 0.1.0 (2026-12-08)
+
+- First release of the Rust crate `ricemath-uncertain` on crates.io.
+- `Uncertain` values with first-order propagation and full correlation tracking, and the math functions of one and two values.
+- Feature `mc`: Monte Carlo check (`monte_carlo`, `McResult`) with a built-in generator that gives the same result for the same seed.
+- `UncertainN<T, N>` for `f32` and `f64`: fixed size, `no_std` without `alloc`.
+- Batch functions for slices, covariance, correlated inputs and a validation report in `docs/validation-report.json`.
