@@ -11,7 +11,7 @@ const probes = [
   [STATUS.NON_FINITE_COVARIANCE, () => api.correlatedValues([1], [[Infinity]])],
   [STATUS.NOT_SYMMETRIC, () => api.correlatedValues([1, 2], [[1, 0.5], [0.1, 1]])],
   [STATUS.NOT_POSITIVE_SEMIDEFINITE, () => api.correlatedValues([1, 2], [[1, 2], [2, 1]])],
-  [STATUS.NOT_AN_INPUT, () => b.derivative(a)],
+  [STATUS.NOT_AN_INPUT, () => api.monteCarlo([a.add(api.create(1, 1))], (v) => v[0], 4, 1)],
 ];
 for (const [code, f] of probes) {
   try {
