@@ -138,1951 +138,2071 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 ### `Uncertain->new`
 
-- **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
-- **Call:** `Uncertain()->new($nominal, $std_dev)`
-- **Inputs:**
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `nominal` | number | same as the value | The best guess. | Finite for a useful result. |
-  | `std_dev` | number | same as the value | The standard deviation of the input. | At least 0. NaN is not allowed. |
+**Call:** `Uncertain()->new($nominal, $std_dev)`
 
-- **Result:** An `Uncertain` object (a blessed hash). It has a new independent input identity.
-- **Errors:** `InvalidStdDev`: `std_dev` is below 0 or is NaN. Give a `std_dev` of 0 or more.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `nominal` | number | same as the value | The best guess. | Finite for a useful result. |
+| `std_dev` | number | same as the value | The standard deviation of the input. | At least 0. NaN is not allowed. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.1f %.1f\n", $x->nominal(), $x->std_dev();
-  ```
+**Result:** An `Uncertain` object (a blessed hash). It has a new independent input identity.
 
-  Printed result:
+**Errors:** `InvalidStdDev`: `std_dev` is below 0 or is NaN. Give a `std_dev` of 0 or more.
 
-  ```text
-  2.0 0.5
-  ```
+**Example:**
 
-- **Method:** It stores the nominal value and one input with slope 1 and the given standard deviation.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.1f %.1f\n", $x->nominal(), $x->std_dev();
+```
+
+Printed result:
+
+```text
+2.0 0.5
+```
+
+**Method:** It stores the nominal value and one input with slope 1 and the given standard deviation.
 
 ### `Uncertain->exact`
 
-- **In plain words:** Makes a constant for a fixed-size calculation.
-- **Call:** `Uncertain()->exact($value)`
-- **Inputs:**
+**In plain words:** Makes a constant for a fixed-size calculation.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `value` | number | same as the value | The constant. | Finite for a useful result. |
+**Call:** `Uncertain()->exact($value)`
 
-- **Result:** An `Uncertain` object with no inputs. Its standard deviation is 0.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `value` | number | same as the value | The constant. | Finite for a useful result. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain);
-  my $k = Uncertain()->exact(3);
-  printf "%.1f %.1f\n", $k->nominal(), $k->std_dev();
-  ```
+**Result:** An `Uncertain` object with no inputs. Its standard deviation is 0.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  3.0 0.0
-  ```
+**Example:**
 
-- **Method:** It stores the value with an empty list of inputs.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain);
+my $k = Uncertain()->exact(3);
+printf "%.1f %.1f\n", $k->nominal(), $k->std_dev();
+```
+
+Printed result:
+
+```text
+3.0 0.0
+```
+
+**Method:** It stores the value with an empty list of inputs.
 
 ### `nominal`
 
-- **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
-- **Call:** `$value->nominal()`
-- **Inputs:**
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->nominal()`
 
-- **Result:** A number: the best guess, in the unit of the value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.1f\n", $x->nominal();
-  ```
+**Result:** A number: the best guess, in the unit of the value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  2.0
-  ```
+**Example:**
 
-- **Method:** It returns the stored nominal value.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.1f\n", $x->nominal();
+```
+
+Printed result:
+
+```text
+2.0
+```
+
+**Method:** It returns the stored nominal value.
 
 ### `std_dev`
 
-- **In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
-- **Call:** `$value->std_dev()`
-- **Inputs:**
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->std_dev()`
 
-- **Result:** A number at least 0: the standard deviation, in the unit of the value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.1f\n", $x->std_dev();
-  ```
+**Result:** A number at least 0: the standard deviation, in the unit of the value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.5
-  ```
+**Example:**
 
-- **Method:** It takes the square root of the variance.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.1f\n", $x->std_dev();
+```
+
+Printed result:
+
+```text
+0.5
+```
+
+**Method:** It takes the square root of the variance.
 
 ### `variance`
 
-- **In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
-- **Call:** `$value->variance()`
-- **Inputs:**
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->variance()`
 
-- **Result:** A number at least 0: the variance, in the square of the unit of the value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.2f\n", $x->variance();
-  ```
+**Result:** A number at least 0: the variance, in the square of the unit of the value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.25
-  ```
+**Example:**
 
-- **Method:** It gives the covariance of the value with itself.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.2f\n", $x->variance();
+```
+
+Printed result:
+
+```text
+0.25
+```
+
+**Method:** It gives the covariance of the value with itself.
 
 ### `derivatives`
 
-- **In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
-- **Call:** `$value->derivatives()`
-- **Inputs:**
+**In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->derivatives()`
 
-- **Result:** An array reference. Each item is a pair `[$var_id, $slope]`. `$var_id` is a `VarId` object. `$slope` is the change of the value for a change of 1 in that input.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `Uncertain` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain);
-  my $x = Uncertain()->new( 2, 0.5 );
-  my $y = $x->derivatives();
-  printf "%d input, slope %.1f\n", scalar @{$y}, $y->[0][1];
-  ```
+**Result:** An array reference. Each item is a pair `[$var_id, $slope]`. `$var_id` is a `VarId` object. `$slope` is the change of the value for a change of 1 in that input.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  1 input, slope 1.0
-  ```
+**Example:**
 
-- **Method:** It returns the stored list of inputs and slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain);
+my $x = Uncertain()->new( 2, 0.5 );
+my $y = $x->derivatives();
+printf "%d input, slope %.1f\n", scalar @{$y}, $y->[0][1];
+```
+
+Printed result:
+
+```text
+1 input, slope 1.0
+```
+
+**Method:** It returns the stored list of inputs and slopes.
 
 ### `covariance`
 
-- **In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
-- **Call:** `covariance($a, $b)`
-- **Inputs:**
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `a` | `Uncertain` | same as the value | The first value. | An object. |
-  | `b` | `Uncertain` | same as the value | The second value. | An object. |
+**Call:** `covariance($a, $b)`
 
-- **Result:** A number: the covariance, in the product of the two units.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | `Uncertain` | same as the value | The first value. | An object. |
+| `b` | `Uncertain` | same as the value | The second value. | An object. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain covariance);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.2f\n", covariance( $x, $x );
-  ```
+**Result:** A number: the covariance, in the product of the two units.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.25
-  ```
+**Example:**
 
-- **Method:** It sums, over the inputs that both values share, slope a times slope b times the variance of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain covariance);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.2f\n", covariance( $x, $x );
+```
+
+Printed result:
+
+```text
+0.25
+```
+
+**Method:** It sums, over the inputs that both values share, slope a times slope b times the variance of the input.
 
 ### `correlation`
 
-- **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
-- **Call:** `correlation($a, $b)`
-- **Inputs:**
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `a` | `Uncertain` | same as the value | The first value. | An object. |
-  | `b` | `Uncertain` | same as the value | The second value. | An object. |
+**Call:** `correlation($a, $b)`
 
-- **Result:** A number from -1 to 1, with no unit. It is NaN when a standard deviation is 0.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `a` | `Uncertain` | same as the value | The first value. | An object. |
+| `b` | `Uncertain` | same as the value | The second value. | An object. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain correlation);
-  my $x = Uncertain()->new( 2, 0.5 );
-  my $z = Uncertain()->exact(1);
-  printf "%.1f %s\n", correlation( $x, $x ), correlation( $x, $z );
-  ```
+**Result:** A number from -1 to 1, with no unit. It is NaN when a standard deviation is 0.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  1.0 NaN
-  ```
+**Example:**
 
-- **Method:** It divides the covariance by the two standard deviations.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain correlation);
+my $x = Uncertain()->new( 2, 0.5 );
+my $z = Uncertain()->exact(1);
+printf "%.1f %s\n", correlation( $x, $x ), correlation( $x, $z );
+```
+
+Printed result:
+
+```text
+1.0 NaN
+```
+
+**Method:** It divides the covariance by the two standard deviations.
 
 ### `covariance_matrix`
 
-- **In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
-- **Call:** `covariance_matrix($values)`
-- **Inputs:**
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `values` | array reference of `Uncertain` | same as the values | The values to compare. | Any length, also empty. |
+**Call:** `covariance_matrix($values)`
 
-- **Result:** An array reference of rows. Row i, item j is the covariance of value i and value j.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `values` | array reference of `Uncertain` | same as the values | The values to compare. | Any length, also empty. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain covariance_matrix);
-  my $x = Uncertain()->new( 2, 0.5 );
-  my $m = covariance_matrix( [ $x, $x ] );
-  printf "%.2f %.2f\n", $m->[0][0], $m->[1][0];
-  ```
+**Result:** An array reference of rows. Row i, item j is the covariance of value i and value j.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.25 0.25
-  ```
+**Example:**
 
-- **Method:** It calls `covariance` for each pair.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain covariance_matrix);
+my $x = Uncertain()->new( 2, 0.5 );
+my $m = covariance_matrix( [ $x, $x ] );
+printf "%.2f %.2f\n", $m->[0][0], $m->[1][0];
+```
+
+Printed result:
+
+```text
+0.25 0.25
+```
+
+**Method:** It calls `covariance` for each pair.
 
 ### `correlated_values`
 
-- **In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
-- **Call:** `correlated_values($nominals, $cov)`
-- **Inputs:**
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `nominals` | array reference of numbers | any | The best guess of each value. | Length n. |
-  | `cov` | array reference of n rows of n numbers | square of the unit | The covariance table. | Square, symmetric, finite and positive semidefinite. |
+**Call:** `correlated_values($nominals, $cov)`
 
-- **Result:** An array reference of n `Uncertain` objects that move together as `cov` says.
-- **Errors:** `DimensionMismatch`: `cov` is not n by n. `NonFiniteCovariance`: an entry is NaN or infinite. `NotSymmetric`: the table is not symmetric. `NotPositiveSemidefinite`: a direction has a negative spread. `VarIdExhausted`: no new input identity is left. Correct the table.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `nominals` | array reference of numbers | any | The best guess of each value. | Length n. |
+| `cov` | array reference of n rows of n numbers | square of the unit | The covariance table. | Square, symmetric, finite and positive semidefinite. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain correlated_values covariance);
-  my $v = correlated_values( [ 1, 2 ], [ [ 1, 0.5 ], [ 0.5, 1 ] ] );
-  printf "%.2f\n", covariance( $v->[0], $v->[1] );
-  ```
+**Result:** An array reference of n `Uncertain` objects that move together as `cov` says.
 
-  Printed result:
+**Errors:** `DimensionMismatch`: `cov` is not n by n. `NonFiniteCovariance`: an entry is NaN or infinite. `NotSymmetric`: the table is not symmetric. `NotPositiveSemidefinite`: a direction has a negative spread. `VarIdExhausted`: no new input identity is left. Correct the table.
 
-  ```text
-  0.50
-  ```
+**Example:**
 
-- **Method:** It splits the table with the Cholesky method (a way to split a covariance table into a triangle) and makes each value from one row.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain correlated_values covariance);
+my $v = correlated_values( [ 1, 2 ], [ [ 1, 0.5 ], [ 0.5, 1 ] ] );
+printf "%.2f\n", covariance( $v->[0], $v->[1] );
+```
+
+Printed result:
+
+```text
+0.50
+```
+
+**Method:** It splits the table with the Cholesky method (a way to split a covariance table into a triangle) and makes each value from one row.
 
 ### `erf`
 
-- **In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
-- **Call:** `erf($value)`
-- **Inputs:**
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `value` | `Uncertain` | none | The input value. | An object. Outside the domain of the function the result is NaN or infinite. |
+**Call:** `erf($value)`
 
-- **Result:** An `Uncertain` object. Its nominal value is the function at the input. Its slope is the slope of the function times the slope of the input.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `value` | `Uncertain` | none | The input value. | An object. Outside the domain of the function the result is NaN or infinite. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain erf);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.4f %.4f\n", erf($x)->nominal(), erf($x)->std_dev();
-  ```
+**Result:** An `Uncertain` object. Its nominal value is the function at the input. Its slope is the slope of the function times the slope of the input.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.9953 0.0103
-  ```
+**Example:**
 
-- **Method:** The derivative is 2/sqrt(pi) times exp(-x squared).
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain erf);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.4f %.4f\n", erf($x)->nominal(), erf($x)->std_dev();
+```
+
+Printed result:
+
+```text
+0.9953 0.0103
+```
+
+**Method:** The derivative is 2/sqrt(pi) times exp(-x squared).
 
 ### `erfc`
 
-- **In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
-- **Call:** `erfc($value)`
-- **Inputs:**
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `value` | `Uncertain` | none | The input value. | An object. Outside the domain of the function the result is NaN or infinite. |
+**Call:** `erfc($value)`
 
-- **Result:** An `Uncertain` object. Its nominal value is the function at the input. Its slope is the slope of the function times the slope of the input.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `value` | `Uncertain` | none | The input value. | An object. Outside the domain of the function the result is NaN or infinite. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain erfc);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.4f %.4f\n", erfc($x)->nominal(), erfc($x)->std_dev();
-  ```
+**Result:** An `Uncertain` object. Its nominal value is the function at the input. Its slope is the slope of the function times the slope of the input.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.0047 0.0103
-  ```
+**Example:**
 
-- **Method:** The derivative is minus 2/sqrt(pi) times exp(-x squared).
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain erfc);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.4f %.4f\n", erfc($x)->nominal(), erfc($x)->std_dev();
+```
+
+Printed result:
+
+```text
+0.0047 0.0103
+```
+
+**Method:** The derivative is minus 2/sqrt(pi) times exp(-x squared).
 
 ### `gamma`
 
-- **In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
-- **Call:** `gamma($value)`
-- **Inputs:**
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `value` | `Uncertain` | none | The input value. | An object. Outside the domain of the function the result is NaN or infinite. |
+**Call:** `gamma($value)`
 
-- **Result:** An `Uncertain` object. Its nominal value is the function at the input. Its slope is the slope of the function times the slope of the input.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `value` | `Uncertain` | none | The input value. | An object. Outside the domain of the function the result is NaN or infinite. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain gamma);
-  my $x = Uncertain()->new( 2, 0.5 );
-  printf "%.4f %.4f\n", gamma($x)->nominal(), gamma($x)->std_dev();
-  ```
+**Result:** An `Uncertain` object. Its nominal value is the function at the input. Its slope is the slope of the function times the slope of the input.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  1.0000 0.2114
-  ```
+**Example:**
 
-- **Method:** The derivative is gamma(x) times digamma(x).
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain gamma);
+my $x = Uncertain()->new( 2, 0.5 );
+printf "%.4f %.4f\n", gamma($x)->nominal(), gamma($x)->std_dev();
+```
+
+Printed result:
+
+```text
+1.0000 0.2114
+```
+
+**Method:** The derivative is gamma(x) times digamma(x).
 
 ### `UncertainN->input`
 
-- **In plain words:** Makes a measured value for a fixed-size calculation. Use it for each input that you measured.
-- **Call:** `UncertainN()->input($n, $index, $nominal, $std_dev)`
-- **Inputs:**
+**In plain words:** Makes a measured value for a fixed-size calculation. Use it for each input that you measured.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `n` | integer | none | The number of inputs of the whole calculation. | At least 1. |
-  | `index` | integer | none | Which input this value is. | 0 to n - 1. |
-  | `nominal` | number | same as the value | The best guess. | Finite for a useful result. |
-  | `std_dev` | number | same as the value | The standard deviation of the input. | At least 0. NaN is not allowed. |
+**Call:** `UncertainN()->input($n, $index, $nominal, $std_dev)`
 
-- **Result:** An `UncertainN` object, or `undef` when an argument is bad.
-- **Errors:** No exception. `undef` comes back when `index` is out of range or `std_dev` is below 0 or NaN. Correct the argument.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `n` | integer | none | The number of inputs of the whole calculation. | At least 1. |
+| `index` | integer | none | Which input this value is. | 0 to n - 1. |
+| `nominal` | number | same as the value | The best guess. | Finite for a useful result. |
+| `std_dev` | number | same as the value | The standard deviation of the input. | At least 0. NaN is not allowed. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  printf "%.1f %.1f\n", $p->nominal(), $p->std_dev();
-  print defined UncertainN()->input( 2, 2, 3, 0.1 ) ? "object" : "undef", "\n";
-  ```
+**Result:** An `UncertainN` object, or `undef` when an argument is bad.
 
-  Printed result:
+**Errors:** No exception. `undef` comes back when `index` is out of range or `std_dev` is below 0 or NaN. Correct the argument.
 
-  ```text
-  3.0 0.1
-  undef
-  ```
+**Example:**
 
-- **Method:** It makes a constant and sets the slope of input `index` to 1.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+printf "%.1f %.1f\n", $p->nominal(), $p->std_dev();
+print defined UncertainN()->input( 2, 2, 3, 0.1 ) ? "object" : "undef", "\n";
+```
+
+Printed result:
+
+```text
+3.0 0.1
+undef
+```
+
+**Method:** It makes a constant and sets the slope of input `index` to 1.
 
 ### `UncertainN->exact`
 
-- **In plain words:** Makes a constant for a fixed-size calculation.
-- **Call:** `UncertainN()->exact($n, $value)`
-- **Inputs:**
+**In plain words:** Makes a constant for a fixed-size calculation.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `n` | integer | none | The number of inputs of the whole calculation. | At least 1. |
-  | `value` | number | same as the value | The constant. | Finite for a useful result. |
+**Call:** `UncertainN()->exact($n, $value)`
 
-- **Result:** An `UncertainN` object with all slopes 0.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `n` | integer | none | The number of inputs of the whole calculation. | At least 1. |
+| `value` | number | same as the value | The constant. | Finite for a useful result. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $k = UncertainN()->exact( 2, 5 );
-  printf "%.1f %.1f\n", $k->nominal(), $k->std_dev();
-  ```
+**Result:** An `UncertainN` object with all slopes 0.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  5.0 0.0
-  ```
+**Example:**
 
-- **Method:** It stores the value with n slopes of 0.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $k = UncertainN()->exact( 2, 5 );
+printf "%.1f %.1f\n", $k->nominal(), $k->std_dev();
+```
+
+Printed result:
+
+```text
+5.0 0.0
+```
+
+**Method:** It stores the value with n slopes of 0.
 
 ### `UncertainN->correlated`
 
-- **In plain words:** Makes a set of fixed-size values that move together, from a covariance table.
-- **Call:** `UncertainN()->correlated($nominals, $cov)`
-- **Inputs:**
+**In plain words:** Makes a set of fixed-size values that move together, from a covariance table.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `nominals` | array reference of numbers | any | The best guess of each value. | Length n. |
-  | `cov` | array reference of n rows of n numbers | square of the unit | The covariance table. | Square, symmetric, finite and positive semidefinite. |
+**Call:** `UncertainN()->correlated($nominals, $cov)`
 
-- **Result:** An array reference of n `UncertainN` objects, or `undef` when the table is bad.
-- **Errors:** No exception. `undef` comes back when the table has the wrong size or is not a valid covariance table. Correct the table.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `nominals` | array reference of numbers | any | The best guess of each value. | Length n. |
+| `cov` | array reference of n rows of n numbers | square of the unit | The covariance table. | Square, symmetric, finite and positive semidefinite. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $v = UncertainN()->correlated( [ 1, 2 ], [ [ 1, 0.5 ], [ 0.5, 1 ] ] );
-  printf "%.2f\n", $v->[0]->covariance( $v->[1] );
-  ```
+**Result:** An array reference of n `UncertainN` objects, or `undef` when the table is bad.
 
-  Printed result:
+**Errors:** No exception. `undef` comes back when the table has the wrong size or is not a valid covariance table. Correct the table.
 
-  ```text
-  0.50
-  ```
+**Example:**
 
-- **Method:** It splits the table with the Cholesky method.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $v = UncertainN()->correlated( [ 1, 2 ], [ [ 1, 0.5 ], [ 0.5, 1 ] ] );
+printf "%.2f\n", $v->[0]->covariance( $v->[1] );
+```
+
+Printed result:
+
+```text
+0.50
+```
+
+**Method:** It splits the table with the Cholesky method.
 
 ### `UncertainN->nominal`
 
-- **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
-- **Call:** `$value->nominal()`
-- **Inputs:**
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->nominal()`
 
-- **Result:** A number: the best guess, in the unit of the value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  printf "%.2f\n", $p->nominal();
-  ```
+**Result:** A number: the best guess, in the unit of the value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  3.00
-  ```
+**Example:**
 
-- **Method:** It uses the stored slopes and input deviations.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+printf "%.2f\n", $p->nominal();
+```
+
+Printed result:
+
+```text
+3.00
+```
+
+**Method:** It uses the stored slopes and input deviations.
 
 ### `UncertainN->std_dev`
 
-- **In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
-- **Call:** `$value->std_dev()`
-- **Inputs:**
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->std_dev()`
 
-- **Result:** A number: the standard deviation, in the unit of the value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  printf "%.2f\n", $p->std_dev();
-  ```
+**Result:** A number: the standard deviation, in the unit of the value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.10
-  ```
+**Example:**
 
-- **Method:** It uses the stored slopes and input deviations.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+printf "%.2f\n", $p->std_dev();
+```
+
+Printed result:
+
+```text
+0.10
+```
+
+**Method:** It uses the stored slopes and input deviations.
 
 ### `UncertainN->variance`
 
-- **In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
-- **Call:** `$value->variance()`
-- **Inputs:**
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->variance()`
 
-- **Result:** A number: the variance, in the unit of the value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  printf "%.2f\n", $p->variance();
-  ```
+**Result:** A number: the variance, in the unit of the value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.01
-  ```
+**Example:**
 
-- **Method:** It uses the stored slopes and input deviations.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+printf "%.2f\n", $p->variance();
+```
+
+Printed result:
+
+```text
+0.01
+```
+
+**Method:** It uses the stored slopes and input deviations.
 
 ### `UncertainN->derivatives`
 
-- **In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
-- **Call:** `$value->derivatives()`
-- **Inputs:**
+**In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$value->derivatives()`
 
-- **Result:** A new array reference of n slopes, one for each input.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $d = $p->hypot($q)->derivatives();
-  printf "%.1f %.1f\n", @{$d};
-  ```
+**Result:** A new array reference of n slopes, one for each input.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.6 0.8
-  ```
+**Example:**
 
-- **Method:** It returns a copy of the stored slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $d = $p->hypot($q)->derivatives();
+printf "%.1f %.1f\n", @{$d};
+```
+
+Printed result:
+
+```text
+0.6 0.8
+```
+
+**Method:** It returns a copy of the stored slopes.
 
 ### `UncertainN->covariance`
 
-- **In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
-- **Call:** `$a->covariance($b)`
-- **Inputs:**
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `other` | `UncertainN` | same as the value | The second value. | Same n. |
+**Call:** `$a->covariance($b)`
 
-- **Result:** A number: the covariance.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `other` | `UncertainN` | same as the value | The second value. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  printf "%.2f\n", $p->covariance($p);
-  ```
+**Result:** A number: the covariance.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  0.01
-  ```
+**Example:**
 
-- **Method:** It sums slope a times slope b times the variance, over the inputs.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+printf "%.2f\n", $p->covariance($p);
+```
+
+Printed result:
+
+```text
+0.01
+```
+
+**Method:** It sums slope a times slope b times the variance, over the inputs.
 
 ### `UncertainN->correlation`
 
-- **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
-- **Call:** `$a->correlation($b)`
-- **Inputs:**
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `other` | `UncertainN` | same as the value | The second value. | Same n. |
+**Call:** `$a->correlation($b)`
 
-- **Result:** A number from -1 to 1. It is NaN when a standard deviation is 0.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `other` | `UncertainN` | same as the value | The second value. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  printf "%.1f\n", $p->correlation($p);
-  ```
+**Result:** A number from -1 to 1. It is NaN when a standard deviation is 0.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  1.0
-  ```
+**Example:**
 
-- **Method:** It divides the covariance by the two standard deviations.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+printf "%.1f\n", $p->correlation($p);
+```
+
+Printed result:
+
+```text
+1.0
+```
+
+**Method:** It divides the covariance by the two standard deviations.
 
 ### `UncertainN->add`
 
-- **In plain words:** Adds two values.
-- **Call:** `$a->add($b)`
-- **Inputs:**
+**In plain words:** Adds two values.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->add($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->add($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  7.0000 0.2236
-  ```
+**Example:**
 
-- **Method:** The slopes are 1 and 1. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->add($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+7.0000 0.2236
+```
+
+**Method:** The slopes are 1 and 1. The standard deviation follows from the slopes.
 
 ### `UncertainN->sub`
 
-- **In plain words:** Subtracts one value from another.
-- **Call:** `$a->sub($b)`
-- **Inputs:**
+**In plain words:** Subtracts one value from another.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->sub($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->sub($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  -1.0000 0.2236
-  ```
+**Example:**
 
-- **Method:** The slopes are 1 and -1. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->sub($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+-1.0000 0.2236
+```
+
+**Method:** The slopes are 1 and -1. The standard deviation follows from the slopes.
 
 ### `UncertainN->mul`
 
-- **In plain words:** Multiplies two values.
-- **Call:** `$a->mul($b)`
-- **Inputs:**
+**In plain words:** Multiplies two values.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->mul($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->mul($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  12.0000 0.7211
-  ```
+**Example:**
 
-- **Method:** The slopes are the other value. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->mul($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+12.0000 0.7211
+```
+
+**Method:** The slopes are the other value. The standard deviation follows from the slopes.
 
 ### `UncertainN->div`
 
-- **In plain words:** Divides one value by another.
-- **Call:** `$a->div($b)`
-- **Inputs:**
+**In plain words:** Divides one value by another.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->div($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->div($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  0.7500 0.0451
-  ```
+**Example:**
 
-- **Method:** The slopes are 1/b and -a/b squared. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->div($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.7500 0.0451
+```
+
+**Method:** The slopes are 1/b and -a/b squared. The standard deviation follows from the slopes.
 
 ### `UncertainN->pow`
 
-- **In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
-- **Call:** `$a->pow($b)`
-- **Inputs:**
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->pow($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->pow($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  81.0000 20.8181
-  ```
+**Example:**
 
-- **Method:** The slopes are b times a to the power b - 1, and the result times ln a. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->pow($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+81.0000 20.8181
+```
+
+**Method:** The slopes are b times a to the power b - 1, and the result times ln a. The standard deviation follows from the slopes.
 
 ### `UncertainN->hypot`
 
-- **In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
-- **Call:** `$a->hypot($b)`
-- **Inputs:**
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->hypot($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->hypot($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  5.0000 0.1709
-  ```
+**Example:**
 
-- **Method:** The slopes are a/h and b/h, with h the result. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->hypot($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+5.0000 0.1709
+```
+
+**Method:** The slopes are a/h and b/h, with h the result. The standard deviation follows from the slopes.
 
 ### `UncertainN->atan2`
 
-- **In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
-- **Call:** `$a->atan2($b)`
-- **Inputs:**
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
+**Call:** `$a->atan2($b)`
 
-- **Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
-- **Errors:** No exception. A bad number gives NaN or infinity in the result.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `b` | `UncertainN` or number | same as the value | The second operand. A plain number counts as a constant. | Same n. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->atan2($q);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object. The inputs shared by both operands stay linked.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity in the result.
 
-  ```text
-  0.6435 0.0288
-  ```
+**Example:**
 
-- **Method:** The slopes are b/h squared and -a/h squared, with h the length from the two parts. The standard deviation follows from the slopes.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->atan2($q);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.6435 0.0288
+```
+
+**Method:** The slopes are b/h squared and -a/h squared, with h the length from the two parts. The standard deviation follows from the slopes.
 
 ### `UncertainN->neg`
 
-- **In plain words:** Changes the sign of a value.
-- **Call:** `$a->neg()`
-- **Inputs:**
+**In plain words:** Changes the sign of a value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->neg()`
 
-- **Result:** A new `UncertainN` with the sign changed.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->neg();
-  printf "%.1f %.1f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` with the sign changed.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  -3.0 0.1
-  ```
+**Example:**
 
-- **Method:** The slope is -1.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->neg();
+printf "%.1f %.1f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+-3.0 0.1
+```
+
+**Method:** The slope is -1.
 
 ### `UncertainN->powi`
 
-- **In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
-- **Call:** `$a->powi($exponent)`
-- **Inputs:**
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `exponent` | integer | none | The power. | A fixed number, not an uncertain value. |
+**Call:** `$a->powi($exponent)`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A bad number gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `exponent` | integer | none | The power. | A fixed number, not an uncertain value. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->powi(2);
-  printf "%.1f %.2f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity.
 
-  ```text
-  9.0 0.60
-  ```
+**Example:**
 
-- **Method:** The slope is exponent times x to the power exponent - 1.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->powi(2);
+printf "%.1f %.2f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+9.0 0.60
+```
+
+**Method:** The slope is exponent times x to the power exponent - 1.
 
 ### `UncertainN->powf`
 
-- **In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
-- **Call:** `$a->powf($exponent)`
-- **Inputs:**
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `exponent` | number | none | The power. | A fixed number, not an uncertain value. |
+**Call:** `$a->powf($exponent)`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A bad number gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `exponent` | number | none | The power. | A fixed number, not an uncertain value. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->powf(2);
-  printf "%.1f %.2f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A bad number gives NaN or infinity.
 
-  ```text
-  9.0 0.60
-  ```
+**Example:**
 
-- **Method:** The slope is exponent times x to the power exponent - 1.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->powf(2);
+printf "%.1f %.2f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+9.0 0.60
+```
+
+**Method:** The slope is exponent times x to the power exponent - 1.
 
 ### `UncertainN->log`
 
-- **In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
-- **Call:** `$a->log($base)`
-- **Inputs:**
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `base` | number | none | The base. | Above 0 and not 1. |
+**Call:** `$a->log($base)`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A bad base or a value of 0 or less gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `base` | number | none | The base. | Above 0 and not 1. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-  my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-  my $r = $p->log(10);
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A bad base or a value of 0 or less gives NaN or infinity.
 
-  ```text
-  0.4771 0.0145
-  ```
+**Example:**
 
-- **Method:** The slope is 1/(x ln base).
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $p = UncertainN()->input( 2, 0, 3, 0.1 );
+my $q = UncertainN()->input( 2, 1, 4, 0.2 );
+my $r = $p->log(10);
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4771 0.0145
+```
+
+**Method:** The slope is 1/(x ln base).
 
 ### `UncertainN->exp`
 
-- **In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->exp()`
-- **Inputs:**
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->exp()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->exp();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.6487 0.1649
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is exp(x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->exp();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.6487 0.1649
+```
+
+**Method:** The chain rule: the slope of the result is exp(x), times the slope of the input.
 
 ### `UncertainN->exp2`
 
-- **In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->exp2()`
-- **Inputs:**
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->exp2()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->exp2();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.4142 0.0980
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is exp2(x) times ln 2, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->exp2();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.4142 0.0980
+```
+
+**Method:** The chain rule: the slope of the result is exp2(x) times ln 2, times the slope of the input.
 
 ### `UncertainN->exp_m1`
 
-- **In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->exp_m1()`
-- **Inputs:**
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->exp_m1()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->exp_m1();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.6487 0.1649
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is exp(x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->exp_m1();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.6487 0.1649
+```
+
+**Method:** The chain rule: the slope of the result is exp(x), times the slope of the input.
 
 ### `UncertainN->ln`
 
-- **In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->ln()`
-- **Inputs:**
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->ln()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2, 0.1 );
-  my $r = $x->ln();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.6931 0.0500
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/x, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2, 0.1 );
+my $r = $x->ln();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.6931 0.0500
+```
+
+**Method:** The chain rule: the slope of the result is 1/x, times the slope of the input.
 
 ### `UncertainN->ln_1p`
 
-- **In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->ln_1p()`
-- **Inputs:**
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->ln_1p()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->ln_1p();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.4055 0.0667
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(1+x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->ln_1p();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4055 0.0667
+```
+
+**Method:** The chain rule: the slope of the result is 1/(1+x), times the slope of the input.
 
 ### `UncertainN->log10`
 
-- **In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->log10()`
-- **Inputs:**
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->log10()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2, 0.1 );
-  my $r = $x->log10();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.3010 0.0217
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(x ln 10), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2, 0.1 );
+my $r = $x->log10();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.3010 0.0217
+```
+
+**Method:** The chain rule: the slope of the result is 1/(x ln 10), times the slope of the input.
 
 ### `UncertainN->log2`
 
-- **In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->log2()`
-- **Inputs:**
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->log2()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2, 0.1 );
-  my $r = $x->log2();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.0000 0.0721
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(x ln 2), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2, 0.1 );
+my $r = $x->log2();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.0000 0.0721
+```
+
+**Method:** The chain rule: the slope of the result is 1/(x ln 2), times the slope of the input.
 
 ### `UncertainN->sqrt`
 
-- **In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->sqrt()`
-- **Inputs:**
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->sqrt()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2, 0.1 );
-  my $r = $x->sqrt();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.4142 0.0354
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(2 sqrt(x)), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2, 0.1 );
+my $r = $x->sqrt();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.4142 0.0354
+```
+
+**Method:** The chain rule: the slope of the result is 1/(2 sqrt(x)), times the slope of the input.
 
 ### `UncertainN->cbrt`
 
-- **In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->cbrt()`
-- **Inputs:**
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->cbrt()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2, 0.1 );
-  my $r = $x->cbrt();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.2599 0.0210
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(3 cbrt(x) squared), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2, 0.1 );
+my $r = $x->cbrt();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.2599 0.0210
+```
+
+**Method:** The chain rule: the slope of the result is 1/(3 cbrt(x) squared), times the slope of the input.
 
 ### `UncertainN->sin`
 
-- **In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->sin()`
-- **Inputs:**
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->sin()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->sin();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.4794 0.0878
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is cos(x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->sin();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4794 0.0878
+```
+
+**Method:** The chain rule: the slope of the result is cos(x), times the slope of the input.
 
 ### `UncertainN->cos`
 
-- **In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->cos()`
-- **Inputs:**
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->cos()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->cos();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.8776 0.0479
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is -sin(x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->cos();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.8776 0.0479
+```
+
+**Method:** The chain rule: the slope of the result is -sin(x), times the slope of the input.
 
 ### `UncertainN->tan`
 
-- **In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->tan()`
-- **Inputs:**
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->tan()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->tan();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.5463 0.1298
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/cos(x) squared, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->tan();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.5463 0.1298
+```
+
+**Method:** The chain rule: the slope of the result is 1/cos(x) squared, times the slope of the input.
 
 ### `UncertainN->asin`
 
-- **In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->asin()`
-- **Inputs:**
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->asin()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->asin();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.5236 0.1155
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/sqrt(1-x squared), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->asin();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.5236 0.1155
+```
+
+**Method:** The chain rule: the slope of the result is 1/sqrt(1-x squared), times the slope of the input.
 
 ### `UncertainN->acos`
 
-- **In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->acos()`
-- **Inputs:**
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->acos()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->acos();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.0472 0.1155
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is -1/sqrt(1-x squared), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->acos();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.0472 0.1155
+```
+
+**Method:** The chain rule: the slope of the result is -1/sqrt(1-x squared), times the slope of the input.
 
 ### `UncertainN->atan`
 
-- **In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->atan()`
-- **Inputs:**
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->atan()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->atan();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.4636 0.0800
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(1+x squared), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->atan();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4636 0.0800
+```
+
+**Method:** The chain rule: the slope of the result is 1/(1+x squared), times the slope of the input.
 
 ### `UncertainN->sinh`
 
-- **In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->sinh()`
-- **Inputs:**
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->sinh()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->sinh();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.5211 0.1128
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is cosh(x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->sinh();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.5211 0.1128
+```
+
+**Method:** The chain rule: the slope of the result is cosh(x), times the slope of the input.
 
 ### `UncertainN->cosh`
 
-- **In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->cosh()`
-- **Inputs:**
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->cosh()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->cosh();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.1276 0.0521
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is sinh(x), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->cosh();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.1276 0.0521
+```
+
+**Method:** The chain rule: the slope of the result is sinh(x), times the slope of the input.
 
 ### `UncertainN->tanh`
 
-- **In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->tanh()`
-- **Inputs:**
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->tanh()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->tanh();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.4621 0.0786
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1 - tanh(x) squared, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->tanh();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4621 0.0786
+```
+
+**Method:** The chain rule: the slope of the result is 1 - tanh(x) squared, times the slope of the input.
 
 ### `UncertainN->asinh`
 
-- **In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->asinh()`
-- **Inputs:**
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->asinh()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->asinh();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.4812 0.0894
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/sqrt(x squared+1), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->asinh();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4812 0.0894
+```
+
+**Method:** The chain rule: the slope of the result is 1/sqrt(x squared+1), times the slope of the input.
 
 ### `UncertainN->acosh`
 
-- **In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->acosh()`
-- **Inputs:**
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->acosh()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2, 0.1 );
-  my $r = $x->acosh();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.3170 0.0577
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/sqrt(x squared-1), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2, 0.1 );
+my $r = $x->acosh();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.3170 0.0577
+```
+
+**Method:** The chain rule: the slope of the result is 1/sqrt(x squared-1), times the slope of the input.
 
 ### `UncertainN->atanh`
 
-- **In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->atanh()`
-- **Inputs:**
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->atanh()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->atanh();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.5493 0.1333
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is 1/(1-x squared), times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->atanh();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.5493 0.1333
+```
+
+**Method:** The chain rule: the slope of the result is 1/(1-x squared), times the slope of the input.
 
 ### `UncertainN->abs`
 
-- **In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
-- **Call:** `$a->abs()`
-- **Inputs:**
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->abs()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, -2, 0.1 );
-  my $r = $x->abs();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  2.0000 0.1000
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is the sign of x, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, -2, 0.1 );
+my $r = $x->abs();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+2.0000 0.1000
+```
+
+**Method:** The chain rule: the slope of the result is the sign of x, times the slope of the input.
 
 ### `UncertainN->erf`
 
-- **In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->erf()`
-- **Inputs:**
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->erf()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->erf();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.5205 0.0879
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is the slope of erf, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->erf();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.5205 0.0879
+```
+
+**Method:** The chain rule: the slope of the result is the slope of erf, times the slope of the input.
 
 ### `UncertainN->erfc`
 
-- **In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->erfc()`
-- **Inputs:**
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->erfc()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
-  my $r = $x->erfc();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  0.4795 0.0879
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is the slope of erfc, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 0.5, 0.1 );
+my $r = $x->erfc();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+0.4795 0.0879
+```
+
+**Method:** The chain rule: the slope of the result is the slope of erfc, times the slope of the input.
 
 ### `UncertainN->gamma`
 
-- **In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
-- **Call:** `$a->gamma()`
-- **Inputs:**
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
+**Call:** `$a->gamma()`
 
-- **Result:** A new `UncertainN` object.
-- **Errors:** No exception. A value outside the domain gives NaN or infinity.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `UncertainN` | same as the value | The value on which you call the method. | Must be an object of this class. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(UncertainN);
-  my $x = UncertainN()->input( 1, 0, 2.5, 0.1 );
-  my $r = $x->gamma();
-  printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
-  ```
+**Result:** A new `UncertainN` object.
 
-  Printed result:
+**Errors:** No exception. A value outside the domain gives NaN or infinity.
 
-  ```text
-  1.3293 0.0935
-  ```
+**Example:**
 
-- **Method:** The chain rule: the slope of the result is the slope of gamma, times the slope of the input.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(UncertainN);
+my $x = UncertainN()->input( 1, 0, 2.5, 0.1 );
+my $r = $x->gamma();
+printf "%.4f %.4f\n", $r->nominal(), $r->std_dev();
+```
+
+Printed result:
+
+```text
+1.3293 0.0935
+```
+
+**Method:** The chain rule: the slope of the result is the slope of gamma, times the slope of the input.
 
 ### `monte_carlo`
 
-- **In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
-- **Call:** `monte_carlo($inputs, $f, $samples, $seed)`
-- **Inputs:**
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `inputs` | array reference of `Uncertain` | same as the values | The uncertain inputs. | Their covariance must be valid. |
-  | `f` | code reference | none | Your formula. It gets an array reference of drawn numbers and returns one number. | Must return a number. |
-  | `samples` | integer | none | How many draws. | 0 or more. |
-  | `seed` | integer | none | Start of the random stream. | Unsigned 64-bit integer. |
+**Call:** `monte_carlo($inputs, $f, $samples, $seed)`
 
-- **Result:** An `McResult` object with the fields `samples`, `mean`, `std_dev`, `low` and `high`. `low` and `high` are the 2.5 % and 97.5 % points of the results. The fields are NaN when `samples` is 0 or the covariance is invalid.
-- **Errors:** No exception from the function. Your code reference may die: the exception goes to you.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `inputs` | array reference of `Uncertain` | same as the values | The uncertain inputs. | Their covariance must be valid. |
+| `f` | code reference | none | Your formula. It gets an array reference of drawn numbers and returns one number. | Must return a number. |
+| `samples` | integer | none | How many draws. | 0 or more. |
+| `seed` | integer | none | Start of the random stream. | Unsigned 64-bit integer. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain monte_carlo);
-  my $x = Uncertain()->new( 2, 0.3 );
-  my $r = monte_carlo( [$x], sub { 3 * $_[0][0] }, 1000, 7 );
-  printf "%d %.1f\n", $r->{samples}, $r->{mean};
-  ```
+**Result:** An `McResult` object with the fields `samples`, `mean`, `std_dev`, `low` and `high`. `low` and `high` are the 2.5 % and 97.5 % points of the results. The fields are NaN when `samples` is 0 or the covariance is invalid.
 
-  Printed result:
+**Errors:** No exception from the function. Your code reference may die: the exception goes to you.
 
-  ```text
-  1000 6.0
-  ```
+**Example:**
 
-- **Method:** It draws normal values with a seeded xoshiro256** generator and the Box-Muller method, and it takes the mean and spread of your formula.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain monte_carlo);
+my $x = Uncertain()->new( 2, 0.3 );
+my $r = monte_carlo( [$x], sub { 3 * $_[0][0] }, 1000, 7 );
+printf "%d %.1f\n", $r->{samples}, $r->{mean};
+```
+
+Printed result:
+
+```text
+1000 6.0
+```
+
+**Method:** It draws normal values with a seeded xoshiro256** generator and the Box-Muller method, and it takes the mean and spread of your formula.
 
 ### `McResult->agrees_with`
 
-- **In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
-- **Call:** `$result->agrees_with($linear, $rel_tol)`
-- **Inputs:**
+**In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
 
-  | Name | Type | Unit | Meaning | Limits |
-  | --- | --- | --- | --- | --- |
-  | `$self` | `McResult` | same as the value | The value on which you call the method. | Must be an object of this class. |
-  | `linear` | `Uncertain` or `UncertainN` | same as the result | The result of the quick method. | An object. |
-  | `rel_tol` | number | none | The largest allowed relative gap. | 0 or more. |
+**Call:** `$result->agrees_with($linear, $rel_tol)`
 
-- **Result:** A true or false value.
-- **Errors:** No error. The function never dies.
-- **Example:**
+**Inputs:**
 
-  Code:
+| Name | Type | Unit | Meaning | Limits |
+| --- | --- | --- | --- | --- |
+| `$self` | `McResult` | same as the value | The value on which you call the method. | Must be an object of this class. |
+| `linear` | `Uncertain` or `UncertainN` | same as the result | The result of the quick method. | An object. |
+| `rel_tol` | number | none | The largest allowed relative gap. | 0 or more. |
 
-  ```perl
-  use strict; use warnings;
-  use Math::RiceMath::Uncertain qw(Uncertain monte_carlo);
-  my $x = Uncertain()->new( 2, 0.3 );
-  my $r = monte_carlo( [$x], sub { 3 * $_[0][0] }, 1000, 7 );
-  my $y = Uncertain()->new( 6, 0.9 );
-  print $r->agrees_with( $y, 0.1 ) ? "yes" : "no", "\n";
-  ```
+**Result:** A true or false value.
 
-  Printed result:
+**Errors:** No error. The function never dies.
 
-  ```text
-  yes
-  ```
+**Example:**
 
-- **Method:** It tests that the two standard deviations differ by at most rel_tol times the Monte Carlo one.
+```perl
+use strict; use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain monte_carlo);
+my $x = Uncertain()->new( 2, 0.3 );
+my $r = monte_carlo( [$x], sub { 3 * $_[0][0] }, 1000, 7 );
+my $y = Uncertain()->new( 6, 0.9 );
+print $r->agrees_with( $y, 0.1 ) ? "yes" : "no", "\n";
+```
+
+Printed result:
+
+```text
+yes
+```
+
+**Method:** It tests that the two standard deviations differ by at most rel_tol times the Monte Carlo one.
 
 ## Errors
 
