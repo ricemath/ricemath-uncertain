@@ -38,7 +38,9 @@ func runGoProgram(t *testing.T, name, source string) string {
 	if err := os.WriteFile(dir+"/main.go", []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	out, err := exec.Command("go", "run", "./"+dir).CombinedOutput() //nolint:gosec // fixed arguments and a directory that this test made
+	cmd := exec.Command("go", "run", ".")
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("go run failed: %v\n%s\n%s", err, out, source)
 	}
