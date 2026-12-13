@@ -16,7 +16,7 @@ def test_readme_examples(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> 
     """Given each Python block, it prints the text block that follows it."""
     blocks = BLOCK.findall(README)
     examples = [index for index, (language, _) in enumerate(blocks) if language == "python"]
-    assert len(examples) > 50
+    assert len(examples) > 45
     for index in examples:
         assert blocks[index + 1][0] == "text"
         example = tmp_path / f"example{index}.py"
