@@ -30,3 +30,4 @@ Final whitespace check and source snapshot byte comparison pass. No fixture valu
 Final complete gate rerun passes lint and host tests after the manifest fix; architecture checks are running.
 The final gate passes architecture, C, wasm, and Node checks and is running Go race tests. Standalone Perl smoke already passed with the final manifest parser.
 Final gate Go race/cross/standalone tests and Python ctypes tests pass. Python wheel rebuilding precedes the final Perl and downstream lint steps.
+Full gate Perl checks pass: 48,245 in-repository assertions and 48,174 unpacked-tarball assertions. The gate has reached MATLAB checks.
