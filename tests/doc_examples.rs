@@ -936,7 +936,12 @@ fn readme_function_examples_run_and_print_the_shown_result()
         let (_, after) = section.split_once("**Example:**").expect("Example line");
         let (code, after) = block(after, "rust");
         let (shown, _) = block(after, "text");
-        assert_eq!(code, source_of(source, name), "code of {name}");
+        let visible = code
+            .lines()
+            .filter(|line| !line.starts_with("# "))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert_eq!(visible, source_of(source, name), "code of {name}");
         let printed = readme_examples::run(*example)?;
         assert_eq!(shown, printed.trim_end(), "printed result of {name}");
         tested += 1;
