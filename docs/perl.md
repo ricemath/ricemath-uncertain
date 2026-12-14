@@ -12,8 +12,15 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-The dist `perl/` (`Math::RiceMath::Uncertain`) is in this repository. It is not on CPAN.
-Use it from a checkout of the repository.
+Install the distribution from CPAN:
+
+```sh
+cpanm Math::RiceMath::Uncertain
+```
+
+See [Math::RiceMath::Uncertain on MetaCPAN](https://metacpan.org/pod/Math::RiceMath::Uncertain).
+
+You can also use the distribution from a checkout of this repository.
 
 1. Install Perl 5.020 or newer. Any platform that runs Perl works.
 2. Get a checkout of the repository.

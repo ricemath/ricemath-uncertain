@@ -86,14 +86,16 @@ my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
 if ( -e $cargo ) {
     ok( -e $workflow, 'CPAN workflow exists in repository checkout' );
     my $workflow_text = slurp_raw($workflow);
-    like( $workflow_text, qr/^\s+tags:\s*\['perl-v\*'\]/m,
+    like( $workflow_text, qr{ ^ \s+ tags: \s* \[ 'perl-v\*' \] }mx,
         'CPAN workflow triggers on perl-v tags' );
-    like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/m,
+    like( $workflow_text, qr{ ^ \s* workflow_dispatch: \s* $ }mx,
         'CPAN workflow supports manual test runs' );
-    like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/m,
+    like( $workflow_text, qr{ ^ \s* environment: \s* cpan \s* $ }mx,
         'CPAN publish uses the cpan environment' );
-    like( $workflow_text,
-        qr/^\s*if:\s*github[.]event_name\s*==\s*'push'\s*&&\s*startsWith\(github[.]ref,\s*'refs\/tags\/perl-v'\)/m,
+    like( $workflow_text, qr{
+        ^ \s* if: \s* github[.]event_name \s* == \s* 'push'
+        \s* && \s* startsWith \( github[.]ref , \s* 'refs/tags/perl-v' \)
+    }mx,
         'CPAN upload is gated on perl-v tag pushes' );
 }
 
