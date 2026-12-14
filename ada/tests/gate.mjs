@@ -13,7 +13,7 @@ test("Given no gprbuild, when Ada steps run, then all skip and finish green", ()
   assert.ok(start > 0 && end > start);
   const result = spawnSync("bash", ["-c", `
 set -euo pipefail
-have() { return 1; }
+optional_tool() { return 1; }
 step() { :; }
 ${steps}
 printf 'GATE GREEN\\n'

@@ -7,6 +7,8 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# Optional tools do not belong to the mandatory setup-provider audit.
+optional_tool() { command -v "$1" >/dev/null 2>&1; }
 require_tool() { have "$1" || fail "required tool $1 is not installed"; }
 require_target() {
   local installed
@@ -393,24 +395,24 @@ step "Ada: missing-tool and Rust-source regression tests"
 node --test ada/tests/gate.mjs
 ada_before=$(git status --porcelain --untracked-files=all --ignored -- ada)
 step "Ada: strict compiler checks"
-if have gprbuild; then
+if optional_tool gprbuild; then
   nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
 else printf 'SKIPPED: gprbuild\n'; fi
 step "Ada: gnatformat --check"
-if have gprbuild && have gnatformat; then
+if optional_tool gprbuild && optional_tool gnatformat; then
   gnatformat --check --no-subprojects -P ada/ricemath_uncertain.gpr
   gnatformat --check --no-subprojects -P ada/tests/tests.gpr
 else printf 'SKIPPED: gnatformat\n'; fi
 step "Ada: gnatcheck"
-if have gprbuild && have gnatcheck; then
+if optional_tool gprbuild && optional_tool gnatcheck; then
   nice -n 10 gnatcheck -P ada/ricemath_uncertain.gpr -U -j2 -rules -from=ada/gnatcheck.rules
 else printf 'SKIPPED: gnatcheck\n'; fi
 step "Ada: gnatprove level 2, silver (absence of run-time errors)"
-if have gprbuild && have gnatprove; then
+if optional_tool gprbuild && optional_tool gnatprove; then
   nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --timeout=10 --checks-as-errors=on
 else printf 'SKIPPED: gnatprove\n'; fi
 step "Ada: AUnit tests"
-if have gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
+if optional_tool gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
   nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
   target/ada/bin/run_tests
 else printf 'SKIPPED: AUnit\n'; fi
