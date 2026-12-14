@@ -24,3 +24,5 @@ The formatted implementation continues to pass lint and host checks in the full 
 Focused Perl suite passes: six files, 48,245 assertions, 19 seconds. Full gate passes through Node and is running Go race tests.
 - 2026-12-14T18:22:52Z launcher: no commit for 60 s; 1090 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/12-uncertain.t, perl/t/13-mc.t, perl/t/14-fixed.t, perl/t/fixtures/mc.rs.txt, perl/t/lib/Fixture.pm.
 The full gate now passes Perl syntax, POD, perlcritic, and perltidy checks. Waiting for the in-repository and unpacked tarball tests.
+Standalone smoke exposed a retained MANIFEST parser bug: MakeMaker adds commented META entries. Switched to core ExtUtils::Manifest parsing and filtered optional generated metadata on the listed side too.
+Standalone tarball smoke now passes outside the repository: 48,174 assertions; repository-only docs/dist tests skip. Starting the complete gate to verify the final marker.
