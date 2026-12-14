@@ -12,3 +12,4 @@ The gate stopped at npm pack because the home npm cache is read-only. I will rer
 - 2026-12-14T22:03:42Z launcher: no commit for 60 s; 363 s elapsed. Files changed so far: docs/worker-notes/demand-9b95e82f997e4d6db9e282f6fcfa733d.md, perl/MANIFEST, perl/lib/Math/RiceMath/Uncertain.pm, perl/lib/Math/RiceMath/Uncertain/Error.pm, perl/lib/Math/RiceMath/Uncertain/Fixed.pm, perl/lib/Math/RiceMath/Uncertain/Mc.pm, perl/lib/Math/RiceMath/Uncertain/Uncertain.pm, perl/t/22-pod.t.
 The gate rerun is progressing with the writable npm cache; no repository configuration changed. Edited module code is verified identical to the task base.
 The gate rerun passed the cross-platform SIMD checks and continues through the remaining checks. No further source changes are needed.
+The npm cache workaround passed the packed-package test. WebAssembly replay and Go lint also passed; remaining language and standalone CPAN checks are running.
