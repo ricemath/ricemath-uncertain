@@ -42,10 +42,10 @@ for my $i ( 0 .. ( @want > @got ? $#want : $#got ) ) {
 }
 
 my $example_count = 0;
-my $fence  = q{```};
-my $head   = qr{^${fence}perl\n}msx;
-my $mark   = qr{^$fence\n\n<!--\hexample\houtput\h-->\n\n${fence}text\n}msx;
-my $pair   = qr{$head((?:(?!$fence).)*?)$mark(.*?)^$fence\n}msx;
+my $fence         = q{```};
+my $head          = qr{^${fence}perl\n}msx;
+my $mark          = qr{^$fence\n\n<!--\hexample\houtput\h-->\n\n${fence}text\n}msx;
+my $pair          = qr{$head((?:(?!$fence).)*?)$mark(.*?)^$fence\n}msx;
 while ( $doc =~ m{$pair}gx ) {
     my ( $program, $want_text ) = ( $1, $2 );
     $example_count++;
