@@ -1,3 +1,4 @@
+//! dump
 #[path = "doc_examples.rs"]
 mod d;
 

@@ -593,13 +593,14 @@ pub(crate) mod readme_examples {
     }
 
     // example: UncertainN::correlated
-    fn ex_uncertainn_correlated() {
+    fn ex_uncertainn_correlated() -> Result<(), UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN};
         let values = UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]);
         let Some([a, b]) = values else {
             return Err(UncertainError::NotSymmetric);
         };
         println!("{}", a.covariance(&b));
+        Ok(())
     }
 
     // example: UncertainN::propagate
@@ -726,7 +727,6 @@ pub(crate) mod readme_examples {
     fn ex_monte_carlo() -> Result<(), UncertainError> {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3)?;
-        let linear = 3.0 * &length;
         let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 20261129);
         println!(
             "{} samples, mean {:.2}, std {:.2}",
