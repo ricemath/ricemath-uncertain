@@ -1604,13 +1604,11 @@ try:
 except UncertainError as error:
     print(error.status)
     print(error.status_name)
-    print(str(error))
 ```
 
 ```text
 1
 invalid_std_dev
-invalid_std_dev: standard deviation must be nonnegative and not NaN
 ```
 
 `LibraryNotFoundError` has built-in base `OSError`.
