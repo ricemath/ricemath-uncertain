@@ -172,11 +172,8 @@ Math::RiceMath::Uncertain::Uncertain - uncertain values with input identities
 
 =head1 SYNOPSIS
 
-    use strict;
-    use warnings;
     use Math::RiceMath::Uncertain qw(Uncertain covariance);
     my $x = Uncertain()->new( 2, 0.5 );
-    print covariance( $x, $x ), "\n";
 
 =head1 DESCRIPTION
 

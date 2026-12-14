@@ -55,15 +55,11 @@ Nothing is exported by default. Select names from C<@EXPORT_OK>:
 
     use Math::RiceMath::Uncertain qw(Uncertain covariance);
 
-The names are C<UncertainN>, C<McResult>, C<monte_carlo>, C<VarId>, C<Uncertain>,
-C<UncertainError>, C<covariance>, C<correlation>, C<covariance_matrix>,
-C<correlated_values>, C<erf>, C<erfc>, and C<gamma>.
 Class name functions take no arguments. They return class name strings without errors.
 
 =head1 FUNCTIONS
 
-Examples in this section assume that the names they use were imported. Use consistent units.
-Standard deviations have the units of their values.
+Examples assume their names were imported. Use consistent units.
 
 =head2 Uncertain
 
@@ -80,8 +76,7 @@ C<UncertainN()> returns C<Math::RiceMath::Uncertain::UncertainN>, the indexed-in
 C<input($n, $index, $nominal, $std_dev)> returns an object or undef for invalid input.
 Use an integer size C<$n E<gt>= 0> and an index from 0 to C<$n - 1>. Nominals can be any number.
 Deviations must be nonnegative and not NaN. Reuse an index only for the same input and deviation.
-C<exact($n, $value)> makes a constant. C<correlated($nominals, $cov)> uses the matrix rules below.
-It returns an array reference of objects, or undef for invalid matrices. No library errors occur.
+No library errors are thrown by C<input>.
 
     my $p = UncertainN()->input( 2, 0, 3, 0.1 );
 
@@ -190,30 +185,25 @@ It throws no library error. Normally, obtain it from C<monte_carlo>.
 
 =head1 ERRORS
 
-Catch exceptions with C<eval>. Every library error inherits from the base class returned by
-C<UncertainError()>, and from C<Math::RiceMath::Uncertain::Error>. Each has C<kind> and
-C<message> fields and matching accessor methods. String conversion returns the message.
-C<new($kind)> constructs a base error. Subclasses infer the kind when omitted. C<throw(@args)>
-constructs and throws an error object.
+Catch exceptions with C<eval>. All errors inherit from C<UncertainError()> and
+C<Math::RiceMath::Uncertain::Error>. C<kind()> and C<message()> read matching string fields.
+String conversion gives the message. C<new($kind)> constructs a base error.
+Subclasses infer an omitted kind. C<throw(@args)> constructs and throws an object.
 
-C<Math::RiceMath::Uncertain::Error::InvalidStdDev>:
-C<Uncertain-E<gt>new> received a negative or NaN deviation.
+The subclasses below have prefix C<Math::RiceMath::Uncertain::Error::>:
 
-C<Math::RiceMath::Uncertain::Error::DimensionMismatch>:
-C<correlated_values> received a table with the wrong dimensions.
+C<InvalidStdDev>: C<Uncertain-E<gt>new> received a negative or NaN deviation.
 
-C<Math::RiceMath::Uncertain::Error::NonFiniteCovariance>:
-C<correlated_values> received an infinite or NaN entry.
+C<DimensionMismatch>: C<correlated_values> received the wrong table dimensions.
 
-C<Math::RiceMath::Uncertain::Error::NotSymmetric>:
-C<correlated_values> received a table that is not symmetric within tolerance.
+C<NonFiniteCovariance>: C<correlated_values> received an infinite or NaN entry.
 
-C<Math::RiceMath::Uncertain::Error::NotPositiveSemidefinite>:
-C<correlated_values> found a negative residual beyond tolerance,
+C<NotSymmetric>: C<correlated_values> found asymmetry beyond the tolerance.
+
+C<NotPositiveSemidefinite>: C<correlated_values> found a negative residual beyond tolerance,
 an inconsistent zero pivot, or a non-finite intermediate result.
 
-C<Math::RiceMath::Uncertain::Error::VarIdExhausted>:
-C<VarId-E<gt>new> cannot allocate another identity.
+C<VarIdExhausted>: C<VarId-E<gt>new> cannot allocate another identity.
 C<Uncertain-E<gt>new> and C<correlated_values> can also throw it.
 
 =head1 NUMBER TYPES AND ACCURACY
@@ -252,6 +242,6 @@ Copyright (c) 2026 Kevin J. Rice.
 
 Licensed under MIT OR Apache-2.0, at your option. See the distribution's LICENSE file.
 
-L<https://justanyone.com> is the author's home page.
+L<https://justanyone.com>
 
 =cut

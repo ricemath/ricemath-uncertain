@@ -251,11 +251,8 @@ Math::RiceMath::Uncertain::Fixed - uncertain values with indexed inputs
 
 =head1 SYNOPSIS
 
-    use strict;
-    use warnings;
     use Math::RiceMath::Uncertain qw(UncertainN);
     my $x = UncertainN()->input( 2, 0, 3, 0.1 );
-    print $x->nominal(), "\n";
 
 =head1 DESCRIPTION
 

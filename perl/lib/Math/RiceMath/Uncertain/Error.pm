@@ -37,11 +37,8 @@ Math::RiceMath::Uncertain::Error - error objects for uncertainty calculations
 
 =head1 SYNOPSIS
 
-    use strict;
-    use warnings;
     use Math::RiceMath::Uncertain qw(UncertainError);
     my $err = UncertainError()->new('InvalidStdDev');
-    print $err->message(), "\n";
 
 =head1 DESCRIPTION
 
