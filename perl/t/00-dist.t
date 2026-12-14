@@ -59,7 +59,7 @@ my %source_dir = (
     'cases_math.json'  => 'tools/oracle',
     'core-spec.md'     => 'docs',
     'monte-carlo.md'   => 'docs',
-    'mc.rs'            => 'src',
+    'mc.rs.txt'        => 'src',
 );
 my $fixture_dir = File::Spec->catdir( $root, 't', 'fixtures' );
 if ( -e $cargo ) {
@@ -67,14 +67,15 @@ if ( -e $cargo ) {
     my @names = sort grep { !/\A[.]/x } readdir $dh;
     closedir $dh;
     for my $name (@names) {
-        my $from = $source_dir{$name} // 'tests/fixtures';
-        my $src  = File::Spec->catfile( $repo, split( m{/}x, $from ), $name );
-        my $copy = File::Spec->catfile( $fixture_dir, $name );
+        my $from     = $source_dir{$name} // 'tests/fixtures';
+        my $original = $name eq 'mc.rs.txt' ? 'mc.rs' : $name;
+        my $src      = File::Spec->catfile( $repo, split( m{/}x, $from ), $original );
+        my $copy     = File::Spec->catfile( $fixture_dir, $name );
         ok( slurp_raw($copy) eq slurp_raw($src), "fixture $name equals its source" );
     }
 }
 
-ok( lives { require Math::RiceMath::Uncertain; }, 'module loads' );
+ok( lives { require Math::RiceMath::Uncertain; },            'module loads' );
 ok( version::is_strict($Math::RiceMath::Uncertain::VERSION), 'VERSION is a strict version' );
 if ( defined $cargo_version ) {
     is( $Math::RiceMath::Uncertain::VERSION =~ s/\Av//xr, $cargo_version =~ s/\Av//xr, 'VERSION equals Cargo.toml version' );

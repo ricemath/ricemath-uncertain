@@ -24,6 +24,6 @@ t/fixtures/cases_math.json
 t/fixtures/core-spec.md
 t/fixtures/math_o.jsonl
 t/fixtures/math_x.jsonl
-t/fixtures/mc.rs
+t/fixtures/mc.rs.txt
 t/fixtures/monte-carlo.md
 t/lib/Fixture.pm

@@ -28,7 +28,7 @@ my $count = 0;
 
 # Given Rust stream pins, when replayed, then integer digits match exactly.
 # Floating summaries use the Rust statistical tolerance: Perl uses host libm.
-my $rust   = source("mc.rs");
+my $rust   = source("mc.rs.txt");
 my @blocks = $rust =~ /let\s+seed\s*=\s*([\d_]+)(?:u64|_u64);(.*?)(?=\n[ ]{8}\})/xsg;
 while (@blocks) {
     my ( $seed, $block ) = splice @blocks, 0, 2;
