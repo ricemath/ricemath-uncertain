@@ -8,3 +8,4 @@ All 59 standalone POD checks now pass. The main module is 87 lines shorter with 
 I found the original task base and reduced redundant class details further. The standalone test still covers every export, all required headings, clean POD, runnable SYNOPSIS, and Changes.
 The original finding measures net added lines: 538 additions minus 37 deletions was 501. The reduced patch is below 400; all 59 POD assertions and Perl critic checks pass.
 All edited modules are perltidy clean, and executable code matches the original task base byte for byte. The full gate continues through Monte Carlo tests.
+The gate stopped at npm pack because the home npm cache is read-only. I will rerun with npm_config_cache in /tmp, without changing repository configuration.
