@@ -2588,6 +2588,28 @@ Printed result:
 
 **Method:** It returns the version text of the Rust core.
 
+## Prebuilt archives
+
+Prebuilt archives are on the release page: https://github.com/ricemath/ricemath-uncertain/releases
+
+Each archive is named `ricemath-uncertain-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds the C header, the shared library, the static library, and the licence files.
+
+Download `SHA256SUMS.txt` from the same release. Then run this command in the download folder:
+
+```
+sha256sum -c SHA256SUMS.txt
+```
+
 ## Errors
 
 Most functions return an `int32_t` status. `RM_UNCERTAIN_OK` (0) means success. Read the detail of an error with `rm_uncertain_status_name(status)`. It gives a short text such as `invalid_std_dev`, or `unknown` for a code that it does not know. Do not free that text. `rm_uncertain_version` also gives static text.

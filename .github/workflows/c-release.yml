@@ -1,0 +1,117 @@
+name: c-release
+
+on:
+  push:
+    tags: ['v*', 'c-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+            shared: libricemath_uncertain_capi.so
+            static: libricemath_uncertain_capi.a
+            ext: tar.gz
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+            shared: libricemath_uncertain_capi.so
+            static: libricemath_uncertain_capi.a
+            ext: tar.gz
+          - target: x86_64-apple-darwin
+            os: macos-14
+            shared: libricemath_uncertain_capi.dylib
+            static: libricemath_uncertain_capi.a
+            ext: tar.gz
+          - target: aarch64-apple-darwin
+            os: macos-14
+            shared: libricemath_uncertain_capi.dylib
+            static: libricemath_uncertain_capi.a
+            ext: tar.gz
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            shared: ricemath_uncertain_capi.dll
+            static: ricemath_uncertain_capi.dll.lib
+            ext: zip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Add Rust target
+        shell: bash
+        run: rustup target add ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        run: cargo build --locked --release --target ${{ matrix.target }} -p ricemath-uncertain-capi
+      - name: Stage and pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER=$(grep -m1 '^version' capi/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          NAME="ricemath-uncertain-capi-${VER}-${{ matrix.target }}"
+          OUT="target/${{ matrix.target }}/release"
+          mkdir -p "$NAME/include" "$NAME/lib"
+          cp capi/include/ricemath_uncertain.h "$NAME/include/"
+          cp "$OUT/${{ matrix.shared }}" "$NAME/lib/"
+          cp "$OUT/${{ matrix.static }}" "$NAME/lib/"
+          if [ -f "$OUT/ricemath_uncertain_capi.lib" ]; then cp "$OUT/ricemath_uncertain_capi.lib" "$NAME/lib/"; fi
+          cp LICENSE-MIT LICENSE-APACHE NOTICE "$NAME/"
+          if [ "${{ matrix.ext }}" = "zip" ]; then
+            7z a "$NAME.zip" "$NAME"
+          else
+            tar -czf "$NAME.tar.gz" "$NAME"
+          fi
+          echo "ARCHIVE=$NAME.${{ matrix.ext }}" >> "$GITHUB_ENV"
+          echo "STAGE=$NAME" >> "$GITHUB_ENV"
+      - name: Smoke compile and link
+        if: matrix.target != 'x86_64-apple-darwin' && matrix.target != 'x86_64-pc-windows-msvc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '#include "ricemath_uncertain.h"\nint main(void){return 0;}\n' > smoke.c
+          cc smoke.c -I"$STAGE/include" "$STAGE/lib/${{ matrix.static }}" -lm -lpthread -ldl -o smoke
+          ./smoke
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capi-${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/c-v'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Check tag version
+        run: |
+          set -euo pipefail
+          TAG="${{ github.ref_name }}"
+          TAG="${TAG#c-}"
+          TAG="${TAG#v}"
+          VER=$(grep -m1 '^version' capi/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          test "$TAG" = "$VER" || { echo "tag $TAG does not match Cargo.toml $VER"; exit 1; }
+      - name: Write SHA256SUMS.txt
+        working-directory: dist
+        run: sha256sum ricemath-uncertain-capi-* > SHA256SUMS.txt
+      - name: Upload to GitHub Release
+        run: |
+          set -euo pipefail
+          if ! gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release create "${{ github.ref_name }}" --title "${{ github.ref_name }}" --notes "Prebuilt C archives."
+          fi
+          gh release upload "${{ github.ref_name }}" dist/* --clobber
