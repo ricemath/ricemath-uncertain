@@ -19,3 +19,4 @@ The direct Perl suite passed distribution and arithmetic checks. The full gate c
 The direct Perl suite passed 48,314 assertions. The unpacked CPAN tarball passed 48,234 assertions, including t/22-pod.t without skipping; the full repository gate remains in progress.
 The full gate passed its remaining Rust Monte Carlo checks. Perl and CPAN package verification are already green in the direct run; I am waiting for the complete gate marker.
 The full gate again passed npm and WebAssembly checks and is running Go race tests. The read-only archive check now uses the verified system Git.
+System Git fixed the standalone Go archive check. The gate passed 197 Python tests and is progressing through wheel, Perl, and final checks.
