@@ -3,3 +3,4 @@ Patch tools/check_pages.py norm() to strip the rm_uncertain_ prefix so C heading
 Update tests/sverif.rs D6.6 gap count (c-api now names every call).
 Move maintainer text under ## Technical notes.
 - 2026-12-14T00:46:00Z launcher: no commit for 60 s; 182 s elapsed. Files changed so far: docs/worker-notes/demand-41fae4b8ad48444cb96faa927f8c3d31.md.
+built page, test file; running tests
