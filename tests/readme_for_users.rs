@@ -13,13 +13,36 @@ fn first_line_is_the_crate_name() {
 
 #[test]
 fn user_headings_are_in_order() {
-    let install = line_of("## Install");
-    let example = line_of("## Example");
-    let citations = line_of("## Citations and licence");
-    assert!(install.is_some(), "no Install heading");
-    assert!(install < example, "Install must come before Example");
-    assert!(example < citations, "Example must come before Citations");
+    let order = [
+        "## Install",
+        "## Quick start",
+        "## Functions",
+        "## Errors",
+        "## Number types",
+        "## Accuracy",
+        "## Sources",
+        "## Release notes",
+        "## Help",
+    ];
+    let mut last = None;
+    for heading in order {
+        let at = line_of(heading);
+        assert!(at.is_some(), "no {heading} heading");
+        assert!(at > last, "{heading} is out of order");
+        last = at;
+    }
     assert!(README.contains("cargo add ricemath-uncertain"));
+}
+
+#[test]
+fn languages_line_and_description_come_before_install() {
+    let install = line_of("## Install");
+    let languages = README.lines().position(|l| l.starts_with("**Languages:**"));
+    let plain = README
+        .lines()
+        .position(|l| l.starts_with("Every measurement has"));
+    assert!(languages.is_some() && languages < plain);
+    assert!(plain < install);
 }
 
 #[test]
@@ -34,48 +57,72 @@ fn has_no_repository_work_text() {
         "publish = false",
         "path/to/",
         "ready for the",
+        "not yet published",
+        "## Other languages",
     ] {
         assert!(!README.contains(text), "README.md contains {text:?}");
     }
 }
 
 #[test]
-fn other_languages_come_after_the_example() {
-    if let Some(other) = line_of("## Other languages") {
-        assert!(line_of("## Example").is_some_and(|example| example < other));
+fn release_notes_have_dates_and_the_footer_is_present() {
+    let notes = README
+        .split_once("\n## Release notes\n")
+        .map_or("", |(_, rest)| rest);
+    assert!(notes.contains("0.1.1 (2026-12-08)"));
+    assert!(notes.contains("0.1.0 (2026-12-08)"));
+    assert!(
+        notes.find("0.1.1 (") < notes.find("0.1.0 ("),
+        "newest first"
+    );
+    assert!(README.contains("https://justanyone.com"));
+    assert!(README.contains("Copyright (c) 2026 Kevin J. Rice"));
+    assert!(README.contains("MIT licence"));
+    assert!(README.trim_end().ends_with("<!-- user-page -->"));
+}
+
+#[test]
+fn links_are_absolute_or_inside_the_page() {
+    for (at, _) in README.match_indices("](") {
+        let link = README[at + 2..].split(')').next().unwrap_or("");
+        assert!(
+            link.starts_with("https://") || link.starts_with('#'),
+            "relative link {link:?}"
+        );
     }
 }
 
 #[test]
-fn each_language_has_a_status_and_a_document_link() {
-    let languages = [
-        ("Python", "docs/python.md"),
-        ("C", "docs/c-api.md"),
-        ("WebAssembly and JavaScript", "docs/wasm.md"),
-        ("Go", "docs/go.md"),
-        ("Perl", "docs/perl.md"),
-        ("Excel (Office add-in)", "docs/excel.md"),
-        ("Excel (XLL add-in)", "docs/excel-xll.md"),
-        ("MATLAB and Octave", "docs/matlab.md"),
-    ];
-    let section = README
-        .split_once("\n## Other languages\n")
-        .and_then(|(_, rest)| rest.split_once("\n## "))
+fn each_function_section_has_all_parts() {
+    let functions = README
+        .split_once("\n## Functions\n")
+        .and_then(|(_, rest)| rest.split_once("\n## Errors\n"))
         .map_or("", |(section, _)| section);
-    let mut parts = section.split("\n### ").skip(1);
-    for (title, document) in languages {
-        let part = parts.next().unwrap_or("");
-        assert_eq!(part.lines().next(), Some(title));
-        assert!(
-            part.contains("Status: complete, not yet published.")
-                || part.contains("Status: complete. Install it with")
-                || part.contains("Status: partial."),
-            "{title} has no status"
-        );
-        assert!(
-            part.contains(&format!("[{document}]({document})")),
-            "{title} has no link"
-        );
+    let mut count = 0;
+    for part in functions.split("\n### `").skip(1) {
+        let title = part.lines().next().unwrap_or("");
+        for label in [
+            "**In plain words:**",
+            "**Call:**",
+            "**Inputs:**",
+            "**Result:**",
+            "**Errors:**",
+            "**Example:**",
+            "**Method:**",
+        ] {
+            assert!(part.contains(label), "{title} has no {label}");
+        }
+        count += 1;
     }
-    assert_eq!(parts.next(), None);
+    assert!(count >= 56, "only {count} function sections");
+}
+
+#[test]
+fn signatures_are_highlighted_without_running_as_programs() {
+    // A signature has no body and can use `self` outside an impl in this reference.
+    for part in README.split("**Call:**").skip(1) {
+        assert!(part.starts_with("\n\n```rust,ignore\n"));
+        let signature = part.split("```rust,ignore\n").nth(1).unwrap();
+        assert!(signature.starts_with("pub "));
+    }
 }
