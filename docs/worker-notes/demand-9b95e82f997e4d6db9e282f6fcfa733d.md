@@ -14,3 +14,4 @@ The gate rerun is progressing with the writable npm cache; no repository configu
 The gate rerun passed the cross-platform SIMD checks and continues through the remaining checks. No further source changes are needed.
 The npm cache workaround passed the packed-package test. WebAssembly replay and Go lint also passed; remaining language and standalone CPAN checks are running.
 The second gate run passed npm, wasm, and Go tests, but the launcher git shim produced an invalid tar stream for git archive. I am checking the system Git for this read-only archive operation.
+System Git produces a valid archive. The full gate is rerunning with /usr/bin earlier on PATH; focused Perl suite and tarball checks also run directly from the gate commands.
