@@ -121,7 +121,7 @@ await test("Given metadata, when the document is read, then every id has a funct
   for (const entry of entries) {
     assert.ok(typeof entry === "object" && entry !== null && "id" in entry);
     assert.equal(typeof entry.id, "string");
-    assert.ok(document.includes(`| \`UNCERTAIN.${String(entry.id)}\` |`), String(entry.id));
+    assert.ok(document.includes(`| [\`UNCERTAIN.${String(entry.id)}\`](#`), String(entry.id));
   }
 });
 
