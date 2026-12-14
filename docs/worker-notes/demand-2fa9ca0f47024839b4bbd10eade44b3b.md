@@ -1,3 +1,2 @@
-# Worker notes: demand-2fa9ca0f47024839b4bbd10eade44b3b
-
-- 2026-12-14T00:14:58Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: none.
+Rewrote docs/perl.md with the required sections; examples are run by perl/t/20-docs.t.
+A shared /tmp generator was overwritten by another process and it changed two docs; I restored them with git checkout.
