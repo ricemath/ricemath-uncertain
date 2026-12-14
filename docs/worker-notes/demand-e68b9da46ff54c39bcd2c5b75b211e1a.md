@@ -17,3 +17,4 @@ System git successfully produces the expected archive. Rerunning the full gate w
 - 2026-12-14T18:15:49Z launcher: no commit for 60 s; 668 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/13-mc.t, perl/t/fixtures/mc.rs.txt.
 The final gate rerun has passed prerequisites, lint, workspace tests, and host SIMD tests. Waiting for architecture and language checks.
 Architecture, C, wasm, and Node checks pass on the final rerun. Go race tests are underway; the earlier archive failure will now use system git.
+System git resolved the standalone Go archive failure. Go standalone tests and all 197 Python ctypes tests pass; the gate is building the pyo3 wheel.
