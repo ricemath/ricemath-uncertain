@@ -29,3 +29,4 @@ Standalone tarball smoke now passes outside the repository: 48,174 assertions; r
 Final whitespace check and source snapshot byte comparison pass. No fixture values, oracle generators, or library behavior changed.
 Final complete gate rerun passes lint and host tests after the manifest fix; architecture checks are running.
 The final gate passes architecture, C, wasm, and Node checks and is running Go race tests. Standalone Perl smoke already passed with the final manifest parser.
+Final gate Go race/cross/standalone tests and Python ctypes tests pass. Python wheel rebuilding precedes the final Perl and downstream lint steps.
