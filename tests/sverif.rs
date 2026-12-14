@@ -1151,9 +1151,8 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
         .iter()
         .filter(|n| !c.contains(&format!("rm_uncertain_{n}")) && !c.contains(&format!("`{n}`")))
         .collect();
-    // Finding of fix R3-1: docs/c-api.md names the D5.1 core and defers the other names to the
-    // header ("the header lists every call"). The 36 unnamed calls are the recorded gap (F3, D6.6).
-    assert_eq!(missing.len(), 36, "docs/c-api.md misses: {missing:?}");
+    // The user page docs/c-api.md has a section for every call of the header.
+    assert!(missing.is_empty(), "docs/c-api.md misses: {missing:?}");
     assert!(c.contains("the header lists every call"));
     for n in [
         "create",
