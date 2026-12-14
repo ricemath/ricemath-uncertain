@@ -10,3 +10,4 @@ The repository Perl suite passed all 48,314 assertions in 42 seconds. The unpack
 The unpacked CPAN distribution passed make test: 48,234 assertions in 36 seconds. t/22-pod.t passed without skipping; only the two existing repository-only tests skipped as designed.
 Waiting for the complete offline project gate; the documentation and distribution checks have passed independently.
 The complete gate continues through Rust tests and alternate build modes. No implementation or fixture changes were needed for this documentation task.
+The gate is still validating feature combinations. All task-specific checks remain green; waiting for the required final gate result.
