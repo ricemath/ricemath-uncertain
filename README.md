@@ -64,7 +64,7 @@ fn main() -> Result<(), ricemath_uncertain::UncertainError> {
     let width = Uncertain::new(3.0, 0.2)?;
     let area = &length * &width;
     println!("area = {:.2} +/- {:.2} m²", area.nominal(), area.std_dev());
-    let repeated = &length - &length;
+    let repeated = &length - length.clone();
     println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
     Ok(())
 }
@@ -2288,7 +2288,7 @@ pub fn monte_carlo(inputs: &[Uncertain], f: impl Fn(&[f64]) -> f64, samples: usi
 ```rust
 use ricemath_uncertain::{Uncertain, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?;
-let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 20261129);
+let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 2026_1129);
 println!(
     "{} samples, mean {:.2}, std {:.2}",
     mc.samples, mc.mean, mc.std_dev
@@ -2332,7 +2332,7 @@ pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool
 use ricemath_uncertain::{Uncertain, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?;
 let linear = 3.0 * &length;
-let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 20261129);
+let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 2026_1129);
 println!("{}", mc.agrees_with(&linear, 0.05));
 Ok::<(), ricemath_uncertain::UncertainError>(())
 ```
