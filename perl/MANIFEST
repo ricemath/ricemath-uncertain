@@ -17,6 +17,7 @@ t/13-mc.t
 t/14-fixed.t
 t/20-docs.t
 t/21-dist.t
+t/22-pod.t
 t/fixtures/arith_o.jsonl
 t/fixtures/arith_x.jsonl
 t/fixtures/cases_arith.json
