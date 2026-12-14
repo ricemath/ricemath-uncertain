@@ -2,10 +2,8 @@
 use std::fs;
 
 fn read(path: &str) -> String {
-    match fs::read_to_string(format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path)) {
-        Ok(s) => s,
-        Err(e) => panic!("read {path}: {e}"),
-    }
+    // An unreadable file gives empty text, and the checks then fail.
+    fs::read_to_string(format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path)).unwrap_or_default()
 }
 
 /// Returns the problems found in a workflow text. Empty means good.
