@@ -24,7 +24,7 @@ sub slurp {
 my $doc  = slurp($doc_file);
 my $code = slurp($script);
 
-my ($perl_block) = $doc =~ m{^```perl\n(.*?)^```\n}msx;
+my ($perl_block) = $doc =~ m{example[.]pl`[.]\n\n```perl\n(.*?)^```\n}msx;
 is( $perl_block, $code, 'the perl block of the document equals the script' );
 
 my $marker = '<!-- expected output of perl/examples/example.pl -->';
@@ -42,7 +42,7 @@ for my $i ( 0 .. ( @want > @got ? $#want : $#got ) ) {
 }
 
 my $example_count = 0;
-my $pair = qr{^```perl\n(.*?)^```\n\n<!-- example output -->\n\n```text\n(.*?)^```\n}ms;
+my $pair = qr{^```perl\n((?:(?!```).)*?)^```\n\n<!-- example output -->\n\n```text\n(.*?)^```\n}ms;
 while ( $doc =~ m{$pair}g ) {
     my ( $program, $want_text ) = ( $1, $2 );
     $example_count++;
