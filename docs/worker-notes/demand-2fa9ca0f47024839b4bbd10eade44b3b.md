@@ -9,3 +9,4 @@ A shared /tmp generator was overwritten by another process and it changed two do
 - 2026-12-14T00:24:04Z launcher: no commit for 60 s; 635 s elapsed. Files changed so far: docs/perl.md, docs/worker-notes/build_perl_page.py, docs/worker-notes/demand-2fa9ca0f47024839b4bbd10eade44b3b.md, perl/t/20-docs.t.
 - 2026-12-14T00:25:04Z launcher: no commit for 60 s; 696 s elapsed. Files changed so far: docs/perl.md, docs/worker-notes/build_perl_page.py, docs/worker-notes/demand-2fa9ca0f47024839b4bbd10eade44b3b.md, perl/t/20-docs.t.
 - 2026-12-14T00:26:05Z launcher: no commit for 60 s; 756 s elapsed. Files changed so far: docs/perl.md, docs/worker-notes/build_perl_page.py, docs/worker-notes/demand-2fa9ca0f47024839b4bbd10eade44b3b.md, perl/t/20-docs.t.
+- 2026-12-14T00:27:36Z launcher: no commit for 60 s; 848 s elapsed. Files changed so far: docs/perl.md, docs/worker-notes/build_perl_page.py, docs/worker-notes/demand-2fa9ca0f47024839b4bbd10eade44b3b.md, perl/t/20-docs.t.
