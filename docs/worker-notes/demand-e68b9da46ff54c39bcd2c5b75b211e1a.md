@@ -26,3 +26,4 @@ Focused Perl suite passes: six files, 48,245 assertions, 19 seconds. Full gate p
 The full gate now passes Perl syntax, POD, perlcritic, and perltidy checks. Waiting for the in-repository and unpacked tarball tests.
 Standalone smoke exposed a retained MANIFEST parser bug: MakeMaker adds commented META entries. Switched to core ExtUtils::Manifest parsing and filtered optional generated metadata on the listed side too.
 Standalone tarball smoke now passes outside the repository: 48,174 assertions; repository-only docs/dist tests skip. Starting the complete gate to verify the final marker.
+Final whitespace check and source snapshot byte comparison pass. No fixture values, oracle generators, or library behavior changed.
