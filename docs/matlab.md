@@ -165,1402 +165,1608 @@ Every function is called as `ricemath.uncertain.<name>`. A value is an opaque ha
 | [`status_name`](#statusname) | `s = ricemath.uncertain.status_name(status)` |
 | [`version`](#version) | `v = ricemath.uncertain.version()` |
 
-Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel. Use array broadcasting instead: every function works on arrays.
+Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+
+Use array broadcasting instead: every function works on arrays.
 
 ### `new`
 
-- **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
-- **Call:** `x = ricemath.uncertain.new(nominal, std_dev)`
-- **Inputs:**
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `nominal` | real `double` array | none or as the handle | The best guess. | Any `double` array. |
-  | `std_dev` | real `double` array | none or as the handle | The uncertainty (standard deviation). | Zero or more, not NaN. Must broadcast with `nominal`. |
+**Call:** `x = ricemath.uncertain.new(nominal, std_dev)`
 
-- **Result:** A handle array with the broadcast shape. Each element is a new independent value. Free it with `ricemath.uncertain.free`.
-- **Errors:** `ricemath:uncertain:invalid_std_dev`: `std_dev` is negative or NaN. Correct it to zero or more. `ricemath:uncertain:var_id_exhausted`: the library has no more input identities. `ricemath:uncertain:invalid_argument`: wrong count or type of arguments.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(10, 0.3);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(x), ricemath.uncertain.std_dev(x));
-  ricemath.uncertain.free(x);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominal` | real `double` array | none or as the handle | The best guess. | Any `double` array. |
+| `std_dev` | real `double` array | none or as the handle | The uncertainty (standard deviation). | Zero or more, not NaN. Must broadcast with `nominal`. |
 
-  ```text
-  10 +- 0.3
-  ```
+**Result:** A handle array with the broadcast shape. Each element is a new independent value. Free it with `ricemath.uncertain.free`.
 
-- **Method:** It stores the value and gives it a new identity with derivative 1.
+**Errors:** `ricemath:uncertain:invalid_std_dev`: `std_dev` is negative or NaN. Correct it to zero or more. `ricemath:uncertain:var_id_exhausted`: the library has no more input identities. `ricemath:uncertain:invalid_argument`: wrong count or type of arguments.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(10, 0.3);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(x), ricemath.uncertain.std_dev(x));
+ricemath.uncertain.free(x);
+```
+
+```text
+10 +- 0.3
+```
+
+**Method:** It stores the value and gives it a new identity with derivative 1.
 
 ### `exact`
 
-- **In plain words:** Makes a constant for a fixed-size calculation.
-- **Call:** `x = ricemath.uncertain.exact(value)`
-- **Inputs:**
+**In plain words:** Makes a constant for a fixed-size calculation.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `value` | real `double` array | none or as the handle | The constant. | Any `double` array, also Inf and NaN. |
+**Call:** `x = ricemath.uncertain.exact(value)`
 
-- **Result:** A handle array with the shape of `value`. Each element has uncertainty zero.
-- **Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.exact(2.5);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(x), ricemath.uncertain.std_dev(x));
-  ricemath.uncertain.free(x);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | real `double` array | none or as the handle | The constant. | Any `double` array, also Inf and NaN. |
 
-  ```text
-  2.5 +- 0
-  ```
+**Result:** A handle array with the shape of `value`. Each element has uncertainty zero.
 
-- **Method:** It stores the value with no input identity.
+**Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.exact(2.5);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(x), ricemath.uncertain.std_dev(x));
+ricemath.uncertain.free(x);
+```
+
+```text
+2.5 +- 0
+```
+
+**Method:** It stores the value with no input identity.
 
 ### `nominal`
 
-- **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
-- **Call:** `v = ricemath.uncertain.nominal(x)`
-- **Inputs:**
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `v = ricemath.uncertain.nominal(x)`
 
-- **Result:** A `double` array with the shape of `x`. It holds the best guesses, in the unit of the value.
-- **Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(10, 0.3);
-  fprintf('%.6g\n', ricemath.uncertain.nominal(x));
-  ricemath.uncertain.free(x);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  10
-  ```
+**Result:** A `double` array with the shape of `x`. It holds the best guesses, in the unit of the value.
 
-- **Method:** It reads the stored value.
+**Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(10, 0.3);
+fprintf('%.6g\n', ricemath.uncertain.nominal(x));
+ricemath.uncertain.free(x);
+```
+
+```text
+10
+```
+
+**Method:** It reads the stored value.
 
 ### `std_dev`
 
-- **In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
-- **Call:** `v = ricemath.uncertain.std_dev(x)`
-- **Inputs:**
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `v = ricemath.uncertain.std_dev(x)`
 
-- **Result:** A `double` array with the shape of `x`. It holds the uncertainties, in the unit of the value.
-- **Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(10, 0.3);
-  fprintf('%.6g\n', ricemath.uncertain.std_dev(x));
-  ricemath.uncertain.free(x);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.3
-  ```
+**Result:** A `double` array with the shape of `x`. It holds the uncertainties, in the unit of the value.
 
-- **Method:** It is the square root of the variance.
+**Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(10, 0.3);
+fprintf('%.6g\n', ricemath.uncertain.std_dev(x));
+ricemath.uncertain.free(x);
+```
+
+```text
+0.3
+```
+
+**Method:** It is the square root of the variance.
 
 ### `variance`
 
-- **In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
-- **Call:** `v = ricemath.uncertain.variance(x)`
-- **Inputs:**
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `v = ricemath.uncertain.variance(x)`
 
-- **Result:** A `double` array with the shape of `x`. It holds the variances, in the square of the unit of the value.
-- **Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(10, 0.3);
-  fprintf('%.6g\n', ricemath.uncertain.variance(x));
-  ricemath.uncertain.free(x);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.09
-  ```
+**Result:** A `double` array with the shape of `x`. It holds the variances, in the square of the unit of the value.
 
-- **Method:** It sums the squared derivatives times the input variances.
+**Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(10, 0.3);
+fprintf('%.6g\n', ricemath.uncertain.variance(x));
+ricemath.uncertain.free(x);
+```
+
+```text
+0.09
+```
+
+**Method:** It sums the squared derivatives times the input variances.
 
 ### `derivative`
 
-- **In plain words:** Tells you how fast a result changes when one input changes. Use it to see which input matters most.
-- **Call:** `d = ricemath.uncertain.derivative(value, input)`
-- **Inputs:**
+**In plain words:** Tells you how fast a result changes when one input changes. Use it to see which input matters most.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `value` | handle array (`double`) | unit of the result | The result to differentiate. | Live handle IDs. |
-  | `input` | handle array (`double`) | unit of the input | An independent value made by `new`. | Live handle IDs. Must broadcast with `value`. |
+**Call:** `d = ricemath.uncertain.derivative(value, input)`
 
-- **Result:** A `double` array. Unit: unit of `value` per unit of `input`.
-- **Errors:** `ricemath:uncertain:not_an_input`: `input` does not depend on exactly one independent input. Pass a handle made by `new`. `ricemath:uncertain:invalid_argument`: wrong argument or handle.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  b = ricemath.uncertain.new(4, 0.4);
-  z = ricemath.uncertain.mul(a, b);
-  fprintf('%.6g\n', ricemath.uncertain.derivative(z, a));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | handle array (`double`) | unit of the result | The result to differentiate. | Live handle IDs. |
+| `input` | handle array (`double`) | unit of the input | An independent value made by `new`. | Live handle IDs. Must broadcast with `value`. |
 
-  ```text
-  4
-  ```
+**Result:** A `double` array. Unit: unit of `value` per unit of `input`.
 
-- **Method:** It reads the stored derivative of the result with respect to that input.
+**Errors:** `ricemath:uncertain:not_an_input`: `input` does not depend on exactly one independent input. Pass a handle made by `new`. `ricemath:uncertain:invalid_argument`: wrong argument or handle.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+b = ricemath.uncertain.new(4, 0.4);
+z = ricemath.uncertain.mul(a, b);
+fprintf('%.6g\n', ricemath.uncertain.derivative(z, a));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+4
+```
+
+**Method:** It reads the stored derivative of the result with respect to that input.
 
 ### `clone`
 
-- **In plain words:** Makes a second handle for the same uncertain value.
-- **Call:** `y = ricemath.uncertain.clone(x)`
-- **Inputs:**
+**In plain words:** Makes a second handle for the same uncertain value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.clone(x)`
 
-- **Result:** A new handle array. Each element has the same value and identity as the input and is freed on its own.
-- **Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(3, 0.1);
-  y = ricemath.uncertain.clone(x);
-  fprintf('%.6g\n', ricemath.uncertain.covariance(x, y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.01
-  ```
+**Result:** A new handle array. Each element has the same value and identity as the input and is freed on its own.
 
-- **Method:** It copies the value, and keeps the input identities.
+**Errors:** None for a valid handle. A wrong argument count or type, a handle ID that is not live gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(3, 0.1);
+y = ricemath.uncertain.clone(x);
+fprintf('%.6g\n', ricemath.uncertain.covariance(x, y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.01
+```
+
+**Method:** It copies the value, and keeps the input identities.
 
 ### `free`
 
-- **In plain words:** Releases handles that you no longer need.
-- **Call:** `ricemath.uncertain.free(x)`
-- **Inputs:**
+**In plain words:** Releases handles that you no longer need.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. Free each handle once. |
+**Call:** `ricemath.uncertain.free(x)`
 
-- **Result:** An empty array. The handles are no longer valid.
-- **Errors:** `ricemath:uncertain:invalid_argument`: a handle ID is not live (for example, freed twice).
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(3, 0.1);
-  r = ricemath.uncertain.free(x);
-  fprintf('%d\n', isempty(r));
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. Free each handle once. |
 
-  ```text
-  1
-  ```
+**Result:** An empty array. The handles are no longer valid.
 
-- **Method:** It releases the stored values of the handles.
+**Errors:** `ricemath:uncertain:invalid_argument`: a handle ID is not live (for example, freed twice).
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(3, 0.1);
+r = ricemath.uncertain.free(x);
+fprintf('%d\n', isempty(r));
+```
+
+```text
+1
+```
+
+**Method:** It releases the stored values of the handles.
 
 ### `neg`
 
-- **In plain words:** Changes the sign of an uncertain value.
-- **Call:** `y = ricemath.uncertain.neg(x)`
-- **Inputs:**
+**In plain words:** Changes the sign of an uncertain value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.neg(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(3, 0.1);
-  y = ricemath.uncertain.neg(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  -3 +- 0.1
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The nominal value changes sign and the derivative is -1.
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(3, 0.1);
+y = ricemath.uncertain.neg(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+-3 +- 0.1
+```
+
+**Method:** The nominal value changes sign and the derivative is -1.
 
 ### `add`
 
-- **In plain words:** Adds two uncertain values. Use it for a sum of measured values.
-- **Call:** `z = ricemath.uncertain.add(a, b)`
-- **Inputs:**
+**In plain words:** Adds two uncertain values. Use it for a sum of measured values.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.add(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  b = ricemath.uncertain.new(4, 0.4);
-  z = ricemath.uncertain.add(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  14 +- 0.5
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The nominal values add, and the derivative of each input is 1.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+b = ricemath.uncertain.new(4, 0.4);
+z = ricemath.uncertain.add(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+14 +- 0.5
+```
+
+**Method:** The nominal values add, and the derivative of each input is 1.
 
 ### `sub`
 
-- **In plain words:** Subtracts one uncertain value from another. Use it for a difference of measured values.
-- **Call:** `z = ricemath.uncertain.sub(a, b)`
-- **Inputs:**
+**In plain words:** Subtracts one uncertain value from another. Use it for a difference of measured values.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.sub(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  b = ricemath.uncertain.new(4, 0.4);
-  z = ricemath.uncertain.sub(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  6 +- 0.5
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The nominal values subtract, and the derivatives are 1 and -1.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+b = ricemath.uncertain.new(4, 0.4);
+z = ricemath.uncertain.sub(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+6 +- 0.5
+```
+
+**Method:** The nominal values subtract, and the derivatives are 1 and -1.
 
 ### `mul`
 
-- **In plain words:** Multiplies two uncertain values. Use it for products such as length times width.
-- **Call:** `z = ricemath.uncertain.mul(a, b)`
-- **Inputs:**
+**In plain words:** Multiplies two uncertain values. Use it for products such as length times width.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.mul(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  b = ricemath.uncertain.new(4, 0.4);
-  z = ricemath.uncertain.mul(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  40 +- 4.17612
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The product rule: each derivative is the other value.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+b = ricemath.uncertain.new(4, 0.4);
+z = ricemath.uncertain.mul(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+40 +- 4.17612
+```
+
+**Method:** The product rule: each derivative is the other value.
 
 ### `div`
 
-- **In plain words:** Divides one uncertain value by another. Use it for ratios such as distance over time.
-- **Call:** `z = ricemath.uncertain.div(a, b)`
-- **Inputs:**
+**In plain words:** Divides one uncertain value by another. Use it for ratios such as distance over time.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.div(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  b = ricemath.uncertain.new(4, 0.4);
-  z = ricemath.uncertain.div(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  2.5 +- 0.261008
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The quotient rule: the derivatives are 1/b and -a/b^2.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+b = ricemath.uncertain.new(4, 0.4);
+z = ricemath.uncertain.div(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+2.5 +- 0.261008
+```
+
+**Method:** The quotient rule: the derivatives are 1/b and -a/b^2.
 
 ### `powi`
 
-- **In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
-- **Call:** `y = ricemath.uncertain.powi(x, exponent)`
-- **Inputs:**
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
-  | `exponent` | real `double` array | none or as the handle | The whole-number power. | An integral value in the `int32` range. |
+**Call:** `y = ricemath.uncertain.powi(x, exponent)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** A fractional or out-of-range `exponent` gives `ricemath:uncertain:invalid_argument`. A zero base with a negative exponent gives infinity or NaN, not an error.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(3, 0.1);
-  y = ricemath.uncertain.powi(x, 2);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+| `exponent` | real `double` array | none or as the handle | The whole-number power. | An integral value in the `int32` range. |
 
-  ```text
-  9 +- 0.6
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The derivative is n times x^(n-1).
+**Errors:** A fractional or out-of-range `exponent` gives `ricemath:uncertain:invalid_argument`. A zero base with a negative exponent gives infinity or NaN, not an error.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(3, 0.1);
+y = ricemath.uncertain.powi(x, 2);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+9 +- 0.6
+```
+
+**Method:** The derivative is n times x^(n-1).
 
 ### `powf`
 
-- **In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
-- **Call:** `y = ricemath.uncertain.powf(x, exponent)`
-- **Inputs:**
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
-  | `exponent` | real `double` array | none or as the handle | The real power. | Any `double`. |
+**Call:** `y = ricemath.uncertain.powf(x, exponent)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. A negative base with a fractional exponent gives NaN, not an error.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(4, 0.1);
-  y = ricemath.uncertain.powf(x, 0.5);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+| `exponent` | real `double` array | none or as the handle | The real power. | Any `double`. |
 
-  ```text
-  2 +- 0.025
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The derivative is p times x^(p-1).
+**Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. A negative base with a fractional exponent gives NaN, not an error.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(4, 0.1);
+y = ricemath.uncertain.powf(x, 0.5);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+2 +- 0.025
+```
+
+**Method:** The derivative is p times x^(p-1).
 
 ### `pow`
 
-- **In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
-- **Call:** `z = ricemath.uncertain.pow(a, b)`
-- **Inputs:**
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.pow(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(2, 0.1);
-  b = ricemath.uncertain.new(3, 0.1);
-  z = ricemath.uncertain.pow(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  8 +- 1.32193
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result is a^b; the derivatives are b a^(b-1) and a^b ln(a).
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(2, 0.1);
+b = ricemath.uncertain.new(3, 0.1);
+z = ricemath.uncertain.pow(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+8 +- 1.32193
+```
+
+**Method:** The result is a^b; the derivatives are b a^(b-1) and a^b ln(a).
 
 ### `log`
 
-- **In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
-- **Call:** `y = ricemath.uncertain.log(x, base)`
-- **Inputs:**
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
-  | `base` | real `double` array | none or as the handle | The base of the logarithm. | Greater than 0 and not 1 for a real result. |
+**Call:** `y = ricemath.uncertain.log(x, base)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. An out-of-domain value gives NaN, not an error.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(100, 1);
-  y = ricemath.uncertain.log(x, 10);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+| `base` | real `double` array | none or as the handle | The base of the logarithm. | Greater than 0 and not 1 for a real result. |
 
-  ```text
-  2 +- 0.00434294
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result is ln(x)/ln(base); the derivative is 1/(x ln(base)).
+**Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. An out-of-domain value gives NaN, not an error.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(100, 1);
+y = ricemath.uncertain.log(x, 10);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+2 +- 0.00434294
+```
+
+**Method:** The result is ln(x)/ln(base); the derivative is 1/(x ln(base)).
 
 ### `exp`
 
-- **In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.exp(x)`
-- **Inputs:**
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.exp(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.exp(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  1.64872 +- 0.0164872
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses e to the power x; the derivative is exp(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.exp(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+1.64872 +- 0.0164872
+```
+
+**Method:** The result uses e to the power x; the derivative is exp(x).
 
 ### `exp2`
 
-- **In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.exp2(x)`
-- **Inputs:**
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.exp2(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.exp2(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  1.41421 +- 0.00980258
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses 2 to the power x; the derivative is ln(2) times 2^x.
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.exp2(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+1.41421 +- 0.00980258
+```
+
+**Method:** The result uses 2 to the power x; the derivative is ln(2) times 2^x.
 
 ### `exp_m1`
 
-- **In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.exp_m1(x)`
-- **Inputs:**
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.exp_m1(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.exp_m1(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.648721 +- 0.0164872
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses exp(x) minus 1, exact for small x; the derivative is exp(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.exp_m1(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.648721 +- 0.0164872
+```
+
+**Method:** The result uses exp(x) minus 1, exact for small x; the derivative is exp(x).
 
 ### `ln`
 
-- **In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.ln(x)`
-- **Inputs:**
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than 0 for a real result. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.ln(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.ln(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than 0 for a real result. Each element must be a live handle ID. |
 
-  ```text
-  -0.693147 +- 0.02
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the natural logarithm; the derivative is 1/x.
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.ln(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+-0.693147 +- 0.02
+```
+
+**Method:** The result uses the natural logarithm; the derivative is 1/x.
 
 ### `ln_1p`
 
-- **In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.ln_1p(x)`
-- **Inputs:**
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than -1 for a real result. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.ln_1p(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.ln_1p(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than -1 for a real result. Each element must be a live handle ID. |
 
-  ```text
-  0.405465 +- 0.00666667
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses ln(1+x), exact for small x; the derivative is 1/(1+x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.ln_1p(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.405465 +- 0.00666667
+```
+
+**Method:** The result uses ln(1+x), exact for small x; the derivative is 1/(1+x).
 
 ### `log10`
 
-- **In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.log10(x)`
-- **Inputs:**
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than 0 for a real result. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.log10(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.log10(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than 0 for a real result. Each element must be a live handle ID. |
 
-  ```text
-  -0.30103 +- 0.00868589
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the base-10 logarithm; the derivative is 1/(x ln 10).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.log10(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+-0.30103 +- 0.00868589
+```
+
+**Method:** The result uses the base-10 logarithm; the derivative is 1/(x ln 10).
 
 ### `log2`
 
-- **In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.log2(x)`
-- **Inputs:**
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than 0 for a real result. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.log2(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.log2(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than 0 for a real result. Each element must be a live handle ID. |
 
-  ```text
-  -1 +- 0.0288539
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the base-2 logarithm; the derivative is 1/(x ln 2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.log2(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+-1 +- 0.0288539
+```
+
+**Method:** The result uses the base-2 logarithm; the derivative is 1/(x ln 2).
 
 ### `sqrt`
 
-- **In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.sqrt(x)`
-- **Inputs:**
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Zero or more for a real result. At 0 the uncertainty is infinite. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.sqrt(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.sqrt(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Zero or more for a real result. At 0 the uncertainty is infinite. Each element must be a live handle ID. |
 
-  ```text
-  0.707107 +- 0.00707107
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the square root; the derivative is 1/(2 sqrt(x)).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.sqrt(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.707107 +- 0.00707107
+```
+
+**Method:** The result uses the square root; the derivative is 1/(2 sqrt(x)).
 
 ### `cbrt`
 
-- **In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.cbrt(x)`
-- **Inputs:**
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.cbrt(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.cbrt(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.793701 +- 0.00529134
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the cube root; the derivative is 1/(3 cbrt(x)^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.cbrt(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.793701 +- 0.00529134
+```
+
+**Method:** The result uses the cube root; the derivative is 1/(3 cbrt(x)^2).
 
 ### `hypot`
 
-- **In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
-- **Call:** `z = ricemath.uncertain.hypot(a, b)`
-- **Inputs:**
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.hypot(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(3, 0.1);
-  b = ricemath.uncertain.new(4, 0.1);
-  z = ricemath.uncertain.hypot(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  5 +- 0.1
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result is sqrt(a^2+b^2); the derivatives are a/r and b/r.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(3, 0.1);
+b = ricemath.uncertain.new(4, 0.1);
+z = ricemath.uncertain.hypot(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+5 +- 0.1
+```
+
+**Method:** The result is sqrt(a^2+b^2); the derivatives are a/r and b/r.
 
 ### `sin`
 
-- **In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.sin(x)`
-- **Inputs:**
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.sin(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.sin(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.479426 +- 0.00877583
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the sine; the derivative is cos(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.sin(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.479426 +- 0.00877583
+```
+
+**Method:** The result uses the sine; the derivative is cos(x).
 
 ### `cos`
 
-- **In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.cos(x)`
-- **Inputs:**
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.cos(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.cos(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.877583 +- 0.00479426
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the cosine; the derivative is -sin(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.cos(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.877583 +- 0.00479426
+```
+
+**Method:** The result uses the cosine; the derivative is -sin(x).
 
 ### `tan`
 
-- **In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.tan(x)`
-- **Inputs:**
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.tan(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.tan(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.546302 +- 0.0129845
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the tangent; the derivative is 1/cos(x)^2.
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.tan(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.546302 +- 0.0129845
+```
+
+**Method:** The result uses the tangent; the derivative is 1/cos(x)^2.
 
 ### `asin`
 
-- **In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.asin(x)`
-- **Inputs:**
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: From -1 to 1. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.asin(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.asin(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: From -1 to 1. Each element must be a live handle ID. |
 
-  ```text
-  0.523599 +- 0.011547
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the inverse sine; the derivative is 1/sqrt(1-x^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.asin(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.523599 +- 0.011547
+```
+
+**Method:** The result uses the inverse sine; the derivative is 1/sqrt(1-x^2).
 
 ### `acos`
 
-- **In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.acos(x)`
-- **Inputs:**
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: From -1 to 1. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.acos(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.acos(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: From -1 to 1. Each element must be a live handle ID. |
 
-  ```text
-  1.0472 +- 0.011547
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the inverse cosine; the derivative is -1/sqrt(1-x^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.acos(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+1.0472 +- 0.011547
+```
+
+**Method:** The result uses the inverse cosine; the derivative is -1/sqrt(1-x^2).
 
 ### `atan`
 
-- **In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.atan(x)`
-- **Inputs:**
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.atan(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.atan(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.463648 +- 0.008
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the inverse tangent; the derivative is 1/(1+x^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.atan(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.463648 +- 0.008
+```
+
+**Method:** The result uses the inverse tangent; the derivative is 1/(1+x^2).
 
 ### `atan2`
 
-- **In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
-- **Call:** `z = ricemath.uncertain.atan2(a, b)`
-- **Inputs:**
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `z = ricemath.uncertain.atan2(a, b)`
 
-- **Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(1, 0.05);
-  b = ricemath.uncertain.new(2, 0.05);
-  z = ricemath.uncertain.atan2(a, b);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
-  ricemath.uncertain.free([a, b, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  0.463648 +- 0.0223607
-  ```
+**Result:** A new handle array with the shape of the broadcast arguments. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The four-quadrant arctangent of a/b; the derivatives are b/(a^2+b^2) and -a/(a^2+b^2).
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(1, 0.05);
+b = ricemath.uncertain.new(2, 0.05);
+z = ricemath.uncertain.atan2(a, b);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(z), ricemath.uncertain.std_dev(z));
+ricemath.uncertain.free([a, b, z]);
+```
+
+```text
+0.463648 +- 0.0223607
+```
+
+**Method:** The four-quadrant arctangent of a/b; the derivatives are b/(a^2+b^2) and -a/(a^2+b^2).
 
 ### `sinh`
 
-- **In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.sinh(x)`
-- **Inputs:**
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.sinh(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.sinh(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.521095 +- 0.0112763
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the hyperbolic sine; the derivative is cosh(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.sinh(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.521095 +- 0.0112763
+```
+
+**Method:** The result uses the hyperbolic sine; the derivative is cosh(x).
 
 ### `cosh`
 
-- **In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.cosh(x)`
-- **Inputs:**
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.cosh(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.cosh(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  1.12763 +- 0.00521095
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the hyperbolic cosine; the derivative is sinh(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.cosh(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+1.12763 +- 0.00521095
+```
+
+**Method:** The result uses the hyperbolic cosine; the derivative is sinh(x).
 
 ### `tanh`
 
-- **In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.tanh(x)`
-- **Inputs:**
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.tanh(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.tanh(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.462117 +- 0.00786448
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the hyperbolic tangent; the derivative is 1/cosh(x)^2.
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.tanh(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.462117 +- 0.00786448
+```
+
+**Method:** The result uses the hyperbolic tangent; the derivative is 1/cosh(x)^2.
 
 ### `asinh`
 
-- **In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.asinh(x)`
-- **Inputs:**
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.asinh(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.asinh(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.481212 +- 0.00894427
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the inverse hyperbolic sine; the derivative is 1/sqrt(x^2+1).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.asinh(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.481212 +- 0.00894427
+```
+
+**Method:** The result uses the inverse hyperbolic sine; the derivative is 1/sqrt(x^2+1).
 
 ### `acosh`
 
-- **In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.acosh(x)`
-- **Inputs:**
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: 1 or more. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.acosh(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(2, 0.01);
-  y = ricemath.uncertain.acosh(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: 1 or more. Each element must be a live handle ID. |
 
-  ```text
-  1.31696 +- 0.0057735
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the inverse hyperbolic cosine; the derivative is 1/sqrt(x^2-1).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(2, 0.01);
+y = ricemath.uncertain.acosh(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+1.31696 +- 0.0057735
+```
+
+**Method:** The result uses the inverse hyperbolic cosine; the derivative is 1/sqrt(x^2-1).
 
 ### `atanh`
 
-- **In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.atanh(x)`
-- **Inputs:**
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than -1 and less than 1. Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.atanh(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.atanh(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each nominal value must be: Greater than -1 and less than 1. Each element must be a live handle ID. |
 
-  ```text
-  0.549306 +- 0.0133333
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the inverse hyperbolic tangent; the derivative is 1/(1-x^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.atanh(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.549306 +- 0.0133333
+```
+
+**Method:** The result uses the inverse hyperbolic tangent; the derivative is 1/(1-x^2).
 
 ### `abs`
 
-- **In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
-- **Call:** `y = ricemath.uncertain.abs(x)`
-- **Inputs:**
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.abs(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.abs(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.5 +- 0.01
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the absolute value; the derivative is the sign of x.
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.abs(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.5 +- 0.01
+```
+
+**Method:** The result uses the absolute value; the derivative is the sign of x.
 
 ### `erf`
 
-- **In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.erf(x)`
-- **Inputs:**
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.erf(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.erf(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.5205 +- 0.00878783
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the error function; the derivative is 2/sqrt(pi) times exp(-x^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.erf(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.5205 +- 0.00878783
+```
+
+**Method:** The result uses the error function; the derivative is 2/sqrt(pi) times exp(-x^2).
 
 ### `erfc`
 
-- **In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.erfc(x)`
-- **Inputs:**
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.erfc(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.erfc(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  0.4795 +- 0.00878783
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the complementary error function; the derivative is -2/sqrt(pi) times exp(-x^2).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.erfc(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+0.4795 +- 0.00878783
+```
+
+**Method:** The result uses the complementary error function; the derivative is -2/sqrt(pi) times exp(-x^2).
 
 ### `gamma`
 
-- **In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
-- **Call:** `y = ricemath.uncertain.gamma(x)`
-- **Inputs:**
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
+**Call:** `y = ricemath.uncertain.gamma(x)`
 
-- **Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
-- **Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.new(0.5, 0.01);
-  y = ricemath.uncertain.gamma(x);
-  fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
-  ricemath.uncertain.free([x, y]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | handle array (`double`) | same as the handle | The uncertain value. | Each element must be a live handle ID. |
 
-  ```text
-  1.77245 +- 0.0348023
-  ```
+**Result:** A new handle array with the shape of the input. Unit: the unit of the result of the function. Free it with `ricemath.uncertain.free`.
 
-- **Method:** The result uses the gamma function; the derivative is gamma(x) times digamma(x).
+**Errors:** None for a valid handle. An out-of-domain value gives a NaN result and no error. A wrong argument count or type, or a handle ID that is not live, gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.new(0.5, 0.01);
+y = ricemath.uncertain.gamma(x);
+fprintf('%.6g +- %.6g\n', ricemath.uncertain.nominal(y), ricemath.uncertain.std_dev(y));
+ricemath.uncertain.free([x, y]);
+```
+
+```text
+1.77245 +- 0.0348023
+```
+
+**Method:** The result uses the gamma function; the derivative is gamma(x) times digamma(x).
 
 ### `covariance`
 
-- **In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
-- **Call:** `v = ricemath.uncertain.covariance(a, b)`
-- **Inputs:**
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `v = ricemath.uncertain.covariance(a, b)`
 
-- **Result:** A `double` array with the broadcast shape. Unit: unit of `a` times unit of `b`.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  z = ricemath.uncertain.add(a, a);
-  fprintf('%.6g\n', ricemath.uncertain.covariance(a, z));
-  ricemath.uncertain.free([a, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  0.18
-  ```
+**Result:** A `double` array with the broadcast shape. Unit: unit of `a` times unit of `b`.
 
-- **Method:** It sums, over the shared inputs, the two derivatives times the input variance.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+z = ricemath.uncertain.add(a, a);
+fprintf('%.6g\n', ricemath.uncertain.covariance(a, z));
+ricemath.uncertain.free([a, z]);
+```
+
+```text
+0.18
+```
+
+**Method:** It sums, over the shared inputs, the two derivatives times the input variance.
 
 ### `correlation`
 
-- **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
-- **Call:** `v = ricemath.uncertain.correlation(a, b)`
-- **Inputs:**
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
-  | `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
+**Call:** `v = ricemath.uncertain.correlation(a, b)`
 
-- **Result:** A `double` array with the broadcast shape. No unit; from -1 to 1. NaN if a standard deviation is zero.
-- **Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(10, 0.3);
-  z = ricemath.uncertain.add(a, a);
-  fprintf('%.6g\n', ricemath.uncertain.correlation(a, z));
-  ricemath.uncertain.free([a, z]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | handle array (`double`) | same as the handle | The first uncertain value. | Live handle IDs. Must broadcast with `b`. |
+| `b` | handle array (`double`) | same as the handle | The second uncertain value. | Live handle IDs. Must broadcast with `a`. |
 
-  ```text
-  1
-  ```
+**Result:** A `double` array with the broadcast shape. No unit; from -1 to 1. NaN if a standard deviation is zero.
 
-- **Method:** It divides the covariance by the two standard deviations.
+**Errors:** None for valid handles. A wrong argument count or type, a handle ID that is not live, or array sizes that do not broadcast gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(10, 0.3);
+z = ricemath.uncertain.add(a, a);
+fprintf('%.6g\n', ricemath.uncertain.correlation(a, z));
+ricemath.uncertain.free([a, z]);
+```
+
+```text
+1
+```
+
+**Method:** It divides the covariance by the two standard deviations.
 
 ### `covariance_matrix`
 
-- **In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
-- **Call:** `c = ricemath.uncertain.covariance_matrix(values)`
-- **Inputs:**
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `values` | handle vector | unit of each value | The values. | n live handles. |
+**Call:** `c = ricemath.uncertain.covariance_matrix(values)`
 
-- **Result:** A column of n*n covariances in row-major order (not a square matrix). Use `reshape(c, n, n).'` to get a matrix.
-- **Errors:** `ricemath:uncertain:dimension_mismatch`: n is too large. `ricemath:uncertain:invalid_argument`: wrong argument or handle.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  a = ricemath.uncertain.new(1, 0.2);
-  b = ricemath.uncertain.add(a, ricemath.uncertain.new(2, 0.1));
-  fprintf('%.6g\n', ricemath.uncertain.covariance_matrix([a, b]));
-  ricemath.uncertain.free([a, b]);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | handle vector | unit of each value | The values. | n live handles. |
 
-  ```text
-  0.04
-  0.04
-  0.04
-  0.05
-  ```
+**Result:** A column of n*n covariances in row-major order (not a square matrix). Use `reshape(c, n, n).'` to get a matrix.
 
-- **Method:** It computes the covariance of each pair of values.
+**Errors:** `ricemath:uncertain:dimension_mismatch`: n is too large. `ricemath:uncertain:invalid_argument`: wrong argument or handle.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(1, 0.2);
+b = ricemath.uncertain.add(a, ricemath.uncertain.new(2, 0.1));
+fprintf('%.6g\n', ricemath.uncertain.covariance_matrix([a, b]));
+ricemath.uncertain.free([a, b]);
+```
+
+```text
+0.04
+0.04
+0.04
+0.05
+```
+
+**Method:** It computes the covariance of each pair of values.
 
 ### `correlated_values`
 
-- **In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
-- **Call:** `x = ricemath.uncertain.correlated_values(nominals, cov)`
-- **Inputs:**
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `nominals` | real vector (`double`), n elements | unit of each value | The best guesses. | Any `double`. |
-  | `cov` | real vector (`double`), n*n elements | unit squared | The covariance table in row-major order. | Symmetric, finite, positive semidefinite. |
+**Call:** `x = ricemath.uncertain.correlated_values(nominals, cov)`
 
-- **Result:** A column of n new handles. Free them.
-- **Errors:** `ricemath:uncertain:dimension_mismatch`: `cov` does not have n*n elements. `ricemath:uncertain:non_finite_covariance`: an entry is Inf or NaN. `ricemath:uncertain:not_symmetric`: the table is not symmetric. `ricemath:uncertain:not_positive_semidefinite`: the table has a negative spread direction. Correct the table.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  x = ricemath.uncertain.correlated_values([1; 2], [0.04, 0.01, 0.01, 0.09]);
-  fprintf('%.6g\n', ricemath.uncertain.correlation(x(1), x(2)));
-  ricemath.uncertain.free(x);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominals` | real vector (`double`), n elements | unit of each value | The best guesses. | Any `double`. |
+| `cov` | real vector (`double`), n*n elements | unit squared | The covariance table in row-major order. | Symmetric, finite, positive semidefinite. |
 
-  ```text
-  0.166667
-  ```
+**Result:** A column of n new handles. Free them.
 
-- **Method:** It splits the covariance table with a Cholesky factorisation and makes values that move together.
+**Errors:** `ricemath:uncertain:dimension_mismatch`: `cov` does not have n*n elements. `ricemath:uncertain:non_finite_covariance`: an entry is Inf or NaN. `ricemath:uncertain:not_symmetric`: the table is not symmetric. `ricemath:uncertain:not_positive_semidefinite`: the table has a negative spread direction. Correct the table.
+
+**Example:**
+
+```matlab
+x = ricemath.uncertain.correlated_values([1; 2], [0.04, 0.01, 0.01, 0.09]);
+fprintf('%.6g\n', ricemath.uncertain.correlation(x(1), x(2)));
+ricemath.uncertain.free(x);
+```
+
+```text
+0.166667
+```
+
+**Method:** It splits the covariance table with a Cholesky factorisation and makes values that move together.
 
 ### `monte_carlo`
 
-- **In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
-- **Call:** `r = ricemath.uncertain.monte_carlo(inputs, f, samples, seed)`
-- **Inputs:**
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `inputs` | handle vector | unit of each input | The uncertain inputs. May be empty. | Live handles. |
-  | `f` | function handle | unit of the result | Takes a column of sampled values and returns one real scalar. | An error in `f` passes on with its own identifier. |
-  | `samples` | real scalar | none | How many tries. | A nonnegative whole number. |
-  | `seed` | real scalar or `uint64` | none | The seed of the random generator. | A nonnegative whole number. The same seed gives the same result. |
+**Call:** `r = ricemath.uncertain.monte_carlo(inputs, f, samples, seed)`
 
-- **Result:** A column `[mean; std_dev; low; high; samples]`. `low` and `high` are the 2.5 % and 97.5 % points.
-- **Errors:** `ricemath:uncertain:invalid_argument`: `samples` or `seed` is not a whole number. `ricemath:uncertain:not_positive_semidefinite`: the covariance of the inputs cannot be factored. An error from `f` keeps its own identifier.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  r = ricemath.uncertain.monte_carlo([], @(v) 7 + numel(v), 2, 0);
-  fprintf('%.6g\n', r);
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `inputs` | handle vector | unit of each input | The uncertain inputs. May be empty. | Live handles. |
+| `f` | function handle | unit of the result | Takes a column of sampled values and returns one real scalar. | An error in `f` passes on with its own identifier. |
+| `samples` | real scalar | none | How many tries. | A nonnegative whole number. |
+| `seed` | real scalar or `uint64` | none | The seed of the random generator. | A nonnegative whole number. The same seed gives the same result. |
 
-  ```text
-  7
-  0
-  7
-  7
-  2
-  ```
+**Result:** A column `[mean; std_dev; low; high; samples]`. `low` and `high` are the 2.5 % and 97.5 % points.
 
-- **Method:** It draws from a normal distribution with the covariance of the inputs and summarises the results of `f`.
+**Errors:** `ricemath:uncertain:invalid_argument`: `samples` or `seed` is not a whole number. `ricemath:uncertain:not_positive_semidefinite`: the covariance of the inputs cannot be factored. An error from `f` keeps its own identifier.
+
+**Example:**
+
+```matlab
+r = ricemath.uncertain.monte_carlo([], @(v) 7 + numel(v), 2, 0);
+fprintf('%.6g\n', r);
+```
+
+```text
+7
+0
+7
+7
+2
+```
+
+**Method:** It draws from a normal distribution with the covariance of the inputs and summarises the results of `f`.
 
 ### `status_name`
 
-- **In plain words:** Gives the name of an error code.
-- **Call:** `s = ricemath.uncertain.status_name(status)`
-- **Inputs:**
+**In plain words:** Gives the name of an error code.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | `status` | real `double` array | none or as the handle | A C status code. | An integral value. |
+**Call:** `s = ricemath.uncertain.status_name(status)`
 
-- **Result:** A character vector, for example `invalid_std_dev`. It is `unknown` for an unknown code.
-- **Errors:** `ricemath:uncertain:invalid_argument`: `status` is not a number.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  fprintf('%s\n', ricemath.uncertain.status_name(1));
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `status` | real `double` array | none or as the handle | A C status code. | An integral value. |
 
-  ```text
-  invalid_std_dev
-  ```
+**Result:** A character vector, for example `invalid_std_dev`. It is `unknown` for an unknown code.
 
-- **Method:** It reads the name from the status table of the C library.
+**Errors:** `ricemath:uncertain:invalid_argument`: `status` is not a number.
+
+**Example:**
+
+```matlab
+fprintf('%s\n', ricemath.uncertain.status_name(1));
+```
+
+```text
+invalid_std_dev
+```
+
+**Method:** It reads the name from the status table of the C library.
 
 ### `version`
 
-- **In plain words:** Tells you the version of the library.
-- **Call:** `v = ricemath.uncertain.version()`
-- **Inputs:**
+**In plain words:** Tells you the version of the library.
 
-  | Name | Type | Unit | Meaning | Limits |
-  |---|---|---|---|---|
-  | (none) | | | | |
+**Call:** `v = ricemath.uncertain.version()`
 
-- **Result:** A character vector with the library version.
-- **Errors:** `ricemath:uncertain:invalid_argument`: you passed an argument.
-- **Example:**
+**Inputs:**
 
-  ```matlab
-  fprintf('%s\n', ricemath.uncertain.version());
-  ```
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| (none) | | | | |
 
-  ```text
-  0.1.1
-  ```
+**Result:** A character vector with the library version.
 
-- **Method:** It reads the version string of the C library.
+**Errors:** `ricemath:uncertain:invalid_argument`: you passed an argument.
+
+**Example:**
+
+```matlab
+fprintf('%s\n', ricemath.uncertain.version());
+```
+
+```text
+0.1.1
+```
+
+**Method:** It reads the version string of the C library.
 
 ## Errors
 
