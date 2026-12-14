@@ -14,3 +14,4 @@ The writable cache resolved the Node failure. C smoke, Node package examples, an
 Go build, formatting, and static analysis pass with zero issues. Race-detector tests are running before the Perl distribution checks.
 Go tests and cross-builds pass, but the gate stopped when the launcher git shim returned non-tar output for git archive. Checking the system git read-only archive command before rerunning.
 System git successfully produces the expected archive. Rerunning the full gate with system git for read-only commands and a writable npm cache.
+- 2026-12-14T18:15:49Z launcher: no commit for 60 s; 668 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/13-mc.t, perl/t/fixtures/mc.rs.txt.
