@@ -34,3 +34,4 @@ The gate is rerunning with native read-only Git calls and a temporary npm cache.
 The third gate run continues through cached Rust checks. Both observed environment failures have been addressed without source changes.
 The third gate run passed the validation report and no_std checks and reached SIMD tests. The implemented POD and portable test remain unchanged and independently green.
 ARM checks passed again and the gate is running Monte Carlo feature checks. Continuing toward wrapper, Perl, and standalone-distribution validation.
+The third gate run passed npm packaging and WebAssembly checks and reached Go race tests. Native Git will be used for the upcoming standalone archive step.
