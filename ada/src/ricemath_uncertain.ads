@@ -42,7 +42,12 @@ is
       end case;
    end record;
 
-   function Error_Text (Item : Error) return String;
+   --  Leave room for the function-error prefix in an Ada String.
+   function Error_Text (Item : Error) return String
+   with
+     Pre =>
+       (if Item.Kind = Function_Error
+        then Item.Message_Length <= Natural'Last - 16);
 
    type Var_Id is private;
 private
