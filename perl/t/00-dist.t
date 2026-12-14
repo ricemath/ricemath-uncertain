@@ -7,6 +7,7 @@ use Carp qw(croak);
 use File::Find;
 use File::Spec;
 use FindBin;
+use version ();
 
 my $root          = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $manifest_file = File::Spec->catfile( $root, 'MANIFEST' );
@@ -33,15 +34,51 @@ is( [ sort @found ], [ sort @listed ], 'MANIFEST lists every file of perl/ and n
 ok( -e File::Spec->catfile( $root, $_ ), "listed file exists: $_" ) for @listed;
 
 my $cargo = File::Spec->catfile( $root, File::Spec->updir, 'Cargo.toml' );
-open my $cfh, '<', $cargo or croak "cannot open $cargo: $!";
 my $cargo_version;
-while ( my $line = <$cfh> ) {
-    if ( $line =~ m{\A version \s* = \s* "([^"]+)"}x ) { $cargo_version = $1; last }
+if ( -e $cargo ) {
+    open my $cfh, '<', $cargo or croak "cannot open $cargo: $!";
+    while ( my $line = <$cfh> ) {
+        if ( $line =~ m{\A version \s* = \s* "([^"]+)"}x ) { $cargo_version = $1; last }
+    }
+    close $cfh;
 }
-close $cfh;
+
+sub slurp_raw {
+    my ($path) = @_;
+    open my $in, '<:raw', $path or croak "cannot open $path: $!";
+    local $/ = undef;
+    my $text = <$in>;
+    close $in or croak "cannot close $path: $!";
+    return $text;
+}
+
+# Given a repository checkout, when a bundled fixture is compared, then it equals its source.
+my $repo       = File::Spec->catdir( $root, File::Spec->updir );
+my %source_dir = (
+    'cases_arith.json' => 'tools/oracle',
+    'cases_math.json'  => 'tools/oracle',
+    'core-spec.md'     => 'docs',
+    'monte-carlo.md'   => 'docs',
+    'mc.rs'            => 'src',
+);
+my $fixture_dir = File::Spec->catdir( $root, 't', 'fixtures' );
+if ( -e $cargo ) {
+    opendir my $dh, $fixture_dir or croak "cannot open $fixture_dir: $!";
+    my @names = sort grep { !/\A[.]/x } readdir $dh;
+    closedir $dh;
+    for my $name (@names) {
+        my $from = $source_dir{$name} // 'tests/fixtures';
+        my $src  = File::Spec->catfile( $repo, split( m{/}x, $from ), $name );
+        my $copy = File::Spec->catfile( $fixture_dir, $name );
+        ok( slurp_raw($copy) eq slurp_raw($src), "fixture $name equals its source" );
+    }
+}
 
 ok( lives { require Math::RiceMath::Uncertain; }, 'module loads' );
-is( $Math::RiceMath::Uncertain::VERSION, $cargo_version, 'VERSION equals Cargo.toml version' );
+ok( version::is_strict($Math::RiceMath::Uncertain::VERSION), 'VERSION is a strict version' );
+if ( defined $cargo_version ) {
+    is( $Math::RiceMath::Uncertain::VERSION =~ s/\Av//xr, $cargo_version =~ s/\Av//xr, 'VERSION equals Cargo.toml version' );
+}
 
 done_testing;
 

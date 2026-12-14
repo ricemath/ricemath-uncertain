@@ -21,6 +21,9 @@ sub slurp {
     return $text;
 }
 
+plan( skip_all => 'repository checkout required' )
+    if !-e $doc_file || !-e File::Spec->catfile( $root, 'Makefile.PL' );
+
 my $doc  = slurp($doc_file);
 my $code = slurp($script);
 
