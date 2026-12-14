@@ -46,7 +46,7 @@ my $fence  = q{```};
 my $head   = qr{^$fence\x20perl\n}msx;
 my $mark   = qr{^$fence\n\n<!--\hexample\houtput\h-->\n\n$fence\x20text\n}msx;
 my $pair   = qr{$head((?:(?!$fence).)*?)$mark(.*?)^$fence\n}msx;
-while ( $doc =~ m{$pair}g ) {
+while ( $doc =~ m{$pair}gx ) {
     my ( $program, $want_text ) = ( $1, $2 );
     $example_count++;
     open my $run_fh, '-|', $^X, "-I$lib", '-e', $program or croak "cannot run example: $!";
