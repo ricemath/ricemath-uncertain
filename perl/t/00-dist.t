@@ -86,8 +86,8 @@ my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
 if ( -e $cargo ) {
     ok( -e $workflow, 'CPAN workflow exists in repository checkout' );
     my $workflow_text = slurp_raw($workflow);
-    like( $workflow_text, qr{ ^ \s+ tags: \s* \[ 'perl-v\*' \] }mx,
-        'CPAN workflow triggers on perl-v tags' );
+    like( $workflow_text, qr{ ^ \s+ tags: \s* \[ 'v\*' , \s* 'perl-v\*' \] }mx,
+        'CPAN workflow triggers on v and perl-v tags' );
     like( $workflow_text, qr{ ^ \s* workflow_dispatch: \s* $ }mx,
         'CPAN workflow supports manual test runs' );
     like( $workflow_text, qr{ ^ \s* environment: \s* cpan \s* $ }mx,
@@ -97,8 +97,14 @@ if ( -e $cargo ) {
     }mx;
     like( $publish_condition, qr{ github[.]event_name \s* == \s* 'push' }x,
         'CPAN upload requires a push event' );
+    like( $publish_condition, qr{ startsWith \( github[.]ref , \s* 'refs/tags/v' \) }x,
+        'CPAN upload accepts v tags' );
     like( $publish_condition, qr{ startsWith \( github[.]ref , \s* 'refs/tags/perl-v' \) }x,
-        'CPAN upload requires a perl-v tag' );
+        'CPAN upload accepts perl-v tags' );
+    like( $workflow_text, qr{ fastapi[.]metacpan[.]org/v1/release/Math-RiceMath-Uncertain- }x,
+        'CPAN workflow checks MetaCPAN for duplicate releases' );
+    like( $workflow_text, qr{ already \ on \ CPAN ; \ skipping \ upload }x,
+        'CPAN workflow skips an existing release' );
 }
 
 done_testing;
