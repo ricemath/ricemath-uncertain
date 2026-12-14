@@ -41,6 +41,18 @@ for my $i ( 0 .. ( @want > @got ? $#want : $#got ) ) {
     is( $got[$i], $want[$i], 'output line ' . ( $i + 1 ) . ' equals the document' );
 }
 
+my $example_count = 0;
+my $pair = qr{^```perl\n(.*?)^```\n\n<!-- example output -->\n\n```text\n(.*?)^```\n}ms;
+while ( $doc =~ m{$pair}g ) {
+    my ( $program, $want_text ) = ( $1, $2 );
+    $example_count++;
+    open my $run_fh, '-|', $^X, "-I$lib", '-e', $program or croak "cannot run example: $!";
+    my $got_text = do { local $/ = undef; <$run_fh> };
+    ok( close($run_fh), "page example $example_count exits with status 0" );
+    is( $got_text, $want_text, "page example $example_count prints what the page shows" );
+}
+ok( $example_count >= 10, 'the page has an example for each function' );
+
 require Math::RiceMath::Uncertain;
 for my $name (@Math::RiceMath::Uncertain::EXPORT_OK) {
     ok( index( $doc, "`$name`" ) >= 0, "the document names $name" );

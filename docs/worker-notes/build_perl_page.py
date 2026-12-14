@@ -92,7 +92,7 @@ def sec(s):
     if method is None:
         method = re.search(r"\*\*Method:\*\* (.*)", FN.split(f"### {h}\n")[1].split("\n### ")[0]).group(1)
     res = run(code)
-    return (f"### `{h}`\n\n- **In plain words:** {pw}\n- **Call:** {call}\n- **Inputs:**\n\n{inputs}\n- **Result:** {result}\n- **Errors:**\n\n{errors}\n\n"
+    return (f"### `{h}`\n\n**In plain words:** {pw}\n\n- **Call:** {call}\n- **Inputs:**\n\n{inputs}\n- **Result:** {result}\n- **Errors:**\n\n{errors}\n\n"
             f"- **Example:**\n\n```perl\n{code}```\n\n<!-- example output -->\n\n```text\n{res}```\n\n- **Method:** {method}\n")
 
 
