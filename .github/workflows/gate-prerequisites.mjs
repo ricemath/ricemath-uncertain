@@ -376,8 +376,11 @@ function checkSetup(commands, workflow = ciSource, source = gateSource) {
   assert.match(workflow, /toolchain: 1\.100\.1/);
   assert.match(workflow, /node-version: '22\.22\.1'/);
   assert.match(workflow, /go-version: '1\.26\.11'/);
+  const workspace = readFileSync(join(repository, 'Cargo.toml'), 'utf8')
+    .match(/^members = \[(.*)\]$/m)[1].match(/[^" ,]+/g);
   const manifests = new Set(['Cargo.toml', ...Array.from(
-    source.matchAll(/--manifest-path ([\w/.-]+Cargo\.toml)/g), match => match[1])]);
+    source.matchAll(/--manifest-path ([\w/.-]+Cargo\.toml)/g), match => match[1])
+    .filter(manifest => !workspace.some(member => manifest === `${member}/Cargo.toml`))]);
   for (const manifest of manifests) {
     readFileSync(join(repository, manifest.replace('Cargo.toml', 'Cargo.lock')));
     const fetch = manifest === 'Cargo.toml' ? 'cargo fetch --locked'
