@@ -424,7 +424,7 @@ def self_test(root: Path) -> list[str]:
         mutations.append(("python/pyo3/Cargo.toml", mutations[1][1]))
         mutations.append((
             "tools/oracle/verify_math_oracles.py",
-            lambda text: text + "\nsubprocess.run(command, check=True)\n",
+            lambda text: text + "\nsubprocess.run([sys.executable, str(ROOT)], check=True)\n",
         ))
         for name, mutate in mutations:
             path = copy / name
