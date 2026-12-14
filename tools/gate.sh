@@ -389,6 +389,9 @@ fi
 # Ada tools are optional. All generated files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"
 export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+step "Ada: missing-tool and Rust-source regression tests"
+node --test ada/tests/gate.mjs
+ada_before=$(git status --porcelain --untracked-files=all --ignored -- ada)
 step "Ada: strict compiler checks"
 if have gprbuild; then
   nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
@@ -411,6 +414,7 @@ if have gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
   nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
   target/ada/bin/run_tests
 else printf 'SKIPPED: AUnit\n'; fi
+[ "$ada_before" = "$(git status --porcelain --untracked-files=all --ignored -- ada)" ] || fail "Ada build changed the source tree"
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
