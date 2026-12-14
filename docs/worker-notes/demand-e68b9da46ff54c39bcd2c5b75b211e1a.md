@@ -35,3 +35,4 @@ Full gate Perl checks pass: 48,245 in-repository assertions and 48,174 unpacked-
 MATLAB checks and all 30 Excel Node tests pass. The final gate is running XLL build and lint checks.
 The gate passed XLL build/lint, then Wine could not write its server directory under /run/user/1000. Will supply a writable temporary XDG_RUNTIME_DIR; all Perl acceptance tests pass.
 Rerunning the complete gate with a writable runtime directory, writable npm cache, and system git. The remaining blocker was Wine environment setup, not repository code.
+- 2026-12-14T18:31:57Z launcher: no commit for 60 s; 1635 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/12-uncertain.t, perl/t/13-mc.t, perl/t/14-fixed.t, perl/t/fixtures/mc.rs.txt, perl/t/lib/Fixture.pm.
