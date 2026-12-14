@@ -31,4 +31,25 @@ for my $kind ( keys %messages ) {
 }
 1;
 
-=for comment API documentation: Math::RiceMath::Uncertain.
+=head1 NAME
+
+Math::RiceMath::Uncertain::Error - error objects for uncertainty calculations
+
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Uncertain qw(UncertainError);
+    my $err = UncertainError()->new('InvalidStdDev');
+
+=head1 DESCRIPTION
+
+Defines library error objects. See L<Math::RiceMath::Uncertain/ERRORS> for fields and causes.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0
+
+=cut
