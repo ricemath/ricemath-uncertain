@@ -21,3 +21,4 @@ The full gate passed its remaining Rust Monte Carlo checks. Perl and CPAN packag
 The full gate again passed npm and WebAssembly checks and is running Go race tests. The read-only archive check now uses the verified system Git.
 System Git fixed the standalone Go archive check. The gate passed 197 Python tests and is progressing through wheel, Perl, and final checks.
 Python wheel tests passed. The full gate passed Perl syntax, podchecker, perlcritic, and perltidy and is running the Perl suite before the tarball and final checks.
+The full gate passed all 48,314 Perl assertions and is testing the unpacked CPAN distribution. No source changes were required during verification.
