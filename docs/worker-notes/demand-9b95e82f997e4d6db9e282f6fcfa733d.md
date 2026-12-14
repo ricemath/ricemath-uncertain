@@ -17,3 +17,4 @@ The second gate run passed npm, wasm, and Go tests, but the launcher git shim pr
 System Git produces a valid archive. The full gate is rerunning with /usr/bin earlier on PATH; focused Perl suite and tarball checks also run directly from the gate commands.
 The direct Perl suite passed distribution and arithmetic checks. The full gate continues with system Git and writable npm cache; the reduced patch stays below the net-line budget.
 The direct Perl suite passed 48,314 assertions. The unpacked CPAN tarball passed 48,234 assertions, including t/22-pod.t without skipping; the full repository gate remains in progress.
+The full gate passed its remaining Rust Monte Carlo checks. Perl and CPAN package verification are already green in the direct run; I am waiting for the complete gate marker.
