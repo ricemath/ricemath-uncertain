@@ -34,3 +34,4 @@ All 48,314 Perl assertions passed again in the final gate. The tarball tests are
 The final gate tarball passed 48,234 assertions including t/22-pod.t without skipping. MATLAB passed, and the gate reached Excel and XLL.
 All 30 Excel tests passed with the intended Node runtime. Only XLL build, lint, and harness checks remain before the final marker.
 The XLL cross-build passed. XLL lint is processing its final source before the harness test; no new failures have appeared.
+Every gate step before the final Wine harness passed. Wine failed to create /run/user/1000/wine on the read-only filesystem; I am testing XDG_RUNTIME_DIR in /tmp before the final full rerun.
