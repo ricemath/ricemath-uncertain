@@ -17,3 +17,5 @@ The gate passed alloc tests, Rust documentation checks, and the microcontroller 
 SIMD and forced-scalar tests passed. The full gate is checking ARM cross-compilation next; the requested Perl checks are complete.
 ARM compilation and its first emulated test group passed. Remaining gate checks continue; no task changes are pending.
 The full gate continues through its Rust variants without failure. The patch remains limited to POD, the new documentation test, MANIFEST, and this required worker note.
+The gate passed C smoke tests, C examples, and the WebAssembly no_std build. It is checking language wrappers; no task-specific issues remain.
+The first full gate stopped at npm pack because the home npm cache is read-only. I will rerun the unchanged gate with npm_config_cache in /tmp and npm offline mode enabled; this needs no repository configuration change.
