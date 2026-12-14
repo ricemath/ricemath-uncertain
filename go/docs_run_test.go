@@ -32,11 +32,11 @@ func runGoProgram(t *testing.T, name, source string) string {
 		t.Fatal(err)
 	}
 	defer func() {
-		if err := os.RemoveAll(dir); err != nil {
-			t.Error(err)
+		if cleanupErr := os.RemoveAll(dir); cleanupErr != nil {
+			t.Error(cleanupErr)
 		}
 	}()
-	if err := os.WriteFile(dir+"/main.go", []byte(source), 0o600); err != nil {
+	if err = os.WriteFile(dir+"/main.go", []byte(source), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("go", "run", ".")

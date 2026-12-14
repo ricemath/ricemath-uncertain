@@ -48,7 +48,9 @@ func fixedComponents[T Float](t *testing.T, c *fixture.Case, convert func(float6
 		for j, v := range c.Covariance[i] {
 			cov[i][j] = convert(v)
 		}
-		units[i], _ = InputN[T](4, i, nom[i], 1)
+		var err error
+		units[i], err = InputN[T](4, i, nom[i], 1)
+		check(t, err == nil, err)
 	}
 	inputs, ok := CorrelatedN(nom, cov)
 	check(t, ok, c.ID)
