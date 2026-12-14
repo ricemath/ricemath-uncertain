@@ -29,3 +29,4 @@ Go analyzers reported zero issues. The gate is running Go race tests and benchma
 Go race tests and benchmarks passed. Cross-platform Go builds are running; the task patch has needed no changes during validation.
 The gate is still running cross-platform Go builds with no new failure output. Waiting for the required full-gate completion marker.
 The rerun passed npm and Go checks but stopped at the standalone Go check because git archive did not produce a readable tar stream. Diagnosing the checkout Git tool before deciding whether a complete gate can run here.
+The checkout Git shim returns a truncated 12 KiB archive; native /usr/bin/git returns the full 1,996,800-byte archive. Rerunning the unchanged gate with native Git for its read-only calls and the temporary npm cache.
