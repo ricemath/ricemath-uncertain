@@ -1,5 +1,10 @@
 //! Each example of docs/c-api.md is compiled, run, and compared with the block after it.
-#![expect(clippy::expect_used, clippy::indexing_slicing, clippy::panic)]
+#![expect(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    reason = "a test may panic on a bad page"
+)]
+use core::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -103,8 +108,8 @@ fn page_examples_print_what_the_page_shows() {
             let out = compile_and_run(&dir, &format!("prog{n}"), &format!("{}\n", b.code));
             assert_eq!(out, b.expected, "program {n}");
         } else {
-            source += &format!("static void ex{n}(void) {{\n{}\n}}\n", b.code);
-            main += &format!("puts(\"=== {n}\"); ex{n}();\n");
+            write!(source, "static void ex{n}(void) {{\n{}\n}}\n", b.code).expect("write");
+            writeln!(main, "puts(\"=== {n}\"); ex{n}();\n").expect("write");
             snippets.push(n);
         }
     }
