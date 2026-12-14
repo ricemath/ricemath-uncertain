@@ -230,7 +230,7 @@ test('real workflows have full action pins and the CI runs the gate on pushes an
     assert.ok(ci.includes(`run: ${command}`), command);
   }
   assert.match(ci, /toolchain: 1\.100\.1/);
-  assert.match(ci, /node-version: 22/);
+  assert.match(ci, /node-version: '22\.22\.1'/);
   assert.match(ci, /go-version: '1\.26\.11'/);
 });
 
@@ -344,13 +344,16 @@ function installedArguments(commands) {
   return new Set(commands.filter(line => /(?:apt-get install|npm install|pip install|go install|^cpanm )/.test(line))
     .flatMap(line => line.trim().split(/\s+/)));
 }
-function checkSetup(commands, workflow = ciSource) {
+function checkSetup(commands, workflow = ciSource, source = gateSource) {
   const installed = installedArguments(commands);
   const needs = new Set([...tools, 'qemu-aarch64', 'npm', 'git', 'make', 'tar', 'cp',
     'mktemp', 'basename', 'rm', 'sed', 'mh_style', 'mh_lint', 'mh_metric',
     'octave', 'mkoctfile', 'eslint', 'prettier', 'x86_64-w64-mingw32-gcc', 'wine', 'cpanm']);
-  for (const match of gateSource.matchAll(/for tool in ([^;]+); do\s*(?:require_tool|if have)/g)) {
+  for (const match of source.matchAll(/for tool in ([^;]+); do\s*(?:require_tool|if have)/g)) {
     for (const tool of match[1].split(/\s+/)) needs.add(tool);
+  }
+  for (const match of source.matchAll(/(?:require_tool|have|command -v) ([\w+.-]+)/g)) {
+    if (match[1] !== 'qemu-aarch64-static') needs.add(match[1]);
   }
   for (const tool of needs) {
     assert.ok(imageTools.has(tool) || (providers[tool] && installed.has(providers[tool])),
@@ -360,9 +363,9 @@ function checkSetup(commands, workflow = ciSource) {
     assert.ok(installed.has(provider), `setup does not install required module ${module}`);
   }
   const targetCommand = commands.find(line => line.startsWith('rustup target add ')) ?? '';
-  const neededTargets = new Set([...targets, ...gateSource.matchAll(/--target ([\w-]+)/g)].map(
+  const neededTargets = new Set([...targets, ...source.matchAll(/--target ([\w]+-[\w-]+)/g)].map(
     item => typeof item === 'string' ? item : item[1]));
-  neededTargets.add(gateSource.match(/XLL_TARGET=([\w-]+)/)[1]);
+  neededTargets.add(source.match(/XLL_TARGET=([\w-]+)/)[1]);
   for (const target of neededTargets) {
     assert.ok(targetCommand.split(/\s+/).includes(target), `setup does not install Rust target ${target}`);
   }
@@ -374,7 +377,7 @@ function checkSetup(commands, workflow = ciSource) {
   assert.match(workflow, /node-version: '22\.22\.1'/);
   assert.match(workflow, /go-version: '1\.26\.11'/);
   const manifests = new Set(['Cargo.toml', ...Array.from(
-    gateSource.matchAll(/--manifest-path ([\w/.-]+Cargo\.toml)/g), match => match[1])]);
+    source.matchAll(/--manifest-path ([\w/.-]+Cargo\.toml)/g), match => match[1])]);
   for (const manifest of manifests) {
     readFileSync(join(repository, manifest.replace('Cargo.toml', 'Cargo.lock')));
     const fetch = manifest === 'Cargo.toml' ? 'cargo fetch --locked'
@@ -413,5 +416,17 @@ for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
 for (const fetch of setupCommands.filter(line => line.startsWith('cargo fetch '))) {
   test(`setup without ${fetch} is rejected`, () => {
     assert.throws(() => checkSetup(setupCommands.filter(line => line !== fetch)), /setup does not fetch .*Cargo.lock/);
+  });
+}
+
+// Given a new unknown gate tool, when setup coverage runs, then it fails by name.
+test('a new gate tool must have a setup provider', () => {
+  assert.throws(() => checkSetup(setupCommands, ciSource,
+    gateSource + '\nrequire_tool new-gate-tool\n'), /required tool new-gate-tool/);
+});
+for (const [module, provider] of Object.entries(moduleProviders)) {
+  test(`setup without module ${module} is rejected`, () => {
+    const changed = setupCommands.map(line => line.split(/\s+/).filter(word => word !== provider).join(' '));
+    assert.throws(() => checkSetup(changed), /setup does not install required (tool|module)/);
   });
 }
