@@ -11,3 +11,4 @@ Host SIMD tests passed. The gate is now exercising AArch64 tests under emulation
 The full gate reached Node tests, then npm pack failed on the read-only default npm cache. Rerunning with a writable temporary npm cache; this needs no project change.
 The gate rerun passes lint and host tests again with the writable npm cache configured; AArch64 checks are running.
 The writable cache resolved the Node failure. C smoke, Node package examples, and wasm fixture replay pass; the gate has reached Go checks.
+Go build, formatting, and static analysis pass with zero issues. Race-detector tests are running before the Perl distribution checks.
