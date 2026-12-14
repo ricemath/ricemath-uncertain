@@ -24,7 +24,7 @@ sub slurp {
 my $doc  = slurp($doc_file);
 my $code = slurp($script);
 
-my ($perl_block) = $doc =~ m{^```perl\n(.*?)^```\n}msx;
+my ($perl_block) = $doc =~ m{example[.]pl`[.]\n\n```perl\n(.*?)^```\n}msx;
 is( $perl_block, $code, 'the perl block of the document equals the script' );
 
 my $marker = '<!-- expected output of perl/examples/example.pl -->';
@@ -40,6 +40,21 @@ my @got  = split /\n/x, $output;
 for my $i ( 0 .. ( @want > @got ? $#want : $#got ) ) {
     is( $got[$i], $want[$i], 'output line ' . ( $i + 1 ) . ' equals the document' );
 }
+
+my $example_count = 0;
+my $fence         = q{```};
+my $head          = qr{^${fence}perl\n}msx;
+my $mark          = qr{^$fence\n\n<!--\hexample\houtput\h-->\n\n${fence}text\n}msx;
+my $pair          = qr{$head((?:(?!$fence).)*?)$mark(.*?)^$fence\n}msx;
+while ( $doc =~ m{$pair}gx ) {
+    my ( $program, $want_text ) = ( $1, $2 );
+    $example_count++;
+    open my $run_fh, '-|', $^X, "-I$lib", '-e', $program or croak "cannot run example: $!";
+    my $got_text = do { local $/ = undef; <$run_fh> };
+    ok( close($run_fh), "page example $example_count exits with status 0" );
+    is( $got_text, $want_text, "page example $example_count prints what the page shows" );
+}
+ok( $example_count >= 10, 'the page has an example for each function' );
 
 require Math::RiceMath::Uncertain;
 for my $name (@Math::RiceMath::Uncertain::EXPORT_OK) {
