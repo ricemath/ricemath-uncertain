@@ -1,0 +1,64 @@
+name: CPAN
+# A perl-v<version> tag publishes after the standalone distribution passes.
+# A manual run tests the distribution and never publishes it.
+on:
+  push:
+    tags: ['perl-v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    name: build and test distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Test2::V0
+        run: cpanm --notest Test2::V0
+      - name: Build distribution
+        working-directory: perl
+        run: perl Makefile.PL && make distcheck && make dist
+      - name: Test the standalone tarball
+        shell: bash
+        run: |
+          archive=$(find perl -maxdepth 1 -name 'Math-RiceMath-Uncertain-*.tar.gz' -print -quit)
+          test -n "$archive"
+          temp_dir=$(mktemp -d)
+          tar -xzf "$archive" -C "$temp_dir"
+          cd "$temp_dir"/*
+          perl Makefile.PL
+          make test
+      - name: Upload distribution artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cpan-dist
+          path: perl/Math-RiceMath-Uncertain-*.tar.gz
+          if-no-files-found: error
+  publish:
+    name: publish to CPAN
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/perl-v')
+    runs-on: ubuntu-latest
+    environment: cpan
+    steps:
+      - name: Download distribution artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: cpan-dist
+          path: dist
+      - name: Install CPAN::Uploader
+        run: cpanm --notest CPAN::Uploader
+      - name: Check the tag version
+        shell: bash
+        run: |
+          tag_version=${GITHUB_REF_NAME#perl-v}
+          archive_version=$(basename dist/Math-RiceMath-Uncertain-*.tar.gz .tar.gz | sed 's/^Math-RiceMath-Uncertain-//; s/^v//')
+          if [ "$tag_version" != "$archive_version" ]; then
+            echo "tag version $tag_version does not match archive version $archive_version" >&2
+            exit 1
+          fi
+      - name: Upload to CPAN
+        run: cpan-upload -u "$PAUSE_USER" -p "$PAUSE_PASSWORD" dist/Math-RiceMath-Uncertain-*.tar.gz
+        env:
+          PAUSE_USER: ${{ secrets.PAUSE_USER }}
+          PAUSE_PASSWORD: ${{ secrets.PAUSE_PASSWORD }}

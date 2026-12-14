@@ -82,6 +82,21 @@ if ( defined $cargo_version ) {
     is( $Math::RiceMath::Uncertain::VERSION =~ s/\Av//xr, $cargo_version =~ s/\Av//xr, 'VERSION equals Cargo.toml version' );
 }
 
+my $workflow = File::Spec->catfile( $repo, '.github', 'workflows', 'cpan.yml' );
+if ( -e $cargo ) {
+    ok( -e $workflow, 'CPAN workflow exists in repository checkout' );
+    my $workflow_text = slurp_raw($workflow);
+    like( $workflow_text, qr/^\s+tags:\s*\['perl-v\*'\]/m,
+        'CPAN workflow triggers on perl-v tags' );
+    like( $workflow_text, qr/^\s*workflow_dispatch:\s*$/m,
+        'CPAN workflow supports manual test runs' );
+    like( $workflow_text, qr/^\s*environment:\s*cpan\s*$/m,
+        'CPAN publish uses the cpan environment' );
+    like( $workflow_text,
+        qr/^\s*if:\s*github[.]event_name\s*==\s*'push'\s*&&\s*startsWith\(github[.]ref,\s*'refs\/tags\/perl-v'\)/m,
+        'CPAN upload is gated on perl-v tag pushes' );
+}
+
 done_testing;
 
 1;
