@@ -228,7 +228,42 @@ mod tests {
 
     #[test]
     fn detected_reports_the_cpu() {
-        assert_eq!(detected(), std::is_x86_feature_detected!("avx2"));
+        let available = std::is_x86_feature_detected!("avx2");
+        if std::env::var_os("UNCERTAIN_TEST_DETECTION_CHILD").is_some() {
+            assert_eq!(detected(), available);
+            return;
+        }
+        // Capture the helper's notice, including when a runner masks AVX2 support.
+        let runner =
+            std::env::var("CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER").unwrap_or_default();
+        let exe = std::env::current_exe().unwrap();
+        let mut words = runner.split_whitespace();
+        let mut child = match words.next() {
+            Some(first) => {
+                let mut command = std::process::Command::new(first);
+                command.args(words).arg(exe);
+                command
+            }
+            None => std::process::Command::new(exe),
+        };
+        let path = module_path!().split_once("::").map_or("", |(_, m)| m);
+        let name = std::format!("{path}::detected_reports_the_cpu");
+        let out = child
+            .args([name.as_str(), "--exact", "--nocapture"])
+            .env("UNCERTAIN_TEST_DETECTION_CHILD", "1")
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "{out:?}");
+        assert!(stdout.contains("1 passed"), "{stdout}");
+        assert_eq!(stdout.contains("SKIPPED: no avx2"), !available);
+    }
+
+    #[test]
+    fn with_bits_treats_repeated_positions_as_a_set() {
+        assert_eq!(with_bits(&[]), 0);
+        assert_eq!(with_bits(&[0, 0]), 1);
+        assert_eq!(with_bits(&[63, 0, 63, 0]), (1_u64 << 63) | 1);
     }
 
     /// xorshift64 with shifts 13, 7, 17 is linear over GF(2): each step is a symmetric
