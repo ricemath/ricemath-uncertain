@@ -25,3 +25,4 @@ The full gate passed all 48,314 Perl assertions and is testing the unpacked CPAN
 The gate passed Perl, the tarball, and MATLAB, but /usr/bin-first PATH selected Node without TypeScript support. I will preserve the original PATH and export a system-Git shell function for the read-only archive operation.
 The final gate run preserves the TypeScript-capable Node and uses only a system-Git function plus a writable npm cache. Submodule descriptions now point directly to their matching public reference sections.
 The final gate rerun is progressing through core tests with the intended Node and Git executables. The change remains POD-only apart from the required work record.
+The final gate passed core and documentation tests and reached ARM SIMD checks. No new failures have appeared.
