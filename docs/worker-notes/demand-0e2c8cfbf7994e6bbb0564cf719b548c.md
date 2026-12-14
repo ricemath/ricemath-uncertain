@@ -1,0 +1,1 @@
+- Plan: tests and 59 tested examples already exist (tests/doc_examples.rs). README.md was never rewritten (cause of 'tests only' review fail). I generate README.md from functions.md + src signatures + example outputs; then update readme_for_users.rs, PROVENANCE.md.
