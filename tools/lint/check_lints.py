@@ -421,10 +421,12 @@ def self_test(root: Path) -> list[str]:
                 lambda text: text.replace('#[cfg(feature = "simd")]\n', ""),
             ),
         ])
-        mutations.append(("python/pyo3/Cargo.toml", mutations[1][1]))
-        mutations.append((
-            "tools/oracle/verify_math_oracles.py",
-            lambda text: text + "\nsubprocess.run([sys.executable, str(ROOT)], check=True)\n",
+        mutations.extend((
+            ("python/pyo3/Cargo.toml", mutations[1][1]),
+            (
+                "tools/oracle/verify_math_oracles.py",
+                lambda text: text + "\nsubprocess.run([sys.executable, str(ROOT)], check=True)\n",
+            ),
         ))
         for name, mutate in mutations:
             path = copy / name
