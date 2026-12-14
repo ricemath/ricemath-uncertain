@@ -22,6 +22,9 @@ function test_docs(document)
             code = strjoin(fenced_block(document(index:end), 'matlab'), "\n");
             after = index + numel(strsplit(code, "\n")) + 2;
             next = after + find(~cellfun(@isempty, document(after:end)), 1) - 1;
+            if strcmp(document{next}, 'Its output:')
+                next = next + 1 + find(~cellfun(@isempty, document(next + 1:end)), 1) - 1;
+            end
             if strcmp(document{next}, '```text')
                 check_example(code, fenced_block(document(next:end), 'text'));
                 count = count + 1;
