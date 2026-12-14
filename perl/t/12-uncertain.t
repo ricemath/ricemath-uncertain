@@ -2,6 +2,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use POSIX      ();
@@ -93,11 +94,13 @@ for my $s ( 0.3, 1e-200, 1e200 ) {
 # Given both committed oracle routes, when special functions run, then Rust tolerances hold.
 sub replay_math {
     my ($route) = @_;
-    open my $cfh, '<', "$FindBin::Bin/../../tools/oracle/cases_math.json" or croak $!;
+    open my $cfh, '<', File::Spec->catfile( $FindBin::Bin, 'fixtures', 'cases_math.json' )
+        or croak $!;
     my $cases = decode_json( do { local $/ = undef; <$cfh> } )->{cases};
     close $cfh;
     ## no critic (InputOutput::RequireBriefOpen) -- Stream oracle rows while replaying them.
-    open my $fh, '<', "$FindBin::Bin/../../tests/fixtures/math_$route.jsonl" or croak $!;
+    open my $fh, '<', File::Spec->catfile( $FindBin::Bin, 'fixtures', "math_$route.jsonl" )
+        or croak $!;
     my $header = decode_json( scalar <$fh> );
     while ( my $line = <$fh> ) {
         my $r = decode_json($line);
