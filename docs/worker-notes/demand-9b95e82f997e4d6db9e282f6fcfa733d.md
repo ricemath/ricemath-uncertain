@@ -14,3 +14,4 @@ The gate is still validating feature combinations. All task-specific checks rema
 - 2026-12-14T21:32:33Z launcher: no commit for 60 s; 548 s elapsed. Files changed so far: docs/worker-notes/demand-9b95e82f997e4d6db9e282f6fcfa733d.md, perl/MANIFEST, perl/lib/Math/RiceMath/Uncertain.pm, perl/lib/Math/RiceMath/Uncertain/Error.pm, perl/lib/Math/RiceMath/Uncertain/Fixed.pm, perl/lib/Math/RiceMath/Uncertain/Mc.pm, perl/lib/Math/RiceMath/Uncertain/Uncertain.pm, perl/t/22-pod.t.
 The gate passed host no_std checks and is testing alloc without std. All requested documentation and standalone distribution behavior is implemented and verified.
 The gate passed alloc tests, Rust documentation checks, and the microcontroller target build. It has reached SIMD validation; no fixes have been required.
+SIMD and forced-scalar tests passed. The full gate is checking ARM cross-compilation next; the requested Perl checks are complete.
