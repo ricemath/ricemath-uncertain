@@ -9,3 +9,4 @@ The full Perl run has passed the arithmetic, Monte Carlo, and fixed-input replay
 The repository Perl suite passed all 48,314 assertions in 42 seconds. The unpacked tarball and full gate continue; no task-specific failure has occurred.
 The unpacked CPAN distribution passed make test: 48,234 assertions in 36 seconds. t/22-pod.t passed without skipping; only the two existing repository-only tests skipped as designed.
 Waiting for the complete offline project gate; the documentation and distribution checks have passed independently.
+The complete gate continues through Rust tests and alternate build modes. No implementation or fixture changes were needed for this documentation task.
