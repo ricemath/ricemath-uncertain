@@ -5,3 +5,4 @@ I will keep executable library code unchanged and verify the focused tests and g
 Read the plan, packaging checks, guide, and implementation; the explicit section list has 15 headings, so I will test all 15. The implementation resolves guide differences about Monte Carlo agreement.
 Expanded the main and submodule POD and added t/22-pod.t. The focused test passes all 59 assertions and perlcritic passes. Recounted the headings: the explicit list has 13, and the test uses that exact list.
 Perlcritic and perltidy pass for all modified modules and the new test. Checked that module executable code is unchanged. The full Perl suite and project gate are running.
+The full Perl run has passed the arithmetic, Monte Carlo, and fixed-input replays. A separate unpacked-tarball run is checking Makefile.PL and make test; the full gate has reached C lint.

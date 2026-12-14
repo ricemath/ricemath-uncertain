@@ -222,7 +222,7 @@ C<NotPositiveSemidefinite> for an invalid matrix. It can throw C<VarIdExhausted>
 
 C<erf($value)> calculates the error function and carries its uncertainty.
 The input is a dimensionless C<Uncertain> object with any real nominal.
-The result is an C<Uncertain> object.
+The result is a C<Uncertain> object.
 It throws no library error. NaN inputs can give NaN results or uncertainty.
 
     my $r = erf( Uncertain()->new( 2, 0.5 ) );
@@ -232,7 +232,7 @@ It throws no library error. NaN inputs can give NaN results or uncertainty.
 
 C<erfc($value)> calculates one minus the error function and carries its uncertainty.
 The input is a dimensionless C<Uncertain> object with any real nominal.
-The result is an C<Uncertain> object.
+The result is a C<Uncertain> object.
 It throws no library error. NaN inputs can give NaN results or uncertainty.
 
     my $r = erfc( Uncertain()->new( 2, 0.5 ) );
@@ -243,7 +243,7 @@ It throws no library error. NaN inputs can give NaN results or uncertainty.
 C<gamma($value)> extends the factorial to real numbers and carries uncertainty.
 The input is a dimensionless C<Uncertain> object.
 Its nominal must not be zero or a negative whole number for a finite defined value.
-The result is an C<Uncertain> object.
+The result is a C<Uncertain> object.
 It throws no library error. Outside the domain, results can be NaN or infinite.
 An undefined active derivative gives NaN uncertainty.
 
@@ -279,7 +279,7 @@ Use the numeric fields C<samples>, C<mean>, C<std_dev>, C<low>, and C<high>.
 Normally, obtain this object from C<monte_carlo>.
 
 C<$mc-E<gt>agrees_with($linear, $rel_tol)> compares standard deviations only.
-C<$linear> must be an C<Uncertain> object. Use a nonnegative numeric tolerance.
+C<$linear> must be a C<Uncertain> object. Use a nonnegative numeric tolerance.
 It returns true when the absolute spread difference is at most
 C<$rel_tol * $mc-E<gt>{std_dev}>. Otherwise, it returns false.
 NaN gives false. This method throws no library error for valid arguments.
