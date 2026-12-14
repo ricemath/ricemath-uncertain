@@ -11,6 +11,8 @@ For example, you measure a room that is 4.00 m long, with an error of 0.02 m, an
 Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers. The library works in Rust, and you can use it from other languages.
 
 
+## Install
+
 ```sh
 pip install pyrmathuncertain
 ```
