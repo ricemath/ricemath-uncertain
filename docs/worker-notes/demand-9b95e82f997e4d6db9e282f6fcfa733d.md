@@ -22,3 +22,5 @@ The full gate again passed npm and WebAssembly checks and is running Go race tes
 System Git fixed the standalone Go archive check. The gate passed 197 Python tests and is progressing through wheel, Perl, and final checks.
 Python wheel tests passed. The full gate passed Perl syntax, podchecker, perlcritic, and perltidy and is running the Perl suite before the tarball and final checks.
 The full gate passed all 48,314 Perl assertions and is testing the unpacked CPAN distribution. No source changes were required during verification.
+The gate passed Perl, the tarball, and MATLAB, but /usr/bin-first PATH selected Node without TypeScript support. I will preserve the original PATH and export a system-Git shell function for the read-only archive operation.
+The final gate run preserves the TypeScript-capable Node and uses only a system-Git function plus a writable npm cache. Submodule descriptions now point directly to their matching public reference sections.

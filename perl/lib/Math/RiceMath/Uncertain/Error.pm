@@ -42,7 +42,7 @@ Math::RiceMath::Uncertain::Error - error objects for uncertainty calculations
 
 =head1 DESCRIPTION
 
-See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API and input limits.
+Defines library error objects. See L<Math::RiceMath::Uncertain/ERRORS> for fields and causes.
 
 =head1 AUTHOR
 

@@ -177,7 +177,7 @@ Math::RiceMath::Uncertain::Uncertain - uncertain values with input identities
 
 =head1 DESCRIPTION
 
-See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API and input limits.
+Tracks measured inputs and derivatives. See L<Math::RiceMath::Uncertain/FUNCTIONS> for the API.
 
 =head1 AUTHOR
 

@@ -256,7 +256,7 @@ Math::RiceMath::Uncertain::Fixed - uncertain values with indexed inputs
 
 =head1 DESCRIPTION
 
-See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API and input limits.
+Defines fixed-basis values. See L<Math::RiceMath::Uncertain/UncertainN> for input limits.
 
 =head1 AUTHOR
 
