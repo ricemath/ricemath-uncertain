@@ -154,17 +154,9 @@ await test("Given numeric edge cases, when formatted, then twelve significant di
   assert.equal(formatNumber(-0), "0");
 });
 
-await test("Given README, when read, then the Excel part of the other languages links its document", (): void => {
+await test("Given README, when read, then the Languages line links the Excel document", (): void => {
   const readme = readFileSync(new URL("../../README.md", import.meta.url), "utf8");
-  const link = "[docs/excel.md](docs/excel.md)";
-  assert.equal(readme.split(link).length, 2);
-  const start = readme.indexOf("\n## Other languages\n");
-  const end = readme.indexOf("\n## ", start + 1);
-  assert.notEqual(start, -1);
-  assert.notEqual(end, -1);
-  const part = readme
-    .slice(start, end)
-    .split("\n### ")
-    .find((text) => text.startsWith("Excel (Office add-in)\n"));
-  assert.ok(part?.includes(link));
+  const languages = readme.split("\n").find((line) => line.startsWith("**Languages:**"));
+  const link = "[Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md)";
+  assert.ok(languages?.includes(link));
 });
