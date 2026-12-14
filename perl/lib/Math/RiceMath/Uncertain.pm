@@ -17,7 +17,8 @@ sub Uncertain      { return 'Math::RiceMath::Uncertain::Uncertain' }
 sub UncertainError { return 'Math::RiceMath::Uncertain::UncertainError' }
 1;
 __END__
- =head1 NAME
+
+=head1 NAME
 
 Math::RiceMath::Uncertain - calculate with measured values and their uncertainties
 
@@ -36,12 +37,6 @@ Version v0.1.1.
     printf "covariance: %.2f\n", covariance( $x, $x );
     printf "correlation: %.1f\n", correlation( $x, $x );
 
-This prints:
-
-    x: 2.0 +- 0.5
-    covariance: 0.25
-    correlation: 1.0
-
 =head1 DESCRIPTION
 
 This library calculates with measured values and their standard deviations. It carries
@@ -57,10 +52,6 @@ native floating point.
 Use Perl 5.20 or newer. Install the distribution with:
 
     cpanm Math::RiceMath::Uncertain
-
-For a repository checkout, put C<perl/lib> on the module path:
-
-    perl -Iperl/lib script.pl
 
 =head1 EXPORTS
 
@@ -88,10 +79,6 @@ including infinity or NaN. The standard deviation must be nonnegative and not Na
 accepted. A bad deviation throws C<InvalidStdDev>. Identity exhaustion throws C<VarIdExhausted>.
 Each call creates a new independent input, even with the same numbers.
 
-C<Uncertain()->exact($value)> accepts any number and returns a constant. It has zero uncertainty
-and throws no library error. C<nominal()>, C<std_dev()>, and C<variance()> return numbers. See
-L<Math::RiceMath::Uncertain::Uncertain> for the stored derivatives.
-
     my $x = Uncertain()->new( 4.00, 0.02 );
     printf "%.2f +- %.2f\n", $x->nominal(), $x->std_dev();
 
@@ -105,16 +92,10 @@ returns undef. Reuse an index only for the same input and deviation.
 
 C<exact($n, $value)> returns a constant on that basis. C<correlated($nominals, $cov)> takes the
 arrays described in L</correlated_values>. It returns an array reference of fixed-size values,
-or undef for an invalid matrix. These constructors do not throw library errors. Read values with
-C<nominal>, C<derivatives>, C<std_dev>, and C<variance>. Methods propagate derivatives through
-arithmetic and real math functions. Use radians for angles and dimensionless inputs for
-logarithms and exponentials. Undefined active slopes give NaN uncertainty. Exact values keep
-zero uncertainty. See L<Math::RiceMath::Uncertain::Fixed> for the fixed-basis representation.
+or undef for an invalid matrix. These constructors do not throw library errors.
 
     my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-    my $q = UncertainN()->input( 2, 1, 4, 0.2 );
-    my $h = $p->hypot($q);
-    printf "%.1f +- %.4f\n", $h->nominal(), $h->std_dev();
+    print $p->nominal(), "\n";
 
 =head2 VarId
 
@@ -168,9 +149,7 @@ with one row and column per value. Each entry has the product of the correspondi
 throws no library error for valid objects.
 
     my $x = Uncertain()->new( 2, 0.5 );
-    my $y = Uncertain()->new( 1, 0.1 );
-    my $m = covariance_matrix( [ $x, $y ] );
-    printf "%.2f %.2f\n", @{ $m->[0] };
+    my $m = covariance_matrix( [$x] );
 
 =head2 correlated_values
 
@@ -195,7 +174,6 @@ dimensionless C<Uncertain> object with any real nominal. The result is a C<Uncer
 throws no library error. NaN inputs can give NaN results or uncertainty.
 
     my $r = erf( Uncertain()->new( 2, 0.5 ) );
-    printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 
 =head2 erfc
 
@@ -204,7 +182,6 @@ is a dimensionless C<Uncertain> object with any real nominal. The result is a C<
 object. It throws no library error. NaN inputs can give NaN results or uncertainty.
 
     my $r = erfc( Uncertain()->new( 2, 0.5 ) );
-    printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 
 =head2 gamma
 
@@ -215,7 +192,6 @@ the domain, results can be NaN or infinite. An undefined active derivative gives
 uncertainty.
 
     my $r = gamma( Uncertain()->new( 2, 0.5 ) );
-    printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 
 =head2 monte_carlo
 
@@ -243,13 +219,7 @@ returns a hash-based summary object. It stores the supplied fields without valid
 no library error. Use the numeric fields C<samples>, C<mean>, C<std_dev>, C<low>, and C<high>.
 Normally, obtain this object from C<monte_carlo>.
 
-C<$mc-E<gt>agrees_with($linear, $rel_tol)> compares standard deviations only. C<$linear> must be
-a C<Uncertain> object. Use a nonnegative numeric tolerance. It returns true when the absolute
-spread difference is at most C<$rel_tol * $mc-E<gt>{std_dev}>. Otherwise, it returns false. NaN
-gives false. This method throws no library error for valid arguments.
-
     my $mc = McResult()->new( samples => 3, mean => 0, std_dev => 2, low => -2, high => 2 );
-    print $mc->agrees_with( Uncertain()->new( 0, 2 ), 0.5 ) ? "yes\n" : "no\n";
 
 =head1 ERRORS
 
@@ -259,40 +229,25 @@ C<message> fields and matching accessor methods. String conversion returns the m
 C<new($kind)> constructs a base error. Subclasses infer the kind when omitted. C<throw(@args)>
 constructs and throws an error object.
 
-The subclasses are:
+C<Math::RiceMath::Uncertain::Error::InvalidStdDev>:
+C<Uncertain-E<gt>new> received a negative or NaN deviation.
 
-=over 4
+C<Math::RiceMath::Uncertain::Error::DimensionMismatch>:
+C<correlated_values> received a table with the wrong dimensions.
 
-=item C<Math::RiceMath::Uncertain::Error::InvalidStdDev>
+C<Math::RiceMath::Uncertain::Error::NonFiniteCovariance>:
+C<correlated_values> received an infinite or NaN entry.
 
-C<Uncertain-E<gt>new> received a negative or NaN standard deviation.
+C<Math::RiceMath::Uncertain::Error::NotSymmetric>:
+C<correlated_values> received a table that is not symmetric within tolerance.
 
-=item C<Math::RiceMath::Uncertain::Error::DimensionMismatch>
+C<Math::RiceMath::Uncertain::Error::NotPositiveSemidefinite>:
+C<correlated_values> found a negative residual beyond tolerance,
+an inconsistent zero pivot, or a non-finite intermediate result.
 
-C<correlated_values> received a covariance table with the wrong dimensions.
-
-=item C<Math::RiceMath::Uncertain::Error::NonFiniteCovariance>
-
-A covariance entry is infinity or NaN.
-
-=item C<Math::RiceMath::Uncertain::Error::NotSymmetric>
-
-The covariance table is not symmetric within the matrix tolerance.
-
-=item C<Math::RiceMath::Uncertain::Error::NotPositiveSemidefinite>
-
-The covariance factorization has a negative residual beyond tolerance, an inconsistent zero
-pivot, or a non-finite intermediate result.
-
-=item C<Math::RiceMath::Uncertain::Error::VarIdExhausted>
-
-C<VarId-E<gt>new> cannot allocate another input identity. C<Uncertain-E<gt>new> and
-C<correlated_values> can also throw it.
-
-=back
-
-The four matrix errors above are thrown by C<correlated_values>. C<UncertainN> returns undef for
-invalid constructors. C<monte_carlo> returns NaN fields when covariance cannot be factored.
+C<Math::RiceMath::Uncertain::Error::VarIdExhausted>:
+C<VarId-E<gt>new> cannot allocate another identity.
+C<Uncertain-E<gt>new> and C<correlated_values> can also throw it.
 
 =head1 NUMBER TYPES AND ACCURACY
 
