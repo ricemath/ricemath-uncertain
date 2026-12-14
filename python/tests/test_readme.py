@@ -16,7 +16,9 @@ BLOCKS = BLOCK.findall(README)
 EXAMPLES = [(index, code) for index, (language, code) in enumerate(BLOCKS) if language == "python"]
 SECTIONS = {
     name.strip("`"): body
-    for name, body in re.findall(r"^### ([^\n]+)\n(.*?)(?=^##|\Z)", README, re.MULTILINE | re.DOTALL)
+    for name, body in re.findall(
+        r"^### ([^\n]+)\n(.*?)(?=^##|\Z)", README, re.MULTILINE | re.DOTALL
+    )
 }
 LABELS = (
     "In plain words",
@@ -108,13 +110,16 @@ def test_readme_metadata() -> None:
     assert project["description"].endswith(".")
     assert {"measurement", "uncertainty", "correlation"} <= set(project["keywords"])
     base = "https://github.com/ricemath/ricemath-uncertain"
-    assert project["urls"].items() >= {
-        "Homepage": base,
-        "Documentation": base + "/blob/main/docs/python.md",
-        "Repository": base,
-        "Issues": base + "/issues",
-        "Changelog": base + "/blob/main/CHANGELOG.md",
-    }.items()
+    assert (
+        project["urls"].items()
+        >= {
+            "Homepage": base,
+            "Documentation": base + "/blob/main/docs/python.md",
+            "Repository": base,
+            "Issues": base + "/issues",
+            "Changelog": base + "/blob/main/CHANGELOG.md",
+        }.items()
+    )
     for version in ("3.11", "3.12", "3.13", "3.14"):
         assert f"Programming Language :: Python :: {version}" in project["classifiers"]
     assert not any(item.startswith("License ::") for item in project["classifiers"])

@@ -69,7 +69,8 @@ except InvalidStdDevError as error:
 ```
 
 ```text
-__GENERATE_OUTPUT__
+InvalidStdDevError
+1 invalid_std_dev
 ```
 
 ## Functions
@@ -175,7 +176,7 @@ print(f"{x.nominal:.2f} +/- {x.std_dev:.2f} m")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+4.00 +/- 0.02 m
 ```
 
 **Method:** It stores the value, and gives the value a new identity with derivative 1.
@@ -206,7 +207,7 @@ print(x.nominal, x.std_dev)
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1000.0 0.0
 ```
 
 **Method:** It stores the value with no input identity.
@@ -236,7 +237,7 @@ print(Uncertain(4.0, 0.02).nominal)
 ```
 
 ```text
-__GENERATE_OUTPUT__
+4.0
 ```
 
 **Method:** It returns the stored value.
@@ -266,7 +267,7 @@ print(Uncertain(4.0, 0.02).std_dev)
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.02
 ```
 
 **Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
@@ -296,7 +297,7 @@ print(Uncertain(4.0, 0.02).variance)
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.0004
 ```
 
 **Method:** It is the covariance of the value with itself.
@@ -329,7 +330,7 @@ print((x - x.copy()).std_dev)
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.0
 ```
 
 **Method:** It copies the value and its stored input derivatives.
@@ -362,7 +363,7 @@ print(area.derivative(length))
 ```
 
 ```text
-__GENERATE_OUTPUT__
+8.0
 ```
 
 **Method:** It reads the stored derivative for the input identity.
@@ -393,7 +394,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+2.718282 +/- 0.027183
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -424,7 +425,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+4.000000 +/- 0.027726
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -455,7 +456,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.001001 +/- 0.010010
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -486,7 +487,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.693147 +/- 0.005000
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -517,7 +518,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.009950 +/- 0.009901
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -548,7 +549,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1.000000 +/- 0.000434
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -579,7 +580,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+3.000000 +/- 0.001803
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -610,7 +611,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+2.000000 +/- 0.002500
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -641,7 +642,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+2.000000 +/- 0.000833
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -672,7 +673,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.479426 +/- 0.008776
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -703,7 +704,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.877583 +/- 0.004794
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -734,7 +735,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.546302 +/- 0.012984
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -765,7 +766,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.523599 +/- 0.011547
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -796,7 +797,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1.047198 +/- 0.011547
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -827,7 +828,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.463648 +/- 0.008000
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -858,7 +859,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.521095 +/- 0.011276
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -889,7 +890,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1.127626 +/- 0.005211
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -920,7 +921,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.462117 +/- 0.007864
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -951,7 +952,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.481212 +/- 0.008944
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -982,7 +983,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1.316958 +/- 0.005774
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1013,7 +1014,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.549306 +/- 0.013333
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1046,7 +1047,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+4.000000 +/- 0.010000
 ```
 
 **Method:** It copies the value and changes the sign of the derivatives if the value is negative.
@@ -1078,7 +1079,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+64.000000 +/- 0.960000
 ```
 
 **Method:** It multiplies the uncertainty by n times the value to the power n-1.
@@ -1110,7 +1111,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+2.000000 +/- 0.005000
 ```
 
 **Method:** It uses the derivative n times x to the power n-1.
@@ -1142,7 +1143,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+16.000000 +/- 0.273493
 ```
 
 **Method:** It adds the derivative for the base and the derivative for the exponent.
@@ -1174,7 +1175,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.602060 +/- 0.002171
 ```
 
 **Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
@@ -1206,7 +1207,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.927295 +/- 0.002884
 ```
 
 **Method:** It uses the partial derivatives of the two-argument arc tangent.
@@ -1238,7 +1239,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+5.000000 +/- 0.017088
 ```
 
 **Method:** It uses the partial derivatives of the square root of the sum of squares.
@@ -1269,7 +1270,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.520500 +/- 0.008788
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1300,7 +1301,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.479500 +/- 0.008788
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1331,7 +1332,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+2.000000 +/- 0.018456
 ```
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
@@ -1365,7 +1366,7 @@ print(f"{covariance(x, 2 * x):.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.000800
 ```
 
 **Method:** It sums, over the shared inputs, the two derivatives times the input variance.
@@ -1399,7 +1400,7 @@ print(f"{correlation(x, 2 * x):.6f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1.000000
 ```
 
 **Method:** It divides the covariance by the product of the two standard deviations.
@@ -1430,7 +1431,7 @@ print(covariance_matrix([x, 2 * x]))
 ```
 
 ```text
-__GENERATE_OUTPUT__
+[[0.0004, 0.0008], [0.0008, 0.0016]]
 ```
 
 **Method:** It finds the covariance of each pair.
@@ -1462,7 +1463,7 @@ print(f"{correlation(length, width):.2f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+0.25
 ```
 
 **Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
@@ -1511,7 +1512,7 @@ print(f"{result.mean:.2f} +/- {result.std_dev:.2f}")
 ```
 
 ```text
-__GENERATE_OUTPUT__
+8.00 +/- 0.04
 ```
 
 **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
@@ -1545,7 +1546,7 @@ print(result.agrees_with(2 * x, 0.02))
 ```
 
 ```text
-__GENERATE_OUTPUT__
+True
 ```
 
 **Method:** It compares the absolute difference of the standard deviations with the allowed fraction of the sampled deviation.
@@ -1597,7 +1598,9 @@ except UncertainError as error:
 ```
 
 ```text
-__GENERATE_OUTPUT__
+1
+invalid_std_dev
+invalid_std_dev: standard deviation must be nonnegative and not NaN
 ```
 
 `LibraryNotFoundError` has built-in base `OSError`.
