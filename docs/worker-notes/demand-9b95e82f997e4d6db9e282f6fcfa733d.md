@@ -30,3 +30,4 @@ ARM SIMD checks passed in the final run. The gate continues through feature test
 The final run passed npm, WebAssembly replay, and Go lint. It is running Go race tests before the remaining language checks.
 Go race, cross-build, standalone archive, and Python tests passed in the final run. The current net-line total is 371 including the work notes, below the 400-line budget.
 The final run passed wheel checks and every Perl syntax, POD, critic, and tidy check. The Perl test suite is running before tarball and add-in checks.
+All 48,314 Perl assertions passed again in the final gate. The tarball tests are underway before the MATLAB, Excel, and XLL tail.
