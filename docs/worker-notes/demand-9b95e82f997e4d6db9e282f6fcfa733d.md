@@ -13,3 +13,4 @@ The gate stopped at npm pack because the home npm cache is read-only. I will rer
 The gate rerun is progressing with the writable npm cache; no repository configuration changed. Edited module code is verified identical to the task base.
 The gate rerun passed the cross-platform SIMD checks and continues through the remaining checks. No further source changes are needed.
 The npm cache workaround passed the packed-package test. WebAssembly replay and Go lint also passed; remaining language and standalone CPAN checks are running.
+The second gate run passed npm, wasm, and Go tests, but the launcher git shim produced an invalid tar stream for git archive. I am checking the system Git for this read-only archive operation.
