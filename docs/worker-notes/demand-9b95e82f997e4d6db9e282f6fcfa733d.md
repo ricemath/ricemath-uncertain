@@ -33,3 +33,4 @@ The checkout Git shim returns a truncated 12 KiB archive; native /usr/bin/git re
 The gate is rerunning with native read-only Git calls and a temporary npm cache. No repository configuration was changed for these environment limitations.
 The third gate run continues through cached Rust checks. Both observed environment failures have been addressed without source changes.
 The third gate run passed the validation report and no_std checks and reached SIMD tests. The implemented POD and portable test remain unchanged and independently green.
+ARM checks passed again and the gate is running Monte Carlo feature checks. Continuing toward wrapper, Perl, and standalone-distribution validation.
