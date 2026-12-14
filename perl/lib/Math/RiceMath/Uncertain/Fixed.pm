@@ -259,11 +259,7 @@ Math::RiceMath::Uncertain::Fixed - uncertain values with indexed inputs
 
 =head1 DESCRIPTION
 
-This module defines C<Math::RiceMath::Uncertain::UncertainN>.
-Values carry dense derivative and standard deviation arrays on a fixed basis.
-Reuse an index only for the same input and deviation.
-Invalid input or covariance constructors return undef.
-See L<Math::RiceMath::Uncertain/UncertainN> for constructors and math methods.
+See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API and input limits.
 
 =head1 AUTHOR
 
@@ -271,8 +267,6 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 LICENSE
 
-Copyright (c) 2026 Kevin J. Rice.
-
-MIT OR Apache-2.0
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0
 
 =cut

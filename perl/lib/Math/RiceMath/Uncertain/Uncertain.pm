@@ -180,11 +180,7 @@ Math::RiceMath::Uncertain::Uncertain - uncertain values with input identities
 
 =head1 DESCRIPTION
 
-This module defines uncertain measured values and independent input identities.
-Each new measured input gets a C<Math::RiceMath::Uncertain::VarId>.
-Derived values keep shared identities and first-order derivatives.
-Covariance functions combine their contributions.
-See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API.
+See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API and input limits.
 
 =head1 AUTHOR
 
@@ -192,8 +188,6 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 LICENSE
 
-Copyright (c) 2026 Kevin J. Rice.
-
-MIT OR Apache-2.0
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0
 
 =cut

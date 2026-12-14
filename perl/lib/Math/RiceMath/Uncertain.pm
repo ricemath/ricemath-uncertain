@@ -39,13 +39,9 @@ Version v0.1.1.
 
 =head1 DESCRIPTION
 
-This library calculates with measured values and their standard deviations. It carries
-uncertainty through formulas with first-order derivatives. Values made from the same inputs keep
-their covariance. A Monte Carlo calculation can check the linear result for a nonlinear formula.
-
-The distribution is pure Perl. It has no non-core runtime dependencies. C<Uncertain> tracks
-independent input identities. C<UncertainN> uses a fixed list of indexed inputs. Both use Perl
-native floating point.
+This pure-Perl library propagates measurement uncertainty with first-order derivatives.
+Values from shared inputs keep their covariance. Monte Carlo can check nonlinear formulas.
+There are no non-core runtime dependencies. Values use Perl native floating point.
 
 =head1 INSTALLATION
 
@@ -59,10 +55,10 @@ Nothing is exported by default. Select names from C<@EXPORT_OK>:
 
     use Math::RiceMath::Uncertain qw(Uncertain covariance);
 
-The available names are C<UncertainN>, C<McResult>, C<monte_carlo>, C<VarId>, C<Uncertain>,
-C<UncertainError>, C<covariance>, C<correlation>, C<covariance_matrix>, C<correlated_values>,
-C<erf>, C<erfc>, and C<gamma>. Class name functions take no arguments and return a class name
-string. They do not throw errors. Their constructors can fail as specified below.
+The names are C<UncertainN>, C<McResult>, C<monte_carlo>, C<VarId>, C<Uncertain>,
+C<UncertainError>, C<covariance>, C<correlation>, C<covariance_matrix>,
+C<correlated_values>, C<erf>, C<erfc>, and C<gamma>.
+Class name functions take no arguments. They return class name strings without errors.
 
 =head1 FUNCTIONS
 
@@ -71,153 +67,124 @@ Standard deviations have the units of their values.
 
 =head2 Uncertain
 
-C<Uncertain()> returns C<Math::RiceMath::Uncertain::Uncertain>. Use this class for a measured
-value with independent input identity.
-
-C<Uncertain()->new($nominal, $std_dev)> returns an object. The nominal can be any number,
-including infinity or NaN. The standard deviation must be nonnegative and not NaN. Infinity is
-accepted. A bad deviation throws C<InvalidStdDev>. Identity exhaustion throws C<VarIdExhausted>.
-Each call creates a new independent input, even with the same numbers.
+C<Uncertain()> returns C<Math::RiceMath::Uncertain::Uncertain>, the measured-value class.
+C<new($nominal, $std_dev)> creates an independent object. The nominal can be any number.
+The deviation must be nonnegative and not NaN; infinity is accepted.
+Invalid deviations throw C<InvalidStdDev>. Exhausted identities throw C<VarIdExhausted>.
 
     my $x = Uncertain()->new( 4.00, 0.02 );
-    printf "%.2f +- %.2f\n", $x->nominal(), $x->std_dev();
 
 =head2 UncertainN
 
-C<UncertainN()> returns C<Math::RiceMath::Uncertain::UncertainN>. Use this class for a fixed
-number of indexed inputs. C<input($n, $index, $nominal, $std_dev)> returns an object. Use a
-nonnegative integer basis size C<$n> and an integer index from 0 to C<$n - 1>. The nominal can
-be any number. The deviation must be nonnegative and not NaN. An invalid index or deviation
-returns undef. Reuse an index only for the same input and deviation.
-
-C<exact($n, $value)> returns a constant on that basis. C<correlated($nominals, $cov)> takes the
-arrays described in L</correlated_values>. It returns an array reference of fixed-size values,
-or undef for an invalid matrix. These constructors do not throw library errors.
+C<UncertainN()> returns C<Math::RiceMath::Uncertain::UncertainN>, the indexed-input class.
+C<input($n, $index, $nominal, $std_dev)> returns an object or undef for invalid input.
+Use an integer size C<$n E<gt>= 0> and an index from 0 to C<$n - 1>. Nominals can be any number.
+Deviations must be nonnegative and not NaN. Reuse an index only for the same input and deviation.
+C<exact($n, $value)> makes a constant. C<correlated($nominals, $cov)> uses the matrix rules below.
+It returns an array reference of objects, or undef for invalid matrices. No library errors occur.
 
     my $p = UncertainN()->input( 2, 0, 3, 0.1 );
-    print $p->nominal(), "\n";
 
 =head2 VarId
 
-C<VarId()> returns C<Math::RiceMath::Uncertain::VarId>. C<VarId()->new()> takes no arguments and
-returns an independent input identity. Its C<value> field holds the unsigned integer identity as
-a decimal string. Allocation throws C<VarIdExhausted> when the identity counter is exhausted. An
-ordinary calculation obtains identities through C<Uncertain()->new>.
+C<VarId()> returns C<Math::RiceMath::Uncertain::VarId>, the independent input identity class.
+C<new()> takes no arguments. It returns an object with an unsigned decimal string C<value>.
+It throws C<VarIdExhausted> when the counter is exhausted.
 
     my $id = VarId()->new();
-    print $id->{value}, "\n";
 
 =head2 UncertainError
 
-C<UncertainError()> returns C<Math::RiceMath::Uncertain::UncertainError>. Use it to test the
-base class of a caught error. C<new($kind)> returns an error object for one of the kinds in
-L</ERRORS>. C<kind()> and C<message()> return strings. C<throw($kind)> throws the object. The
-fields are C<kind> and C<message>. Construction does not throw a library error.
+C<UncertainError()> returns C<Math::RiceMath::Uncertain::UncertainError>, the error base class.
+C<new($kind)> takes a kind from L</ERRORS> and returns an object without throwing a library error.
+C<kind()> and C<message()> read string fields. C<throw($kind)> throws the object.
 
-    eval { Uncertain()->new( 1, -1 ); 1 } or do {
-        my $err = $@;
-        if ( ref $err && $err->isa( UncertainError() ) ) {
-            print $err->kind(), ": ", $err->message(), "\n";
-        }
-    };
+    my $err = UncertainError()->new('InvalidStdDev');
 
 =head2 covariance
 
-C<covariance($a, $b)> returns how much two C<Uncertain> values move together. Both arguments
-must be C<Uncertain> objects. There are no further domain limits. The result is a number in the
-units of C<$a> times the units of C<$b>. It sums contributions from shared inputs. Independent
-inputs give zero. NaN contributions can give NaN. It throws no library error for valid objects.
+C<covariance($a, $b)> measures shared input contributions between two C<Uncertain> objects.
+There are no further domain limits. It returns a number in the product of the value units.
+Independent inputs give zero. NaN contributions can give NaN. Valid objects cause no library error.
 
-    my $x = Uncertain()->new( 2, 0.5 );
-    printf "%.2f\n", covariance( $x, $x );
+    my $cov = covariance( Uncertain()->new( 2, 0.5 ), Uncertain()->new( 1, 0.1 ) );
 
 =head2 correlation
 
-C<correlation($a, $b)> returns the scaled covariance of two C<Uncertain> objects. There are no
-further domain limits. The result is a dimensionless number from -1 to 1 for finite valid
-spreads. A value with zero uncertainty gives NaN. NaN contributions can give NaN. It throws no
-library error for valid objects.
+C<correlation($a, $b)> returns scaled covariance for two C<Uncertain> objects.
+There are no further domain limits. The result is dimensionless, from -1 to 1 for finite spreads.
+Zero uncertainty or NaN contributions can give NaN. Valid objects cause no library error.
 
     my $x = Uncertain()->new( 2, 0.5 );
-    printf "%.1f\n", correlation( $x, $x );
+    my $rho = correlation( $x, $x );
 
 =head2 covariance_matrix
 
-C<covariance_matrix($values)> calculates the covariance of every pair. The input is an array
-reference of C<Uncertain> objects. It can be empty. The result is an array reference of rows,
-with one row and column per value. Each entry has the product of the corresponding units. It
-throws no library error for valid objects.
+C<covariance_matrix($values)> calculates every pair's covariance.
+The input is an array reference of C<Uncertain> objects; it can be empty.
+It returns an array reference of rows, with one row and column per value.
+Entries have the product of the value units. Valid objects cause no library error.
 
-    my $x = Uncertain()->new( 2, 0.5 );
-    my $m = covariance_matrix( [$x] );
+    my $m = covariance_matrix( [ Uncertain()->new( 2, 0.5 ) ] );
 
 =head2 correlated_values
 
 C<correlated_values($nominals, $cov)> makes measured values from a covariance table.
-C<$nominals> is an array reference of numbers. It can be empty. C<$cov> is an array reference of
-rows. Its width and height must equal the number of nominals. Entries must be finite. The matrix
-must be symmetric and positive semidefinite. The implementation uses a tolerance of C<1e-12>
-times the largest absolute matrix entry for symmetry and negative residuals.
-
-The result is an array reference of C<Uncertain> objects, one for each nominal. The covariance
-entries have the product of the corresponding value units. It throws C<DimensionMismatch>,
-C<NonFiniteCovariance>, C<NotSymmetric>, or C<NotPositiveSemidefinite> for an invalid matrix. It
-can throw C<VarIdExhausted>.
+Nominals are an array reference of numbers; it can be empty. Covariance is an array of rows.
+Its dimensions must match the nominals. Entries must be finite, symmetric and positive semidefinite.
+Symmetry and negative residuals use tolerance C<1e-12> times the largest absolute entry.
+It returns an array reference of C<Uncertain> objects. Entries have the product of the value units.
+Invalid matrices throw C<DimensionMismatch>, C<NonFiniteCovariance>, C<NotSymmetric>, or
+C<NotPositiveSemidefinite>. Allocation can throw C<VarIdExhausted>.
 
     my $v = correlated_values( [ 1, 2 ], [ [ 0.04, 0.01 ], [ 0.01, 0.09 ] ] );
-    printf "%.2f %.2f\n", $v->[0]->std_dev(), $v->[1]->std_dev();
 
 =head2 erf
 
-C<erf($value)> calculates the error function and carries its uncertainty. The input is a
-dimensionless C<Uncertain> object with any real nominal. The result is a C<Uncertain> object. It
-throws no library error. NaN inputs can give NaN results or uncertainty.
+C<erf($value)> calculates the error function with propagated uncertainty.
+Input is a dimensionless C<Uncertain> object with any real nominal. Output is C<Uncertain>.
+It throws no library error. NaN can give NaN results or uncertainty.
 
     my $r = erf( Uncertain()->new( 2, 0.5 ) );
 
 =head2 erfc
 
-C<erfc($value)> calculates one minus the error function and carries its uncertainty. The input
-is a dimensionless C<Uncertain> object with any real nominal. The result is a C<Uncertain>
-object. It throws no library error. NaN inputs can give NaN results or uncertainty.
+C<erfc($value)> calculates one minus the error function with propagated uncertainty.
+Input is a dimensionless C<Uncertain> object with any real nominal. Output is C<Uncertain>.
+It throws no library error. NaN can give NaN results or uncertainty.
 
     my $r = erfc( Uncertain()->new( 2, 0.5 ) );
 
 =head2 gamma
 
-C<gamma($value)> extends the factorial to real numbers and carries uncertainty. The input is a
-dimensionless C<Uncertain> object. Its nominal must not be zero or a negative whole number for a
-finite defined value. The result is a C<Uncertain> object. It throws no library error. Outside
-the domain, results can be NaN or infinite. An undefined active derivative gives NaN
-uncertainty.
+C<gamma($value)> extends the factorial to real numbers with propagated uncertainty.
+Input is a dimensionless C<Uncertain> object. Output is C<Uncertain>.
+For a finite defined value, the nominal must not be zero or a negative whole number.
+It throws no library error. Outside the domain, results can be NaN or infinite.
+Undefined active derivatives give NaN uncertainty.
 
     my $r = gamma( Uncertain()->new( 2, 0.5 ) );
 
 =head2 monte_carlo
 
-C<monte_carlo($inputs, $f, $samples, $seed)> tries normal draws through a formula. C<$inputs> is
-an array reference of C<Uncertain> objects. It can be empty. C<$f> is a code reference. It takes
-an array reference of plain numbers and returns one number. C<$samples> is a nonnegative
-integer. Use at least 2 for a sample spread. C<$seed> is an unsigned 64-bit integer. This
-function requires 64-bit Perl integers. The same seed gives the same stream. Input correlations
-are preserved.
-
-It returns a C<McResult> object. Fields are C<samples>, C<mean>, C<std_dev>, C<low>, and
-C<high>. The last two fields are nearest-rank 2.5 and 97.5 percent quantiles. The spread uses
-divisor C<samples - 1>. Zero samples or covariance that cannot be factored give NaN summary
-fields. In these cases, the callback is not called. One sample gives NaN spread. It throws no
-library error itself. Callback exceptions propagate unchanged.
+C<monte_carlo($inputs, $f, $samples, $seed)> tries normal draws through a formula.
+Inputs are an array reference of C<Uncertain> objects; it can be empty. Correlations are preserved.
+The callback takes an array reference of numbers and returns one number.
+Use a nonnegative integer sample count and an unsigned 64-bit seed. Perl integers must be 64-bit.
+The same seed gives the same stream. It returns a C<McResult> object.
+Fields are C<samples>, C<mean>, C<std_dev>, C<low>, and C<high>.
+The spread uses divisor C<samples - 1>; quantiles use nearest ranks 2.5 and 97.5 percent.
+Zero samples or covariance that cannot be factored give NaN summary fields without callbacks.
+One sample gives NaN spread. It throws no library error. Callback exceptions propagate unchanged.
 
     my $x = Uncertain()->new( 2, 0.5 );
     my $mc = monte_carlo( [$x], sub { 2 * $_[0][0] }, 1000, 7 );
-    printf "samples=%d mean=%.1f\n", $mc->{samples}, $mc->{mean};
 
 =head2 McResult
 
-C<McResult()> returns C<Math::RiceMath::Uncertain::McResult>. C<McResult()->new(%fields)>
-returns a hash-based summary object. It stores the supplied fields without validation and throws
-no library error. Use the numeric fields C<samples>, C<mean>, C<std_dev>, C<low>, and C<high>.
-Normally, obtain this object from C<monte_carlo>.
+C<McResult()> returns C<Math::RiceMath::Uncertain::McResult>, the summary class.
+C<new(%fields)> returns a hash-based object. It stores supplied fields without validation.
+It throws no library error. Normally, obtain it from C<monte_carlo>.
 
     my $mc = McResult()->new( samples => 3, mean => 0, std_dev => 2, low => -2, high => 2 );
 
@@ -251,19 +218,15 @@ C<Uncertain-E<gt>new> and C<correlated_values> can also throw it.
 
 =head1 NUMBER TYPES AND ACCURACY
 
-Calculations use Perl native floating point, corresponding to 64-bit C<f64> on the supported
-Perl configuration. There is no separate single precision form. C<UncertainN> uses the same
-numeric type. C<exact> means zero input uncertainty. It does not promise exact integer
-arithmetic. Numeric strings use Perl's normal numeric conversion. They do not provide arbitrary
-precision for measurement calculations. Input identities are decimal strings allocated with the
-core C<Math::BigInt> module. Monte Carlo seeds use unsigned 64-bit integers. Preserve the
-integer digits; a floating point conversion can lose low bits of a large seed.
+Values use native floating point (64-bit C<f64> on supported Perl), including C<UncertainN>.
+There is no single precision form. C<exact> means zero uncertainty, not exact integer arithmetic.
+Numeric strings use normal Perl conversion, not arbitrary precision measurement arithmetic.
+Input identities are decimal strings allocated with core C<Math::BigInt>.
+Seeds are unsigned 64-bit integers. Floating conversion can lose their low bits.
 
-The tests replay the Rust reference rows and compare results at their stated tolerances. The
-Perl port follows the same calculation steps. The Monte Carlo generator gives the same integer
-stream as Rust. Host transcendental functions can differ slightly from Rust C<libm> results.
-First-order propagation is a linear approximation near the input. Use Monte Carlo to check a
-formula that is nonlinear over the input spread.
+Tests replay Rust reference rows at their stated tolerances. The calculation steps match Rust.
+The Monte Carlo integer stream matches Rust. Host transcendental results can differ from C<libm>.
+First-order propagation is a local linear approximation. Use Monte Carlo to check nonlinearity.
 
 =head1 SEE ALSO
 

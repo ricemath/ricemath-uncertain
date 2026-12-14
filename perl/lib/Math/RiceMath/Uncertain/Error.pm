@@ -45,10 +45,7 @@ Math::RiceMath::Uncertain::Error - error objects for uncertainty calculations
 
 =head1 DESCRIPTION
 
-This module defines the library error base class and its subclasses.
-Errors store C<kind> and C<message>. Methods of the same names read these fields.
-C<throw> constructs and throws an error object. String conversion gives the message.
-See L<Math::RiceMath::Uncertain/ERRORS> for the kinds and their causes.
+See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API and input limits.
 
 =head1 AUTHOR
 
@@ -56,8 +53,6 @@ Kevin J. Rice E<lt>info@ricemath.comE<gt>
 
 =head1 LICENSE
 
-Copyright (c) 2026 Kevin J. Rice.
-
-MIT OR Apache-2.0
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0
 
 =cut
