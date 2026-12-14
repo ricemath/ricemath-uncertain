@@ -4,3 +4,4 @@ I will preserve executable Perl code and generated fixtures, then run the focuse
 The previous attempt already supplied the POD and standalone test; I condensed class-method detail and reflowed prose while preserving all exported function sections.
 The focused test caught an indented NAME heading introduced by reflow; I corrected it. I also shortened examples and replaced the expanded error list with compact paragraphs.
 All 59 standalone POD checks now pass. The main module is 87 lines shorter with executable code unchanged; the full project gate is running.
+- 2026-12-14T22:00:40Z launcher: no commit for 60 s; 181 s elapsed. Files changed so far: docs/worker-notes/demand-9b95e82f997e4d6db9e282f6fcfa733d.md, perl/MANIFEST, perl/lib/Math/RiceMath/Uncertain.pm, perl/lib/Math/RiceMath/Uncertain/Error.pm, perl/lib/Math/RiceMath/Uncertain/Fixed.pm, perl/lib/Math/RiceMath/Uncertain/Mc.pm, perl/lib/Math/RiceMath/Uncertain/Uncertain.pm, perl/t/22-pod.t.
