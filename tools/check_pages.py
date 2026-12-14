@@ -54,7 +54,7 @@ PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULT
 
 
 def norm(name: str) -> str:
-    """Compare names without case, without underscore, and without a Go New or C rm_uncertain_ prefix."""
+    """Compare names without case, underscore, Go New prefix or C rm_uncertain_ prefix."""
     name = name.replace("`", "").rpartition("::")[2].replace("_", "").lower()
     if name.startswith("rmuncertain") and len(name) > 11:
         name = name[11:]
