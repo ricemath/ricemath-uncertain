@@ -31,3 +31,4 @@ The gate is still running cross-platform Go builds with no new failure output. W
 The rerun passed npm and Go checks but stopped at the standalone Go check because git archive did not produce a readable tar stream. Diagnosing the checkout Git tool before deciding whether a complete gate can run here.
 The checkout Git shim returns a truncated 12 KiB archive; native /usr/bin/git returns the full 1,996,800-byte archive. Rerunning the unchanged gate with native Git for its read-only calls and the temporary npm cache.
 The gate is rerunning with native read-only Git calls and a temporary npm cache. No repository configuration was changed for these environment limitations.
+The third gate run continues through cached Rust checks. Both observed environment failures have been addressed without source changes.
