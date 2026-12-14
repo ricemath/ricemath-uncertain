@@ -4,16 +4,27 @@ import { fileURLToPath } from "node:url";
 import { load, STATUS, UncertainError } from "../../wasm/js/uncertain.js";
 import type { Uncertain } from "../../wasm/js/uncertain.js";
 import { call, setEngine } from "../src/engine.ts";
-import { correlatedValues, correlation, covariance, erf, erfc, gamma } from "../src/functions.ts";
+import {
+  correlatedValues,
+  correlation,
+  covariance,
+  covarianceMatrix,
+  erf,
+  erfc,
+  gamma,
+} from "../src/functions.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
 }
 
-function cell(formula: string, evaluate: () => number | Uncertain): void {
+function cell(formula: string, evaluate: () => number | number[][] | Uncertain): void {
   try {
     const value = evaluate();
-    if (typeof value === "number") {
+    if (Array.isArray(value)) {
+      const rows = value.map((row) => `[${row.map(formatNumber).join(",")}]`);
+      console.log(`${formula} | [${rows.join(",")}]`);
+    } else if (typeof value === "number") {
       console.log(`${formula} | ${formatNumber(value)}`);
     } else {
       try {
@@ -50,6 +61,7 @@ async function main(): Promise<void> {
     cell("=UNCERTAIN.ERF(x)", (): Uncertain => erf(x));
     cell("=UNCERTAIN.ERFC(x)", (): Uncertain => erfc(x));
     cell("=UNCERTAIN.GAMMA(y)", (): Uncertain => gamma(y));
+    cell("=UNCERTAIN.COVARIANCE_MATRIX({x,y})", (): number[][] => covarianceMatrix([x, y]));
     cell("=UNCERTAIN.CORRELATED_VALUES({1},{-1})", (): number => {
       const invalid = correlatedValues([1], [[-1]]);
       for (const value of invalid) value.free();
