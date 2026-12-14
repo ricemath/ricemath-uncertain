@@ -50,7 +50,8 @@ Other languages use the same library through other packages:
 - Python: run `pip install pyrmathuncertain` (release 0.1.1, 2026-12-11). See [the Python page](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md).
 - JavaScript: run `npm install @ricemath/uncertain` (release 0.1.1, 2026-12-11). See [the JavaScript page](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md).
 - Go: no release yet, and `go get` does not work yet. Build from a checkout of this repository. See [docs/go.md](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/go.md).
-- C, Perl, MATLAB and Octave, Excel: in this repository, in no package registry. Build from a checkout. See [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md), [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md), [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) and [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md).
+- Perl: run `cpanm Math::RiceMath::Uncertain`. See [the Perl page](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md).
+- C, MATLAB and Octave, Excel: in this repository, in no package registry. Build from a checkout. See [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md), [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) and [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md).
 
 
 ## Quick start
