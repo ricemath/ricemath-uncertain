@@ -147,10 +147,10 @@ fn propagate_uncertainty_without_alloc_block_1() -> Result<(), &'static str> {
 }
 // ===== README examples
 #[cfg(feature = "alloc")]
-#[allow(unused_qualifications)]
+#[expect(unused_qualifications, reason = "the README examples show full paths")]
 pub(crate) mod readme_examples {
+    use core::cell::RefCell;
     use ricemath_uncertain::UncertainError;
-    use std::cell::RefCell;
 
     thread_local! {
         static OUT: RefCell<String> = const { RefCell::new(String::new()) };
@@ -725,6 +725,7 @@ pub(crate) mod readme_examples {
 
     // example: monte_carlo
     #[cfg(feature = "mc")]
+    #[expect(clippy::unreadable_literal, reason = "the README shows the seed as a date")]
     fn ex_monte_carlo() -> Result<(), UncertainError> {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3)?;
@@ -739,6 +740,7 @@ pub(crate) mod readme_examples {
 
     // example: McResult::agrees_with
     #[cfg(feature = "mc")]
+    #[expect(clippy::unreadable_literal, reason = "the README shows the seed as a date")]
     fn ex_mcresult_agrees_with() -> Result<(), UncertainError> {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3)?;
@@ -749,6 +751,7 @@ pub(crate) mod readme_examples {
     }
 
     // example: quick start result
+    #[expect(clippy::eq_op, reason = "the README shows a value minus itself")]
     fn ex_quick_start_result() -> Result<(), UncertainError> {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5)?;
@@ -765,6 +768,7 @@ pub(crate) mod readme_examples {
     }
 
     // example: quick start error
+    #[expect(clippy::unnecessary_wraps, reason = "every example has the same type")]
     fn ex_quick_start_error() -> Result<(), UncertainError> {
         use ricemath_uncertain::Uncertain;
         match Uncertain::new(10.0, -0.5) {
@@ -781,6 +785,7 @@ pub(crate) mod readme_examples {
         ]
     }
 
+    #[expect(clippy::unit_arg, reason = "some examples return no value")]
     pub(crate) fn entries() -> Vec<Example> {
         let mut all: Vec<Example> = Vec::new();
         all.push(("Uncertain::exp", || ex_uncertain_exp().finish()));
