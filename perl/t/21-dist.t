@@ -20,6 +20,9 @@ my $make = can_run('make');
 skip_all('make is not installed') if !$make;
 
 my $root = File::Spec->rel2abs( File::Spec->catdir( $FindBin::Bin, File::Spec->updir ) );
+plan( skip_all => 'repository checkout required' )
+    if !-e File::Spec->catfile( $root, File::Spec->updir, 'docs', 'perl.md' )
+    || !-e File::Spec->catfile( $root, 'Makefile.PL' );
 my $copy = tempdir( 'ricemath-perl-dist-XXXXXX', TMPDIR => 1, CLEANUP => 1 );
 
 find(
@@ -57,7 +60,7 @@ unlike( $text, qr{Not\ in\ MANIFEST|No\ such\ file}x, 'make distcheck reports no
 
 ( $status, $text ) = run( $make, 'dist' );
 is( $status, 0, 'make dist works' ) or diag $text;
-my @tarballs = glob File::Spec->catfile( $copy, 'Math-RiceMath-Uncertain-*.tar.gz' );
+my @tarballs = glob File::Spec->catfile( $copy, 'Math-RiceMath-Uncertain-v0.1.1.tar.gz' );
 is( scalar @tarballs, 1, 'make dist writes one tarball' );
 
 chdir $start or croak "cannot return to $start: $!";

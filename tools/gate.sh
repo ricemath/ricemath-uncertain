@@ -461,6 +461,15 @@ done
 step "Perl: tests under prove"
 prove -I perl/lib -r perl/t
 
+step "Perl: standalone CPAN tarball smoke test"
+perl_src=$PWD/perl
+perl_work=$(mktemp -d "${TMPDIR:-/tmp}/ricemath-perl-dist-XXXXXX")
+perl_unpack=$(mktemp -d "${TMPDIR:-/tmp}/ricemath-perl-unpack-XXXXXX")
+cp -R "$perl_src/." "$perl_work/"
+(cd "$perl_work" && perl Makefile.PL && make distcheck && make dist)
+tar -xzf "$perl_work/Math-RiceMath-Uncertain-v0.1.1.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-Uncertain-v0.1.1" && perl Makefile.PL && make test)
+
 # Isolated tail checks use stdin and provide only the earlier step's setup.
 # Run MATLAB checks for script invocations, as with the completion marker below.
 if [ -n "${BASH_SOURCE[0]:-}" ]; then
