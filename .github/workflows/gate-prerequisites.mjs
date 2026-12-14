@@ -352,7 +352,7 @@ function checkSetup(commands, workflow = ciSource, source = gateSource) {
   for (const match of source.matchAll(/for tool in ([^;]+); do\s*(?:require_tool|if have)/g)) {
     for (const tool of match[1].split(/\s+/)) needs.add(tool);
   }
-  for (const match of source.matchAll(/(?:require_tool|have|command -v) ([\w+.-]+)/g)) {
+  for (const match of source.matchAll(/(?:^|if |\|\| |&& |\$\()(?:require_tool|have|command -v) ([\w+.-]+)/gm)) {
     if (match[1] !== 'qemu-aarch64-static') needs.add(match[1]);
   }
   for (const tool of needs) {
