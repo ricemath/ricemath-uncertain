@@ -37,3 +37,4 @@ ARM checks passed again and the gate is running Monte Carlo feature checks. Cont
 The third gate run passed npm packaging and WebAssembly checks and reached Go race tests. Native Git will be used for the upcoming standalone archive step.
 The standalone Go archive check passed with native Git. The gate moved on to Python package tests; both environment blockers are resolved.
 Python package tests passed. The gate is building and testing its Python wheel before the Perl checks.
+The full gate passed Python wheel checks and every Perl syntax, Pod::Checker, perlcritic, and perltidy check. Its full Perl suite is running now.
