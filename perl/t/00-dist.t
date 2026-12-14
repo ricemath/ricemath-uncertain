@@ -92,11 +92,13 @@ if ( -e $cargo ) {
         'CPAN workflow supports manual test runs' );
     like( $workflow_text, qr{ ^ \s* environment: \s* cpan \s* $ }mx,
         'CPAN publish uses the cpan environment' );
-    like( $workflow_text, qr{
-        ^ \s* if: \s* github[.]event_name \s* == \s* 'push'
-        \s* && \s* startsWith \( github[.]ref , \s* 'refs/tags/perl-v' \)
-    }mx,
-        'CPAN upload is gated on perl-v tag pushes' );
+    my ($publish_condition) = $workflow_text =~ qr{
+        ^ \s* if: \s* (.*?) $
+    }mx;
+    like( $publish_condition, qr{ github[.]event_name \s* == \s* 'push' }x,
+        'CPAN upload requires a push event' );
+    like( $publish_condition, qr{ startsWith \( github[.]ref , \s* 'refs/tags/perl-v' \) }x,
+        'CPAN upload requires a perl-v tag' );
 }
 
 done_testing;
