@@ -178,7 +178,7 @@ Use a loop over the single-value calls. The fixed-size type `UncertainN` and sin
 
 ### `rm_uncertain_new`
 
-**In plain words:** Makes a measured value from your best guess and its uncertainty.
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
 **Call:**
 
@@ -226,7 +226,7 @@ Printed result:
 
 ### `rm_uncertain_exact`
 
-**In plain words:** Makes a constant that has no uncertainty.
+**In plain words:** Makes a constant for a fixed-size calculation.
 
 **Call:**
 
@@ -405,7 +405,7 @@ Printed result:
 
 ### `rm_uncertain_exp`
 
-**In plain words:** Applies the function exp to a value.
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -452,7 +452,7 @@ Printed result:
 
 ### `rm_uncertain_exp2`
 
-**In plain words:** Applies the function exp2 to a value.
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -499,7 +499,7 @@ Printed result:
 
 ### `rm_uncertain_exp_m1`
 
-**In plain words:** Applies the function exp_m1 to a value.
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -546,7 +546,7 @@ Printed result:
 
 ### `rm_uncertain_ln`
 
-**In plain words:** Applies the function ln to a value.
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -593,7 +593,7 @@ Printed result:
 
 ### `rm_uncertain_ln_1p`
 
-**In plain words:** Applies the function ln_1p to a value.
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -640,7 +640,7 @@ Printed result:
 
 ### `rm_uncertain_log10`
 
-**In plain words:** Applies the function log10 to a value.
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -687,7 +687,7 @@ Printed result:
 
 ### `rm_uncertain_log2`
 
-**In plain words:** Applies the function log2 to a value.
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -734,7 +734,7 @@ Printed result:
 
 ### `rm_uncertain_sqrt`
 
-**In plain words:** Applies the function sqrt to a value.
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -781,7 +781,7 @@ Printed result:
 
 ### `rm_uncertain_cbrt`
 
-**In plain words:** Applies the function cbrt to a value.
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -828,7 +828,7 @@ Printed result:
 
 ### `rm_uncertain_sin`
 
-**In plain words:** Applies the function sin to a value.
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -875,7 +875,7 @@ Printed result:
 
 ### `rm_uncertain_cos`
 
-**In plain words:** Applies the function cos to a value.
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -922,7 +922,7 @@ Printed result:
 
 ### `rm_uncertain_tan`
 
-**In plain words:** Applies the function tan to a value.
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -969,7 +969,7 @@ Printed result:
 
 ### `rm_uncertain_asin`
 
-**In plain words:** Applies the function asin to a value.
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1016,7 +1016,7 @@ Printed result:
 
 ### `rm_uncertain_acos`
 
-**In plain words:** Applies the function acos to a value.
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1063,7 +1063,7 @@ Printed result:
 
 ### `rm_uncertain_atan`
 
-**In plain words:** Applies the function atan to a value.
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1110,7 +1110,7 @@ Printed result:
 
 ### `rm_uncertain_sinh`
 
-**In plain words:** Applies the function sinh to a value.
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1157,7 +1157,7 @@ Printed result:
 
 ### `rm_uncertain_cosh`
 
-**In plain words:** Applies the function cosh to a value.
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1204,7 +1204,7 @@ Printed result:
 
 ### `rm_uncertain_tanh`
 
-**In plain words:** Applies the function tanh to a value.
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1251,7 +1251,7 @@ Printed result:
 
 ### `rm_uncertain_asinh`
 
-**In plain words:** Applies the function asinh to a value.
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1298,7 +1298,7 @@ Printed result:
 
 ### `rm_uncertain_acosh`
 
-**In plain words:** Applies the function acosh to a value.
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1345,7 +1345,7 @@ Printed result:
 
 ### `rm_uncertain_atanh`
 
-**In plain words:** Applies the function atanh to a value.
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1392,7 +1392,7 @@ Printed result:
 
 ### `rm_uncertain_abs`
 
-**In plain words:** Applies the function abs to a value.
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
 
 **Call:**
 
@@ -1439,7 +1439,7 @@ Printed result:
 
 ### `rm_uncertain_erf`
 
-**In plain words:** Applies the function erf to a value.
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1486,7 +1486,7 @@ Printed result:
 
 ### `rm_uncertain_erfc`
 
-**In plain words:** Applies the function erfc to a value.
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1533,7 +1533,7 @@ Printed result:
 
 ### `rm_uncertain_gamma`
 
-**In plain words:** Applies the function gamma to a value.
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
 
 **Call:**
 
@@ -1780,7 +1780,7 @@ Printed result:
 
 ### `rm_uncertain_pow`
 
-**In plain words:** Raises an uncertain value to an uncertain power.
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
 
 **Call:**
 
@@ -1830,7 +1830,7 @@ Printed result:
 
 ### `rm_uncertain_atan2`
 
-**In plain words:** Finds the angle of a point from its two coordinates.
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
 
 **Call:**
 
@@ -1880,7 +1880,7 @@ Printed result:
 
 ### `rm_uncertain_hypot`
 
-**In plain words:** Finds the length of the long side of a right triangle from the two short sides.
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
 
 **Call:**
 
@@ -1930,7 +1930,7 @@ Printed result:
 
 ### `rm_uncertain_log`
 
-**In plain words:** Takes the logarithm of a value to a base that you choose.
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
 
 **Call:**
 
@@ -1978,7 +1978,7 @@ Printed result:
 
 ### `rm_uncertain_powf`
 
-**In plain words:** Raises a value to a fixed real power.
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
 
 **Call:**
 
@@ -2026,7 +2026,7 @@ Printed result:
 
 ### `rm_uncertain_powi`
 
-**In plain words:** Raises a value to a whole-number power.
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
 
 **Call:**
 
@@ -2074,7 +2074,7 @@ Printed result:
 
 ### `rm_uncertain_nominal`
 
-**In plain words:** Gives the best guess of a value.
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
 
 **Call:**
 
@@ -2118,7 +2118,7 @@ Printed result:
 
 ### `rm_uncertain_std_dev`
 
-**In plain words:** Gives the uncertainty of a value as a standard deviation.
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
 **Call:**
 
@@ -2162,7 +2162,7 @@ Printed result:
 
 ### `rm_uncertain_variance`
 
-**In plain words:** Gives the standard deviation multiplied by itself.
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
 **Call:**
 
@@ -2254,7 +2254,7 @@ Printed result:
 
 ### `rm_uncertain_covariance`
 
-**In plain words:** Tells how much two results move together.
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
 **Call:**
 
@@ -2301,7 +2301,7 @@ Printed result:
 
 ### `rm_uncertain_correlation`
 
-**In plain words:** Tells how much two results move together.
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
 **Call:**
 
@@ -2348,7 +2348,7 @@ Printed result:
 
 ### `rm_uncertain_covariance_matrix`
 
-**In plain words:** Gives a table of how every pair in a list of results moves together.
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
 
 **Call:**
 
@@ -2397,7 +2397,7 @@ Printed result:
 
 ### `rm_uncertain_correlated_values`
 
-**In plain words:** Makes a set of measured values that you know move together.
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
 
 **Call:**
 
@@ -2450,7 +2450,7 @@ Printed result:
 
 ### `rm_uncertain_monte_carlo`
 
-**In plain words:** Checks a result by trying many random inputs.
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
 
 **Call:**
 
