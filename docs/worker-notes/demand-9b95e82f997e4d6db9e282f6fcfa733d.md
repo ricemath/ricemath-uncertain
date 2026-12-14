@@ -18,3 +18,4 @@ System Git produces a valid archive. The full gate is rerunning with /usr/bin ea
 The direct Perl suite passed distribution and arithmetic checks. The full gate continues with system Git and writable npm cache; the reduced patch stays below the net-line budget.
 The direct Perl suite passed 48,314 assertions. The unpacked CPAN tarball passed 48,234 assertions, including t/22-pod.t without skipping; the full repository gate remains in progress.
 The full gate passed its remaining Rust Monte Carlo checks. Perl and CPAN package verification are already green in the direct run; I am waiting for the complete gate marker.
+The full gate again passed npm and WebAssembly checks and is running Go race tests. The read-only archive check now uses the verified system Git.
