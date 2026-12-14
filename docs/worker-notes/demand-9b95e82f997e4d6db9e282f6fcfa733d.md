@@ -32,3 +32,4 @@ Go race, cross-build, standalone archive, and Python tests passed in the final r
 The final run passed wheel checks and every Perl syntax, POD, critic, and tidy check. The Perl test suite is running before tarball and add-in checks.
 All 48,314 Perl assertions passed again in the final gate. The tarball tests are underway before the MATLAB, Excel, and XLL tail.
 The final gate tarball passed 48,234 assertions including t/22-pod.t without skipping. MATLAB passed, and the gate reached Excel and XLL.
+All 30 Excel tests passed with the intended Node runtime. Only XLL build, lint, and harness checks remain before the final marker.
