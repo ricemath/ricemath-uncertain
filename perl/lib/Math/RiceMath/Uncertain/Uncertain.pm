@@ -166,4 +166,34 @@ sub erfc  { my ($value) = @_; return _special( $value, 'erfc' ) }
 sub gamma { my ($value) = @_; return _special( $value, 'gamma' ) }
 1;
 
-=for comment API documentation: Math::RiceMath::Uncertain.
+=head1 NAME
+
+Math::RiceMath::Uncertain::Uncertain - uncertain values with input identities
+
+=head1 SYNOPSIS
+
+    use strict;
+    use warnings;
+    use Math::RiceMath::Uncertain qw(Uncertain covariance);
+    my $x = Uncertain()->new( 2, 0.5 );
+    print covariance( $x, $x ), "\n";
+
+=head1 DESCRIPTION
+
+This module defines uncertain measured values and independent input identities.
+Each new measured input gets a C<Math::RiceMath::Uncertain::VarId>.
+Derived values keep shared identities and first-order derivatives.
+Covariance functions combine their contributions.
+See L<Math::RiceMath::Uncertain/FUNCTIONS> for the public API.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0
+
+=cut

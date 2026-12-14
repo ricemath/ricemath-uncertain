@@ -245,4 +245,34 @@ for my $name (qw(erf erfc gamma)) {
 }
 1;
 
-=for comment API documentation: Math::RiceMath::Uncertain.
+=head1 NAME
+
+Math::RiceMath::Uncertain::Fixed - uncertain values with indexed inputs
+
+=head1 SYNOPSIS
+
+    use strict;
+    use warnings;
+    use Math::RiceMath::Uncertain qw(UncertainN);
+    my $x = UncertainN()->input( 2, 0, 3, 0.1 );
+    print $x->nominal(), "\n";
+
+=head1 DESCRIPTION
+
+This module defines C<Math::RiceMath::Uncertain::UncertainN>.
+Values carry dense derivative and standard deviation arrays on a fixed basis.
+Reuse an index only for the same input and deviation.
+Invalid input or covariance constructors return undef.
+See L<Math::RiceMath::Uncertain/UncertainN> for constructors and math methods.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice.
+
+MIT OR Apache-2.0
+
+=cut

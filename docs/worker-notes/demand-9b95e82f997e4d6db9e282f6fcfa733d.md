@@ -2,3 +2,4 @@ I will expand the Perl POD from the existing API and Perl guide.
 I will add a portable POD test and register it in the distribution manifest.
 I will keep executable library code unchanged and verify the focused tests and gate.
 - 2026-12-14T21:24:56Z launcher: no commit for 60 s; 90 s elapsed. Files changed so far: docs/worker-notes/demand-9b95e82f997e4d6db9e282f6fcfa733d.md.
+Read the plan, packaging checks, guide, and implementation; the explicit section list has 15 headings, so I will test all 15. The implementation resolves guide differences about Monte Carlo agreement.

@@ -146,6 +146,10 @@ C<agrees_with(linear, rel_tol)> compares spread with the given relative toleranc
 Zero samples or invalid covariance yield NaN summary fields without calling C<f>.
 One sample yields NaN spread. Callback exceptions propagate unchanged.
 
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
 =head1 LICENSE
 
 MIT OR Apache-2.0
