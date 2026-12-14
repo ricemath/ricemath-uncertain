@@ -906,7 +906,7 @@ fn readme_function_examples_run_and_print_the_shown_result()
         let (_, rest) = readme.split_once(&heading).expect("README section");
         let section = rest.split("\n## ").next().unwrap_or("");
         let section = section.split("\n### ").next().unwrap_or("");
-        let (_, after) = section.split_once("- **Example:**").expect("Example line");
+        let (_, after) = section.split_once("**Example:**").expect("Example line");
         let (code, after) = block(after, "rust");
         let (shown, _) = block(after, "text");
         assert_eq!(code, source_of(source, name), "code of {name}");
@@ -914,7 +914,34 @@ fn readme_function_examples_run_and_print_the_shown_result()
         assert_eq!(shown, printed.trim_end(), "printed result of {name}");
         tested += 1;
     }
-    let in_readme = readme.matches("- **Example:**").count();
+    let in_readme = readme.matches("**Example:**").count();
     assert_eq!(in_readme, tested, "each README example needs a tested copy");
+    Ok(())
+}
+
+/// The quick start programs in README.md are complete and print what the test prints.
+#[cfg(feature = "alloc")]
+#[test]
+fn readme_quick_start_programs_run_and_print_the_shown_result()
+-> Result<(), ricemath_uncertain::UncertainError> {
+    let readme = include_str!("../README.md");
+    let source = include_str!("doc_examples.rs");
+    let (_, quick) = readme.split_once("\n## Quick start\n").expect("Quick start");
+    let quick = quick.split("\n## ").next().unwrap_or("");
+    let mut rest = quick;
+    for (name, example) in readme_examples::quick_entries() {
+        let (program, after) = block(rest, "rust");
+        let (shown, after) = block(after, "text");
+        rest = after;
+        assert!(program.contains("fn main()"), "{name} is not a complete program");
+        let mut position = 0;
+        for line in source_of(source, name).lines().filter(|l| !l.is_empty()) {
+            let found = program[position..].find(line.trim());
+            assert!(found.is_some(), "{name}: line {line:?} not in the program");
+            position += found.unwrap_or(0);
+        }
+        let printed = readme_examples::run(example)?;
+        assert_eq!(shown, printed.trim_end(), "printed result of {name}");
+    }
     Ok(())
 }
