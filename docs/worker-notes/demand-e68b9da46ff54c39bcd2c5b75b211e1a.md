@@ -21,3 +21,4 @@ System git resolved the standalone Go archive failure. Go standalone tests and a
 The gate reached Perl and found two retained fixture-reader lines in 12-uncertain.t that were not perltidy-clean. Applied the formatter and will rerun focused tests and the full gate.
 Formatting also normalized retained lines in 14-fixed.t and t/lib/Fixture.pm. The focused Perl suite and the full gate are running again with both environment fixes.
 The formatted implementation continues to pass lint and host checks in the full gate; AArch64 tests are progressing without failures.
+Focused Perl suite passes: six files, 48,245 assertions, 19 seconds. Full gate passes through Node and is running Go race tests.
