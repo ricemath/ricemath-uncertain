@@ -41,3 +41,4 @@ The full gate passed Python wheel checks and every Perl syntax, Pod::Checker, pe
 The gate passed its complete Perl suite and standalone CPAN tarball test, then passed MATLAB/Octave checks. Final Excel checks are running.
 Excel add-in checks passed. The gate has reached XLL build and lint checks near its end; no documentation changes were needed during validation.
 The third full gate passed all Perl, tarball, MATLAB, Excel, and XLL build/lint checks, then Wine failed because /run/user/1000 is read-only. Checking the remaining gate steps with a temporary runtime directory; no source fix is appropriate for this environment issue.
+Starting one final complete gate run with XDG_RUNTIME_DIR in /tmp, native read-only Git, and a temporary npm cache. Earlier full checks passed through XLL lint; this run verifies the Wine environment fix and final completion marker.
