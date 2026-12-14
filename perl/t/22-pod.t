@@ -11,7 +11,7 @@ use Pod::Checker;
 use Math::RiceMath::Uncertain ();
 
 my $root = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
-my $lib  = File::Spec->catdir( $root, 'lib' );
+my $lib  = File::Spec->catdir( $root,         'lib' );
 
 sub slurp {
     my ($path) = @_;
@@ -41,7 +41,7 @@ for my $path ( sort @modules ) {
     close $sink or croak "cannot close diagnostic buffer: $!";
     is( $checker->num_errors(),   0, "$path has zero POD errors" )   or diag $diagnostics;
     is( $checker->num_warnings(), 0, "$path has zero POD warnings" ) or diag $diagnostics;
-    my $text = slurp($path);
+    my $text     = slurp($path);
     my @sections = qw(NAME SYNOPSIS DESCRIPTION AUTHOR LICENSE);
     pop @sections if $path eq File::Spec->catfile( $lib, 'Math', 'RiceMath', 'Uncertain.pm' );
     like( $text, qr{^=head1\h+\Q$_\E\h*$}mx, "$path has $_" ) for @sections;
@@ -53,24 +53,26 @@ my ($pod) = $main =~ /__END__\s*(.*)\z/msx;
 ok( defined $pod, 'main module has POD after its code' );
 $pod //= q{};
 my @required = (
-    'NAME', 'VERSION', 'SYNOPSIS', 'DESCRIPTION', 'INSTALLATION', 'EXPORTS',
-    'FUNCTIONS', 'ERRORS', 'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',
-    'AUTHOR', 'COPYRIGHT AND LICENSE',
+    'NAME',                      'VERSION',  'SYNOPSIS',  'DESCRIPTION',
+    'INSTALLATION',              'EXPORTS',  'FUNCTIONS', 'ERRORS',
+    'NUMBER TYPES AND ACCURACY', 'SEE ALSO', 'SUPPORT',   'AUTHOR',
+    'COPYRIGHT AND LICENSE',
 );
 my @headings = $pod =~ /^=head1\h+(.+?)\h*$/mgx;
 is( \@headings, \@required, 'all required CPAN sections occur once in order' );
 like( $pod, qr{https://justanyone[.]com}x, 'POD links to the author home page' );
+
 for my $name (@Math::RiceMath::Uncertain::EXPORT_OK) {
     my ($body) = $pod =~ /^=head2\h+\Q$name\E\h*\n(.*?)(?=^=head[12]\b|^=cut\b|\z)/msgx;
     like( $body // q{}, qr{\S}x, "export $name has a non-empty POD section" );
 }
 
 # Given the SYNOPSIS, when its first verbatim block runs, then it prints results.
-my ($synopsis) = $pod =~ /^=head1\h+SYNOPSIS\h*\n(.*?)(?=^=head1\b)/msgx;
-my ($program) = ( $synopsis // q{} ) =~ /((?:^[\t ]+[^\n]*\n|^\n)+)/mx;
+my ($synopsis) = $pod                 =~ /^=head1\h+SYNOPSIS\h*\n(.*?)(?=^=head1\b)/msgx;
+my ($program)  = ( $synopsis // q{} ) =~ /((?:^[\t ]+[^\n]*\n|^\n)+)/mx;
 $program //= q{};
-like( $program, qr{use\h+strict\s*;}x, 'SYNOPSIS enables strict' );
-like( $program, qr{use\h+warnings\s*;}x, 'SYNOPSIS enables warnings' );
+like( $program, qr{use\h+strict\s*;}x,                     'SYNOPSIS enables strict' );
+like( $program, qr{use\h+warnings\s*;}x,                   'SYNOPSIS enables warnings' );
 like( $program, qr{use\h+Math::RiceMath::Uncertain\h+qw}x, 'SYNOPSIS imports the API' );
 unlike( $program, qr{\$VERSION|::VERSION}x, 'SYNOPSIS calculates instead of printing VERSION' );
 open my $pipe, '-|', $^X, "-I$lib", '-e', $program or croak "cannot run SYNOPSIS: $!";
