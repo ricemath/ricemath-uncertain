@@ -1,49 +1,293 @@
-# Excel add-in
+# ricemath-uncertain, for Excel
 
-## Status
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb)
 
-Nothing is published: this Office.js add-in is private; the native XLL chain follows. Tests use wasm without Excel.
+Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
+
+Each number has a best guess and an uncertainty. The uncertainty tells you how far the true value can be from the guess. The library follows the uncertainty through each step of your formula.
+
+For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.07 square metres. You then know how much paint or floor board to buy.
+
+Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers.
+
+This page is for the Excel add-in. It tells you which add-in to choose, how to install it and how to call each function in a cell.
+
+## Install
+
+There are two add-ins. Both use the names `UNCERTAIN.<NAME>`. Load only one of them.
+
+- **Office add-in (Office.js).** Choose it for Excel on the web, Mac or Windows. It needs Excel with CustomFunctionsRuntime 1.1 and SharedRuntime 1.1, and an HTTPS server on `localhost:3000`. Its values are objects that the add-in owns.
+- **XLL.** Choose it for 64-bit Excel for Windows desktop. It needs no web server and suits large sheets. Its values are ranges of numbers. It is not signed. See [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md) for its install steps and range format.
+
+Neither add-in is in a package registry. Build the Office add-in from a checkout of this repository, with the Rust wasm target and Node installed:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
+node excel/tools/addin.mjs build target/excel/dist
+```
+
+Then:
+
+1. Serve `target/excel/dist` over HTTPS on `localhost:3000`, with a certificate that Excel trusts.
+2. In Excel, use Insert > Add-ins > Upload My Add-in. Select `target/excel/dist/excel/manifest.xml`.
+3. The manifest URLs point to `https://localhost:3000/`. Change all of them if you use another host.
+
+There is no import line. After the add-in loads, type the name in a cell. The namespace is `UNCERTAIN`.
+
+Limit today: the add-in has no way to type an uncertain value into a cell. The arguments `a`, `b` and `value` are objects that the add-in owns. The formulas on this page show the call form and the printed result of a Node run. You cannot paste them into a workbook yet.
+
+## Quick start
+
+Run the example program. It makes two correlated inputs, calls each function and prints one line for each cell. Its source is in the [example run](#example-run).
+
+```sh
+node --experimental-strip-types excel/examples/example.ts target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
+```
+
+A call that gets a result:
+
+```text
+=UNCERTAIN.ERF(x) | 0.84270079295 +/- 0.0415107497421
+```
+
+The first number is the nominal value (the best guess). The second is the standard deviation (the size of the error).
+
+A call that shows an error:
+
+```text
+=UNCERTAIN.CORRELATED_VALUES({1},{-1}) | #NUM!: Input/value: not_positive_semidefinite
+```
+
+The covariance table has a negative variance. The cell shows `#NUM!`, and the hover message names the cause.
 
 ## Functions
 
-The namespace is `UNCERTAIN`, double precision (`f64`) only. This table covers every `functions.json` id.
-Arguments `a`, `b` and `value` are wrapper-owned uncertain objects. Without a worksheet serializer or independent-input
-constructor, the example demonstrates Node dispatch; its formulas cannot be pasted into a workbook.
+All functions use double precision. Each function has its own section below.
 
-| Excel name | Arguments, units and ranges | Rust function |
-|---|---|---|
-| `UNCERTAIN.COVARIANCE` | `a, b`: uncertain values, each in its own unit, no numeric range restriction. Returns units of a times units of b. | `covariance` |
-| `UNCERTAIN.CORRELATION` | `a, b`: uncertain values, possibly in different units, no numeric range restriction. Returns a dimensionless coefficient; NaN if either deviation is zero. | `correlation` |
-| `UNCERTAIN.COVARIANCE_MATRIX` | `values`: list of uncertain values, including an empty list. Entry (i, j) has units of i times units of j; diagonal entries are variances. | `covariance_matrix` |
-| `UNCERTAIN.CORRELATED_VALUES` | `nominals`: n doubles, each in its input's unit, any double accepted. `cov`: finite square n-by-n covariance matrix, symmetric and positive semidefinite, in product units. Singular matrices and empty inputs are allowed. Returns n correlated uncertain values. | `correlated_values` |
-| `UNCERTAIN.ERF` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `erf` |
-| `UNCERTAIN.ERFC` | `value`: dimensionless uncertain value; derivative defined at every finite argument. Returns a dimensionless uncertain value. | `erfc` |
-| `UNCERTAIN.GAMMA` | `value`: dimensionless uncertain value; nonpositive integers are poles with NaN derivative. Large arguments can overflow. Returns a dimensionless uncertain value. | `gamma` |
+| Formula | In short |
+|---|---|
+| [`UNCERTAIN.COVARIANCE`](#covariance) | How much two values move together. |
+| [`UNCERTAIN.CORRELATION`](#correlation) | The same, scaled from -1 to 1. |
+| [`UNCERTAIN.COVARIANCE_MATRIX`](#covariance_matrix) | The table for a list of values. |
+| [`UNCERTAIN.CORRELATED_VALUES`](#correlated_values) | Make inputs that move together. |
+| [`UNCERTAIN.ERF`](#erf) | Error function. |
+| [`UNCERTAIN.ERFC`](#erfc) | Complementary error function. |
+| [`UNCERTAIN.GAMMA`](#gamma) | Gamma function. |
 
-Use values from the same loaded module and free every input and result, including each correlated input.
-The callback-taking wrapper `monteCarlo` (Rust `monte_carlo`), host callback `env.rm_wasm_host_call` and
-wrapper `libm` helpers have no Excel form. See [WebAssembly](wasm.md) for ownership and callback rules.
+In each example, `x` and `y` are the correlated inputs of the [example run](#example-run): nominals 1 and 2, deviations 0.1 and 0.2, covariance 0.01.
+
+### `COVARIANCE`
+
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
+
+- **Call:** `=UNCERTAIN.COVARIANCE(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | its own unit | First value. | No numeric range limit. |
+| `b` | uncertain value | its own unit | Second value. | No numeric range limit. |
+
+- **Result:** A number. Unit: the unit of `a` times the unit of `b`. It tells how much the two values move together.
+- **Errors:** This function gives no cell error. A NaN input gives NaN.
+- **Example:**
+
+```text
+=UNCERTAIN.COVARIANCE(x,y) | 0.01
+```
+
+- **Method:** Sum, over the shared inputs, of the two derivatives times the input variance.
+
+### `CORRELATION`
+
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+- **Call:** `=UNCERTAIN.CORRELATION(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | its own unit | First value. | No numeric range limit. |
+| `b` | uncertain value | its own unit | Second value. It can have a different unit. | No numeric range limit. |
+
+- **Result:** A number from -1 to 1. It has no unit. It is NaN if either standard deviation is zero.
+- **Errors:** This function gives no cell error. A value with zero uncertainty gives NaN. The XLL shows this NaN as `#NUM!`.
+- **Example:**
+
+```text
+=UNCERTAIN.CORRELATION(x,y) | 0.5
+```
+
+- **Method:** The covariance divided by the product of the two standard deviations.
+
+### `COVARIANCE_MATRIX`
+
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
+
+- **Call:** `=UNCERTAIN.COVARIANCE_MATRIX(values)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | list of uncertain values | each in its own unit | The values to compare. | The list can be empty. |
+
+- **Result:** A square table of numbers, one row for each value. Entry (i, j) has the unit of value i times the unit of value j. The diagonal holds the variances.
+- **Errors:** This function gives no cell error.
+- **Example:**
+
+```text
+=UNCERTAIN.COVARIANCE_MATRIX({x,y}) | [[0.01,0.01],[0.01,0.04]]
+```
+
+- **Method:** The covariance of each pair of values.
+
+### `CORRELATED_VALUES`
+
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+- **Call:** `=UNCERTAIN.CORRELATED_VALUES(nominals, cov)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominals` | list of numbers | the unit of each input | The best guess of each input. | Any double. |
+| `cov` | square table of numbers | product of the units | Covariance of each pair of inputs. | n by n, finite, symmetric and positive semidefinite. A singular table is allowed. |
+
+- **Result:** A list of n uncertain values, one for each nominal, in the unit of that nominal. An empty input gives an empty list.
+- **Errors:** `#NUM!` when the table has the wrong size, has an entry that is not finite, is not symmetric or is not positive semidefinite: correct the table. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.CORRELATED_VALUES({1},{-1}) | #NUM!: Input/value: not_positive_semidefinite
+```
+
+- **Method:** A Cholesky factorisation of the covariance table, then each value is built from shared base inputs.
+
+### `ERF`
+
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `=UNCERTAIN.ERF(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | none | The input. | Any finite number; the derivative exists at each of them. |
+
+- **Result:** An uncertain value. It has no unit.
+- **Errors:** This function gives no cell error. A NaN or infinite result is shown as a number, not as `#NUM!`.
+- **Example:**
+
+```text
+=UNCERTAIN.ERF(x) | 0.84270079295 +/- 0.0415107497421
+```
+
+- **Method:** The function of the best guess; the input uncertainty times the derivative.
+
+### `ERFC`
+
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `=UNCERTAIN.ERFC(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | none | The input. | Any finite number; the derivative exists at each of them. |
+
+- **Result:** An uncertain value. It has no unit.
+- **Errors:** This function gives no cell error. A NaN or infinite result is shown as a number, not as `#NUM!`.
+- **Example:**
+
+```text
+=UNCERTAIN.ERFC(x) | 0.15729920705 +/- 0.0415107497421
+```
+
+- **Method:** The function of the best guess; the input uncertainty times the derivative.
+
+### `GAMMA`
+
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `=UNCERTAIN.GAMMA(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | none | The input. | Not zero and not a negative whole number. Large values can overflow. |
+
+- **Result:** An uncertain value. It has no unit.
+- **Errors:** This function gives no cell error. At zero and at a negative whole number the result is NaN. A large input gives infinity.
+- **Example:**
+
+```text
+=UNCERTAIN.GAMMA(y) | 1 +/- 0.0845568670197
+```
+
+- **Method:** The function of the best guess; the input uncertainty times the derivative.
 
 ## Errors
 
-Dispatch maps `UncertainError` through the Office error factory; hover messages say `Input/value: <statusName>`.
+The add-in maps each `UncertainError` to a cell error. The hover message says `Input/value: <status name>`.
 
-| Status | Excel cell | Meaning |
+| Status | Excel cell | Cause and what to correct |
 |---|---|---|
-| `INVALID_STD_DEV` (1) | `#NUM!` | Negative or NaN standard deviation |
-| `DIMENSION_MISMATCH` (2) | `#NUM!` | Covariance dimensions do not match |
-| `NON_FINITE_COVARIANCE` (3) | `#NUM!` | A covariance entry is not finite |
-| `NOT_SYMMETRIC` (4) | `#NUM!` | Asymmetric covariance matrix |
-| `NULL_POINTER` (5) | `#NUM!` | Null boundary pointer or allocation failure |
-| `NOT_POSITIVE_SEMIDEFINITE` (8) | `#NUM!` | Indefinite covariance matrix |
-| `NOT_AN_INPUT` (10) | `#NUM!` | Operation requires an original input |
-| Other thrown `UncertainError` statuses, including `UNKNOWN_ERROR` (7) and `VAR_ID_EXHAUSTED` (9) | `#VALUE!` | Internal or unclassified status |
+| `INVALID_STD_DEV` (1) | `#NUM!` | A standard deviation is negative or NaN. Use zero or more. |
+| `DIMENSION_MISMATCH` (2) | `#NUM!` | The covariance table and the list of nominals differ in size. Make the table n by n. |
+| `NON_FINITE_COVARIANCE` (3) | `#NUM!` | A covariance entry is not finite. Replace it with a finite number. |
+| `NOT_SYMMETRIC` (4) | `#NUM!` | The covariance table is not symmetric. Make entry (i, j) equal entry (j, i). |
+| `NULL_POINTER` (5) | `#NUM!` | A null boundary pointer or a failed allocation. Reload the add-in. |
+| `NOT_POSITIVE_SEMIDEFINITE` (8) | `#NUM!` | The covariance table is indefinite. Use a valid covariance table. |
+| `NOT_AN_INPUT` (10) | `#NUM!` | The operation needs an original input. |
+| Other statuses, such as `UNKNOWN_ERROR` (7) and `VAR_ID_EXHAUSTED` (9) | `#VALUE!` | Internal or unclassified status. |
 
-No status selects `#N/A`. `OK` (0) returns normally. Rust panics trap instead of returning `PANIC` (6);
-reload after a trap. Other JavaScript exceptions pass through unchanged. Successful floating-point results
-may be NaN or infinity, without conversion to `#NUM!`.
+No status gives `#N/A`. `OK` (0) returns normally. A Rust panic traps instead of returning `PANIC` (6). Reload the add-in after a trap. Other JavaScript exceptions pass through unchanged. A good result can be NaN or infinity. It is not changed to `#NUM!`.
 
-## How it works
+The XLL maps errors in its own way. See [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md#errors).
+
+## Number types
+
+- Double precision (`f64`) only. There is no single precision form in Excel.
+- The Office add-in uses objects that it owns. Free every input and every result, including each correlated input.
+- The XLL uses ranges of numbers (affine ranges). See [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md#functions).
+- The callback function `monteCarlo`, the host callback and the `libm` helpers of the wrapper have no Excel form.
+
+Not in this language: add_batch, batch_kernel, covariance_batch, div_batch, monte_carlo, mul_batch, sub_batch, variance_batch
+
+## Accuracy
+
+The library was compared with two independent references. The test covers the double precision `Uncertain` value, which the add-in calls:
+
+- the Python package `uncertainties` 3.2.4, and
+- the Python package mpmath 1.3.0, with derivatives at 50 decimal digits.
+
+Each reference has 2,048 arithmetic cases and 2,494 math cases. The largest relative error against `uncertainties` is `2.12e-15` (arithmetic) and `9.53e-11` (math). Against mpmath it is `3.16e-15` and `9.42e-14`. These are test results. They are not bounds for each input. See the [validation report](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/validation-report.json).
+
+The Excel tests also replay the native results through the add-in code and compare each bit.
+
+## Release notes
+
+Newest first. Only changes that an Excel user can see are listed.
+
+- **Unreleased:** The WebAssembly module and the JavaScript wrapper that the Office add-in uses were added. The add-in is in this repository only.
+- **0.1.1 (2026-12-08):** The Rust crate `ricemath-uncertain` is on crates.io.
+- **0.1.0 (2026-12-08):** The first release of the Rust crate. It has the covariance, correlation and special functions that the add-in uses.
+
+The Excel add-in has no release of its own. See the full [CHANGELOG](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md).
+
+## Help
+
+Report a problem or ask a question on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).
+
+## Technical notes
+
+For maintainers. The [XLL page](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md) holds the notes of the native add-in.
+
+### Status
+
+Nothing is in a package registry: this Office.js add-in is private; the native XLL chain follows. Tests use wasm without Excel.
+
+### How it works
 
 `excel/manifest.xml` declares the namespace, resources and long-lived shared runtime page `excel/src/functions.html`.
 The page loads Office.js from Microsoft's CDN and `register.js`. After `Office.onReady`, registration fetches the
@@ -55,7 +299,7 @@ Dispatch uses `wasm/js/uncertain.js` and the C ABI in `wasm/` and `capi/` to cal
 The Excel layer adds no formulas or runtime dependency package. The build emits JavaScript, metadata, manifest,
 wrapper and, when available, wasm in the manifest's directory layout.
 
-## Build and sideload
+### Build and sideload
 
 Owner steps; these are not run by the gate as a sideload. With the Rust wasm target and host tools installed:
 
@@ -73,7 +317,7 @@ binary exists at `target/excel/dist/excel/src/ricemath_uncertain_wasm.wasm`; mis
    The host needs CustomFunctionsRuntime 1.1 and SharedRuntime 1.1. Check runtime resources over HTTPS first.
 4. The online `office-addin-manifest validate target/excel/dist/excel/manifest.xml` is an owner check, never a gate step.
 
-## Lint and tests
+### Lint and tests
 
 Install development tools in the host prefix:
 
@@ -103,7 +347,7 @@ Run just the document tests after building wasm:
 RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm" node --experimental-strip-types --test excel/tests/docs.test.ts
 ```
 
-## Example
+### Example run
 
 The example loads its first argument and calls `setEngine`. Dimensionless correlated inputs `x` and `y` have
 nominals 1 and 2, deviations 0.1 and 0.2, and covariance 0.01. Five formulas exercise covariance/correlation and
@@ -127,6 +371,7 @@ Formula | Value (nominal +/- standard deviation for uncertain results)
 =UNCERTAIN.ERF(x) | 0.84270079295 +/- 0.0415107497421
 =UNCERTAIN.ERFC(x) | 0.15729920705 +/- 0.0415107497421
 =UNCERTAIN.GAMMA(y) | 1 +/- 0.0845568670197
+=UNCERTAIN.COVARIANCE_MATRIX({x,y}) | [[0.01,0.01],[0.01,0.04]]
 =UNCERTAIN.CORRELATED_VALUES({1},{-1}) | #NUM!: Input/value: not_positive_semidefinite
 Internal status demonstration | #VALUE!: Input/value: unknown_error
 ```
@@ -138,16 +383,27 @@ import { fileURLToPath } from "node:url";
 import { load, STATUS, UncertainError } from "../../wasm/js/uncertain.js";
 import type { Uncertain } from "../../wasm/js/uncertain.js";
 import { call, setEngine } from "../src/engine.ts";
-import { correlatedValues, correlation, covariance, erf, erfc, gamma } from "../src/functions.ts";
+import {
+  correlatedValues,
+  correlation,
+  covariance,
+  covarianceMatrix,
+  erf,
+  erfc,
+  gamma,
+} from "../src/functions.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
 }
 
-function cell(formula: string, evaluate: () => number | Uncertain): void {
+function cell(formula: string, evaluate: () => number | number[][] | Uncertain): void {
   try {
     const value = evaluate();
-    if (typeof value === "number") {
+    if (Array.isArray(value)) {
+      const rows = value.map((row) => `[${row.map(formatNumber).join(",")}]`);
+      console.log(`${formula} | [${rows.join(",")}]`);
+    } else if (typeof value === "number") {
       console.log(`${formula} | ${formatNumber(value)}`);
     } else {
       try {
@@ -184,6 +440,7 @@ async function main(): Promise<void> {
     cell("=UNCERTAIN.ERF(x)", (): Uncertain => erf(x));
     cell("=UNCERTAIN.ERFC(x)", (): Uncertain => erfc(x));
     cell("=UNCERTAIN.GAMMA(y)", (): Uncertain => gamma(y));
+    cell("=UNCERTAIN.COVARIANCE_MATRIX({x,y})", (): number[][] => covarianceMatrix([x, y]));
     cell("=UNCERTAIN.CORRELATED_VALUES({1},{-1})", (): number => {
       const invalid = correlatedValues([1], [[-1]]);
       for (const value of invalid) value.free();
@@ -201,3 +458,10 @@ async function main(): Promise<void> {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
 ```
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
