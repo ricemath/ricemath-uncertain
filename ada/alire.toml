@@ -6,7 +6,7 @@ project-files = ["ricemath_uncertain.gpr"]
 
 [[actions]]
 type = "test"
-command = ["sh", "-c", "cd .. && gprbuild -P ada/tests/tests.gpr -j2 && target/ada/bin/run_tests"]
+command = ["sh", "-c", "cd .. && nice -n 10 gprbuild -P ada/tests/tests.gpr -j2 && target/ada/bin/run_tests"]
 
 [configuration]
 disabled = true

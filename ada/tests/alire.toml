@@ -7,5 +7,9 @@ project-files = ["tests.gpr"]
 [[depends-on]]
 aunit = "*"
 
+[[actions]]
+type = "test"
+command = ["sh", "-c", "cd ../.. && nice -n 10 gprbuild -P ada/tests/tests.gpr -j2 && target/ada/bin/run_tests"]
+
 [configuration]
 disabled = true
