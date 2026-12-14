@@ -53,7 +53,9 @@ package body API_Tests is
       Check_Text (Float_Types.Version, Version);
       Check_Text (Long_Float_Types.Version, Version);
       Assert (F.Value = 1.0 and L.Value = 1.0, "result value");
-      Assert (Bad.Failure.Kind = Invalid_Std_Dev, "result error");
+      Check_Text
+        (Error_Text (Bad.Failure),
+         "standard deviation must be nonnegative and not NaN");
       Assert (MC_F.Samples = 0 and MC_L.Samples = 0, "sample count");
    end Version_And_Types;
 
