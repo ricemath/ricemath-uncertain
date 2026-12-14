@@ -4,15 +4,18 @@ with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with API_Tests;
+
 procedure Run_Tests is
    use AUnit.Test_Suites;
    package Caller is new AUnit.Test_Caller (API_Tests.Test);
+   function Suite return Access_Test_Suite;
    function Suite return Access_Test_Suite is
       Result : constant Access_Test_Suite := new Test_Suite;
    begin
       Result.Add_Test
-        (Caller.Create ("version and both real types",
-                        API_Tests.Version_And_Types'Access));
+        (Caller.Create
+           ("version and both real types",
+            API_Tests.Version_And_Types'Access));
       Result.Add_Test
         (Caller.Create ("Rust error text", API_Tests.Error_Texts'Access));
       return Result;

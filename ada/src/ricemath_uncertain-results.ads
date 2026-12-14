@@ -6,6 +6,7 @@ package Ricemath_Uncertain.Results with SPARK_Mode => On is
       case Success is
          when True =>
             Value : Value_Type;
+
          when False =>
             Failure : Error;
       end case;
