@@ -19,7 +19,7 @@ private
    type Uncertain (Input_Count : Natural) is record
       Nominal     : Real := 0.0;
       Ids         : Id_Array (1 .. Input_Count);
-      Derivatives : Real_Array (1 .. Input_Count) := (others => 0.0);
-      Std_Devs    : Real_Array (1 .. Input_Count) := (others => 0.0);
+      Derivatives : Real_Array (1 .. Input_Count) := [others => 0.0];
+      Std_Devs    : Real_Array (1 .. Input_Count) := [others => 0.0];
    end record;
 end Ricemath_Uncertain.Numbers;

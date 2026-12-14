@@ -1,0 +1,11 @@
+name = "ricemath_uncertain_tests"
+version = "0.1.1"
+description = "AUnit checks for ricemath_uncertain"
+licenses = "MIT OR Apache-2.0"
+project-files = ["tests.gpr"]
+
+[[depends-on]]
+aunit = "*"
+
+[configuration]
+disabled = true

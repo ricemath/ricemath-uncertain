@@ -4,12 +4,9 @@ description = "Measurement uncertainty and first-order propagation"
 licenses = "MIT OR Apache-2.0"
 project-files = ["ricemath_uncertain.gpr"]
 
-[test]
-runner = "external"
+[[actions]]
+type = "test"
 command = ["sh", "-c", "cd .. && gprbuild -P ada/tests/tests.gpr -j2 && target/ada/bin/run_tests"]
-
-[test.dependencies]
-aunit = "*"
 
 [configuration]
 disabled = true

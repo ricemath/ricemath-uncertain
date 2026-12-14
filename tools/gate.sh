@@ -404,10 +404,10 @@ if have gprbuild && have gnatcheck; then
 else printf 'SKIPPED: gnatcheck\n'; fi
 step "Ada: gnatprove level 2, silver (absence of run-time errors)"
 if have gprbuild && have gnatprove; then
-  nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --checks-as-errors=on
+  nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --timeout=10 --checks-as-errors=on
 else printf 'SKIPPED: gnatprove\n'; fi
 step "Ada: AUnit tests"
-if have gprbuild && gprls -P aunit >/dev/null 2>&1; then
+if have gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
   nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
   target/ada/bin/run_tests
 else printf 'SKIPPED: AUnit\n'; fi
