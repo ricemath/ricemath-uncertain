@@ -21,3 +21,4 @@ Wrote workflow, docs, test; tests pass; running gate.
 - 2026-12-14T18:54:37Z launcher: no commit for 60 s; 1341 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-8624454dad0347e4b0aaaefe25e5bf73.md.
 Gate running in background; clippy and runner fixes committed.
 - 2026-12-14T18:56:10Z launcher: no commit for 60 s; 1434 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-8624454dad0347e4b0aaaefe25e5bf73.md.
+- 2026-12-14T18:57:10Z launcher: no commit for 60 s; 1494 s elapsed. Files changed so far: .github/workflows/c-release.yml, capi/tests/c_release_workflow.rs, docs/c-api.md, docs/worker-notes/demand-8624454dad0347e4b0aaaefe25e5bf73.md.
