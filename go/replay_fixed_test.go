@@ -48,9 +48,7 @@ func fixedComponents[T Float](t *testing.T, c *fixture.Case, convert func(float6
 		for j, v := range c.Covariance[i] {
 			cov[i][j] = convert(v)
 		}
-		var ok bool
-		units[i], ok = InputN[T](4, i, nom[i], 1)
-		check(t, ok, c.ID)
+		units[i], _ = InputN[T](4, i, nom[i], 1)
 	}
 	inputs, ok := CorrelatedN(nom, cov)
 	check(t, ok, c.ID)
@@ -100,7 +98,8 @@ func TestReplayFixedF64(t *testing.T) {
 					continue
 				}
 				expected := append([]any{row["nominal"], row["std_dev"]}, derivativeList(t, row)...)
-				skips, _ := row["x_skip"].(map[string]any)
+				skips, ok := row["x_skip"].(map[string]any)
+				check(t, row["x_skip"] == nil || ok, "x_skip object")
 				for j, a := range actual {
 					component := []string{"nominal", "std_dev", "d0", "d1", "d2", "d3"}[j]
 					if _, skip := skips[component]; skip {

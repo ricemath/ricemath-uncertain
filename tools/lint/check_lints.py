@@ -317,6 +317,7 @@ class Checker:
             pairs.update((name, code) for code in codes)
         executable = shutil.which("ruff")
         if executable and self.python_files:
+            # Keep command arguments fixed; match files() and filter to its Python inventory.
             result = subprocess.run(
                 [
                     "/usr/bin/env",
@@ -386,6 +387,10 @@ def self_test(root: Path) -> list[str]:
         if vendor_faults or vendor_total != base_total:
             return ["check_lints: vendor/generated: lint inventory changed"]
         mutations = [
+            (
+                "tools/oracle/verify_math_oracles.py",
+                lambda text: text + "\nsubprocess.run(command, check=True)\n",
+            ),
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             (
                 "Cargo.toml",
