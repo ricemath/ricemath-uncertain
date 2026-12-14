@@ -3,7 +3,8 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
-use Carp qw(croak);
+use Carp               qw(croak);
+use ExtUtils::Manifest qw(maniread);
 use File::Find;
 use File::Spec;
 use FindBin;
@@ -12,9 +13,9 @@ use version ();
 my $root          = File::Spec->catdir( $FindBin::Bin, File::Spec->updir );
 my $manifest_file = File::Spec->catfile( $root, 'MANIFEST' );
 
-open my $fh, '<', $manifest_file or croak "cannot open $manifest_file: $!";
-my @listed = grep {length} map {s/\s+.*\z//xr} <$fh>;
-close $fh;
+# MakeMaker adds metadata entries and comments when it builds the tarball.
+my @listed = grep { !/\A(?:META|MYMETA)[.](?:yml|json)\z/x }
+    keys %{ maniread($manifest_file) };
 
 my @found;
 find(
