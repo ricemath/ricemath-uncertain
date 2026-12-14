@@ -27,3 +27,4 @@ The final gate run preserves the TypeScript-capable Node and uses only a system-
 The final gate rerun is progressing through core tests with the intended Node and Git executables. The change remains POD-only apart from the required work record.
 The final gate passed core and documentation tests and reached ARM SIMD checks. No new failures have appeared.
 ARM SIMD checks passed in the final run. The gate continues through feature tests; no source changes are pending.
+The final run passed npm, WebAssembly replay, and Go lint. It is running Go race tests before the remaining language checks.
