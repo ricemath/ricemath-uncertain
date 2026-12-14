@@ -1,16 +1,28 @@
 # ricemath-uncertain
 
-This crate calculates measurement uncertainty and error propagation for engineers and scientists.
-It uses GUM first-order propagation with correlation tracking.
-It also uses JCGM 101 Monte Carlo propagation of distributions.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb)
 
-- It supports `no_std` without the default feature `std`.
+Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
+
+Each number has a best guess and an uncertainty. The uncertainty tells you how far the true value can be from the guess. The library follows the uncertainty through each step of your formula.
+
+For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.07 square metres. You then know how much paint or floor board to buy.
+
+Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers. The library works in Rust, and you can use it from other languages.
+
+Key facts:
+
+- The crate supports `no_std` without the default feature `std`.
 - `UncertainN` uses no allocation.
 - The default build has no unsafe code.
 - `UncertainN` supports `f32` and `f64`. `Uncertain` uses `f64`.
 - All transcendental math goes through `libm`, so results have the same bits on every platform.
+- It uses GUM first-order propagation with correlation tracking. It also uses JCGM 101 Monte Carlo propagation of distributions.
+
 
 ## Install
+
+Run this command in your project:
 
 ```sh
 cargo add ricemath-uncertain
@@ -22,88 +34,73 @@ Or add this line under `[dependencies]` in `Cargo.toml`:
 ricemath-uncertain = "0.1"
 ```
 
-For `no_std`, set `default-features = false`.
+- **Supported Rust versions:** Rust 1.85 or newer (edition 2024).
+- **Supported platforms:** all platforms that Rust supports, also `no_std`. For `no_std`, set `default-features = false`.
+- **Releases:** 0.1.0 and 0.1.1, both on crates.io on 2026-12-08.
 
-For JavaScript, run `npm install @ricemath/uncertain`. See [docs/wasm.md](docs/wasm.md).
-
-## Example
-
-This example propagates independent length and width uncertainties into an area.
-Lengths and their standard deviations are in metres.
-The area and its standard deviation are in square metres.
-The repeated input shows cancellation. The sum shows shared covariance.
+Import what you need at the top of your file:
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
-use ricemath_uncertain::{Uncertain, covariance};
-let length = Uncertain::new(10.0, 0.5)?;
-let width = Uncertain::new(3.0, 0.2)?;
-let area = &length * &width;
-assert_eq!(area.nominal(), 30.0);
-assert!(area.std_dev() > 0.0);
-let repeated = &length - &length;
-assert_eq!(repeated.std_dev(), 0.0);
-let sum = &length + &width;
-assert_eq!(covariance(&length, &sum), length.variance());
-# Ok(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+use ricemath_uncertain::{Uncertain, UncertainError};
 ```
 
-A clone of an `Uncertain` keeps its input identities.
-Each call to `Uncertain::new` creates an independent input.
-You can use `+`, `-`, `*`, `/` and negation with uncertain values and scalars.
-The model can be nonlinear across the input distributions.
-In that condition, use Monte Carlo to check the linear approximation.
+Other languages use the same library through other packages:
 
-## What you can calculate
+- Python: run `pip install pyrmathuncertain` (release 0.1.1, 2026-12-11). See [the Python page](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md).
+- JavaScript: run `npm install @ricemath/uncertain` (release 0.1.1, 2026-12-11). See [the JavaScript page](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md).
+- Go: no release yet, and `go get` does not work yet. Build from a checkout of this repository. See [docs/go.md](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/go.md).
+- C, Perl, MATLAB and Octave, Excel: in this repository, in no package registry. Build from a checkout. See [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md), [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md), [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) and [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md).
 
-- [Propagate measurement uncertainty through arithmetic](docs/guide/propagate-measurement-uncertainty.md). Results from shared inputs stay correlated.
-- [Compute covariance and construct correlated inputs](docs/guide/compute-covariance-and-correlated-inputs.md) with Cholesky factorization.
-- [Propagate uncertainty through math functions](docs/guide/propagate-uncertainty-through-math-functions.md): logarithms, powers, trigonometry, error functions and gamma.
-- [Check linear propagation with Monte Carlo](docs/guide/check-uncertainty-with-monte-carlo.md) for normally distributed inputs.
-- [Propagate uncertainty without an allocator](docs/guide/propagate-uncertainty-without-alloc.md) with fixed-size `f32` or `f64` values and batch arithmetic.
-- [Propagate uncertainty over slices](docs/guide/propagate-uncertainty-over-slices-with-batch-functions.md) with `add_batch`, `mul_batch` and `variance_batch`.
 
-The [guide index](docs/guide/index.md) has a "Which function do I need?" map.
+## Quick start
 
-## Functions and units
+This program gets a result. The area of a board comes from two measured sides. The repeated input shows cancellation: a value minus itself has no uncertainty.
 
-The table lists each free function that the crate root exports, with the optional features.
-The crate has no unit types. Use consistent units.
-`U` and `V` are the units of two inputs. `1` means dimensionless.
-A returned uncertainty has the same units as its nominal value.
+```rust
+use ricemath_uncertain::Uncertain;
 
-| Function | Returns (units) | Main inputs (units) | Note |
-|---|---|---|---|
-| `covariance` | Covariance (`U·V`) | Two `Uncertain` values (`U`, `V`) | `alloc`; uses shared input identities. |
-| `correlation` | Correlation coefficient (`1`) | Two `Uncertain` values (`U`, `V`) | `alloc`; NaN if either standard deviation is zero. |
-| `covariance_matrix` | Symmetric matrix (entry `i,j`: `U_i·U_j`) | Slice of `Uncertain` values (`U_i`) | `alloc`; diagonal entries are variances. |
-| `correlated_values` | Correlated `Uncertain` inputs (`U_i`) | Nominals (`U_i`), covariance matrix (`U_i·U_j`) | `alloc`; Cholesky factorization accepts singular positive semidefinite matrices. |
-| `erf` | Gaussian error function (`1`) | `Uncertain` argument (`1`) | `alloc`; first-order uncertainty propagation. |
-| `erfc` | Complementary error function (`1`) | `Uncertain` argument (`1`) | `alloc`; computes erfc directly. |
-| `gamma` | Euler gamma function (`1`) | `Uncertain` argument (`1`) | `alloc`; undefined derivatives propagate NaN. |
-| `monte_carlo` | `McResult`: mean, standard deviation, quantiles (output units) | Inputs (`U_i`), model closure, sample count and seed (`1`) | `mc`; correlated normal draws; see [method](docs/monte-carlo.md). |
-| `add_batch` | Writes sums (`U`); `Result<(), BatchError>` | Two `UncertainN` slices and output slice (`U`) | No feature required; scalar-equivalent lanes. |
-| `sub_batch` | Writes differences (`U`); `Result<(), BatchError>` | Two `UncertainN` slices and output slice (`U`) | No feature required; scalar-equivalent lanes. |
-| `mul_batch` | Writes products (`U·V`); `Result<(), BatchError>` | `UncertainN` slices (`U`, `V`), output (`U·V`) | No feature required; scalar-equivalent lanes. |
-| `div_batch` | Writes ratios (`U/V`); `Result<(), BatchError>` | `UncertainN` slices (`U`, `V`), output (`U/V`) | No feature required; scalar-equivalent lanes. |
-| `covariance_batch` | Writes covariances (`U·V`); `Result<(), BatchError>` | `UncertainN` slices (`U`, `V`), scalar output (`U·V`) | No feature required; one covariance per lane. |
-| `variance_batch` | Writes variances (`U²`); `Result<(), BatchError>` | `UncertainN` slice (`U`), scalar output (`U²`) | No feature required; one variance per lane. |
-| `batch_kernel` | Kernel name (text; no units) | None | Reports scalar, x86-64-v3 AVX2, or aarch64 NEON kernel. |
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+    let length = Uncertain::new(10.0, 0.5)?;
+    let width = Uncertain::new(3.0, 0.2)?;
+    let area = &length * &width;
+    println!("area = {:.2} +/- {:.2} m²", area.nominal(), area.std_dev());
+    let repeated = &length - &length;
+    println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
+    Ok(())
+}
+```
 
-Use `Uncertain` (feature `alloc`, `f64`) or `UncertainN<T, N>` (all feature sets).
-Both have `nominal`, `std_dev`, `variance` and `derivatives`.
-Nominals and deviations use the units of the quantity. Variances use squared units.
-Derivatives use output units divided by input units.
-`UncertainN` also has the methods `covariance` and `correlation`.
-`UncertainN::input(index, nominal, std_dev)` declares a shared input by its index.
-Keep each index and its deviation the same through a calculation.
+```text
+area = 30.00 +/- 2.50 m²
+length - length = 0 +/- 0
+```
 
-Both types have these methods: `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, `log2`, `log`, `sqrt`, `cbrt`, `powi`, `powf`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `abs` and `hypot`.
-`UncertainN` has `erf`, `erfc` and `gamma` as methods. For `Uncertain`, use the free functions.
+This program shows an error. A standard deviation cannot be negative.
+
+```rust
+use ricemath_uncertain::Uncertain;
+
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+    match Uncertain::new(10.0, -0.5) {
+        Ok(length) => println!("length = {}", length.nominal()),
+        Err(error) => println!("error: {error}"),
+    }
+    Ok(())
+}
+```
+
+```text
+error: standard deviation must be nonnegative and not NaN
+```
+
+A clone of an `Uncertain` keeps its input identities. Each call to `Uncertain::new` creates an independent input. You can use `+`, `-`, `*`, `/` and negation with uncertain values and scalars. If the model is nonlinear across the input distributions, use Monte Carlo to check the linear approximation.
+
+
+## Functions
+
+The crate has no unit types. Use consistent units. `U` and `V` are the units of two inputs. "None" means dimensionless. A returned uncertainty has the same unit as its nominal value. Variances use squared units. Derivatives use output units divided by input units.
+
+Use `Uncertain` (feature `alloc`, `f64`) or `UncertainN<T, N>` (all feature sets, `f32` and `f64`). Both have `nominal`, `std_dev`, `variance` and `derivatives`. `UncertainN` also has the methods `covariance` and `correlation`, and the methods `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, `log2`, `log`, `sqrt`, `cbrt`, `powi`, `powf`, `pow`, `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh`, `abs`, `hypot`, `erf`, `erfc` and `gamma`. For `Uncertain`, use the free functions `erf`, `erfc` and `gamma`. Keep each index and its deviation the same through a calculation with `UncertainN::input`.
 
 - Trigonometric inputs and inverse trigonometric outputs use radians.
 - Logarithms, exponentials, hyperbolic functions and special functions use dimensionless arguments.
@@ -111,17 +108,2247 @@ Both types have these methods: `exp`, `exp2`, `exp_m1`, `ln`, `ln_1p`, `log10`, 
 - `abs` and `hypot` keep the units.
 - `atan2` takes two inputs with the same units.
 
-The [derivative domains](docs/derivatives.md) give the rules for each method.
+The [derivative domains](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/derivatives.md) give the rules for each method.
 
-## Errors and number types
+This list is the index. Each name links to its section.
 
-`Uncertain::new` returns `UncertainError::InvalidStdDev` for a negative or NaN standard deviation.
-It accepts negative zero.
-It accepts positive infinity, but the propagated results can be nonfinite.
-`Uncertain::new` and `correlated_values` can return `VarIdExhausted` when no input identity is left.
-`Uncertain::exact` creates a value with no uncertain inputs.
 
-`correlated_values` returns these `UncertainError` variants:
+**Make and read uncertain numbers**
+
+- [`Uncertain::new`](#uncertainnew): Makes a measured value from your best guess and its uncertainty.
+- [`Uncertain::exact`](#uncertainexact): Makes a constant that has no uncertainty.
+- [`Uncertain::nominal`](#uncertainnominal): Tells you the best guess of a value.
+- [`Uncertain::std_dev`](#uncertainstd_dev): Tells you how uncertain a value is.
+- [`Uncertain::variance`](#uncertainvariance): Tells you the spread of a value as a squared number.
+- [`Uncertain::derivatives`](#uncertainderivatives): Tells you which inputs a value depends on, and how strongly.
+
+**Combine values**
+
+- [`Uncertain::powi`](#uncertainpowi): Raises a value to a whole-number power.
+- [`Uncertain::powf`](#uncertainpowf): Raises a value to a fixed real power.
+- [`Uncertain::pow`](#uncertainpow): Raises one uncertain value to the power of another uncertain value.
+- [`Uncertain::log`](#uncertainlog): Takes the logarithm of a value to a base that you choose.
+- [`Uncertain::atan2`](#uncertainatan2): Finds the angle of a point from its two coordinates.
+- [`Uncertain::hypot`](#uncertainhypot): Finds the length of the long side of a right triangle from the two short sides.
+- [`Uncertain::abs`](#uncertainabs): Gives the size of a value and drops its sign.
+
+**Math functions of one value**
+
+- [`Uncertain::exp`](#uncertainexp): Finds e raised to the value.
+- [`Uncertain::exp2`](#uncertainexp2): Finds 2 raised to the value.
+- [`Uncertain::exp_m1`](#uncertainexp_m1): Finds e raised to the value, minus 1, exact for small values.
+- [`Uncertain::ln`](#uncertainln): Finds the natural logarithm of the value.
+- [`Uncertain::ln_1p`](#uncertainln_1p): Finds the natural logarithm of 1 plus the value, exact for small values.
+- [`Uncertain::log10`](#uncertainlog10): Finds the logarithm to base 10 of the value.
+- [`Uncertain::log2`](#uncertainlog2): Finds the logarithm to base 2 of the value.
+- [`Uncertain::sqrt`](#uncertainsqrt): Finds the square root of the value.
+- [`Uncertain::cbrt`](#uncertaincbrt): Finds the cube root of the value.
+- [`Uncertain::sin`](#uncertainsin): Finds the sine of an angle.
+- [`Uncertain::cos`](#uncertaincos): Finds the cosine of an angle.
+- [`Uncertain::tan`](#uncertaintan): Finds the tangent of an angle.
+- [`Uncertain::asin`](#uncertainasin): Finds the angle whose sine is the value.
+- [`Uncertain::acos`](#uncertainacos): Finds the angle whose cosine is the value.
+- [`Uncertain::atan`](#uncertainatan): Finds the angle whose tangent is the value.
+- [`Uncertain::sinh`](#uncertainsinh): Finds the hyperbolic sine of the value.
+- [`Uncertain::cosh`](#uncertaincosh): Finds the hyperbolic cosine of the value.
+- [`Uncertain::tanh`](#uncertaintanh): Finds the hyperbolic tangent of the value.
+- [`Uncertain::asinh`](#uncertainasinh): Finds the inverse hyperbolic sine of the value.
+- [`Uncertain::acosh`](#uncertainacosh): Finds the inverse hyperbolic cosine of the value.
+- [`Uncertain::atanh`](#uncertainatanh): Finds the inverse hyperbolic tangent of the value.
+
+**Special functions**
+
+- [`erf`](#erf): Finds the error function, which gives the chance that a normal measurement falls within a range.
+- [`erfc`](#erfc): Finds the complementary error function, which is one minus the error function.
+- [`gamma`](#gamma): Finds the gamma function, which extends the factorial to real numbers.
+
+**Shared inputs and covariance**
+
+- [`covariance`](#covariance): Tells you how much two results move together.
+- [`correlation`](#correlation): Tells you how strongly two results move together, as a number from -1 to 1.
+- [`covariance_matrix`](#covariance_matrix): Gives a table of how every pair in a list of results moves together.
+- [`correlated_values`](#correlated_values): Makes a set of measured values that you know move together.
+
+**Numeric propagation**
+
+- [`Uncertain::propagate_numeric`](#uncertainpropagate_numeric): Carries uncertainty through any formula that you write as a Rust function.
+
+**Fixed-size values**
+
+- [`UncertainN::input`](#uncertainninput): Makes a measured value for a fixed-size calculation.
+- [`UncertainN::exact`](#uncertainnexact): Makes a constant for a fixed-size calculation.
+- [`UncertainN::correlated`](#uncertainncorrelated): Makes a set of fixed-size values that move together, from a covariance table.
+- [`UncertainN::propagate`](#uncertainnpropagate): Carries uncertainty through a formula that you write with dual numbers (numbers that carry their slope).
+- [`UncertainN::propagate_many`](#uncertainnpropagate_many): Like `propagate`, but the formula gives several results.
+
+**Batch functions**
+
+- [`add_batch`](#add_batch): Adds two lists of values, item by item.
+- [`sub_batch`](#sub_batch): Subtracts two lists of values, item by item.
+- [`mul_batch`](#mul_batch): Multiplies two lists of values, item by item.
+- [`div_batch`](#div_batch): Divides two lists of values, item by item.
+- [`covariance_batch`](#covariance_batch): Finds how pairs of items move together, item by item.
+- [`variance_batch`](#variance_batch): Finds the spread of each item in a list.
+- [`batch_kernel`](#batch_kernel): Tells you which fast code the batch functions use on this machine.
+
+**Monte Carlo check**
+
+- [`monte_carlo`](#monte_carlo): Tries many random inputs through your formula.
+- [`McResult::agrees_with`](#mcresultagrees_with): Tells you if the quick method and the Monte Carlo method give the same spread.
+
+**Words to know**
+
+- **Uncertainty:** a number that tells you how far a value can be from the truth.
+- **Nominal value:** the best guess of a measured value.
+- **Standard deviation:** the usual size of the error. It is the measure of uncertainty in this library.
+- **Variance:** the standard deviation multiplied by itself.
+- **Covariance:** a number that tells you how much two values change together.
+- **Correlation:** the covariance scaled to a number from -1 to 1.
+- **Derivative:** how fast a result changes when an input changes. It is the slope.
+- **Propagation:** carrying the uncertainty of the inputs through a formula to the result.
+- **First order:** a method that treats the formula as a straight line near the input. It is good when the uncertainty is small.
+- **Monte Carlo:** a check that tries many random inputs.
+- **Dual number:** a number that carries its own slope.
+- **Cholesky factorisation:** a way to split a covariance table so that you can make values that move together.
+- **Positive semidefinite:** a property of a covariance table. It means that no direction has a negative spread.
+- **Kernel:** a block of fast code that does many calculations at once.
+- **Slice:** a list of values in one block of memory.
+
+### `Uncertain::new`
+
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
+
+**Call:**
+
+```rust
+pub fn new(nominal: f64, std_dev: f64) -> Result<Uncertain, UncertainError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominal` | `f64` | any unit U | the best guess, in any unit. | Any `f64` number. |
+| `std_dev` | `f64` | same as the value | the uncertainty (standard deviation), in the same unit. | It must be zero or more, and not NaN. |
+
+**Result:** Type `Result<Uncertain, UncertainError>`. A new uncertain number that is independent of all others.
+
+**Errors:** `std_dev` is negative or NaN (error `InvalidStdDev`). It also fails if all input identities are used (`VarIdExhausted`). Correct the input that the message names.
+
+`UncertainError` is an enum of the errors of this crate: `InvalidStdDev` (a standard deviation is negative or NaN), `DimensionMismatch` (the covariance table has the wrong size), `NonFiniteCovariance` (a covariance entry is not finite), `NotSymmetric` (the covariance table is not symmetric), `NotPositiveSemidefinite` (the covariance table has a direction with a negative spread) and `VarIdExhausted` (all input identities are used).
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let length = Uncertain::new(10.0, 0.5)?;
+println!("{} +/- {}", length.nominal(), length.std_dev());
+println!("{:?}", Uncertain::new(1.0, -0.5).err());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+10 +/- 0.5
+Some(InvalidStdDev)
+```
+
+**Method:** It stores the value, and gives the value a new identity with derivative 1.
+
+### `Uncertain::exact`
+
+**In plain words:** Makes a constant that has no uncertainty. Use it for a number that you know exactly, such as a conversion factor.
+
+**Call:**
+
+```rust
+pub fn exact(value: f64) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `f64` | any unit U | the number, in any unit. | Any `f64`, also infinity and NaN. |
+
+**Result:** Type `Uncertain`. An uncertain number with uncertainty zero.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let factor = Uncertain::exact(2.54);
+println!("{} +/- {}", factor.nominal(), factor.std_dev());
+```
+
+```text
+2.54 +/- 0
+```
+
+**Method:** It stores the value with no input identity.
+
+### `Uncertain::nominal`
+
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
+
+**Call:**
+
+```rust
+pub fn nominal(&self) -> f64
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+
+**Result:** Type `f64`. The best guess, in the unit of the value.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let length = Uncertain::new(10.0, 0.5)?;
+println!("{}", length.nominal());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+10
+```
+
+**Method:** It returns the stored value.
+
+### `Uncertain::std_dev`
+
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
+
+**Call:**
+
+```rust
+pub fn std_dev(&self) -> f64
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+
+**Result:** Type `f64`. The standard deviation, in the unit of the value. It is zero or more, or NaN if an input was NaN.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let length = Uncertain::new(10.0, 0.5)?;
+println!("{}", length.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5
+```
+
+**Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
+
+### `Uncertain::variance`
+
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
+
+**Call:**
+
+```rust
+pub fn variance(&self) -> f64
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+
+**Result:** Type `f64`. The variance, in the square of the unit of the value.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let length = Uncertain::new(10.0, 0.5)?;
+println!("{}", length.variance());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.25
+```
+
+**Method:** It is the covariance of the value with itself.
+
+### `Uncertain::derivatives`
+
+**In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
+
+**Call:**
+
+```rust
+pub fn derivatives(&self) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+
+**Result:** Type `impl ExactSizeIterator<Item = (VarId, f64)> + '_`. A list of pairs. Each pair has an input identity (`VarId`) and the slope of the value for that input.
+
+`VarId` is a struct that names one independent input. You can copy it, compare it, sort it and use it as a hash key. It has no public field.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let length = Uncertain::new(10.0, 0.5)?;
+let width = Uncertain::new(3.0, 0.2)?;
+let area = &length * &width;
+for (_, slope) in area.derivatives() {
+    println!("{slope}");
+}
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+3
+10
+```
+
+**Method:** It returns the stored first-order derivatives.
+
+### `Uncertain::powi`
+
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
+
+**Call:**
+
+```rust
+pub fn powi(&self, argument: i32) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U | The value that you call it on. | none |
+| `argument` | `i32` | none | the exponent, a whole number (`i32`). | none |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: U^n.
+
+**Errors:** The value is zero and the exponent is negative, or the result is out of range. The result is then infinite or NaN. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(3.0, 0.1)?;
+let y = x.powi(2);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+9.0000 +/- 0.6000
+```
+
+**Method:** It multiplies the uncertainty by n times the value to the power n-1.
+
+### `Uncertain::powf`
+
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
+
+**Call:**
+
+```rust
+pub fn powf(&self, argument: f64) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U | The value that you call it on. | none |
+| `argument` | `f64` | none | the exponent, any `f64`, with no uncertainty. | none |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: U^n.
+
+**Errors:** The value is negative and the exponent is not a whole number, or the value is zero and the exponent is negative. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(4.0, 0.1)?;
+let y = x.powf(0.5);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+2.0000 +/- 0.0250
+```
+
+**Method:** It uses the derivative n times x to the power n-1.
+
+### `Uncertain::pow`
+
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
+
+**Call:**
+
+```rust
+pub fn pow(&self, rhs: &Uncertain) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none | The value that you call it on. | none |
+| `rhs` | `&Uncertain` | none | the exponent, an uncertain number. | none |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none.
+
+**Errors:** The power is undefined, for example a negative base with a fraction as exponent. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let a = Uncertain::new(2.0, 0.05)?;
+let b = Uncertain::new(3.0, 0.1)?;
+let y = a.pow(&b);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+8.0000 +/- 0.8170
+```
+
+**Method:** It adds the derivative for the base and the derivative for the exponent.
+
+### `Uncertain::log`
+
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
+
+**Call:**
+
+```rust
+pub fn log(&self, argument: f64) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none | The value that you call it on. | none |
+| `argument` | `f64` | none | the base, a positive `f64` that is not 1. | none |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none.
+
+**Errors:** The value is zero or negative, or the base is not valid. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(8.0, 0.1)?;
+let y = x.log(2.0);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+3.0000 +/- 0.0180
+```
+
+**Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
+
+### `Uncertain::atan2`
+
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
+
+**Call:**
+
+```rust
+pub fn atan2(&self, rhs: &Uncertain) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U, same for both | The value that you call it on. | none |
+| `self` | — | any unit U, same for both | the y coordinate, in any unit. | none |
+| `rhs` | `&Uncertain` | any unit U, same for both | the x coordinate, in the same unit. | none |
+
+**Result:** Type `Uncertain`. The angle in radians, from -pi to pi. Unit: radians.
+
+**Errors:** Both coordinates are zero. The slope is then NaN. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let a = Uncertain::new(1.0, 0.02)?;
+let b = Uncertain::new(2.0, 0.02)?;
+let y = a.atan2(&b);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.4636 +/- 0.0089
+```
+
+**Method:** It uses the partial derivatives of the two-argument arc tangent.
+
+### `Uncertain::hypot`
+
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
+
+**Call:**
+
+```rust
+pub fn hypot(&self, rhs: &Uncertain) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U, same for both | The value that you call it on. | none |
+| `self` | — | any unit U, same for both | one side, in any unit. | none |
+| `rhs` | `&Uncertain` | any unit U, same for both | the other side, in the same unit. | none |
+
+**Result:** Type `Uncertain`. The length, in the same unit. Unit: U.
+
+**Errors:** Both sides are zero. The slope is then NaN. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let a = Uncertain::new(3.0, 0.05)?;
+let b = Uncertain::new(4.0, 0.05)?;
+let y = a.hypot(&b);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+5.0000 +/- 0.0500
+```
+
+**Method:** It uses the partial derivatives of the square root of the sum of squares.
+
+### `Uncertain::abs`
+
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
+
+**Call:**
+
+```rust
+pub fn abs(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U | The value that you call it on. | none |
+
+**Result:** Type `Uncertain`. An uncertain number that is zero or more. Unit: U.
+
+**Errors:** The value is exactly zero. The slope there is not defined, so the result can be NaN. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(-3.0, 0.01)?;
+let y = x.abs();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+3.0000 +/- 0.0100
+```
+
+**Method:** It copies the value and changes the sign of the derivatives if the value is negative.
+
+### `Uncertain::exp`
+
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn exp(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(1.0, 0.01)?;
+let y = x.exp();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+2.7183 +/- 0.0272
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::exp2`
+
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn exp2(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(3.0, 0.01)?;
+let y = x.exp2();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+8.0000 +/- 0.0555
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::exp_m1`
+
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn exp_m1(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.exp_m1();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.6487 +/- 0.0165
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::ln`
+
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn ln(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be greater than zero. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(2.0, 0.01)?;
+let y = x.ln();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.6931 +/- 0.0050
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::ln_1p`
+
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn ln_1p(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be greater than -1. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not greater than -1. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.ln_1p();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.4055 +/- 0.0067
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::log10`
+
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn log10(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be greater than zero. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(100.0, 0.01)?;
+let y = x.log10();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+2.0000 +/- 0.0000
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::log2`
+
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn log2(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be greater than zero. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(8.0, 0.01)?;
+let y = x.log2();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+3.0000 +/- 0.0018
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::sqrt`
+
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn sqrt(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U | The value that you call it on. | must be zero or more. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: U^(1/2).
+
+**Errors:** The value is not zero or more. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(16.0, 0.01)?;
+let y = x.sqrt();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+4.0000 +/- 0.0013
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::cbrt`
+
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn cbrt(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | any unit U | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: U^(1/3).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(27.0, 0.01)?;
+let y = x.cbrt();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+3.0000 +/- 0.0004
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::sin`
+
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn sin(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | radians | The value that you call it on. | must be any angle in radians. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none.
+
+**Errors:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.sin();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.4794 +/- 0.0088
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::cos`
+
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn cos(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | radians | The value that you call it on. | must be any angle in radians. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none.
+
+**Errors:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.cos();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.8776 +/- 0.0048
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::tan`
+
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn tan(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | radians | The value that you call it on. | must be any angle in radians, but not near an odd multiple of pi/2. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none.
+
+**Errors:** The value is not any angle in radians, but not near an odd multiple of pi/2. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.tan();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5463 +/- 0.0130
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::asin`
+
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn asin(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none | The value that you call it on. | must be -1 to 1. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: radians.
+
+**Errors:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.asin();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5236 +/- 0.0115
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::acos`
+
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn acos(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none | The value that you call it on. | must be -1 to 1. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: radians.
+
+**Errors:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.acos();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+1.0472 +/- 0.0115
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::atan`
+
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn atan(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: radians.
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(1.0, 0.01)?;
+let y = x.atan();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.7854 +/- 0.0050
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::sinh`
+
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn sinh(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(1.0, 0.01)?;
+let y = x.sinh();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+1.1752 +/- 0.0154
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::cosh`
+
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn cosh(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(1.0, 0.01)?;
+let y = x.cosh();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+1.5431 +/- 0.0118
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::tanh`
+
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn tanh(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.tanh();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.4621 +/- 0.0079
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::asinh`
+
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn asinh(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be any real number. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(1.0, 0.01)?;
+let y = x.asinh();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.8814 +/- 0.0071
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::acosh`
+
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn acosh(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be 1 or more. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not 1 or more. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(2.0, 0.01)?;
+let y = x.acosh();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+1.3170 +/- 0.0058
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `Uncertain::atanh`
+
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn atanh(&self) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | must be greater than -1 and less than 1. |
+
+**Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
+
+**Errors:** The value is not greater than -1 and less than 1. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(0.5, 0.01)?;
+let y = x.atanh();
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5493 +/- 0.0133
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `erf`
+
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn erf(value: &Uncertain) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `&Uncertain` | none | an uncertain number, any real number. | It has no unit. |
+
+**Result:** Type `Uncertain`. An uncertain number.
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, erf};
+let x = Uncertain::new(0.5, 0.1)?;
+let y = erf(&x);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5205 +/- 0.0879
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `erfc`
+
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn erfc(value: &Uncertain) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `&Uncertain` | none | an uncertain number, any real number. | It has no unit. |
+
+**Result:** Type `Uncertain`. An uncertain number.
+
+**Errors:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, erfc};
+let x = Uncertain::new(0.5, 0.1)?;
+let y = erfc(&x);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.4795 +/- 0.0879
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `gamma`
+
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```rust
+pub fn gamma(value: &Uncertain) -> Uncertain
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `&Uncertain` | none | an uncertain number, not zero and not a negative whole number. | It has no unit. |
+
+**Result:** Type `Uncertain`. An uncertain number.
+
+**Errors:** The value is not not zero and not a negative whole number. The result is then NaN or infinite. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, gamma};
+let x = Uncertain::new(3.0, 0.1)?;
+let y = gamma(&x);
+println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+2.0000 +/- 0.1846
+```
+
+**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `covariance`
+
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
+
+**Call:**
+
+```rust
+pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&Uncertain` | same as the values | an uncertain number. | none |
+| `b` | `&Uncertain` | same as the values | an uncertain number. | none |
+
+**Result:** Type `f64`. The covariance, in the unit of `a` times the unit of `b`.
+
+**Errors:** It does not fail. A NaN input gives NaN.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, covariance};
+let a = Uncertain::new(10.0, 0.5)?;
+let b = Uncertain::new(3.0, 0.25)?;
+let sum = &a + &b;
+println!("{}", covariance(&a, &sum));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.25
+```
+
+**Method:** It sums, over the shared inputs, the two derivatives times the input variance.
+
+### `correlation`
+
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+**Call:**
+
+```rust
+pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&Uncertain` | same as the values | an uncertain number. | none |
+| `b` | `&Uncertain` | same as the values | an uncertain number. | none |
+
+**Result:** Type `f64`. The correlation coefficient. It has no unit.
+
+**Errors:** It does not fail. A value with zero uncertainty gives NaN.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, correlation};
+let a = Uncertain::new(10.0, 0.5)?;
+let b = Uncertain::new(3.0, 0.25)?;
+let sum = &a + &b;
+println!("{:.4}", correlation(&a, &sum));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.8944
+```
+
+**Method:** It divides the covariance by the product of the two standard deviations.
+
+### `covariance_matrix`
+
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
+
+**Call:**
+
+```rust
+pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `&[Uncertain]` | same as the values | a slice of uncertain numbers. | It can be empty. |
+
+**Result:** Type `Vec<Vec<f64>>`. A square table (list of lists) with one row for each value.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, covariance_matrix};
+let a = Uncertain::new(10.0, 0.5)?;
+let b = Uncertain::new(3.0, 0.25)?;
+let sum = &a + &b;
+let values = [a, sum];
+println!("{:?}", covariance_matrix(&values));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+[[0.25, 0.25], [0.25, 0.3125]]
+```
+
+**Method:** It finds the covariance of each pair.
+
+### `correlated_values`
+
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+**Call:**
+
+```rust
+pub fn correlated_values(nominals: &[f64], cov: &[Vec<f64>]) -> Result<Vec<Uncertain>, UncertainError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominals` | `&[f64]` | any unit U | the best guesses, any `f64`. | none |
+| `cov` | `&[Vec<f64>]` | same as the values | a square table of covariances. | It must be as wide as `nominals`, symmetric and positive semidefinite. |
+
+**Result:** Type `Result<Vec<Uncertain>, UncertainError>`. A list of uncertain numbers, one for each nominal.
+
+**Errors:** The table has the wrong size (`DimensionMismatch`), has an entry that is not finite (`NonFiniteCovariance`), is not symmetric (`NotSymmetric`) or is not positive semidefinite (`NotPositiveSemidefinite`). Correct the input that the message names.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, correlated_values, covariance};
+let values = correlated_values(&[3.0, 2.0], &[vec![1.0, 0.5], vec![0.5, 1.0]])?;
+let [a, b] = values.as_slice() else {
+    return Err(UncertainError::DimensionMismatch);
+};
+println!("{}", covariance(a, b));
+println!("{:?}", correlated_values(&[3.0], &[]).err());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5
+Some(DimensionMismatch)
+```
+
+**Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
+
+### `Uncertain::propagate_numeric`
+
+**In plain words:** Carries uncertainty through any formula that you write as a Rust function. Use it when no ready function fits the formula.
+
+**Call:**
+
+```rust
+pub fn propagate_numeric<const K: usize, E, F>(inputs: [&Uncertain; K], steps: Option<[f64; K]>, f: F) -> Result<Uncertain, NumericError<E>>
+where
+    F: FnMut([f64; K]) -> Result<f64, E>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `inputs` | `[&Uncertain; K]` | same as the values | the uncertain inputs, as an array of references. | none |
+| `steps` | `Option<[f64; K]>` | same as the input | a small step for each input, or `None` to choose one. | An input that is zero and uncertain needs its own step. A step must be more than zero and finite. |
+| `f` | `F` | none | your function. | It takes the numbers and gives a number or your own error. |
+
+**Result:** Type `Result<Uncertain, NumericError<E>>`. An uncertain number.
+
+**Errors:** An input is zero and uncertain, and has no step (`StepRequired`). A step is not valid (`InvalidStep`). Your function gives a value that is not finite (`NonFiniteResult`). Your own error is passed on unchanged. Correct the input that the message names.
+
+`NumericError<E>` is an enum with these variants: `StepRequired { index }` (input `index` is zero and uncertain and needs a step), `InvalidStep { index }` (the step of input `index` is not valid), `NonFiniteResult { index, upper }` (your function gave a value that is not finite; `index` is `None` for the centre call, else the input; `upper` is `true` for the call above the point) and `Function(E)` (your own error, unchanged).
+
+**Example:**
+
+```rust
+use ricemath_uncertain::Uncertain;
+let x = Uncertain::new(2.0, 0.1)?;
+let y = Uncertain::propagate_numeric([&x], None, |[a]| Ok::<_, ()>(a * a));
+if let Ok(y) = y {
+    println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+}
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+4.0000 +/- 0.4000
+```
+
+**Method:** It calls your function at two points near each input, and estimates the slope by the central difference.
+
+### `UncertainN::input`
+
+**In plain words:** Makes a measured value for a fixed-size calculation. Use it for each input that you measured.
+
+**Call:**
+
+```rust
+pub fn input<T: Float, const N: usize>(index: usize, nominal: T, std_dev: T) -> Option<UncertainN<T, N>>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `index` | `usize` | none | the place of the input. | It must be less than N. |
+| `nominal` | `T` | any unit U | the best guess, any number. | none |
+| `std_dev` | `T` | same as the values | the uncertainty, zero or more, not NaN. | none |
+
+**Result:** Type `Option<UncertainN<T, N>>`. `Some` value, or `None`.
+
+**Errors:** `index` is N or more, or `std_dev` is negative or NaN. The result is `None`.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+println!("{} +/- {}", x.nominal(), x.std_dev());
+println!("{}", UncertainN::<f64, 1>::input(1, 2.0, 0.1).is_none());
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+2 +/- 0.1
+true
+```
+
+**Method:** It stores the value with derivative 1 in slot `index`.
+
+### `UncertainN::exact`
+
+**In plain words:** Makes a constant for a fixed-size calculation.
+
+**Call:**
+
+```rust
+pub fn exact<T: Float, const N: usize>(value: T) -> UncertainN<T, N>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `T` | any unit U | any number. | none |
+
+**Result:** Type `UncertainN<T, N>`. A value with uncertainty zero.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::UncertainN;
+let c = UncertainN::<f64, 1>::exact(2.0);
+println!("{} +/- {}", c.nominal(), c.std_dev());
+```
+
+```text
+2 +/- 0
+```
+
+**Method:** It stores the value with all derivatives zero.
+
+### `UncertainN::correlated`
+
+**In plain words:** Makes a set of fixed-size values that move together, from a covariance table.
+
+**Call:**
+
+```rust
+pub fn correlated<T: Float, const N: usize>(nominals: [T; N], cov: [[T; N]; N]) -> Option<[UncertainN<T, N>; N]>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominals` | `[T; N]` | any unit U | N best guesses. | none |
+| `cov` | `[[T; N]; N]` | same as the values | an N by N table. | It must be finite, symmetric and positive semidefinite. |
+
+**Result:** Type `Option<[UncertainN<T, N>; N]>`. `Some` array of N values, or `None`.
+
+**Errors:** An entry is not finite, the table is not symmetric, or it is not positive semidefinite. The result is `None`.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN};
+let values = UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]);
+let Some([a, b]) = values else {
+    return Err(UncertainError::NotSymmetric);
+};
+println!("{}", a.covariance(&b));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+0.5
+```
+
+**Method:** It uses a Cholesky factorisation of the table.
+
+### `UncertainN::propagate`
+
+**In plain words:** Carries uncertainty through a formula that you write with dual numbers (numbers that carry their slope). Use it for a custom formula with exact slopes.
+
+**Call:**
+
+```rust
+pub fn propagate<T: Float, const N: usize, const K: usize, E>(inputs: [&UncertainN<T, N>; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>) -> Result<UncertainN<T, N>, E>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `inputs` | `[&UncertainN<T, N>; K]` | same as the values | K fixed-size values, as references. | none |
+| `f` | `impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>` | none | your function on dual numbers. | It gives a dual number or your error. |
+
+**Result:** Type `Result<UncertainN<T, N>, E>`. A fixed-size value, or your error.
+
+**Errors:** Your function returns an error. The error is passed on unchanged.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let y = UncertainN::propagate([&x], |[a]| Ok::<_, ()>(a * a));
+if let Ok(y) = y {
+    println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
+}
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+4.0000 +/- 0.4000
+```
+
+**Method:** It runs your function once, and combines the slopes with the input slopes.
+
+### `UncertainN::propagate_many`
+
+**In plain words:** Like `propagate`, but the formula gives several results. The results keep their shared inputs.
+
+**Call:**
+
+```rust
+pub fn propagate_many<T: Float, const N: usize, const K: usize, const M: usize, E>(inputs: [&UncertainN<T, N>; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>) -> Result<[UncertainN<T, N>; M], E>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `inputs` | `[&UncertainN<T, N>; K]` | same as the values | K fixed-size values. | none |
+| `f` | `impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>` | none | your function. | It gives M dual numbers or your error. |
+
+**Result:** Type `Result<[UncertainN<T, N>; M], E>`. An array of M fixed-size values, or your error.
+
+**Errors:** Your function returns an error. No partial result is given.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let y = UncertainN::propagate_many([&x], |[a]| Ok::<_, ()>([a * a, a + a]));
+if let Ok([square, double]) = y {
+    println!("{:.4} {:.4}", square.nominal(), double.nominal());
+}
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+4.0000 4.0000
+```
+
+**Method:** It runs your function once, and combines the slopes for each output.
+
+### `add_batch`
+
+**In plain words:** Adds two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Call:**
+
+```rust
+pub fn add_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&[UncertainN<T, N>]` | same as the values | the first slice. | none |
+| `b` | `&[UncertainN<T, N>]` | same as the values | the second slice. | none |
+| `out` | `&mut [UncertainN<T, N>]` | same as the values | the slice for the results. | none |
+
+**Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
+
+**Errors:** The three slices have different lengths (`LengthMismatch`). Nothing is written then. Correct the input that the message names.
+
+`BatchError` is an enum with one variant: `LengthMismatch { a, b, out }`. The fields are the lengths of the three slices, as `usize`.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN, add_batch};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let a = [x, UncertainN::<f64, 1>::exact(3.0)];
+let b = [
+    UncertainN::<f64, 1>::exact(1.0),
+    UncertainN::<f64, 1>::exact(4.0),
+];
+let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
+println!("{:?}", add_batch(&a, &b, &mut out));
+println!("{:?}", out.map(|v| v.nominal()));
+println!("{:?}", out.map(|v| v.std_dev()));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+Ok(())
+[3.0, 7.0]
+[0.1, 0.0]
+```
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### `sub_batch`
+
+**In plain words:** Subtracts two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Call:**
+
+```rust
+pub fn sub_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&[UncertainN<T, N>]` | same as the values | the first slice. | none |
+| `b` | `&[UncertainN<T, N>]` | same as the values | the second slice. | none |
+| `out` | `&mut [UncertainN<T, N>]` | same as the values | the slice for the results. | none |
+
+**Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
+
+**Errors:** The three slices have different lengths (`LengthMismatch`). Nothing is written then. Correct the input that the message names.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN, sub_batch};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let a = [x, UncertainN::<f64, 1>::exact(3.0)];
+let b = [
+    UncertainN::<f64, 1>::exact(1.0),
+    UncertainN::<f64, 1>::exact(4.0),
+];
+let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
+println!("{:?}", sub_batch(&a, &b, &mut out));
+println!("{:?}", out.map(|v| v.nominal()));
+println!("{:?}", out.map(|v| v.std_dev()));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+Ok(())
+[1.0, -1.0]
+[0.1, 0.0]
+```
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### `mul_batch`
+
+**In plain words:** Multiplies two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Call:**
+
+```rust
+pub fn mul_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&[UncertainN<T, N>]` | same as the values | the first slice. | none |
+| `b` | `&[UncertainN<T, N>]` | same as the values | the second slice. | none |
+| `out` | `&mut [UncertainN<T, N>]` | same as the values | the slice for the results. | none |
+
+**Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
+
+**Errors:** The three slices have different lengths (`LengthMismatch`). Nothing is written then. Correct the input that the message names.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN, mul_batch};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let a = [x, UncertainN::<f64, 1>::exact(3.0)];
+let b = [
+    UncertainN::<f64, 1>::exact(1.0),
+    UncertainN::<f64, 1>::exact(4.0),
+];
+let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
+println!("{:?}", mul_batch(&a, &b, &mut out));
+println!("{:?}", out.map(|v| v.nominal()));
+println!("{:?}", out.map(|v| v.std_dev()));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+Ok(())
+[2.0, 12.0]
+[0.1, 0.0]
+```
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### `div_batch`
+
+**In plain words:** Divides two lists of values, item by item. Use it for many calculations of the same kind.
+
+**Call:**
+
+```rust
+pub fn div_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&[UncertainN<T, N>]` | same as the values | the first slice. | none |
+| `b` | `&[UncertainN<T, N>]` | same as the values | the second slice. | none |
+| `out` | `&mut [UncertainN<T, N>]` | same as the values | the slice for the results. | none |
+
+**Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
+
+**Errors:** The three slices have different lengths (`LengthMismatch`). Nothing is written then. Correct the input that the message names.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN, div_batch};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let a = [x, UncertainN::<f64, 1>::exact(3.0)];
+let b = [
+    UncertainN::<f64, 1>::exact(1.0),
+    UncertainN::<f64, 1>::exact(4.0),
+];
+let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
+println!("{:?}", div_batch(&a, &b, &mut out));
+println!("{:?}", out.map(|v| v.nominal()));
+println!("{:?}", out.map(|v| v.std_dev()));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+Ok(())
+[2.0, 0.75]
+[0.1, 0.0]
+```
+
+**Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+### `covariance_batch`
+
+**In plain words:** Finds how pairs of items move together, item by item.
+
+**Call:**
+
+```rust
+pub fn covariance_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [T]) -> Result<(), BatchError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `&[UncertainN<T, N>]` | same as the values | the first slice. | none |
+| `b` | `&[UncertainN<T, N>]` | same as the values | the second slice. | none |
+| `out` | `&mut [T]` | same as the values | the slice of numbers for the results. | none |
+
+**Result:** Type `Result<(), BatchError>`. The covariances are written to `out`.
+
+**Errors:** The three slices have different lengths (`LengthMismatch`). Correct the input that the message names.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN, covariance_batch};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let a = [x, UncertainN::<f64, 1>::exact(3.0)];
+let b = [
+    UncertainN::<f64, 1>::exact(1.0),
+    UncertainN::<f64, 1>::exact(4.0),
+];
+let mut out = [0.0; 2];
+println!("{:?}", covariance_batch(&a, &b, &mut out));
+println!("{:?}", out);
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+Ok(())
+[0.0, 0.0]
+```
+
+**Method:** It computes the covariance of `a[k]` and `b[k]` for each k.
+
+### `variance_batch`
+
+**In plain words:** Finds the spread of each item in a list.
+
+**Call:**
+
+```rust
+pub fn variance_batch<T: Float, const N: usize>(values: &[UncertainN<T, N>], out: &mut [T]) -> Result<(), BatchError>
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `&[UncertainN<T, N>]` | same as the values | the slice. | none |
+| `out` | `&mut [T]` | same as the values | the slice of numbers for the results. | It must have the same length. |
+
+**Result:** Type `Result<(), BatchError>`. The variances are written to `out`.
+
+**Errors:** The two slices have different lengths (`LengthMismatch`). Correct the input that the message names.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{UncertainError, UncertainN, variance_batch};
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let a = [x, UncertainN::<f64, 1>::exact(3.0)];
+let mut out = [0.0; 2];
+println!("{:?}", variance_batch(&a, &mut out));
+println!("{:?}", out);
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+Ok(())
+[0.010000000000000002, 0.0]
+```
+
+**Method:** It is the covariance batch of the slice with itself.
+
+### `batch_kernel`
+
+**In plain words:** Tells you which fast code the batch functions use on this machine. Use it for reports and checks.
+
+**Call:**
+
+```rust
+pub fn batch_kernel() -> &'static str
+```
+
+**Inputs:**
+
+None.
+
+**Result:** Type `&'static str`. A name: `x86-64-v3 avx2`, `aarch64 neon` or `scalar`.
+
+**Errors:** It does not fail.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::batch_kernel;
+let known = ["scalar", "aarch64 neon", "x86-64-v3 avx2"];
+println!("{}", known.contains(&batch_kernel()));
+```
+
+```text
+true
+```
+
+**Method:** It reads the kernel that was chosen at build time.
+
+### `monte_carlo`
+
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
+
+**Call:**
+
+```rust
+pub fn monte_carlo(inputs: &[Uncertain], f: impl Fn(&[f64]) -> f64, samples: usize, seed: u64) -> McResult
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `inputs` | `&[Uncertain]` | same as the values | the uncertain inputs, as a slice. | It can be empty. |
+| `f` | `impl Fn(&[f64]) -> f64` | none | your function. | It takes the numbers and gives one number. |
+| `samples` | `usize` | none | how many tries. | Use 2 or more. |
+| `seed` | `u64` | none | any `u64`. | The same seed gives the same result. |
+
+**Result:** Type `McResult`. A `McResult` with the number of samples, mean, standard deviation, and the 2.5 % and 97.5 % points.
+
+`McResult` is a struct with these public fields: `samples` (`usize`, the number of samples), `mean` (`f64`, the mean of the output), `std_dev` (`f64`, the sample standard deviation with divisor `samples - 1`), `low` (`f64`, the 2.5 % point) and `high` (`f64`, the 97.5 % point). The mean and the points have the unit of your function.
+
+**Errors:** It gives NaN in all fields but `samples` when `samples` is 0, or when the covariance of the inputs cannot be factored. No error is returned.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, monte_carlo};
+let length = Uncertain::new(2.0, 0.3)?;
+let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 20261129);
+println!(
+    "{} samples, mean {:.2}, std {:.2}",
+    mc.samples, mc.mean, mc.std_dev
+);
+println!("{:.2} to {:.2}", mc.low, mc.high);
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+10000 samples, mean 5.99, std 0.90
+4.21 to 7.75
+```
+
+**Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
+
+### `McResult::agrees_with`
+
+**In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
+
+**Call:**
+
+```rust
+pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `&McResult` | the unit of the value | The result. | none |
+| `linear` | `&Uncertain` | same as the value | the uncertain result from the quick method, in the same unit. | none |
+| `rel_tol` | `f64` | none (a fraction) | the allowed difference as a fraction of the Monte Carlo spread. | Zero or more, not NaN. |
+
+**Result:** Type `bool`. `true` or `false`.
+
+**Errors:** It returns `false` when a value is NaN or the tolerance is NaN.
+
+**Example:**
+
+```rust
+use ricemath_uncertain::{Uncertain, monte_carlo};
+let length = Uncertain::new(2.0, 0.3)?;
+let linear = 3.0 * &length;
+let mc = monte_carlo(&[length], |v| 3.0 * v.iter().sum::<f64>(), 10_000, 20261129);
+println!("{}", mc.agrees_with(&linear, 0.05));
+Ok::<(), ricemath_uncertain::UncertainError>(())
+```
+
+```text
+true
+```
+
+**Method:** It compares the two standard deviations, and the two means, within the tolerance.
+
+## Errors
+
+- `Uncertain::new` returns `UncertainError::InvalidStdDev` for a negative or NaN standard deviation. It accepts negative zero. It accepts positive infinity, but the propagated results can be nonfinite.
+- `Uncertain::new` and `correlated_values` can return `VarIdExhausted` when no input identity is left.
+- `Uncertain::exact` creates a value with no uncertain inputs.
+- `correlated_values` returns these `UncertainError` variants:
 
 | Error | Input rule |
 |---|---|
@@ -130,26 +2357,17 @@ It accepts positive infinity, but the propagated results can be nonfinite.
 | `NotSymmetric` | Covariance must be symmetric within the documented tolerance. |
 | `NotPositiveSemidefinite` | Cholesky residuals must satisfy the positive semidefinite check. |
 
-It accepts empty inputs and singular positive semidefinite matrices.
-The [core specification](docs/core-spec.md) gives the matrix-relative tolerance and residual rules.
+- `correlated_values` accepts empty inputs and singular positive semidefinite matrices. The [core specification](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/core-spec.md) gives the matrix-relative tolerance and residual rules.
+- `UncertainN::input` returns `None` for an index outside `0..N`, or a negative or NaN deviation.
+- `UncertainN::correlated` returns `None` for a nonfinite, asymmetric or non-positive-semidefinite covariance matrix. The [f32 specification](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/f32.md) gives its tolerance for each type.
+- Batch functions return `BatchError::LengthMismatch` when slice lengths differ. They return it before they write output. Empty slices are valid.
+- Math domain errors do not return `UncertainError`. The nominal results follow `libm`. An undefined derivative gives a NaN uncertainty. For example, `sqrt` of an uncertain zero has an undefined derivative.
+- `monte_carlo` returns NaN summary fields for zero samples. It does the same for an input covariance matrix that it cannot factor. Its standard deviation uses the sample divisor `samples - 1`, so one sample gives a NaN standard deviation. Monte Carlo supports normal input distributions only. Its output is a sample summary. It is not a general accuracy guarantee.
 
-`UncertainN::input` returns `None` for an index outside `0..N`, or a negative or NaN deviation.
-`UncertainN::correlated` returns `None` for a nonfinite, asymmetric or non-positive-semidefinite covariance matrix.
-The [f32 specification](docs/f32.md) gives its tolerance for each type.
 
-Batch functions return `BatchError::LengthMismatch` when slice lengths differ.
-They return it before they write output. Empty slices are valid.
+## Number types
 
-Math domain errors do not return `UncertainError`.
-The nominal results follow `libm`. An undefined derivative gives a NaN uncertainty.
-For example, `sqrt` of an uncertain zero has an undefined derivative.
-
-`monte_carlo` returns NaN summary fields for zero samples.
-It does the same for an input covariance matrix that it cannot factor.
-Its standard deviation uses the sample divisor `samples - 1`.
-Thus one sample gives a NaN standard deviation.
-Monte Carlo supports normal input distributions only.
-Its output is a sample summary. It is not a general accuracy guarantee.
+`UncertainN` tracks a maximum of `N` declared inputs. The library depends on `libm` and `ricemath-core`. The [f32 replay rule](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/f32.md) separates input rounding from arithmetic error. Do not apply the `f64` tolerances to `f32`.
 
 | Feature selection | Available types and functions |
 |---|---|
@@ -158,98 +2376,67 @@ Its output is a sample summary. It is not a general accuracy guarantee.
 | No defaults, `features = ["alloc"]` | `no_std` with an allocator: also `Uncertain` and the root functions that allocate. |
 | `features = ["mc"]` | Turns on `alloc`, `monte_carlo` and `McResult`. It also works without `std`. |
 
-`UncertainN` tracks a maximum of `N` declared inputs.
-The library depends on `libm` and `ricemath-core`.
-The [f32 replay rule](docs/f32.md) separates input rounding from arithmetic error.
-Do not apply the `f64` tolerances to `f32`.
-
-## Accuracy and validation
-
-The [validation report](docs/validation-report.json) records a replay of `Uncertain` (`f64`) against two routes:
-
-- Route X: `uncertainties` 3.2.4, binary64.
-- Route O: independent mpmath 1.3.0 derivatives at 50 decimal digits.
-
-Each route has 2,048 arithmetic cases and 2,494 math cases.
-The math cases include 14 endpoints with an undefined derivative.
-Only route X skips 232 named components.
-
-| Cases | Largest relative error, route X | Largest relative error, route O |
-|---|---|---|
-| Arithmetic | `2.12e-15` | `3.16e-15` |
-| Math | `9.53e-11` | `9.42e-14` |
-
-The error is the largest one over nominal values, standard deviations and derivatives.
-It is an absolute error when the reference is zero.
-These are fixture results. They are not bounds for each input.
-The repository checks make the report again and check the tolerances in the fixture headers.
-
-These documents give the separate contracts: [route exclusions](docs/oracle-math.md#replay-contract), [function validation](docs/validation/README.md), [fixed-size replay](docs/f32.md) and [Monte Carlo checks](docs/monte-carlo.md).
-
-## Batch functions and SIMD
-
-`add_batch`, `sub_batch`, `mul_batch`, `div_batch`, `covariance_batch` and `variance_batch` work on slices of `UncertainN`.
-They do not allocate, and they work without `std`.
-Their results have the same bits as the scalar operators.
-
-The default build uses scalar kernels and forbids unsafe code.
-To turn on the SIMD kernels, run this command:
+The batch functions work on slices of `UncertainN`. They do not allocate, and they work without `std`. Their results have the same bits as the scalar operators. The default build uses scalar kernels and forbids unsafe code. To turn on the SIMD kernels (fast code that does many calculations at once), run this command:
 
 ```sh
 cargo add ricemath-uncertain --features simd
 ```
 
-The `simd` feature compiles unsafe code only in `src/simd/`.
-On x86-64, it selects the x86-64-v3 AVX2 kernel at run time. On aarch64, it uses NEON.
-Other targets use the scalar kernel.
-`no_std` without the necessary target feature also uses the scalar kernel.
-The `libm` functions stay scalar.
-To force the scalar kernel, set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`.
-See the [measured benchmarks](docs/benchmarks.md).
+The `simd` feature compiles unsafe code only in `src/simd/`. On x86-64, it selects the x86-64-v3 AVX2 kernel at run time. On aarch64, it uses NEON. Other targets use the scalar kernel. `no_std` without the necessary target feature also uses the scalar kernel. The `libm` functions stay scalar. To force the scalar kernel, set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`. See the [measured benchmarks](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/benchmarks.md).
 
-## Other languages
 
-### Python
+## Accuracy
 
-The repository of this crate also contains a binding over the C library for Python, the `PyPI` package `pyrmathuncertain`. Status: complete, not yet published. See [docs/python.md](docs/python.md).
+The [validation report](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/validation-report.json) records a comparison of `Uncertain` (`f64`) with two independent references:
 
-### C
+- The Python package `uncertainties` 3.2.4, in binary64.
+- Derivatives from mpmath 1.3.0 at 50 decimal digits.
 
-The repository of this crate also contains a binding over the C library for C, without `UncertainN`. Status: partial. See [docs/c-api.md](docs/c-api.md).
+Each reference has 2,048 arithmetic cases and 2,494 math cases. The math cases include 14 endpoints with an undefined derivative. Only the Python package skips 232 named components.
 
-### WebAssembly and JavaScript
-
-The repository of this crate also contains a binding over the C library for WebAssembly and JavaScript. Status: complete. Install it with `npm install @ricemath/uncertain`. See [docs/wasm.md](docs/wasm.md).
-
-### Go
-
-The repository of this crate also contains a port for Go, without the batch functions. Status: partial. Install it with `go get ricemath.com/uncertain@latest`. See [docs/go.md](docs/go.md) and <https://pkg.go.dev/ricemath.com/uncertain>.
-
-### Perl
-
-The repository of this crate also contains a complete port for Perl. Status: complete, not yet published. See [docs/perl.md](docs/perl.md).
-
-### Excel (Office add-in)
-
-The repository of this crate also contains a binding over the C library for Excel (Office add-in). Status: complete, not yet published. See [docs/excel.md](docs/excel.md).
-
-### Excel (XLL add-in)
-
-The repository of this crate also contains a binding over the C library for Excel (XLL add-in). Status: complete, not yet published. See [docs/excel-xll.md](docs/excel-xll.md).
-
-### MATLAB and Octave
-
-The repository of this crate also contains a binding over the C library for MATLAB and Octave. Status: complete, not yet published. See [docs/matlab.md](docs/matlab.md).
-## Citations and licence
-
-The read state shows how the repository records each source. A missing locator stays `missing`.
-
-| Source | Locator | Recorded read state |
+| Cases | Largest relative error against `uncertainties` | Largest relative error against mpmath |
 |---|---|---|
-| JCGM 100:2008, Guide to the Expression of Uncertainty in Measurement (GUM) | missing | `via` [NOTICE](./NOTICE), which records its use for definitions. |
-| JCGM 101:2008, propagation of distributions using a Monte Carlo method | missing | `via` the project plan, as recorded in [Monte Carlo documentation](docs/monte-carlo.md). |
-| Eric O. Lebigot, Python `uncertainties` 3.2.4 | `core.py`: `AffineScalarFunc.error_components`, `AffineScalarFunc.std_dev`; `umath_core.py`: `fixed_derivatives`, `num_deriv_funcs`; `ops.py`: `partial_derivative` | `direct`, recorded in [oracle cause citations](docs/oracle-math.md#replay-contract). |
-| mpmath 1.3.0 public API, route O | `gen_route_o_math.py`: `evaluate`, `rows` | `direct` (API execution), recorded in [oracle sources](docs/oracle-math.md). |
+| Arithmetic | `2.12e-15` | `3.16e-15` |
+| Math | `9.53e-11` | `9.42e-14` |
 
-[PROVENANCE.md](PROVENANCE.md) records permitted sources and licences; [CITATION.cff](CITATION.cff) holds this crate's citation metadata.
-Licence: **MIT OR Apache-2.0**, as stated in `Cargo.toml`; see [LICENSE-MIT](./LICENSE-MIT), [LICENSE-APACHE](./LICENSE-APACHE), and [NOTICE](./NOTICE).
+The error is the largest one over nominal values, standard deviations and derivatives. It is an absolute error when the reference is zero. These are results for the tested cases. They are not bounds for each input. The repository checks make the report again and check the tolerances in its headers.
+
+These documents give the separate contracts: [exclusions](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/oracle-math.md#replay-contract), [function validation](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/validation/README.md), [fixed-size replay](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/f32.md) and [Monte Carlo checks](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/monte-carlo.md).
+
+
+## Sources
+
+The methods are the GUM first-order propagation (JCGM 100:2008) and the Monte Carlo propagation of distributions (JCGM 101:2008). The derivative rules were checked against the Python package `uncertainties` 3.2.4 (BSD-3-Clause) and against mpmath 1.3.0. [PROVENANCE.md](https://github.com/ricemath/ricemath-uncertain/blob/main/PROVENANCE.md) gives the details: the permitted sources, the licences, and a table of citations with its "Read" column. The table says `none` where a source was not read.
+
+
+## Release notes
+
+Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md).
+
+**Unreleased**
+
+- SIMD kernels need the opt-in feature `simd`. The default scalar build forbids unsafe code.
+
+**0.1.1 (2026-12-08)**
+
+- Release of the Rust crate `ricemath-uncertain` on crates.io. The Python package `pyrmathuncertain` and the npm package `@ricemath/uncertain` follow in version 0.1.1 on 2026-12-11.
+
+**0.1.0 (2026-12-08)**
+
+- First release of the Rust crate `ricemath-uncertain` on crates.io.
+- `Uncertain` values with first-order propagation and full correlation tracking, and the math functions of one and two values.
+- Feature `mc`: Monte Carlo check (`monte_carlo`, `McResult`) with a built-in generator that gives the same result for the same seed.
+- `UncertainN<T, N>` for `f32` and `f64`: fixed size, `no_std` without `alloc`.
+- Batch functions for slices, covariance, correlated inputs and a validation report in `docs/validation-report.json`.
+
+
+## Help
+
+To report a problem or ask a question, open an issue on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
