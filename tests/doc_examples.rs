@@ -756,7 +756,11 @@ pub(crate) mod readme_examples {
         let area = &length * &width;
         println!("area = {:.2} +/- {:.2} m²", area.nominal(), area.std_dev());
         let repeated = &length - &length;
-        println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
+        println!(
+            "length - length = {} +/- {}",
+            repeated.nominal(),
+            repeated.std_dev()
+        );
         Ok(())
     }
 
@@ -926,14 +930,19 @@ fn readme_quick_start_programs_run_and_print_the_shown_result()
 -> Result<(), ricemath_uncertain::UncertainError> {
     let readme = include_str!("../README.md");
     let source = include_str!("doc_examples.rs");
-    let (_, quick) = readme.split_once("\n## Quick start\n").expect("Quick start");
+    let (_, quick) = readme
+        .split_once("\n## Quick start\n")
+        .expect("Quick start");
     let quick = quick.split("\n## ").next().unwrap_or("");
     let mut rest = quick;
     for (name, example) in readme_examples::quick_entries() {
         let (program, after) = block(rest, "rust");
         let (shown, after) = block(after, "text");
         rest = after;
-        assert!(program.contains("fn main()"), "{name} is not a complete program");
+        assert!(
+            program.contains("fn main()"),
+            "{name} is not a complete program"
+        );
         let mut position = 0;
         for line in source_of(source, name).lines().filter(|l| !l.is_empty()) {
             let found = program[position..].find(line.trim());

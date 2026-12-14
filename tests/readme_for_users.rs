@@ -38,7 +38,9 @@ fn user_headings_are_in_order() {
 fn languages_line_and_description_come_before_install() {
     let install = line_of("## Install");
     let languages = README.lines().position(|l| l.starts_with("**Languages:**"));
-    let plain = README.lines().position(|l| l.starts_with("Every measurement has"));
+    let plain = README
+        .lines()
+        .position(|l| l.starts_with("Every measurement has"));
     assert!(languages.is_some() && languages < plain);
     assert!(plain < install);
 }
@@ -69,7 +71,10 @@ fn release_notes_have_dates_and_the_footer_is_present() {
         .map_or("", |(_, rest)| rest);
     assert!(notes.contains("0.1.1 (2026-12-08)"));
     assert!(notes.contains("0.1.0 (2026-12-08)"));
-    assert!(notes.find("0.1.1 (") < notes.find("0.1.0 ("), "newest first");
+    assert!(
+        notes.find("0.1.1 (") < notes.find("0.1.0 ("),
+        "newest first"
+    );
     assert!(README.contains("https://justanyone.com"));
     assert!(README.contains("Copyright (c) 2026 Kevin J. Rice"));
     assert!(README.contains("MIT licence"));
