@@ -941,7 +941,16 @@ fn readme_function_examples_run_and_print_the_shown_result()
         assert_eq!(shown, printed.trim_end(), "printed result of {name}");
         tested += 1;
     }
-    let in_readme = readme.matches("**Example:**").count();
+    let in_readme = readme
+        .split("\n### `")
+        .skip(1)
+        .filter(|section| {
+            cfg!(feature = "mc")
+                || !(section.starts_with("monte_carlo`\n")
+                    || section.starts_with("McResult::agrees_with`\n"))
+        })
+        .map(|section| section.matches("**Example:**").count())
+        .sum::<usize>();
     assert_eq!(in_readme, tested, "each README example needs a tested copy");
     Ok(())
 }
