@@ -6,7 +6,8 @@ use Carp           qw(croak);
 use POSIX          ();
 use File::Basename qw(dirname);
 use File::Spec;
-my $spec_path = File::Spec->catfile( dirname(__FILE__), File::Spec->updir, 'fixtures', 'core-spec.md' );
+my $spec_path
+    = File::Spec->catfile( dirname(__FILE__), File::Spec->updir, 'fixtures', 'core-spec.md' );
 open my $spec_fh, '<', $spec_path or croak "cannot open $spec_path: $!";
 my ($core_tolerance) = do { local $/ = undef; <$spec_fh> }
     =~ /relative \s+ tolerance \s+ (\S+)/x;

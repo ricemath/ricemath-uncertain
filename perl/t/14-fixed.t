@@ -36,8 +36,7 @@ my $count = 0;
 for my $kind (qw(arith math)) {
     my $cases = decode_json( read_text("cases_$kind.json") )->{cases};
     for my $route (qw(x o)) {
-        my @rows = map { decode_json($_) } split /\n/x,
-            read_text("${kind}_${route}.jsonl");
+        my @rows   = map { decode_json($_) } split /\n/x, read_text("${kind}_${route}.jsonl");
         my $header = shift @rows;
         for my $case ( @{$cases} ) {
             my $row = shift @rows;
