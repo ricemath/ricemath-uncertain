@@ -25,3 +25,4 @@ The rerun reached SIMD validation again without failures. Waiting for wrapper ch
 The rerun passed SIMD and forced-scalar checks and is running ARM tests. There are no pending documentation or test edits.
 The gate rerun reached npm packaging with the temporary cache; preceding C and WebAssembly checks passed again. Continuing the unchanged gate.
 The npm packaging check passed using the temporary cache. WebAssembly replay reported zero differences across 67,254 values. The gate is running Go checks.
+Go analyzers reported zero issues. The gate is running Go race tests and benchmarks before its remaining wrapper and Perl checks.
