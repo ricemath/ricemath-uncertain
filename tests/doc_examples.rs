@@ -185,6 +185,16 @@ pub(crate) mod readme_examples {
         }
     }
 
+    // Wraps an example that returns nothing, so that it has the type of the others.
+    macro_rules! unit {
+        ($f:ident) => {
+            || {
+                $f();
+                Ok(())
+            }
+        };
+    }
+
     type Example = (
         &'static str,
         fn() -> Result<(), ricemath_uncertain::UncertainError>,
@@ -455,11 +465,10 @@ pub(crate) mod readme_examples {
     }
 
     // example: Uncertain::exact
-    fn ex_uncertain_exact() -> Result<(), ricemath_uncertain::UncertainError> {
+    fn ex_uncertain_exact() {
         use ricemath_uncertain::Uncertain;
         let factor = Uncertain::exact(2.54);
         println!("{} +/- {}", factor.nominal(), factor.std_dev());
-        Ok(())
     }
 
     // example: Uncertain::nominal
@@ -589,11 +598,10 @@ pub(crate) mod readme_examples {
     }
 
     // example: UncertainN::exact
-    fn ex_uncertainn_exact() -> Result<(), ricemath_uncertain::UncertainError> {
+    fn ex_uncertainn_exact() {
         use ricemath_uncertain::UncertainN;
         let c = UncertainN::<f64, 1>::exact(2.0);
         println!("{} +/- {}", c.nominal(), c.std_dev());
-        Ok(())
     }
 
     // example: UncertainN::correlated
@@ -720,11 +728,10 @@ pub(crate) mod readme_examples {
     }
 
     // example: batch_kernel
-    fn ex_batch_kernel() -> Result<(), ricemath_uncertain::UncertainError> {
+    fn ex_batch_kernel() {
         use ricemath_uncertain::batch_kernel;
         let known = ["scalar", "aarch64 neon", "x86-64-v3 avx2"];
         println!("{}", known.contains(&batch_kernel()));
-        Ok(())
     }
 
     // example: monte_carlo
@@ -828,7 +835,7 @@ pub(crate) mod readme_examples {
         all.push(("Uncertain::powi", || ex_uncertain_powi().finish()));
         all.push(("Uncertain::powf", || ex_uncertain_powf().finish()));
         all.push(("Uncertain::new", || ex_uncertain_new().finish()));
-        all.push(("Uncertain::exact", || ex_uncertain_exact().finish()));
+        all.push(("Uncertain::exact", unit!(ex_uncertain_exact)));
         all.push(("Uncertain::nominal", || ex_uncertain_nominal().finish()));
         all.push(("Uncertain::std_dev", || ex_uncertain_std_dev().finish()));
         all.push(("Uncertain::variance", || ex_uncertain_variance().finish()));
@@ -846,7 +853,7 @@ pub(crate) mod readme_examples {
             ex_uncertain_propagate_numeric().finish()
         }));
         all.push(("UncertainN::input", || ex_uncertainn_input().finish()));
-        all.push(("UncertainN::exact", || ex_uncertainn_exact().finish()));
+        all.push(("UncertainN::exact", unit!(ex_uncertainn_exact)));
         all.push(("UncertainN::correlated", || {
             ex_uncertainn_correlated().finish()
         }));
@@ -862,7 +869,7 @@ pub(crate) mod readme_examples {
         all.push(("div_batch", || ex_div_batch().finish()));
         all.push(("covariance_batch", || ex_covariance_batch().finish()));
         all.push(("variance_batch", || ex_variance_batch().finish()));
-        all.push(("batch_kernel", || ex_batch_kernel().finish()));
+        all.push(("batch_kernel", unit!(ex_batch_kernel)));
         #[cfg(feature = "mc")]
         all.push(("monte_carlo", || ex_monte_carlo().finish()));
         #[cfg(feature = "mc")]
