@@ -38,3 +38,4 @@ The third gate run passed npm packaging and WebAssembly checks and reached Go ra
 The standalone Go archive check passed with native Git. The gate moved on to Python package tests; both environment blockers are resolved.
 Python package tests passed. The gate is building and testing its Python wheel before the Perl checks.
 The full gate passed Python wheel checks and every Perl syntax, Pod::Checker, perlcritic, and perltidy check. Its full Perl suite is running now.
+The gate passed its complete Perl suite and standalone CPAN tarball test, then passed MATLAB/Octave checks. Final Excel checks are running.
