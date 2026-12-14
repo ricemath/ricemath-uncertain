@@ -1,9 +1,9 @@
 name: CPAN
-# A perl-v<version> tag publishes after the standalone distribution passes.
+# A v<version> or perl-v<version> tag publishes after the standalone distribution passes.
 # A manual run tests the distribution and never publishes it.
 on:
   push:
-    tags: ['perl-v*']
+    tags: ['v*', 'perl-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,7 +37,7 @@ jobs:
   publish:
     name: publish to CPAN
     needs: test
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/perl-v')
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/perl-v'))
     runs-on: ubuntu-latest
     environment: cpan
     steps:
@@ -51,10 +51,26 @@ jobs:
       - name: Check the tag version
         shell: bash
         run: |
-          tag_version=${GITHUB_REF_NAME#perl-v}
+          tag_version=${GITHUB_REF_NAME#perl-}
+          tag_version=${tag_version#v}
           archive_version=$(basename dist/Math-RiceMath-Uncertain-*.tar.gz .tar.gz | sed 's/^Math-RiceMath-Uncertain-//; s/^v//')
           if [ "$tag_version" != "$archive_version" ]; then
             echo "tag version $tag_version does not match archive version $archive_version" >&2
+            exit 1
+          fi
+      - name: Skip an existing CPAN release
+        shell: bash
+        run: |
+          tag_version=${GITHUB_REF_NAME#perl-}
+          tag_version=${tag_version#v}
+          release_url="https://fastapi.metacpan.org/v1/release/Math-RiceMath-Uncertain-$tag_version"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$release_url")
+          if [ "$status" = 200 ]; then
+            echo "Math-RiceMath-Uncertain $tag_version is already on CPAN; skipping upload."
+            exit 0
+          fi
+          if [ "$status" != 404 ]; then
+            echo "MetaCPAN returned HTTP $status" >&2
             exit 1
           fi
       - name: Upload to CPAN
