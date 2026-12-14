@@ -43,3 +43,4 @@ No further code changes: focused CPAN and metadata checks pass, while the remain
 The ongoing rerun passes Go race/standalone tests and is back at Python. Runtime is slower than previous runs; no new repository failure has appeared.
 Final environment-check rerun passes all 197 ctypes and 206 wheel tests. Waiting for Perl and downstream checks; Wine remains the known sandbox blocker.
 Perl syntax, POD, critic, and tidy checks pass again; distribution, special-function, and Monte Carlo replay tests have passed in the ongoing suite.
+About five minutes remain. Both Perl suites pass again (48,245 in repo; 48,174 standalone); MATLAB checks are running. No additional changes are planned.
