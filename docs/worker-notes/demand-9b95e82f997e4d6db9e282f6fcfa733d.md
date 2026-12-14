@@ -27,3 +27,5 @@ The gate rerun reached npm packaging with the temporary cache; preceding C and W
 The npm packaging check passed using the temporary cache. WebAssembly replay reported zero differences across 67,254 values. The gate is running Go checks.
 Go analyzers reported zero issues. The gate is running Go race tests and benchmarks before its remaining wrapper and Perl checks.
 Go race tests and benchmarks passed. Cross-platform Go builds are running; the task patch has needed no changes during validation.
+The gate is still running cross-platform Go builds with no new failure output. Waiting for the required full-gate completion marker.
+The rerun passed npm and Go checks but stopped at the standalone Go check because git archive did not produce a readable tar stream. Diagnosing the checkout Git tool before deciding whether a complete gate can run here.
