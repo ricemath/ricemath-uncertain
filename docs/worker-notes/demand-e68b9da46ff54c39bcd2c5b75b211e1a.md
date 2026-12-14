@@ -22,3 +22,4 @@ The gate reached Perl and found two retained fixture-reader lines in 12-uncertai
 Formatting also normalized retained lines in 14-fixed.t and t/lib/Fixture.pm. The focused Perl suite and the full gate are running again with both environment fixes.
 The formatted implementation continues to pass lint and host checks in the full gate; AArch64 tests are progressing without failures.
 Focused Perl suite passes: six files, 48,245 assertions, 19 seconds. Full gate passes through Node and is running Go race tests.
+- 2026-12-14T18:22:52Z launcher: no commit for 60 s; 1090 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/12-uncertain.t, perl/t/13-mc.t, perl/t/14-fixed.t, perl/t/fixtures/mc.rs.txt, perl/t/lib/Fixture.pm.
