@@ -128,7 +128,6 @@ Each section below has its own example. Notes on the other names are after the s
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 ### `Uncertain::new`
-
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
 - **Call:** `Uncertain()->new($nominal, $std_dev)`
@@ -141,17 +140,11 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 - **Result:** An `Uncertain` object. It is independent of all other values.
 - **Errors:**
-
-- `InvalidStdDev`: `std_dev` is negative or NaN. Give a `std_dev` of zero or more.
-- `VarIdExhausted`: all input identities are used. Start a new process.
-
+  - `InvalidStdDev`: `std_dev` is negative or NaN. Give a `std_dev` of zero or more.
+  - `VarIdExhausted`: all input identities are used. Start a new process.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain);
-
 my $x = Uncertain()->new( 4.00, 0.02 );
 printf "%.2f +- %.2f\n", $x->nominal(), $x->std_dev();
 ```
@@ -161,11 +154,9 @@ printf "%.2f +- %.2f\n", $x->nominal(), $x->std_dev();
 ```text
 4.00 +- 0.02
 ```
-
 - **Method:** It stores the value and gives it a new identity with derivative 1.
 
 ### `Uncertain::exact`
-
 **In plain words:** Makes a constant for a fixed-size calculation.
 
 - **Call:** `Uncertain()->exact($value)`
@@ -176,17 +167,10 @@ printf "%.2f +- %.2f\n", $x->nominal(), $x->std_dev();
 | `value` | number | any | the exact number | any number, also infinity and NaN |
 
 - **Result:** An `Uncertain` object with uncertainty zero.
-- **Errors:**
-
-None. This function does not fail.
-
+- **Errors:** None. This function does not fail.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain);
-
 my $k = Uncertain()->exact(2.54);
 printf "%.2f +- %.2f\n", $k->nominal(), $k->std_dev();
 ```
@@ -196,30 +180,19 @@ printf "%.2f +- %.2f\n", $k->nominal(), $k->std_dev();
 ```text
 2.54 +- 0.00
 ```
-
 - **Method:** It stores the value with no input identity.
 
 ### `Uncertain::nominal`
-
 **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
 
 - **Call:** `$x->nominal()`
 - **Inputs:**
-
 None. Call the method on a value.
-
 - **Result:** A number, in the unit of the value. The best guess.
-- **Errors:**
-
-None. This method does not fail.
-
+- **Errors:** None. This method does not fail.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain);
-
 my $x = Uncertain()->new( 4.00, 0.02 );
 printf "%.4f\n", $x->nominal();
 ```
@@ -229,30 +202,19 @@ printf "%.4f\n", $x->nominal();
 ```text
 4.0000
 ```
-
 - **Method:** It returns the stored value.
 
 ### `Uncertain::std_dev`
-
 **In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
 - **Call:** `$x->std_dev()`
 - **Inputs:**
-
 None. Call the method on a value.
-
 - **Result:** A number, in the unit of the value. The standard deviation. It is zero or more, or NaN if an input was NaN.
-- **Errors:**
-
-None. This method does not fail.
-
+- **Errors:** None. This method does not fail.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain);
-
 my $x = Uncertain()->new( 4.00, 0.02 );
 printf "%.4f\n", $x->std_dev();
 ```
@@ -262,30 +224,19 @@ printf "%.4f\n", $x->std_dev();
 ```text
 0.0200
 ```
-
 - **Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
 
 ### `Uncertain::variance`
-
 **In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
 - **Call:** `$x->variance()`
 - **Inputs:**
-
 None. Call the method on a value.
-
 - **Result:** A number, in the square of the unit of the value. The variance.
-- **Errors:**
-
-None. This method does not fail.
-
+- **Errors:** None. This method does not fail.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain);
-
 my $x = Uncertain()->new( 4.00, 0.02 );
 printf "%.4f\n", $x->variance();
 ```
@@ -295,30 +246,19 @@ printf "%.4f\n", $x->variance();
 ```text
 0.0004
 ```
-
 - **Method:** It is the covariance of the value with itself.
 
 ### `Uncertain::derivatives`
-
 **In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
 
 - **Call:** `$x->derivatives()`
 - **Inputs:**
-
 None. Call the method on a value.
-
 - **Result:** An array reference of pairs. Each pair is `[ $var_id, $slope ]`: an input identity (a `VarId` object) and the slope of the value for that input.
-- **Errors:**
-
-None. This method does not fail.
-
+- **Errors:** None. This method does not fail.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain);
-
 my $x = Uncertain()->new( 4.00, 0.02 );
 printf "inputs: %d, slope: %.1f\n", scalar @{ $x->derivatives() }, $x->derivatives()->[0][1];
 ```
@@ -328,11 +268,9 @@ printf "inputs: %d, slope: %.1f\n", scalar @{ $x->derivatives() }, $x->derivativ
 ```text
 inputs: 1, slope: 1.0
 ```
-
 - **Method:** It returns the stored first-order derivatives.
 
 ### `covariance`
-
 **In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
 - **Call:** `covariance($a, $b)`
@@ -344,17 +282,10 @@ inputs: 1, slope: 1.0
 | `b` | `Uncertain` | any | second value | none |
 
 - **Result:** A number, in the unit of `a` times the unit of `b`.
-- **Errors:**
-
-None. A NaN input gives NaN.
-
+- **Errors:** None. A NaN input gives NaN.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain covariance);
-
 my $x = Uncertain()->new( 2, 0.5 );
 printf "%.2f\n", covariance( $x, $x );
 ```
@@ -364,11 +295,9 @@ printf "%.2f\n", covariance( $x, $x );
 ```text
 0.25
 ```
-
 - **Method:** It sums, over the shared inputs, the two derivatives times the input variance.
 
 ### `correlation`
-
 **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
 - **Call:** `correlation($a, $b)`
@@ -380,17 +309,10 @@ printf "%.2f\n", covariance( $x, $x );
 | `b` | `Uncertain` | any | second value | none |
 
 - **Result:** A number from -1 to 1. It has no unit.
-- **Errors:**
-
-None. A value with zero uncertainty gives NaN.
-
+- **Errors:** None. A value with zero uncertainty gives NaN.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain correlation);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $k = Uncertain()->exact(3);
 printf "%.1f\n", correlation( $x, $x );
@@ -403,11 +325,9 @@ printf "%s\n", correlation( $x, $k );
 1.0
 NaN
 ```
-
 - **Method:** It divides the covariance by the product of the two standard deviations.
 
 ### `covariance_matrix`
-
 **In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
 
 - **Call:** `covariance_matrix($values)`
@@ -418,17 +338,10 @@ NaN
 | `values` | array reference of `Uncertain` | any | the values to compare | can be empty |
 
 - **Result:** An array reference of rows. It has one row and one column for each value.
-- **Errors:**
-
-None. This function does not fail.
-
+- **Errors:** None. This function does not fail.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain covariance_matrix);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $y = Uncertain()->new( 1, 0.1 );
 my $m = covariance_matrix( [ $x, $y ] );
@@ -441,11 +354,9 @@ printf "%.2f %.2f\n%.2f %.2f\n", @{ $m->[0] }, @{ $m->[1] };
 0.25 0.00
 0.00 0.01
 ```
-
 - **Method:** It finds the covariance of each pair.
 
 ### `correlated_values`
-
 **In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
 
 - **Call:** `correlated_values($nominals, $cov)`
@@ -458,19 +369,13 @@ printf "%.2f %.2f\n%.2f %.2f\n", @{ $m->[0] }, @{ $m->[1] };
 
 - **Result:** An array reference of `Uncertain` objects, one for each nominal.
 - **Errors:**
-
-- `DimensionMismatch`: the table has the wrong size. Make it as wide as `nominals`.
-- `NonFiniteCovariance`: an entry is not finite. Remove infinity and NaN.
-- `NotSymmetric`: the table is not symmetric. Make entry `[i][j]` equal to entry `[j][i]`.
-- `NotPositiveSemidefinite`: a direction has a negative spread. Correct the table.
-
+  - `DimensionMismatch`: the table has the wrong size. Make it as wide as `nominals`.
+  - `NonFiniteCovariance`: an entry is not finite. Remove infinity and NaN.
+  - `NotSymmetric`: the table is not symmetric. Make entry `[i][j]` equal to entry `[j][i]`.
+  - `NotPositiveSemidefinite`: a direction has a negative spread. Correct the table.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain correlated_values correlation);
-
 my $v = correlated_values( [ 1, 2 ], [ [ 0.04, 0.01 ], [ 0.01, 0.09 ] ] );
 printf "%.2f %.2f\n", $v->[0]->std_dev(), $v->[1]->std_dev();
 printf "%.4f\n", correlation( $v->[0], $v->[1] );
@@ -484,11 +389,9 @@ eval { correlated_values( [ 1, 2 ], [ [1] ] ); 1 } or print "error: ", $@->kind(
 0.1667
 error: DimensionMismatch
 ```
-
 - **Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
 
 ### `erf`
-
 **In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
 - **Call:** `erf($value)`
@@ -499,17 +402,10 @@ error: DimensionMismatch
 | `value` | `Uncertain` | none | the input | any real number |
 
 - **Result:** An `Uncertain` object.
-- **Errors:**
-
-None. Outside the limits, the result is NaN or infinite. No error is given.
-
+- **Errors:** None. Outside the limits, the result is NaN or infinite. No error is given.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain erf);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $r = erf($x);
 printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
@@ -520,11 +416,9 @@ printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 ```text
 0.9953 +- 0.0103
 ```
-
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
 ### `erfc`
-
 **In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
 - **Call:** `erfc($value)`
@@ -535,17 +429,10 @@ printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 | `value` | `Uncertain` | none | the input | any real number |
 
 - **Result:** An `Uncertain` object.
-- **Errors:**
-
-None. Outside the limits, the result is NaN or infinite. No error is given.
-
+- **Errors:** None. Outside the limits, the result is NaN or infinite. No error is given.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain erfc);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $r = erfc($x);
 printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
@@ -556,11 +443,9 @@ printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 ```text
 0.0047 +- 0.0103
 ```
-
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
 ### `gamma`
-
 **In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
 
 - **Call:** `gamma($value)`
@@ -571,17 +456,10 @@ printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 | `value` | `Uncertain` | none | the input | not zero and not a negative whole number |
 
 - **Result:** An `Uncertain` object.
-- **Errors:**
-
-None. Outside the limits, the result is NaN or infinite. No error is given.
-
+- **Errors:** None. Outside the limits, the result is NaN or infinite. No error is given.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain gamma);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $r = gamma($x);
 printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
@@ -592,11 +470,9 @@ printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 ```text
 1.0000 +- 0.2114
 ```
-
 - **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
 ### `monte_carlo`
-
 **In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
 
 - **Call:** `monte_carlo($inputs, $f, $samples, $seed)`
@@ -610,17 +486,10 @@ printf "%.4f +- %.4f\n", $r->nominal(), $r->std_dev();
 | `seed` | unsigned integer | none | start of the random numbers | the same seed gives the same result |
 
 - **Result:** A `McResult` object with the fields `samples`, `mean`, `std_dev`, `low` (the 2.5 % point) and `high` (the 97.5 % point).
-- **Errors:**
-
-None. When `samples` is 0, or the covariance of the inputs cannot be factored, all fields but `samples` are NaN.
-
+- **Errors:** None. When `samples` is 0, or the covariance of the inputs cannot be factored, all fields but `samples` are NaN.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain monte_carlo);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $mc = monte_carlo( [$x], sub { my ($v) = @_; return 2 * $v->[0] }, 1000, 7 );
 printf "samples=%d mean=%.1f\n", $mc->{samples}, $mc->{mean};
@@ -631,11 +500,9 @@ printf "samples=%d mean=%.1f\n", $mc->{samples}, $mc->{mean};
 ```text
 samples=1000 mean=4.0
 ```
-
 - **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
 
 ### `McResult::agrees_with`
-
 **In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
 
 - **Call:** `$mc->agrees_with($linear, $rel_tol)`
@@ -647,17 +514,10 @@ samples=1000 mean=4.0
 | `rel_tol` | number | fraction of the Monte Carlo spread | the allowed difference | zero or more, not NaN |
 
 - **Result:** `1` (true) or an empty string (false).
-- **Errors:**
-
-None. The result is false when a value or the tolerance is NaN.
-
+- **Errors:** None. The result is false when a value or the tolerance is NaN.
 - **Example:**
-
 ```perl
-use strict;
-use warnings;
 use Math::RiceMath::Uncertain qw(Uncertain monte_carlo);
-
 my $x = Uncertain()->new( 2, 0.5 );
 my $mc = monte_carlo( [$x], sub { my ($v) = @_; return 2 * $v->[0] }, 1000, 7 );
 my $linear = Uncertain()->new( 4, 1.0 );
@@ -669,7 +529,6 @@ print $mc->agrees_with( $linear, 0.5 ) ? "yes\n" : "no\n";
 ```text
 yes
 ```
-
 - **Method:** It compares the two standard deviations, and the two means, within the tolerance.
 
 ### Other names
@@ -731,22 +590,6 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 ## Technical notes
 
 For maintainers. The dist is a pure-Perl port of the Rust crate. The tests use `Test2::V0` and replay the fixture rows of the Rust core.
-
 To build the dist: `perl Makefile.PL`, `make distcheck`, `make dist` in a copy of `perl/`.
-
-### Lint and tests
-
-
-
-The gate (`tools/gate.sh`) runs these Perl steps:
-
-- `perl -c` on every `.pm`, `.t`, `.pl` file and `Makefile.PL`, and `podchecker` on every `.pm`.
-- `perlcritic` at severity 3 with `perl/.perlcriticrc`.
-- `perltidy` with `perl/.perltidyrc`: the output must show no change.
-- `prove -I perl/lib -r perl/t`.
-
-Write a lint exception only in this form:
-
-```text
-## no critic (Policy::Name) -- reason
-```
+The gate (`tools/gate.sh`) runs `perl -c` and `podchecker`, `perlcritic` at severity 3 with `perl/.perlcriticrc`, `perltidy` with `perl/.perltidyrc` (no change allowed), and `prove -I perl/lib -r perl/t`.
+Write a lint exception only as `## no critic (Policy::Name) -- reason`.
