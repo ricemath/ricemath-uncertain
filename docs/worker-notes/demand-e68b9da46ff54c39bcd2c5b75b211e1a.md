@@ -6,3 +6,4 @@ Lint standard v1 now passes; the first focused run saw a temporary formatter bac
 The focused distribution test passes all 42 checks, including manifest completeness, strict version, and byte equality. The full gate has passed the retained lint failure.
 Generated META.json in a temporary distribution directory; CPAN::Meta loads it and all seven field checks pass (license names compared as a set because MakeMaker merges MIT twice).
 - 2026-12-14T18:08:13Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/13-mc.t, perl/t/fixtures/mc.rs.txt.
+The gate has passed workspace tests, no_std tests, and Rust documentation checks; SIMD and cross-platform checks are continuing.
