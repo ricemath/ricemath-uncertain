@@ -108,10 +108,21 @@ fn each_function_section_has_all_parts() {
             "**Result:**",
             "**Errors:**",
             "**Example:**",
+            "**Method:**",
         ] {
             assert!(part.contains(label), "{title} has no {label}");
         }
         count += 1;
     }
     assert!(count >= 56, "only {count} function sections");
+}
+
+#[test]
+fn signatures_are_highlighted_without_running_as_programs() {
+    // A signature has no body and can use `self` outside an impl in this reference.
+    for part in README.split("**Call:**").skip(1) {
+        assert!(part.starts_with("\n\n```rust,ignore\n"));
+        let signature = part.split("```rust,ignore\n").nth(1).unwrap();
+        assert!(signature.starts_with("pub "));
+    }
 }

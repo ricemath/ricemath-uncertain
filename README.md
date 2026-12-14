@@ -220,7 +220,7 @@ This list is the index. Each name links to its section.
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn new(nominal: f64, std_dev: f64) -> Result<Uncertain, UncertainError>
 ```
 
@@ -260,7 +260,7 @@ Some(InvalidStdDev)
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn exact(value: f64) -> Uncertain
 ```
 
@@ -294,7 +294,7 @@ println!("{} +/- {}", factor.nominal(), factor.std_dev());
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn nominal(&self) -> f64
 ```
 
@@ -329,7 +329,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn std_dev(&self) -> f64
 ```
 
@@ -364,7 +364,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn variance(&self) -> f64
 ```
 
@@ -399,7 +399,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn derivatives(&self) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_
 ```
 
@@ -441,7 +441,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn powi(&self, argument: i32) -> Uncertain
 ```
 
@@ -478,7 +478,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn powf(&self, argument: f64) -> Uncertain
 ```
 
@@ -515,7 +515,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn pow(&self, rhs: &Uncertain) -> Uncertain
 ```
 
@@ -553,7 +553,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn log(&self, argument: f64) -> Uncertain
 ```
 
@@ -590,7 +590,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn atan2(&self, rhs: &Uncertain) -> Uncertain
 ```
 
@@ -629,7 +629,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn hypot(&self, rhs: &Uncertain) -> Uncertain
 ```
 
@@ -668,7 +668,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn abs(&self) -> Uncertain
 ```
 
@@ -704,7 +704,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn exp(&self) -> Uncertain
 ```
 
@@ -740,7 +740,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn exp2(&self) -> Uncertain
 ```
 
@@ -776,7 +776,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn exp_m1(&self) -> Uncertain
 ```
 
@@ -812,7 +812,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn ln(&self) -> Uncertain
 ```
 
@@ -848,7 +848,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn ln_1p(&self) -> Uncertain
 ```
 
@@ -884,7 +884,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn log10(&self) -> Uncertain
 ```
 
@@ -920,7 +920,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn log2(&self) -> Uncertain
 ```
 
@@ -956,7 +956,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn sqrt(&self) -> Uncertain
 ```
 
@@ -992,7 +992,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn cbrt(&self) -> Uncertain
 ```
 
@@ -1028,7 +1028,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn sin(&self) -> Uncertain
 ```
 
@@ -1064,7 +1064,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn cos(&self) -> Uncertain
 ```
 
@@ -1100,7 +1100,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn tan(&self) -> Uncertain
 ```
 
@@ -1136,7 +1136,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn asin(&self) -> Uncertain
 ```
 
@@ -1172,7 +1172,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn acos(&self) -> Uncertain
 ```
 
@@ -1208,7 +1208,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn atan(&self) -> Uncertain
 ```
 
@@ -1244,7 +1244,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn sinh(&self) -> Uncertain
 ```
 
@@ -1280,7 +1280,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn cosh(&self) -> Uncertain
 ```
 
@@ -1316,7 +1316,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn tanh(&self) -> Uncertain
 ```
 
@@ -1352,7 +1352,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn asinh(&self) -> Uncertain
 ```
 
@@ -1388,7 +1388,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn acosh(&self) -> Uncertain
 ```
 
@@ -1424,7 +1424,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn atanh(&self) -> Uncertain
 ```
 
@@ -1460,7 +1460,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn erf(value: &Uncertain) -> Uncertain
 ```
 
@@ -1496,7 +1496,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn erfc(value: &Uncertain) -> Uncertain
 ```
 
@@ -1532,7 +1532,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn gamma(value: &Uncertain) -> Uncertain
 ```
 
@@ -1568,7 +1568,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64
 ```
 
@@ -1606,7 +1606,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64
 ```
 
@@ -1644,7 +1644,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>>
 ```
 
@@ -1682,7 +1682,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn correlated_values(nominals: &[f64], cov: &[Vec<f64>]) -> Result<Vec<Uncertain>, UncertainError>
 ```
 
@@ -1723,7 +1723,7 @@ Some(DimensionMismatch)
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn propagate_numeric<const K: usize, E, F>(inputs: [&Uncertain; K], steps: Option<[f64; K]>, f: F) -> Result<Uncertain, NumericError<E>>
 where
     F: FnMut([f64; K]) -> Result<f64, E>
@@ -1767,7 +1767,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn input<T: Float, const N: usize>(index: usize, nominal: T, std_dev: T) -> Option<UncertainN<T, N>>
 ```
 
@@ -1806,7 +1806,7 @@ true
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn exact<T: Float, const N: usize>(value: T) -> UncertainN<T, N>
 ```
 
@@ -1840,7 +1840,7 @@ println!("{} +/- {}", c.nominal(), c.std_dev());
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn correlated<T: Float, const N: usize>(nominals: [T; N], cov: [[T; N]; N]) -> Option<[UncertainN<T, N>; N]>
 ```
 
@@ -1879,7 +1879,7 @@ Ok::<(), UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn propagate<T: Float, const N: usize, const K: usize, E>(inputs: [&UncertainN<T, N>; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>) -> Result<UncertainN<T, N>, E>
 ```
 
@@ -1918,7 +1918,7 @@ Ok::<(), UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn propagate_many<T: Float, const N: usize, const K: usize, const M: usize, E>(inputs: [&UncertainN<T, N>; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>) -> Result<[UncertainN<T, N>; M], E>
 ```
 
@@ -1957,7 +1957,7 @@ Ok::<(), UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn add_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
 ```
 
@@ -2006,7 +2006,7 @@ Ok(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn sub_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
 ```
 
@@ -2053,7 +2053,7 @@ Ok(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn mul_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
 ```
 
@@ -2100,7 +2100,7 @@ Ok(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn div_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
 ```
 
@@ -2147,7 +2147,7 @@ Ok(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn covariance_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [T]) -> Result<(), BatchError>
 ```
 
@@ -2192,7 +2192,7 @@ Ok(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn variance_batch<T: Float, const N: usize>(values: &[UncertainN<T, N>], out: &mut [T]) -> Result<(), BatchError>
 ```
 
@@ -2232,7 +2232,7 @@ Ok(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn batch_kernel() -> &'static str
 ```
 
@@ -2264,7 +2264,7 @@ true
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn monte_carlo(inputs: &[Uncertain], f: impl Fn(&[f64]) -> f64, samples: usize, seed: u64) -> McResult
 ```
 
@@ -2315,7 +2315,7 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 
 **Call:**
 
-```rust
+```rust,ignore
 pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool
 ```
 
