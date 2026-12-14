@@ -32,3 +32,4 @@ The final gate passes architecture, C, wasm, and Node checks and is running Go r
 Final gate Go race/cross/standalone tests and Python ctypes tests pass. Python wheel rebuilding precedes the final Perl and downstream lint steps.
 Full gate Perl checks pass: 48,245 in-repository assertions and 48,174 unpacked-tarball assertions. The gate has reached MATLAB checks.
 - 2026-12-14T18:29:55Z launcher: no commit for 60 s; 1513 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/12-uncertain.t, perl/t/13-mc.t, perl/t/14-fixed.t, perl/t/fixtures/mc.rs.txt, perl/t/lib/Fixture.pm.
+MATLAB checks and all 30 Excel Node tests pass. The final gate is running XLL build and lint checks.
