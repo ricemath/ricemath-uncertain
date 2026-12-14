@@ -20,3 +20,4 @@ Architecture, C, wasm, and Node checks pass on the final rerun. Go race tests ar
 System git resolved the standalone Go archive failure. Go standalone tests and all 197 Python ctypes tests pass; the gate is building the pyo3 wheel.
 The gate reached Perl and found two retained fixture-reader lines in 12-uncertain.t that were not perltidy-clean. Applied the formatter and will rerun focused tests and the full gate.
 Formatting also normalized retained lines in 14-fixed.t and t/lib/Fixture.pm. The focused Perl suite and the full gate are running again with both environment fixes.
+The formatted implementation continues to pass lint and host checks in the full gate; AArch64 tests are progressing without failures.
