@@ -374,7 +374,9 @@ done
 step "Go: the module alone (a copy of go/ outside the repository)"
 if have_go_alone=$(command -v go); then
   go_alone=$(mktemp -d)
-  git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
+  # Keep binary archive data out of captured command output.
+  git archive --format=tar --output="$go_alone/go.tar" HEAD go
+  tar -xf "$go_alone/go.tar" -C "$go_alone"
   (
     cd "$go_alone/go"
     unset RICEMATH_REPO_TESTS
