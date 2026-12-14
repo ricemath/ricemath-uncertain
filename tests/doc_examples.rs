@@ -455,10 +455,11 @@ pub(crate) mod readme_examples {
     }
 
     // example: Uncertain::exact
-    fn ex_uncertain_exact() {
+    fn ex_uncertain_exact() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::Uncertain;
         let factor = Uncertain::exact(2.54);
         println!("{} +/- {}", factor.nominal(), factor.std_dev());
+        Ok(())
     }
 
     // example: Uncertain::nominal
@@ -564,7 +565,7 @@ pub(crate) mod readme_examples {
         };
         println!("{}", covariance(a, b));
         println!("{:?}", correlated_values(&[3.0], &[]).err());
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: Uncertain::propagate_numeric
@@ -584,14 +585,15 @@ pub(crate) mod readme_examples {
         let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
         println!("{} +/- {}", x.nominal(), x.std_dev());
         println!("{}", UncertainN::<f64, 1>::input(1, 2.0, 0.1).is_none());
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: UncertainN::exact
-    fn ex_uncertainn_exact() {
+    fn ex_uncertainn_exact() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::UncertainN;
         let c = UncertainN::<f64, 1>::exact(2.0);
         println!("{} +/- {}", c.nominal(), c.std_dev());
+        Ok(())
     }
 
     // example: UncertainN::correlated
@@ -602,7 +604,7 @@ pub(crate) mod readme_examples {
             return Err(UncertainError::NotSymmetric);
         };
         println!("{}", a.covariance(&b));
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: UncertainN::propagate
@@ -613,7 +615,7 @@ pub(crate) mod readme_examples {
         if let Ok(y) = y {
             println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
         }
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: UncertainN::propagate_many
@@ -624,7 +626,7 @@ pub(crate) mod readme_examples {
         if let Ok([square, double]) = y {
             println!("{:.4} {:.4}", square.nominal(), double.nominal());
         }
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: add_batch
@@ -640,7 +642,7 @@ pub(crate) mod readme_examples {
         println!("{:?}", add_batch(&a, &b, &mut out));
         println!("{:?}", out.map(|v| v.nominal()));
         println!("{:?}", out.map(|v| v.std_dev()));
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: sub_batch
@@ -656,7 +658,7 @@ pub(crate) mod readme_examples {
         println!("{:?}", sub_batch(&a, &b, &mut out));
         println!("{:?}", out.map(|v| v.nominal()));
         println!("{:?}", out.map(|v| v.std_dev()));
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: mul_batch
@@ -672,7 +674,7 @@ pub(crate) mod readme_examples {
         println!("{:?}", mul_batch(&a, &b, &mut out));
         println!("{:?}", out.map(|v| v.nominal()));
         println!("{:?}", out.map(|v| v.std_dev()));
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: div_batch
@@ -688,7 +690,7 @@ pub(crate) mod readme_examples {
         println!("{:?}", div_batch(&a, &b, &mut out));
         println!("{:?}", out.map(|v| v.nominal()));
         println!("{:?}", out.map(|v| v.std_dev()));
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: covariance_batch
@@ -703,7 +705,7 @@ pub(crate) mod readme_examples {
         let mut out = [0.0; 2];
         println!("{:?}", covariance_batch(&a, &b, &mut out));
         println!("{:?}", out);
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: variance_batch
@@ -714,14 +716,15 @@ pub(crate) mod readme_examples {
         let mut out = [0.0; 2];
         println!("{:?}", variance_batch(&a, &mut out));
         println!("{:?}", out);
-        Ok::<(), ricemath_uncertain::UncertainError>(())
+        Ok::<(), UncertainError>(())
     }
 
     // example: batch_kernel
-    fn ex_batch_kernel() {
+    fn ex_batch_kernel() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::batch_kernel;
         let known = ["scalar", "aarch64 neon", "x86-64-v3 avx2"];
         println!("{}", known.contains(&batch_kernel()));
+        Ok(())
     }
 
     // example: monte_carlo

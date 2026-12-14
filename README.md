@@ -1707,7 +1707,7 @@ let [a, b] = values.as_slice() else {
 };
 println!("{}", covariance(a, b));
 println!("{:?}", correlated_values(&[3.0], &[]).err());
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -1790,7 +1790,7 @@ use ricemath_uncertain::{UncertainError, UncertainN};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
 println!("{} +/- {}", x.nominal(), x.std_dev());
 println!("{}", UncertainN::<f64, 1>::input(1, 2.0, 0.1).is_none());
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -1864,7 +1864,7 @@ let Some([a, b]) = values else {
     return Err(UncertainError::NotSymmetric);
 };
 println!("{}", a.covariance(&b));
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -1903,7 +1903,7 @@ let y = UncertainN::propagate([&x], |[a]| Ok::<_, ()>(a * a));
 if let Ok(y) = y {
     println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 }
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -1942,7 +1942,7 @@ let y = UncertainN::propagate_many([&x], |[a]| Ok::<_, ()>([a * a, a + a]));
 if let Ok([square, double]) = y {
     println!("{:.4} {:.4}", square.nominal(), double.nominal());
 }
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -1989,7 +1989,7 @@ let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
 println!("{:?}", add_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -2036,7 +2036,7 @@ let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
 println!("{:?}", sub_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -2083,7 +2083,7 @@ let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
 println!("{:?}", mul_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -2130,7 +2130,7 @@ let mut out = [UncertainN::<f64, 1>::exact(0.0); 2];
 println!("{:?}", div_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -2176,7 +2176,7 @@ let b = [
 let mut out = [0.0; 2];
 println!("{:?}", covariance_batch(&a, &b, &mut out));
 println!("{:?}", out);
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
@@ -2216,7 +2216,7 @@ let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let mut out = [0.0; 2];
 println!("{:?}", variance_batch(&a, &mut out));
 println!("{:?}", out);
-Ok::<(), ricemath_uncertain::UncertainError>(())
+Ok::<(), UncertainError>(())
 ```
 
 ```text
