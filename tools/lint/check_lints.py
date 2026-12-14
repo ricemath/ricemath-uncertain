@@ -319,13 +319,20 @@ class Checker:
         if executable and self.python_files:
             result = subprocess.run(
                 [
-                    executable,
+                    "/usr/bin/env",
+                    "ruff",
                     "check",
                     "--config",
                     "tools/lint/ruff.toml",
                     "--output-format",
                     "json",
-                    *sorted(self.python_files),
+                    "--no-respect-gitignore",
+                    "--config",
+                    'include = ["*.py"]',
+                    "--exclude",
+                    "target,.git,node_modules,__pycache__,vendor/generated",
+                    "tools",
+                    "tests",
                 ],
                 cwd=self.root,
                 capture_output=True,
@@ -340,6 +347,8 @@ class Checker:
                 actual_pairs = {
                     (Path(item["filename"]).relative_to(self.root).as_posix(), item["code"])
                     for item in findings
+                    if Path(item["filename"]).relative_to(self.root).as_posix()
+                    in self.python_files
                 }
                 for pair in sorted(actual_pairs ^ pairs):
                     self.fault("tools/lint/ruff-baseline.toml", f"ruff pair differs: {pair}")
