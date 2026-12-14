@@ -41,3 +41,4 @@ Wine cannot be isolated here because unprivileged namespaces are disabled. This 
 - 2026-12-14T18:33:59Z launcher: no commit for 61 s; 1757 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/12-uncertain.t, perl/t/13-mc.t, perl/t/14-fixed.t, perl/t/fixtures/mc.rs.txt, perl/t/lib/Fixture.pm.
 No further code changes: focused CPAN and metadata checks pass, while the remaining full-gate blocker is Wine's read-only runtime path. Letting the ongoing gate run finish.
 The ongoing rerun passes Go race/standalone tests and is back at Python. Runtime is slower than previous runs; no new repository failure has appeared.
+Final environment-check rerun passes all 197 ctypes and 206 wheel tests. Waiting for Perl and downstream checks; Wine remains the known sandbox blocker.
