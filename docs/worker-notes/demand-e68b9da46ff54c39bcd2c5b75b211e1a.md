@@ -12,3 +12,5 @@ The full gate reached Node tests, then npm pack failed on the read-only default 
 The gate rerun passes lint and host tests again with the writable npm cache configured; AArch64 checks are running.
 The writable cache resolved the Node failure. C smoke, Node package examples, and wasm fixture replay pass; the gate has reached Go checks.
 Go build, formatting, and static analysis pass with zero issues. Race-detector tests are running before the Perl distribution checks.
+Go tests and cross-builds pass, but the gate stopped when the launcher git shim returned non-tar output for git archive. Checking the system git read-only archive command before rerunning.
+System git successfully produces the expected archive. Rerunning the full gate with system git for read-only commands and a writable npm cache.
