@@ -725,7 +725,10 @@ pub(crate) mod readme_examples {
 
     // example: monte_carlo
     #[cfg(feature = "mc")]
-    #[expect(clippy::unreadable_literal, reason = "the README shows the seed as a date")]
+    #[expect(
+        clippy::unreadable_literal,
+        reason = "the README shows the seed as a date"
+    )]
     fn ex_monte_carlo() -> Result<(), UncertainError> {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3)?;
@@ -740,7 +743,10 @@ pub(crate) mod readme_examples {
 
     // example: McResult::agrees_with
     #[cfg(feature = "mc")]
-    #[expect(clippy::unreadable_literal, reason = "the README shows the seed as a date")]
+    #[expect(
+        clippy::unreadable_literal,
+        reason = "the README shows the seed as a date"
+    )]
     fn ex_mcresult_agrees_with() -> Result<(), UncertainError> {
         use ricemath_uncertain::{Uncertain, monte_carlo};
         let length = Uncertain::new(2.0, 0.3)?;
