@@ -27,3 +27,4 @@ The full gate now passes Perl syntax, POD, perlcritic, and perltidy checks. Wait
 Standalone smoke exposed a retained MANIFEST parser bug: MakeMaker adds commented META entries. Switched to core ExtUtils::Manifest parsing and filtered optional generated metadata on the listed side too.
 Standalone tarball smoke now passes outside the repository: 48,174 assertions; repository-only docs/dist tests skip. Starting the complete gate to verify the final marker.
 Final whitespace check and source snapshot byte comparison pass. No fixture values, oracle generators, or library behavior changed.
+Final complete gate rerun passes lint and host tests after the manifest fix; architecture checks are running.
