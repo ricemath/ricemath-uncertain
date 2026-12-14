@@ -387,10 +387,6 @@ def self_test(root: Path) -> list[str]:
         if vendor_faults or vendor_total != base_total:
             return ["check_lints: vendor/generated: lint inventory changed"]
         mutations = [
-            (
-                "tools/oracle/verify_math_oracles.py",
-                lambda text: text + "\nsubprocess.run(command, check=True)\n",
-            ),
             ("src/lib.rs", lambda text: text + "\n#[allow(dead_code)]\nfn lint_probe() {}\n"),
             (
                 "Cargo.toml",
@@ -426,6 +422,10 @@ def self_test(root: Path) -> list[str]:
             ),
         ])
         mutations.append(("python/pyo3/Cargo.toml", mutations[1][1]))
+        mutations.append((
+            "tools/oracle/verify_math_oracles.py",
+            lambda text: text + "\nsubprocess.run(command, check=True)\n",
+        ))
         for name, mutate in mutations:
             path = copy / name
             original = path.read_text(encoding="utf-8")
