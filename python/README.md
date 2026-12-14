@@ -402,7 +402,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 2.718282 +/- 0.027183
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `exp`.
 
 ### `exp2`
 
@@ -433,7 +433,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 4.000000 +/- 0.027726
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `exp2`.
 
 ### `exp_m1`
 
@@ -464,7 +464,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.001001 +/- 0.010010
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `exp_m1`.
 
 ### `ln`
 
@@ -495,7 +495,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.693147 +/- 0.005000
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `ln`.
 
 ### `ln_1p`
 
@@ -526,7 +526,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.009950 +/- 0.009901
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `ln_1p`.
 
 ### `log10`
 
@@ -557,7 +557,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 1.000000 +/- 0.000434
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `log10`.
 
 ### `log2`
 
@@ -588,7 +588,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 3.000000 +/- 0.001803
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `log2`.
 
 ### `sqrt`
 
@@ -619,7 +619,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 2.000000 +/- 0.002500
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `sqrt`.
 
 ### `cbrt`
 
@@ -650,7 +650,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 2.000000 +/- 0.000833
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `cbrt`.
 
 ### `sin`
 
@@ -681,7 +681,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.479426 +/- 0.008776
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `sin`.
 
 ### `cos`
 
@@ -712,7 +712,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.877583 +/- 0.004794
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `cos`.
 
 ### `tan`
 
@@ -743,7 +743,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.546302 +/- 0.012984
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `tan`.
 
 ### `asin`
 
@@ -774,7 +774,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.523599 +/- 0.011547
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `asin`.
 
 ### `acos`
 
@@ -805,7 +805,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 1.047198 +/- 0.011547
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `acos`.
 
 ### `atan`
 
@@ -836,7 +836,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.463648 +/- 0.008000
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `atan`.
 
 ### `sinh`
 
@@ -867,7 +867,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.521095 +/- 0.011276
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `sinh`.
 
 ### `cosh`
 
@@ -898,7 +898,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 1.127626 +/- 0.005211
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `cosh`.
 
 ### `tanh`
 
@@ -929,7 +929,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.462117 +/- 0.007864
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `tanh`.
 
 ### `asinh`
 
@@ -960,7 +960,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.481212 +/- 0.008944
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `asinh`.
 
 ### `acosh`
 
@@ -991,7 +991,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 1.316958 +/- 0.005774
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `acosh`.
 
 ### `atanh`
 
@@ -1022,7 +1022,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.549306 +/- 0.013333
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `atanh`.
 
 ### `abs`
 
@@ -1278,7 +1278,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.520500 +/- 0.008788
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `erf`.
 
 ### `erfc`
 
@@ -1309,7 +1309,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 0.479500 +/- 0.008788
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `erfc`.
 
 ### `gamma`
 
@@ -1340,7 +1340,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 2.000000 +/- 0.018456
 ```
 
-**Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+**Method:** It uses first-order propagation with the derivative of `gamma`.
 
 ### `covariance`
 
@@ -1534,9 +1534,14 @@ print(f"{result.mean:.2f} +/- {result.std_dev:.2f}")
 |---|---|---|---|---|
 | `self` | `McResult` | Result unit | Monte Carlo result. | Any value of this type. |
 | `linear` | `Uncertain` | Same result unit | First-order result to check. | Any value of this type. |
-| `rel_tol` | `float` | No unit | Allowed difference as a fraction of the sampled deviation. | Zero or more; not NaN. |
+| `rel_tol` | `float` | No unit | Allowed difference for the mean and spread, as a fraction of the sampled deviation. | Zero or more; not NaN. |
 
-**Result:** `bool`, with no unit. True when the standard deviations differ by at most `rel_tol * self.std_dev`. The means are not compared. A NaN deviation or NaN tolerance gives False.
+**Result:** `bool`, with no unit. In the installed wheel, both checks must pass:
+
+- The standard deviations differ by at most `rel_tol * self.std_dev`.
+- The linear nominal value differs from the sampled mean by at most the same amount.
+
+A NaN value or NaN tolerance gives False. Compare the interval limits separately.
 
 **Errors:** No exception for valid argument types. NaN or infinity can occur for an undefined or out-of-range result.
 
@@ -1554,7 +1559,7 @@ print(result.agrees_with(2 * x, 0.02))
 True
 ```
 
-**Method:** It compares the absolute difference of the standard deviations with the allowed fraction of the sampled deviation.
+**Method:** It compares the two standard deviations, and the two means, within the tolerance.
 
 ### Arithmetic operators
 
