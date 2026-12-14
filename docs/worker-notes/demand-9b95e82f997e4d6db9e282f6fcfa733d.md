@@ -6,3 +6,5 @@ Read the plan, packaging checks, guide, and implementation; the explicit section
 Expanded the main and submodule POD and added t/22-pod.t. The focused test passes all 59 assertions and perlcritic passes. Recounted the headings: the explicit list has 13, and the test uses that exact list.
 Perlcritic and perltidy pass for all modified modules and the new test. Checked that module executable code is unchanged. The full Perl suite and project gate are running.
 The full Perl run has passed the arithmetic, Monte Carlo, and fixed-input replays. A separate unpacked-tarball run is checking Makefile.PL and make test; the full gate has reached C lint.
+The repository Perl suite passed all 48,314 assertions in 42 seconds. The unpacked tarball and full gate continue; no task-specific failure has occurred.
+The unpacked CPAN distribution passed make test: 48,234 assertions in 36 seconds. t/22-pod.t passed without skipping; only the two existing repository-only tests skipped as designed.
