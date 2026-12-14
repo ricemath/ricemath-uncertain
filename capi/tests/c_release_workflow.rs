@@ -2,7 +2,10 @@
 use std::fs;
 
 fn read(path: &str) -> String {
-    fs::read_to_string(format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path)).expect("read file")
+    match fs::read_to_string(format!("{}/../{}", env!("CARGO_MANIFEST_DIR"), path)) {
+        Ok(s) => s,
+        Err(e) => panic!("read {path}: {e}"),
+    }
 }
 
 /// Returns the problems found in a workflow text. Empty means good.
@@ -25,7 +28,7 @@ fn problems(wf: &str) -> Vec<String> {
         }
     }
     for line in wf.lines().filter(|l| l.contains("uses:")) {
-        let spec = line.split("uses:").nth(1).unwrap().trim();
+        let spec = line.split("uses:").nth(1).unwrap_or("").trim();
         let sha = spec
             .split('@')
             .nth(1)
@@ -59,7 +62,7 @@ fn workflow_is_good() {
 #[test]
 fn check_fails_when_release_ungated() {
     let wf = read(".github/workflows/c-release.yml").replace("github.event_name == 'push' && ", "");
-    assert!(!problems(&wf).is_empty());
+    assert_eq!(problems(&wf), ["release job not gated on push"]);
 }
 
 #[test]
