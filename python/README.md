@@ -1067,7 +1067,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | Input unit | Base value. | Signed 32-bit integer: -2147483648 to 2147483647. |
+| `self` | `Uncertain` | Input unit | Base value. | Any real nominal value; zero to a negative power is undefined. |
 | `exponent` | `int` | No unit | Exponent. | Signed 32-bit integer: -2147483648 to 2147483647. |
 
 **Result:** `Uncertain`. Unit: input unit raised to the exponent.
@@ -1100,7 +1100,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
 | `self` | `Uncertain` | Input unit | Base value. | Use a positive base for a general real exponent. |
-| `exponent` | `float` | No unit | Exponent. | Use a positive base for a general real exponent. |
+| `exponent` | `float` | No unit | Exponent. | Any float; the base must permit a real result. |
 
 **Result:** `Uncertain`. Unit: input unit raised to the exponent.
 
@@ -1132,7 +1132,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
 | `self` | `Uncertain` | No unit | Base value. | Use a positive, unitless base for an uncertain exponent. |
-| `other` | `Uncertain` | No unit | Exponent. | Use a positive, unitless base for an uncertain exponent. |
+| `other` | `Uncertain` | No unit | Exponent. | Any uncertain value; the base must be positive. |
 
 **Result:** `Uncertain`. Unit: no unit.
 
