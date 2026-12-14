@@ -24,10 +24,13 @@ package body API_Tests is
       Found : Boolean := False;
       package Float_Results is new Results (Float);
       package Long_Results is new Results (Long_Float);
-      F     : constant Float_Results.Result := (True, 1.0);
-      L     : constant Long_Results.Result := (True, 1.0);
+      F     : constant Float_Results.Result := (True, Invalid_Std_Dev, 0, 1.0);
+      L     : constant Long_Results.Result := (True, Invalid_Std_Dev, 0, 1.0);
       Bad   : constant Float_Results.Result :=
-        (False, (Kind => Invalid_Std_Dev, Message_Length => 0));
+        (False,
+         Invalid_Std_Dev,
+         0,
+         (Kind => Invalid_Std_Dev, Message_Length => 0));
       MC_F  : constant Float_Types.Mc_Result := (others => <>);
       MC_L  : constant Long_Float_Types.Mc_Result := (others => <>);
    begin
