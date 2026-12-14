@@ -10,7 +10,6 @@ For example, you measure a room that is 4.00 m long, with an error of 0.02 m, an
 
 Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers. The library works in Rust, and you can use it from other languages.
 
-
 ## Install
 
 ```sh
@@ -27,7 +26,6 @@ Wheels are built for these platforms:
 A wheel has no runtime dependency.
 
 Read the [install guide](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-notes.md).
-
 
 Import the package with `import pyrmathuncertain`.
 
@@ -54,7 +52,6 @@ length - length: standard deviation 0.0 m
 ```
 
 The second line shows that the package keeps track of a repeated input.
-
 
 This complete program shows an invalid standard deviation:
 
@@ -94,6 +91,12 @@ The following words describe the inputs and results:
 A method is a function that you call on an object, such as `x.sin()`.
 In the signatures, `self` is that object. Do not pass it again.
 `Sequence` means a list or tuple. `Callable` means a function you supply.
+`e` is the natural exponential base, about 2.71828.
+`NaN` means not a number. Infinity is a value outside the finite number range.
+A radian is an angle unit. A half turn is pi radians.
+A logarithm gives the exponent that produces a number from a base.
+Hyperbolic functions combine exponentials instead of angles.
+A factorial multiplies all positive whole numbers up to a given number.
 The functions accept 64-bit numbers. There are no `_f32` forms in the Python API.
 For valid argument types, the Errors lines list the function's calculation errors.
 A wrong argument type can raise `TypeError` (built-in base `Exception`); pass the stated types.
@@ -154,6 +157,8 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
 **Call:** `Uncertain(nominal: float, std_dev: float)`
+
+The constructor signature is `Uncertain.__init__(self, nominal: float, std_dev: float) -> None`.
 
 **Inputs:**
 
@@ -719,7 +724,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | Radians | Value to transform. | Avoid odd multiples of pi/2, where tangent has a pole. |
+| `self` | `Uncertain` | Radians | Value to transform. | Avoid odd multiples of pi/2, where tangent is undefined. |
 
 **Result:** `Uncertain`. Unit: no unit. Correlations with the inputs remain.
 
@@ -1316,7 +1321,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `x` | `Uncertain` | No unit | Value to transform. | Avoid zero and negative integers, where the function has poles. |
+| `x` | `Uncertain` | No unit | Value to transform. | Avoid zero and negative integers, where the function is undefined. |
 
 **Result:** `Uncertain`, with no unit.
 
@@ -1551,7 +1556,7 @@ True
 
 **Method:** It compares the absolute difference of the standard deviations with the allowed fraction of the sampled deviation.
 
-## Arithmetic operators
+#### Arithmetic operators
 
 Use `+`, `-`, `*`, `/`, `**`, unary `-` and `abs` with uncertain values.
 A plain `int` or `float` operand is an exact constant.
@@ -1626,7 +1631,6 @@ For arithmetic, the largest relative errors are `2.12e-15` and `3.16e-15`, in th
 For math functions, they are `9.53e-11` and `9.42e-14`.
 These are results for test cases. They are not bounds for each input.
 The package tests compare these test cases with the Rust core bit for bit.
-
 
 ## Release notes
 

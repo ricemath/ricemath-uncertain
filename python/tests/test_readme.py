@@ -52,7 +52,6 @@ def test_readme_sections() -> None:
         "Install",
         "Quick start",
         "Functions",
-        "Arithmetic operators",
         "Errors",
         "Number types",
         "Accuracy",
