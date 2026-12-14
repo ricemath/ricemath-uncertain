@@ -386,6 +386,32 @@ if have_go_alone=$(command -v go); then
   rm -rf "$go_alone"
 fi
 
+# Ada tools are optional. All generated files stay outside ada/.
+export ADA_BUILD_ROOT="$PWD/target/ada"
+export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+step "Ada: strict compiler checks"
+if have gprbuild; then
+  nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
+else printf 'SKIPPED: gprbuild\n'; fi
+step "Ada: gnatformat --check"
+if have gprbuild && have gnatformat; then
+  gnatformat --check --no-subprojects -P ada/ricemath_uncertain.gpr
+  gnatformat --check --no-subprojects -P ada/tests/tests.gpr
+else printf 'SKIPPED: gnatformat\n'; fi
+step "Ada: gnatcheck"
+if have gprbuild && have gnatcheck; then
+  nice -n 10 gnatcheck -P ada/ricemath_uncertain.gpr -U -j2 -rules -from=ada/gnatcheck.rules
+else printf 'SKIPPED: gnatcheck\n'; fi
+step "Ada: gnatprove level 2, silver (absence of run-time errors)"
+if have gprbuild && have gnatprove; then
+  nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=prove --checks-as-errors=on
+else printf 'SKIPPED: gnatprove\n'; fi
+step "Ada: AUnit tests"
+if have gprbuild && gprls -P aunit >/dev/null 2>&1; then
+  nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
+  target/ada/bin/run_tests
+else printf 'SKIPPED: AUnit\n'; fi
+
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python

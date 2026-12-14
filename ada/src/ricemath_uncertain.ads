@@ -19,7 +19,7 @@ is
 
    --  Indices and lengths use Rust's zero-based convention.
    type Error
-     (Kind           : Error_Kind := Invalid_Std_Dev;
+     (Kind           : Error_Kind;
       Message_Length : Natural)
    is record
       case Kind is
