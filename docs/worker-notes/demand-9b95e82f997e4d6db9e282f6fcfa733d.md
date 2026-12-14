@@ -39,3 +39,5 @@ The standalone Go archive check passed with native Git. The gate moved on to Pyt
 Python package tests passed. The gate is building and testing its Python wheel before the Perl checks.
 The full gate passed Python wheel checks and every Perl syntax, Pod::Checker, perlcritic, and perltidy check. Its full Perl suite is running now.
 The gate passed its complete Perl suite and standalone CPAN tarball test, then passed MATLAB/Octave checks. Final Excel checks are running.
+Excel add-in checks passed. The gate has reached XLL build and lint checks near its end; no documentation changes were needed during validation.
+The third full gate passed all Perl, tarball, MATLAB, Excel, and XLL build/lint checks, then Wine failed because /run/user/1000 is read-only. Checking the remaining gate steps with a temporary runtime directory; no source fix is appropriate for this environment issue.
