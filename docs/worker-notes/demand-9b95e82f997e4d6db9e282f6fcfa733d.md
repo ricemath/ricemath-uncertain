@@ -21,3 +21,4 @@ The gate passed C smoke tests, C examples, and the WebAssembly no_std build. It 
 The first full gate stopped at npm pack because the home npm cache is read-only. I will rerun the unchanged gate with npm_config_cache in /tmp and npm offline mode enabled; this needs no repository configuration change.
 The full gate is rerunning with a temporary npm cache. Existing build outputs are reused; all task-specific tests have already passed in checkout and tarball contexts.
 The rerun passed early lint and packaging checks and continues through cached Rust builds. The temporary npm cache override remains the only validation environment adjustment.
+The rerun reached SIMD validation again without failures. Waiting for wrapper checks and the gate's Perl and tarball checks.
