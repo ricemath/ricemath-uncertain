@@ -2,6 +2,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin;
 use lib "$FindBin::Bin/lib";
 use Fixture                   qw(close_enough);
@@ -12,7 +13,7 @@ use Math::RiceMath::Uncertain qw(UncertainN);
 
 sub read_text {
     my ($path) = @_;
-    open my $fh, '<', "$FindBin::Bin/../../$path" or croak $!;
+    open my $fh, '<', File::Spec->catfile( $FindBin::Bin, 'fixtures', $path ) or croak $!;
     local $/ = undef;
     my $text = <$fh>;
     close $fh;
@@ -33,10 +34,10 @@ my $count = 0;
 
 # Given the fixed Rust replay cases, when evaluated, then both independent oracle routes agree.
 for my $kind (qw(arith math)) {
-    my $cases = decode_json( read_text("tools/oracle/cases_$kind.json") )->{cases};
+    my $cases = decode_json( read_text("cases_$kind.json") )->{cases};
     for my $route (qw(x o)) {
         my @rows = map { decode_json($_) } split /\n/x,
-            read_text("tests/fixtures/${kind}_${route}.jsonl");
+            read_text("${kind}_${route}.jsonl");
         my $header = shift @rows;
         for my $case ( @{$cases} ) {
             my $row = shift @rows;
