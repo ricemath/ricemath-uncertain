@@ -22,11 +22,21 @@ fn blocks(page: &str) -> Vec<Block> {
         let program = lines[i] == "<!-- program -->";
         if program || lines[i] == "<!-- example -->" {
             assert_eq!(lines[i + 1], "```c", "line {}", i + 1);
-            let end = (i + 2..lines.len()).find(|&j| lines[j] == "```").expect("end of c block");
+            let end = (i + 2..lines.len())
+                .find(|&j| lines[j] == "```")
+                .expect("end of c block");
             let code = lines[i + 2..end].join("\n");
-            let start = (end..lines.len()).find(|&j| lines[j] == "```text").expect("text block");
-            let stop = (start + 1..lines.len()).find(|&j| lines[j] == "```").expect("end of text");
-            found.push(Block { program, code, expected: lines[start + 1..stop].join("\n") });
+            let start = (end..lines.len())
+                .find(|&j| lines[j] == "```text")
+                .expect("text block");
+            let stop = (start + 1..lines.len())
+                .find(|&j| lines[j] == "```")
+                .expect("end of text");
+            found.push(Block {
+                program,
+                code,
+                expected: lines[start + 1..stop].join("\n"),
+            });
             i = stop;
         }
         i += 1;
@@ -38,7 +48,13 @@ fn library() -> PathBuf {
     let lib = root().join("target/release/libricemath_uncertain_capi.a");
     if !lib.exists() {
         let status = Command::new("cargo")
-            .args(["build", "--offline", "--release", "-p", "ricemath-uncertain-capi"])
+            .args([
+                "build",
+                "--offline",
+                "--release",
+                "-p",
+                "ricemath-uncertain-capi",
+            ])
             .current_dir(root())
             .status()
             .expect("cargo");
@@ -60,10 +76,17 @@ fn compile_and_run(dir: &Path, name: &str, source: &str) -> String {
         .arg(&exe)
         .output()
         .expect("cc");
-    assert!(built.status.success(), "{name}: {}", String::from_utf8_lossy(&built.stderr));
+    assert!(
+        built.status.success(),
+        "{name}: {}",
+        String::from_utf8_lossy(&built.stderr)
+    );
     let run = Command::new(&exe).output().expect("run");
     assert!(run.status.success(), "{name} failed");
-    String::from_utf8(run.stdout).expect("utf8").trim_end_matches('\n').to_string()
+    String::from_utf8(run.stdout)
+        .expect("utf8")
+        .trim_end_matches('\n')
+        .to_string()
 }
 
 #[test]
@@ -95,7 +118,9 @@ fn page_examples_print_what_the_page_shows() {
             current = Some(n.parse::<usize>().expect("number"));
             got.insert(current.expect("set"), Vec::new());
         } else {
-            got.get_mut(&current.expect("marker first")).expect("entry").push(line);
+            got.get_mut(&current.expect("marker first"))
+                .expect("entry")
+                .push(line);
         }
     }
     for n in snippets {
@@ -107,11 +132,18 @@ fn page_examples_print_what_the_page_shows() {
 #[test]
 fn page_has_a_section_for_each_header_function() {
     let page = fs::read_to_string(root().join("docs/c-api.md")).expect("page");
-    let header = fs::read_to_string(root().join("capi/include/ricemath_uncertain.h")).expect("header");
+    let header =
+        fs::read_to_string(root().join("capi/include/ricemath_uncertain.h")).expect("header");
     for part in header.split("rm_uncertain_").skip(1) {
-        let name: String = part.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+        let name: String = part
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .collect();
         if part[name.len()..].starts_with('(') && !name.is_empty() {
-            assert!(page.contains(&format!("### `rm_uncertain_{name}`")), "no section for {name}");
+            assert!(
+                page.contains(&format!("### `rm_uncertain_{name}`")),
+                "no section for {name}"
+            );
         }
     }
 }
