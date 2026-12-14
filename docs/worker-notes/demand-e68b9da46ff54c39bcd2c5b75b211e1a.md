@@ -8,3 +8,4 @@ Generated META.json in a temporary distribution directory; CPAN::Meta loads it a
 - 2026-12-14T18:08:13Z launcher: no commit for 60 s; 211 s elapsed. Files changed so far: docs/worker-notes/demand-e68b9da46ff54c39bcd2c5b75b211e1a.md, perl/MANIFEST, perl/t/00-dist.t, perl/t/13-mc.t, perl/t/fixtures/mc.rs.txt.
 The gate has passed workspace tests, no_std tests, and Rust documentation checks; SIMD and cross-platform checks are continuing.
 Host SIMD tests passed. The gate is now exercising AArch64 tests under emulation; no source changes are needed beyond the bundled snapshot rename.
+The full gate reached Node tests, then npm pack failed on the read-only default npm cache. Rerunning with a writable temporary npm cache; this needs no project change.
