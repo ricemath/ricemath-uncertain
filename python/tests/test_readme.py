@@ -97,6 +97,33 @@ def test_readme_shared_page_rules() -> None:
     truth = checker["sections"]((ROOT / "docs/pages/functions.md").read_text())
     assert checker["check_page"]("python/README.md", README, functions, truth) == []
     assert README.rstrip().endswith(checker["FOOTER"])
+    shared = (ROOT / "docs/pages/functions.md").read_text()
+    for name, body in SECTIONS.items():
+        if name in {"copy", "derivative", "Arithmetic operators"} or name.startswith("0."):
+            continue
+        source = (
+            "Uncertain::new"
+            if name == "Uncertain"
+            else "McResult::agrees_with"
+            if name == "agrees_with"
+            else name
+            if name
+            in {
+                "erf",
+                "erfc",
+                "gamma",
+                "covariance",
+                "correlation",
+                "covariance_matrix",
+                "correlated_values",
+                "monte_carlo",
+            }
+            else "Uncertain::" + name
+        )
+        original = shared.split("### " + source + "\n", 1)[1].split("\n### ", 1)[0]
+        plain = re.search(r"^\*\*In plain words:\*\* (.+)$", original, re.MULTILINE)
+        assert plain is not None
+        assert "**In plain words:** " + plain[1] in body, name
     assert "### 0.1.1 (2026-12-11)" in README
     assert "CHANGELOG.md)" in README
 

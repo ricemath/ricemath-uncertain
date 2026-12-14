@@ -383,7 +383,7 @@ print(area.derivative(length))
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | No unit | Value to transform. | Finite real values; large values can overflow. |
+| `self` | `Uncertain` | No unit | Value to transform. | Any real nominal value; large values can overflow. |
 
 **Result:** `Uncertain`. Unit: no unit. Correlations with the inputs remain.
 
@@ -414,7 +414,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | No unit | Value to transform. | Finite real values; large values can overflow. |
+| `self` | `Uncertain` | No unit | Value to transform. | Any real nominal value; large values can overflow. |
 
 **Result:** `Uncertain`. Unit: no unit. Correlations with the inputs remain.
 
@@ -445,7 +445,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | No unit | Value to transform. | Finite real values; large values can overflow. |
+| `self` | `Uncertain` | No unit | Value to transform. | Any real nominal value; large values can overflow. |
 
 **Result:** `Uncertain`. Unit: no unit. Correlations with the inputs remain.
 
@@ -1067,8 +1067,8 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | Input unit | Base value; for atan2, the y coordinate. | Signed 32-bit integer: -2147483648 to 2147483647. |
-| `exponent` | `int` | No unit | x coordinate for atan2; second length for hypot; otherwise the base or exponent. | Signed 32-bit integer: -2147483648 to 2147483647. |
+| `self` | `Uncertain` | Input unit | Base value. | Signed 32-bit integer: -2147483648 to 2147483647. |
+| `exponent` | `int` | No unit | Exponent. | Signed 32-bit integer: -2147483648 to 2147483647. |
 
 **Result:** `Uncertain`. Unit: input unit raised to the exponent.
 
@@ -1099,8 +1099,8 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | Input unit | Base value; for atan2, the y coordinate. | Use a positive base for a general real exponent. |
-| `exponent` | `float` | No unit | x coordinate for atan2; second length for hypot; otherwise the base or exponent. | Use a positive base for a general real exponent. |
+| `self` | `Uncertain` | Input unit | Base value. | Use a positive base for a general real exponent. |
+| `exponent` | `float` | No unit | Exponent. | Use a positive base for a general real exponent. |
 
 **Result:** `Uncertain`. Unit: input unit raised to the exponent.
 
@@ -1131,8 +1131,8 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | No unit | Base value; for atan2, the y coordinate. | Use a positive, unitless base for an uncertain exponent. |
-| `other` | `Uncertain` | No unit | x coordinate for atan2; second length for hypot; otherwise the base or exponent. | Use a positive, unitless base for an uncertain exponent. |
+| `self` | `Uncertain` | No unit | Base value. | Use a positive, unitless base for an uncertain exponent. |
+| `other` | `Uncertain` | No unit | Exponent. | Use a positive, unitless base for an uncertain exponent. |
 
 **Result:** `Uncertain`. Unit: no unit.
 
@@ -1163,8 +1163,8 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | No unit | Base value; for atan2, the y coordinate. | Base must be positive and different from 1. Input nominal must be positive. |
-| `base` | `float` | No unit | x coordinate for atan2; second length for hypot; otherwise the base or exponent. | Base must be positive and different from 1. Input nominal must be positive. |
+| `self` | `Uncertain` | No unit | Value whose logarithm you need. | Base must be positive and different from 1. Input nominal must be positive. |
+| `base` | `float` | No unit | Logarithm base. | Base must be positive and different from 1. Input nominal must be positive. |
 
 **Result:** `Uncertain`. Unit: no unit.
 
@@ -1195,8 +1195,8 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | Input unit | Base value; for atan2, the y coordinate. | Both coordinates must use the same unit; direction is undefined at (0, 0). |
-| `other` | `Uncertain` | Same as self | x coordinate for atan2; second length for hypot; otherwise the base or exponent. | Both coordinates must use the same unit; direction is undefined at (0, 0). |
+| `self` | `Uncertain` | Input unit | y coordinate. | Both coordinates must use the same unit; direction is undefined at (0, 0). |
+| `other` | `Uncertain` | Same as self | x coordinate. | Both coordinates must use the same unit; direction is undefined at (0, 0). |
 
 **Result:** `Uncertain`. Unit: radians.
 
@@ -1227,8 +1227,8 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `self` | `Uncertain` | Input unit | Base value; for atan2, the y coordinate. | Both lengths must use the same unit; derivatives are undefined at (0, 0). |
-| `other` | `Uncertain` | Same as self | x coordinate for atan2; second length for hypot; otherwise the base or exponent. | Both lengths must use the same unit; derivatives are undefined at (0, 0). |
+| `self` | `Uncertain` | Input unit | First length. | Both lengths must use the same unit; derivatives are undefined at (0, 0). |
+| `other` | `Uncertain` | Same as self | Second length. | Both lengths must use the same unit; derivatives are undefined at (0, 0). |
 
 **Result:** `Uncertain`. Unit: input unit.
 
@@ -1556,7 +1556,7 @@ True
 
 **Method:** It compares the absolute difference of the standard deviations with the allowed fraction of the sampled deviation.
 
-#### Arithmetic operators
+### Arithmetic operators
 
 Use `+`, `-`, `*`, `/`, `**`, unary `-` and `abs` with uncertain values.
 A plain `int` or `float` operand is an exact constant.
