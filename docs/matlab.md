@@ -116,7 +116,7 @@ Every function is called as `ricemath.uncertain.<name>`. A value is an opaque ha
 | [`new`](#new) | `x = ricemath.uncertain.new(nominal, std_dev)` |
 | [`exact`](#exact) | `x = ricemath.uncertain.exact(value)` |
 | [`nominal`](#nominal) | `v = ricemath.uncertain.nominal(x)` |
-| [`std_dev`](#stddev) | `v = ricemath.uncertain.std_dev(x)` |
+| [`std_dev`](#std_dev) | `v = ricemath.uncertain.std_dev(x)` |
 | [`variance`](#variance) | `v = ricemath.uncertain.variance(x)` |
 | [`derivative`](#derivative) | `d = ricemath.uncertain.derivative(value, input)` |
 | [`clone`](#clone) | `y = ricemath.uncertain.clone(x)` |
@@ -132,9 +132,9 @@ Every function is called as `ricemath.uncertain.<name>`. A value is an opaque ha
 | [`log`](#log) | `y = ricemath.uncertain.log(x, base)` |
 | [`exp`](#exp) | `y = ricemath.uncertain.exp(x)` |
 | [`exp2`](#exp2) | `y = ricemath.uncertain.exp2(x)` |
-| [`exp_m1`](#expm1) | `y = ricemath.uncertain.exp_m1(x)` |
+| [`exp_m1`](#exp_m1) | `y = ricemath.uncertain.exp_m1(x)` |
 | [`ln`](#ln) | `y = ricemath.uncertain.ln(x)` |
-| [`ln_1p`](#ln1p) | `y = ricemath.uncertain.ln_1p(x)` |
+| [`ln_1p`](#ln_1p) | `y = ricemath.uncertain.ln_1p(x)` |
 | [`log10`](#log10) | `y = ricemath.uncertain.log10(x)` |
 | [`log2`](#log2) | `y = ricemath.uncertain.log2(x)` |
 | [`sqrt`](#sqrt) | `y = ricemath.uncertain.sqrt(x)` |
@@ -159,10 +159,10 @@ Every function is called as `ricemath.uncertain.<name>`. A value is an opaque ha
 | [`gamma`](#gamma) | `y = ricemath.uncertain.gamma(x)` |
 | [`covariance`](#covariance) | `v = ricemath.uncertain.covariance(a, b)` |
 | [`correlation`](#correlation) | `v = ricemath.uncertain.correlation(a, b)` |
-| [`covariance_matrix`](#covariancematrix) | `c = ricemath.uncertain.covariance_matrix(values)` |
-| [`correlated_values`](#correlatedvalues) | `x = ricemath.uncertain.correlated_values(nominals, cov)` |
-| [`monte_carlo`](#montecarlo) | `r = ricemath.uncertain.monte_carlo(inputs, f, samples, seed)` |
-| [`status_name`](#statusname) | `s = ricemath.uncertain.status_name(status)` |
+| [`covariance_matrix`](#covariance_matrix) | `c = ricemath.uncertain.covariance_matrix(values)` |
+| [`correlated_values`](#correlated_values) | `x = ricemath.uncertain.correlated_values(nominals, cov)` |
+| [`monte_carlo`](#monte_carlo) | `r = ricemath.uncertain.monte_carlo(inputs, f, samples, seed)` |
+| [`status_name`](#status_name) | `s = ricemath.uncertain.status_name(status)` |
 | [`version`](#version) | `v = ricemath.uncertain.version()` |
 
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
