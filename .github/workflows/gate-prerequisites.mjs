@@ -230,7 +230,7 @@ test('real workflows have full action pins and the CI runs the gate on pushes an
     assert.ok(ci.includes(`run: ${command}`), command);
   }
   assert.match(ci, /toolchain: 1\.100\.1/);
-  assert.match(ci, /node-version: 22/);
+  assert.match(ci, /node-version: '22\.22\.1'/);
   assert.match(ci, /go-version: '1\.26\.11'/);
 });
 
@@ -308,3 +308,128 @@ test('the release workflow publishes by trusted publishing after the check job o
   const ci = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
   for (const line of ci.match(/uses: \S+ # .*/g)) assert.ok(check.includes(line), line);
 });
+
+// Given the gate's prerequisites, when setup is checked, then each has a provider.
+const setupSource = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
+const setupCommands = setupSource.replace(/\\\n/g, ' ').split('\n')
+  .filter(line => !line.trim().startsWith('#'));
+const ciSource = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
+// These commands come with ubuntu-24.04, or with its pinned language actions.
+const imageTools = new Set(['bash', 'grep', 'find', 'sort', 'cmp', 'awk', 'diff',
+  'head', 'mkdir', 'dirname', 'basename', 'mktemp', 'cp', 'rm', 'tar', 'sed',
+  'git', 'nice', 'sh', 'gzip', 'rustup', 'rustc', 'cargo', 'node', 'npm', 'go']);
+const providers = {
+  python3: 'python3-dev', gcc: 'build-essential', 'g++': 'build-essential',
+  cc: 'build-essential', 'c++': 'build-essential', make: 'build-essential',
+  'clang-tidy': 'clang-tidy', cppcheck: 'cppcheck',
+  'aarch64-linux-gnu-gcc': 'gcc-aarch64-linux-gnu', 'qemu-aarch64': 'qemu-user',
+  perl: 'perl', podchecker: 'perl', prove: 'perl', perlcritic: 'libperl-critic-perl',
+  perltidy: 'Perl::Tidy@20260826', cpanm: 'cpanminus',
+  tsc: 'typescript@5.9.3', eslint: 'eslint@9.39.5', prettier: 'prettier@3.10.1',
+  ruff: 'ruff==0.17.6', maturin: 'maturin==1.16.0',
+  mh_style: 'miss_hit==0.9.44', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44',
+  octave: 'octave', mkoctfile: 'liboctave-dev',
+  'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',
+  gofumpt: 'mvdan.cc/gofumpt@v0.8.0',
+  goimports: 'golang.org/x/tools/cmd/goimports@v0.31.0',
+  staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v0.8.2',
+  'golangci-lint': 'github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0',
+};
+const moduleProviders = {
+  pytest: 'pytest==9.2.0', pip: 'python3-pip', venv: 'python3-venv',
+  'Test2::V0': 'libtest2-suite-perl', 'Perl::Tidy': 'Perl::Tidy@20260826',
+  'typescript-eslint': 'typescript-eslint@8.74.0', '@types/node': '@types/node@22.20.7',
+};
+function installedArguments(commands) {
+  return new Set(commands.filter(line => /(?:apt-get install|npm install|pip install|go install|^cpanm )/.test(line))
+    .flatMap(line => line.trim().split(/\s+/)));
+}
+function checkSetup(commands, workflow = ciSource, source = gateSource) {
+  const installed = installedArguments(commands);
+  const needs = new Set([...tools, 'qemu-aarch64', 'npm', 'git', 'make', 'tar', 'cp',
+    'mktemp', 'basename', 'rm', 'sed', 'mh_style', 'mh_lint', 'mh_metric',
+    'octave', 'mkoctfile', 'eslint', 'prettier', 'x86_64-w64-mingw32-gcc', 'wine', 'cpanm']);
+  for (const match of source.matchAll(/for tool in ([^;]+); do\s*(?:require_tool|if have)/g)) {
+    for (const tool of match[1].split(/\s+/)) needs.add(tool);
+  }
+  for (const match of source.matchAll(/(?:^|if |\|\| |&& |\$\()(?:require_tool|have|command -v) ([\w+.-]+)/gm)) {
+    if (match[1] !== 'qemu-aarch64-static') needs.add(match[1]);
+  }
+  for (const tool of needs) {
+    assert.ok(imageTools.has(tool) || (providers[tool] && installed.has(providers[tool])),
+      `setup does not install required tool ${tool}`);
+  }
+  for (const [module, provider] of Object.entries(moduleProviders)) {
+    assert.ok(installed.has(provider), `setup does not install required module ${module}`);
+  }
+  const targetCommand = commands.find(line => line.startsWith('rustup target add ')) ?? '';
+  const neededTargets = new Set([...targets, ...source.matchAll(/--target ([\w]+-[\w-]+)/g)].map(
+    item => typeof item === 'string' ? item : item[1]));
+  neededTargets.add(source.match(/XLL_TARGET=([\w-]+)/)[1]);
+  for (const target of neededTargets) {
+    assert.ok(targetCommand.split(/\s+/).includes(target), `setup does not install Rust target ${target}`);
+  }
+  for (const component of ['clippy', 'rustfmt']) {
+    assert.match(workflow, new RegExp(`components:.*\\b${component}\\b`), `missing Rust component ${component}`);
+  }
+  assert.match(workflow, /runs-on: ubuntu-24\.04/);
+  assert.match(workflow, /toolchain: 1\.100\.1/);
+  assert.match(workflow, /node-version: '22\.22\.1'/);
+  assert.match(workflow, /go-version: '1\.26\.11'/);
+  const workspace = readFileSync(join(repository, 'Cargo.toml'), 'utf8')
+    .match(/^members = \[(.*)\]$/m)[1].match(/[^" ,]+/g);
+  const manifests = new Set(['Cargo.toml', ...Array.from(
+    source.matchAll(/--manifest-path ([\w/.-]+Cargo\.toml)/g), match => match[1])
+    .filter(manifest => !workspace.some(member => manifest === `${member}/Cargo.toml`))]);
+  for (const manifest of manifests) {
+    readFileSync(join(repository, manifest.replace('Cargo.toml', 'Cargo.lock')));
+    const fetch = manifest === 'Cargo.toml' ? 'cargo fetch --locked'
+      : `cargo fetch --locked --manifest-path ${manifest}`;
+    assert.ok(commands.includes(fetch), `setup does not fetch ${manifest.replace('Cargo.toml', 'Cargo.lock')}`);
+  }
+}
+
+test('setup covers gate tools, modules, Rust targets, components and lockfiles', () => {
+  checkSetup(setupCommands);
+  for (const name of ['release.yml', 'release-ci.yml']) {
+    checkSetup(setupCommands, readFileSync(join(repository, '.github/workflows', name), 'utf8'));
+  }
+  assert.match(setupSource, /apt-get install -y --no-install-recommends/);
+  assert.match(setupSource, /npm install --prefix "\$JS_TOOLS"/);
+  assert.match(setupSource, /export PERL5LIB="\$HOME\/perl5\/lib\/perl5/);
+  assert.match(gateSource, /step "Perl: perltidy 20260826 -st shows no change"/);
+  assert.match(gateSource, /\$Perl::Tidy::VERSION eq "20260826"/);
+});
+
+// Given a removed setup provider, when coverage runs, then it names the missing tool.
+for (const [tool, provider] of Object.entries(providers)) {
+  test(`setup without ${tool} is rejected and names it`, () => {
+    const changed = setupCommands.map(line => line.split(/\s+/).filter(word => word !== provider).join(' '));
+    assert.throws(() => checkSetup(changed), error => error.message.includes(`tool ${tool}`)
+      || Object.entries(providers).some(([name, token]) => token === provider
+        && error.message.includes(`tool ${name}`)));
+  });
+}
+for (const target of [...targets, 'x86_64-pc-windows-gnu']) {
+  test(`setup without target ${target} is rejected`, () => {
+    assert.throws(() => checkSetup(setupCommands.map(line => line.replace(target, ''))),
+      new RegExp(`Rust target ${target}`));
+  });
+}
+for (const fetch of setupCommands.filter(line => line.startsWith('cargo fetch '))) {
+  test(`setup without ${fetch} is rejected`, () => {
+    assert.throws(() => checkSetup(setupCommands.filter(line => line !== fetch)), /setup does not fetch .*Cargo.lock/);
+  });
+}
+
+// Given a new unknown gate tool, when setup coverage runs, then it fails by name.
+test('a new gate tool must have a setup provider', () => {
+  assert.throws(() => checkSetup(setupCommands, ciSource,
+    gateSource + '\nrequire_tool new-gate-tool\n'), /required tool new-gate-tool/);
+});
+for (const [module, provider] of Object.entries(moduleProviders)) {
+  test(`setup without module ${module} is rejected`, () => {
+    const changed = setupCommands.map(line => line.split(/\s+/).filter(word => word !== provider).join(' '));
+    assert.throws(() => checkSetup(changed), /setup does not install required (tool|module)/);
+  });
+}
