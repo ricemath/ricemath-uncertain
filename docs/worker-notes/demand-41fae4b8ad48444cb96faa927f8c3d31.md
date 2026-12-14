@@ -6,3 +6,4 @@ Move maintainer text under ## Technical notes.
 built page, test file; running tests
 - 2026-12-14T00:48:52Z launcher: no commit for 60 s; 354 s elapsed. Files changed so far: capi/tests/page_examples.rs, docs/c-api.md, docs/worker-notes/demand-41fae4b8ad48444cb96faa927f8c3d31.md, tests/sverif.rs, tools/check_pages.py.
 tests pass, clippy clean; running gate
+fixed lint; rerunning gate
