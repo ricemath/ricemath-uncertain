@@ -26,7 +26,7 @@ procedure Scalar_Probe with SPARK_Mode => Off is
       elsif Op = "asin" then return H.Asin (X);
       elsif Op = "acos" then return H.Acos (X);
       elsif Op = "atan" then return H.Atan (X);
-      elsif Op = "atan2" then return H.Atan2 (X, Y);
+      elsif Op = "atan2" then return H.Atan2 (Y => X, X => Y);
       elsif Op = "sinh" then return H.Sinh (X);
       elsif Op = "cosh" then return H.Cosh (X);
       elsif Op = "tanh" then return H.Tanh (X);

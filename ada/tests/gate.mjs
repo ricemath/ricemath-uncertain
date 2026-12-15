@@ -40,3 +40,14 @@ test("Given Rust error text, when Ada cases are read, then each is covered", () 
   assert.ok(tests.includes(`Check_Count (Float_Types.Batch_Chunk, ${chunk})`));
   assert.ok(tests.includes(`Check_Count (Long_Float_Types.Batch_Chunk, ${chunk})`));
 });
+
+// The probe streams scalars so no generated fixture or settings file is needed.
+test("Given both oracle routes and Go points, when Ada helpers run, then tolerances hold", async (t) => {
+  if (spawnSync("gprbuild", ["--version"]).status !== 0 ||
+      spawnSync("gprls", ["-P", "aunit", "-s"]).status !== 0) {
+    t.skip("Ada compiler or AUnit unavailable");
+    return;
+  }
+  const { replayScalars } = await import("./scalar_replay.mjs");
+  assert.ok(replayScalars() > 1000);
+});
