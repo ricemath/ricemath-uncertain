@@ -4,3 +4,4 @@ Apply the smallest required correction and verify the Ada documentation checks.
 Run the declared project gate and record its result before handing back the work.
 The retained failure was reproduced by inspection: gnatformat changed two line wraps in ada/tests/doc_checks.adb; focused Ada and page checks are running before the full gate.
 Both Ada formatter checks and all five AUnit tests pass, including the page example and public-function coverage. The page checker passed; the full offline gate is progressing through Rust validation.
+The negative example check rejected a changed output and named output, line 1; docs/ada.md was restored byte for byte. Alire metadata and the description length pass inspection. The full gate continues without failures.
