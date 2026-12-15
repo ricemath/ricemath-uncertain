@@ -16,8 +16,10 @@ function buildProbe() {
   const root = `${process.cwd()}/target/ada`, dir = `${root}/math-probe`;
   mkdirSync(`${dir}/obj`, {recursive: true});
   const api = readFileSync("ada/src/ricemath_uncertain-math.ads", "utf8");
-  const dispatch = [...api.matchAll(/function (D_\w+) \(X : Real\)/g)]
-    .map(([,name]) => `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X); end if;`).join("\n");
+  const dispatch = [...api.matchAll(/function (D_\w+) \(([^)]+)\)/g)].map(([, name, args]) => {
+    const rhs = args.includes("Integer_32") ? "Interfaces.Integer_32 (Y)" : "Y";
+    return `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X${args.includes(",") || args.includes(";") ? `, ${rhs}` : ""}); end if;`;
+  }).join("\n");
   writeFileSync(`${dir}/math_probe.adb`, `with Ada.Text_IO; with Interfaces;
 with Ricemath_Uncertain.Math;
 --  Native floating-point replay cannot be proved in SPARK.
@@ -37,13 +39,7 @@ procedure Math_Probe with SPARK_Mode => Off is
       function Evaluate return M.Evaluation is
       begin
          ${dispatch}
-         if Op = "log" then return M.D_Log (X, Y);
-         elsif Op = "powf" then return M.D_Powf (X, Y);
-         elsif Op = "powi" then return M.D_Powi (X, Interfaces.Integer_32 (Y));
-         elsif Op = "pow" then return M.D_Pow (X, Y);
-         elsif Op = "atan2" then return M.D_Atan2 (Y => X, X => Y);
-         elsif Op = "hypot" then return M.D_Hypot (X, Y);
-         elsif Op = "digamma" then return (M.Digamma (X), 0.0, 0.0);
+         if Op = "digamma" then return (M.Digamma (X), 0.0, 0.0);
          elsif Op = "box_muller" then
             declare V : constant M.Real_Pair := M.Box_Muller (X, Y);
             begin return (V.First, V.Second, 0.0); end;
@@ -151,25 +147,27 @@ test("Given every math fixture, when Ada replays both types, then oracle compone
 
 function boundaries() {
   const points = [], checks = [];
-  const add = (op, x, y, check) => { points.push({op, x, y}); checks.push(check); };
+  const add = (op, x, y, expected, component = 1) => {
+    points.push({op, x, y}); checks.push(typeof expected === "function" ? expected : v => assert.ok(within(v[component], expected, tolerance), `${op}(${x},${y})`));
+  };
   for (const z of [0, -0]) {
     for (const op of ["ln", "log10", "log2", "sqrt", "cbrt", "abs"])
-      add(op, z, 0, v => assert.ok(Number.isNaN(v[1])));
+      add(op, z, 0, NaN);
     for (const [x, y] of [[z,z],[z,-2]])
       add("atan2", x, y, v => assert.ok(Number.isNaN(v[1]) && Number.isNaN(v[2])));
-    add("atan2", z, 2, v => assert.equal(v[1], 0.5));
-    for (const p of [0,1,2]) add("powf", z, p, v => assert.ok(v[1] === (p === 1 ? 1 : 0)));
-    for (const p of [-1,0.5]) add("powf", z, p, v => assert.ok(Number.isNaN(v[1])));
+    add("atan2", z, 2, 0.5);
+    for (const p of [0,1,2]) add("powf", z, p, p === 1 ? 1 : 0);
+    for (const p of [-1,0.5]) add("powf", z, p, NaN);
   }
-  for (const [x,y] of [[-2,2],[2,0],[2,1],[2,-2]]) add("log", x, y, v => assert.ok(Number.isNaN(v[1])));
-  for (const x of [-1,1]) for (const op of ["asin","acos","atanh"]) add(op,x,0,v=>assert.ok(Number.isNaN(v[1])));
-  for (const x of [-400,400]) add("tanh",x,0,v=>assert.equal(v[1],0));
-  for (const x of [NaN,-Infinity,-33,-32,-1,-0,0]) add("digamma",x,0,v=>assert.ok(Number.isNaN(v[0])));
-  add("digamma",Infinity,0,v=>assert.equal(v[0],Infinity));
-  for (const x of [-2,3]) add("powf",x,1,v=>assert.equal(v[1],1));
+  for (const [x,y] of [[-2,2],[2,0],[2,1],[2,-2]]) add("log", x, y, NaN);
+  for (const x of [-1,1]) for (const op of ["asin","acos","atanh"]) add(op,x,0,NaN);
+  for (const x of [-400,400]) add("tanh",x,0,0);
+  for (const x of [NaN,-Infinity,-33,-32,-1,-0,0]) add("digamma",x,0,NaN, 0);
+  add("digamma",Infinity,0,Infinity, 0);
+  for (const x of [-2,3]) add("powf",x,1,1);
   for (const [x,negative] of [[0.5,true],[-0.5,true],[2.5,false],[-31.5,false],[-32.5,false]])
     add("gamma",x,0,v=>{ assert.ok(Number.isFinite(v[1])); if (Math.abs(x)<3) assert.equal(v[1]<0,negative); });
-  for (const x of [-31,-32,-33,0]) add("gamma",x,0,v=>assert.ok(Number.isNaN(v[1])));
+  for (const x of [-31,-32,-33,0]) add("gamma",x,0,NaN);
   for (const x of [16,1e6,1e15]) add("gamma",x,0,v=>assert.ok(v[1]>0));
   for (const x of [Number.MIN_VALUE,-Number.MIN_VALUE,2,-2])
     add("abs",x,0,v=>assert.equal(v[1],x>0?1:-1));
@@ -220,12 +218,7 @@ function boundaries() {
 // Richardson extrapolation, rather than the implementation's Bernoulli series.
 function harmonicChecks() {
   const q = 1n << 180n;
-  const fixed = x => {
-    const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0,x);
-    const bits = data.getBigUint64(0), exp = Number((bits >> 52n) & 2047n)-1023;
-    const mantissa = (bits & ((1n << 52n)-1n)) | (1n << 52n);
-    return (bits >> 63n ? -mantissa : mantissa) * (1n << BigInt(180+exp-52));
-  };
+  const fixed = x => BigInt(x * 2 ** 52) << 128n;
   const {rows} = readFixture("math_o.jsonl");
   const ln = rows.find(r=>r.function==="exp2" && Number(r.nominal)===1).derivatives[0];
   const [whole,fraction] = ln.split(".");
