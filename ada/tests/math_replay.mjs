@@ -20,7 +20,8 @@ function buildProbe() {
     .map(([,name]) => `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X); end if;`).join("\n");
   writeFileSync(`${dir}/math_probe.adb`, `with Ada.Text_IO; with Interfaces;
 with Ricemath_Uncertain.Math;
-procedure Math_Probe is
+--  Native floating-point replay cannot be proved in SPARK.
+procedure Math_Probe with SPARK_Mode => Off is
    generic type Real is digits <>;
    procedure Run;
    procedure Run is
@@ -60,10 +61,14 @@ procedure Math_Probe is
          V.Left := V.Left / B + V.Nominal * (-(1.0 / B) / B);
          V.Right := V.Right / B; V.Nominal := V.Nominal / B;
       end if;
-      for Value of [V.Nominal, V.Left, V.Right,
-         H.Hypot (V.Left * 0.25 + V.Right * Off, V.Right * 0.25)] loop
-         IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
-      end loop;
+      declare
+         Values : constant array (1 .. 4) of Real := [V.Nominal, V.Left, V.Right,
+            H.Hypot (V.Left * 0.25 + V.Right * Off, V.Right * 0.25)];
+      begin
+         for Value of Values loop
+            IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
+         end loop;
+      end;
       Ada.Text_IO.New_Line;
    end Run;
    procedure Wide is new Run (Long_Float); procedure Narrow is new Run (Float);
