@@ -83,6 +83,11 @@ package body Fixture_Tests is
          Near (H.Exp_M1 (H.Ln_1p (X)), X);
          Near (H.Log10 (H.Pow (10.0, X)), X);
       end loop;
+      Assert (H.Exp (-H.Infinity) = 0.0, "exp negative infinity");
+      Assert (H.Exp (H.Infinity) = H.Infinity, "exp infinity");
+      Assert (H.Sinh (-H.Infinity) = -H.Infinity, "sinh infinity");
+      Assert (H.Cosh (-H.Infinity) = H.Infinity, "cosh infinity");
+      Assert (H.Is_NaN (H.Cosh (H.NaN)), "cosh NaN");
       Near (H.Hypot (3.0, 4.0), 5.0);
       Near (H.Tgamma (0.5), H.Sqrt (H.Pi));
       Near (H.Tgamma (8.0), 5040.0);
