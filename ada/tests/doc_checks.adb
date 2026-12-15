@@ -7,8 +7,7 @@ with Doc_Example;
 
 package body Doc_Checks is
    use AUnit.Assertions;
-   package Lines is new
-     Ada.Containers.Indefinite_Vectors (Positive, String);
+   package Lines is new Ada.Containers.Indefinite_Vectors (Positive, String);
    Page : constant String := "docs/ada.md";
 
    function Read (Path : String) return Lines.Vector;
@@ -94,9 +93,8 @@ package body Doc_Checks is
    begin
       for Line of Text loop
          if Line = Head
-           or else
-             (Line'Length > Head'Length
-              and then Line (1 .. Head'Length + 1) = Head & " ")
+           or else (Line'Length > Head'Length
+                    and then Line (1 .. Head'Length + 1) = Head & " ")
          then
             return True;
          end if;
