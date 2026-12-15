@@ -5,7 +5,7 @@ project Tests is
    for Source_Dirs use (".");
    for Object_Dir use Build_Root & "/tests/obj";
    for Exec_Dir use Build_Root & "/bin";
-   for Main use ("run_tests.adb", "scalar_probe.adb");
+   for Main use ("run_tests.adb", "scalar_probe.adb", "math_probe.adb");
    for Create_Missing_Dirs use "True";
    package Compiler renames Ricemath_Uncertain.Compiler;
 end Tests;
