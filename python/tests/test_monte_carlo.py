@@ -66,3 +66,15 @@ def test_callback_types_and_boundaries() -> None:
         assert result.std_dev == 0
         assert result.agrees_with(u.Uncertain.exact(1), 0)
         assert not result.agrees_with(u.Uncertain.exact(1), math.nan)
+
+
+def test_agrees_with_compares_means() -> None:
+    """Given equal deviations, when means differ beyond the limit, then False; equal means True."""
+    result = u.McResult(mean=0.0, std_dev=2.0, low=-4.0, high=4.0, samples=3)
+    assert result.agrees_with(u.Uncertain(0.0, 2.0), 0.5)
+    assert not result.agrees_with(u.Uncertain(1.5, 2.0), 0.5)
+    nan = math.nan
+    assert not u.McResult(mean=nan, std_dev=2.0, low=0.0, high=0.0, samples=3).agrees_with(
+        u.Uncertain(0.0, 2.0), 0.5
+    )
+    assert not result.agrees_with(u.Uncertain(0.0, 2.0), nan)

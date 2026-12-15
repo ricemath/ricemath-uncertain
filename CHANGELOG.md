@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `agrees_with` of the Monte Carlo result now also compares the means in Python, Go and Perl, as the Rust and Ada functions do.
+
 - SIMD kernels now need the opt-in `simd` feature. The default scalar build forbids unsafe code.
 - C library: `rm_uncertain_monte_carlo` runs a Monte Carlo check with a C callback.
 - C library: `rm_uncertain_covariance_matrix` gives the covariance matrix of many handles.

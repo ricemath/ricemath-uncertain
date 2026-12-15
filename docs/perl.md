@@ -510,7 +510,7 @@ samples=1000 mean=4.0
 - **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
 
 ### `McResult::agrees_with`
-**In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
+**In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread and the same mean. Use it after `monte_carlo`.
 
 - **Call:** `$mc->agrees_with($linear, $rel_tol)`
 - **Inputs:**

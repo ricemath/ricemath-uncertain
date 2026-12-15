@@ -166,7 +166,7 @@ Each function has its own section below. The table is the index. In the Go modul
 | [`CovarianceBatch`](#covariancebatch) | Finds how pairs of items move together, item by item. |
 | [`VarianceBatch`](#variancebatch) | Finds the spread of each item in a list. |
 | [`MonteCarlo`](#montecarlo) | Tries many random inputs through your formula. |
-| [`AgreesWith`](#agreeswith) | Tells you if the quick method and the Monte Carlo method give the same spread. |
+| [`AgreesWith`](#agreeswith) | Tells you if the quick method and the Monte Carlo method give the same spread and the same mean. |
 
 Not in this language: batch_kernel, propagate_numeric, propagate, propagate_many
 

@@ -115,7 +115,9 @@ sub new { my ( $class, %fields ) = @_; return bless \%fields, $class }
 
 sub agrees_with {
     my ( $self, $linear, $rel_tol ) = @_;
-    return abs( $linear->std_dev() - $self->{std_dev} ) <= $rel_tol * $self->{std_dev};
+    my $limit = $rel_tol * $self->{std_dev};
+    return abs( $linear->std_dev() - $self->{std_dev} ) <= $limit
+        && abs( $linear->nominal() - ( $self->{mean} // 0 ) ) <= $limit;
 }
 
 1;
@@ -142,7 +144,7 @@ Host transcendental functions can differ slightly from Rust libm results.
 C<Math::RiceMath::Uncertain::McResult-E<gt>new(%fields)> constructs a hash-based
 summary with fields C<samples>, C<mean>, C<std_dev>, C<low>, C<high>. The spread
 uses divisor C<samples - 1>; the quantiles use nearest ranks 2.5 and 97.5 percent.
-C<agrees_with(linear, rel_tol)> compares spread with the given relative tolerance.
+C<agrees_with(linear, rel_tol)> requires both the spread and the mean to agree within the relative tolerance times the sampled spread.
 Zero samples or invalid covariance yield NaN summary fields without calling C<f>.
 One sample yields NaN spread. Callback exceptions propagate unchanged.
 
