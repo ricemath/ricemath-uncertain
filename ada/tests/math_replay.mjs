@@ -106,8 +106,8 @@ function close(a, e, tol = tolerance, context = "identity") {
 }
 
 test("Given every math fixture, when Ada replays both types, then oracle components pass", t => {
-  if (spawnSync("gprbuild", ["--version"]).status !== 0 || spawnSync("gprls", ["-P", "aunit", "-s"]).status !== 0) {
-    t.skip("Ada compiler or AUnit unavailable"); return;
+  if (spawnSync("gprbuild", ["--version"]).status !== 0) {
+    t.skip("Ada compiler unavailable"); return;
   }
   buildProbe();
   const points = cases.map(point), wide = probe(points);
