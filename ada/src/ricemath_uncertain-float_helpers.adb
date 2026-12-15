@@ -256,6 +256,14 @@ is
        then Copy_Sign (1.0 - Erfc (abs X), X)
        else Erf_Small (X));
 
+   function Sin_Pi (X : Real) return Real;
+   function Sin_Pi (X : Real) return Real is
+      N : constant Real := Round (X);
+      R : constant Real := Sin (Pi * (X - N));
+   begin
+      return (if N - 2.0 * Floor (N / 2.0) = 0.0 then R else -R);
+   end Sin_Pi;
+
    function Lgamma_Positive (X : Real) return Real;
    function Lgamma_Positive (X : Real) return Real is
       Y         : Real := X;
@@ -295,10 +303,7 @@ is
          if Floor (X) = X then
             return Infinity;
          end if;
-         return
-           Ln (Pi)
-           - Ln (abs Sin (Pi * (X - 2.0 * Floor (X / 2.0))))
-           - Lgamma_Positive (1.0 - X);
+         return Ln (Pi) - Ln (abs Sin_Pi (X)) - Lgamma_Positive (1.0 - X);
       end if;
       return Lgamma_Positive (X);
    end Lgamma;
@@ -310,9 +315,7 @@ is
       elsif X = -Infinity or else (X < 0.0 and then Floor (X) = X) then
          return NaN;
       elsif X < 0.0 then
-         return
-           Copy_Sign
-             (Exp (Lgamma (X)), Sin (Pi * (X - 2.0 * Floor (X / 2.0))));
+         return Copy_Sign (Exp (Lgamma (X)), Sin_Pi (X));
       end if;
       return Exp (Lgamma (X));
    end Tgamma;
