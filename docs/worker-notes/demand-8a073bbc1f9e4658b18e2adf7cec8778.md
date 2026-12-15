@@ -14,3 +14,4 @@ The full gate is rerunning with a writable npm cache. Existing compiled results 
 All four focused npm-page tests pass with the writable cache. The full gate rerun continues through feature checks with no new failure.
 The gate rerun passed cross-platform SIMD and is finishing Monte Carlo and language-port validation. Continue to the required final gate result.
 The rerun passed the prior npm failure, C checks, and WebAssembly replay with zero differences; Go race tests are now running.
+Go race tests and benchmarks passed; Go target cross-builds are in progress. Keep waiting for the complete declared gate.
