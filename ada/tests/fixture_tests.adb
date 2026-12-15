@@ -16,7 +16,6 @@ package body Fixture_Tests is
          "row count of " & Name & " differs from the Go reader");
    end Check_Rows;
 
-   --  The expected counts are those of the Go reader on the same files.
    procedure Row_Counts (T : in out Test) is
       pragma Unreferenced (T);
    begin

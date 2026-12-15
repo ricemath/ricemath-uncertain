@@ -94,7 +94,6 @@ package body Fixture_Reader is
    function Is_Jsonl (Path : String) return Boolean
    is (Path'Length > 6 and then Path (Path'Last - 5 .. Path'Last) = ".jsonl");
 
-   --  Reads the non-empty lines; line N of the result keeps its file number.
    procedure Read_Line_At
      (Path   : String;
       Wanted : Natural;
@@ -147,7 +146,6 @@ package body Fixture_Reader is
          Cases   : Natural;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
-         --  Whole-file scan: join lines, keep depth between lines.
          declare
             Body_Text : Unbounded_String;
          begin
@@ -245,7 +243,6 @@ package body Fixture_Reader is
          end if;
       end loop;
       if Start > 0 then
-         --  The override object holds plain numbers: look inside it.
          declare
             Stop : Natural := Start;
          begin
