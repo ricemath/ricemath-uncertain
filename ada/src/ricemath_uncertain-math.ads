@@ -8,6 +8,7 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
    package H is new Ricemath_Uncertain.Float_Helpers (Real);
    Ln_2  : constant Real := H.Of_64 (0.69314718055994530942);
    Ln_10 : constant Real := H.Of_64 (2.30258509299404568402);
+   --  Keep a derivative in its input units; return NaN if undefined.
    function Defined (Condition : Boolean; Derivative : Real) return Real
    is (if Condition then Derivative else H.NaN);
    --  Left and Right are partials with respect to the argument order.

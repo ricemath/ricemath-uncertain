@@ -82,7 +82,7 @@ project Probe is
    for Source_Dirs use ("."); for Object_Dir use "obj";
    for Exec_Dir use "${root}/bin"; for Main use ("math_probe.adb");
    package Compiler is
-      for Default_Switches ("Ada") use ("-gnat2022", "-ffp-contract=off", "-O1");
+      for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF", "-ffp-contract=off", "-O1");
    end Compiler;
 end Probe;`);
   const build = spawnSync("nice", ["-n", "10", "gprbuild", "-P", `${dir}/probe.gpr`, "-j2"], {encoding: "utf8"});
