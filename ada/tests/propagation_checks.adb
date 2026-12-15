@@ -226,6 +226,20 @@ is
            (MC.Monte_Carlo (Inputs, Constant_F'Access, 100, 1).Std_Dev),
          "invalid covariance");
    end Degenerate_MC;
+   procedure Invalid_Large_Sample;
+   procedure Invalid_Large_Sample is
+      Values : Value_Vectors.Vector;
+   begin
+      Values.Append (New_Input (0.0, Scalar.Infinity).Value);
+      declare
+         R : constant Mc_Result :=
+           MC.Monte_Carlo (Values, Constant_F'Access, Natural'Last, 1);
+      begin
+         Assert
+           (R.Samples = Natural'Last and then Scalar.Is_NaN (R.Mean),
+            "invalid covariance checked before draw allocation");
+      end;
+   end Invalid_Large_Sample;
    procedure Exact_Summary;
    procedure Exact_Summary is
       Calls : Natural := 0;
@@ -356,5 +370,6 @@ is
       Degenerate_MC;
       Exact_Summary;
       Numerical_Route;
+      Invalid_Large_Sample;
    end Run;
 end Propagation_Checks;

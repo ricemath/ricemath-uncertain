@@ -92,44 +92,47 @@ is
       Samples : Natural;
       Seed    : Unsigned_64) return Mc_Result
    is
-      Count                : constant Natural := Natural (Inputs.Length);
-      Lower                : Matrix (1 .. Count, 1 .. Count);
-      Check                : constant Values_Result :=
+      Count  : constant Natural := Natural (Inputs.Length);
+      Lower  : Matrix (1 .. Count, 1 .. Count);
+      Check  : constant Values_Result :=
         Cholesky (Covariance_Matrix (Inputs), Lower);
-      Result               : Mc_Result := (Samples, others => Scalar.NaN);
-      R                    : Generator := Init (Seed);
-      Z, X                 : Real_Array (1 .. Count);
-      Ys                   : Real_Array (1 .. Samples);
-      Sum, Squares, Offset : Real := 0.0;
-      M                    : constant Real := Real (Samples);
+      Result : Mc_Result := (Samples, others => Scalar.NaN);
    begin
       if not Check.Success or else Samples = 0 then
          return Result;
       end if;
-      for Y of Ys loop
-         for V of Z loop
-            V := Normal (R);
-         end loop;
-         for I in X'Range loop
-            Offset := 0.0;
-            for J in 1 .. I loop
-               Offset := Offset + Lower (I, J) * Z (J);
+      declare
+         R                    : Generator := Init (Seed);
+         Z, X                 : Real_Array (1 .. Count);
+         Ys                   : Real_Array (1 .. Samples);
+         Sum, Squares, Offset : Real := 0.0;
+         M                    : constant Real := Real (Samples);
+      begin
+         for Y of Ys loop
+            for V of Z loop
+               V := Normal (R);
             end loop;
-            X (I) := Nominal (Inputs (I - 1)) + Offset;
+            for I in X'Range loop
+               Offset := 0.0;
+               for J in 1 .. I loop
+                  Offset := Offset + Lower (I, J) * Z (J);
+               end loop;
+               X (I) := Nominal (Inputs (I - 1)) + Offset;
+            end loop;
+            Y := F (X);
          end loop;
-         Y := F (X);
-      end loop;
-      for Y of Ys loop
-         Sum := Sum + Y;
-      end loop;
-      Result.Mean := Sum / M;
-      for Y of Ys loop
-         Squares := Squares + (Y - Result.Mean) * (Y - Result.Mean);
-      end loop;
-      Result.Std_Dev := Scalar.Sqrt (Squares / (M - 1.0));
-      Sort (Ys);
-      Result.Low := Ys (Rank (Samples, 25));
-      Result.High := Ys (Rank (Samples, 975));
-      return Result;
+         for Y of Ys loop
+            Sum := Sum + Y;
+         end loop;
+         Result.Mean := Sum / M;
+         for Y of Ys loop
+            Squares := Squares + (Y - Result.Mean) * (Y - Result.Mean);
+         end loop;
+         Result.Std_Dev := Scalar.Sqrt (Squares / (M - 1.0));
+         Sort (Ys);
+         Result.Low := Ys (Rank (Samples, 25));
+         Result.High := Ys (Rank (Samples, 975));
+         return Result;
+      end;
    end Monte_Carlo;
 end Ricemath_Uncertain.Numbers.MC;
