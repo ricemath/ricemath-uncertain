@@ -16,6 +16,7 @@ function buildProbe() {
   mkdirSync(`${dir}/obj`, {recursive: true});
   const api = readFileSync("ada/src/ricemath_uncertain-math.ads", "utf8");
   const dispatch = [...api.matchAll(/function (D_\w+) \(([^)]+)\)/g)].map(([,name,args]) => {
+    if (name === "D_Atan2") return 'if Op = "atan2" then return M.D_Atan2 (Y => X, X => Y); end if;';
     const rhs = args.includes("Integer_32") ? "Interfaces.Integer_32 (Y)" : "Y";
     return `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X${/[,;]/.test(args) ? `, ${rhs}` : ""}); end if;`;
   }).join("\n");
@@ -105,7 +106,6 @@ fn box_muller(x:f64,y:f64)->(f64,f64){let v=probe("box_muller",x,y,64);(v[0],v[1
 use libm::sqrt; use std::f64::consts::PI;
 const DIGAMMA_ROOT_HI:f64=1.461_632_144_968_362_2;
 ${tests}`);
-  // rustc uses the cached dependencies already built by the repository gate.
   const manifest = readFileSync(`${dir}/Cargo.toml`, "utf8") + '\n[lib]\npath="src.rs"\n';
   writeFileSync(`${dir}/Cargo.toml`, manifest);
   run("nice", ["-n","10","cargo","test","--offline","--manifest-path",`${dir}/Cargo.toml`,"--features","mc","-j","2"], {env:{...process.env,CARGO_TARGET_DIR:`${root}/target/ada/rust-validation`}});
