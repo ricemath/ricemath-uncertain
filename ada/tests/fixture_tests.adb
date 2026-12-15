@@ -2,9 +2,13 @@ with Ada.Exceptions;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Fixture_Reader;
+with Ricemath_Uncertain.Long_Float_Types;
+with Ricemath_Uncertain.Float_Types;
 
 package body Fixture_Tests is
    use AUnit.Assertions;
+
+   type Long_Float_Array is array (Positive range <>) of Long_Float;
 
    Dir : constant String := "tests/fixtures/";
 
@@ -55,6 +59,56 @@ package body Fixture_Tests is
       end;
       Assert (Caught, "bad row not rejected");
    end Bad_Row_Names_Line;
+
+   --  Given the Go test points, helpers preserve identities and domains.
+   procedure Scalar_Helpers (T : in out Test) is
+      pragma Unreferenced (T);
+      package H renames Ricemath_Uncertain.Long_Float_Types.Scalar;
+      package F renames Ricemath_Uncertain.Float_Types.Scalar;
+      Head : constant String := Fixture_Reader.Header (Dir & "math_o.jsonl");
+      Tol : constant Long_Float := Fixture_Reader.Tolerance (Head, "");
+      procedure Near (Actual, Expected : Long_Float);
+      procedure Near (Actual, Expected : Long_Float) is
+      begin
+         Assert (Fixture_Reader.Within (Actual, Expected, Tol),
+                 Long_Float'Image (Actual) & " /= " &
+                 Long_Float'Image (Expected));
+      end Near;
+   begin
+      for X of Long_Float_Array'(2.0, 4.0, 8.0) loop
+         Near (H.Exp (H.Ln (X)), X);
+         Near (H.Exp2 (H.Log2 (X)), X);
+         Near (H.Pow (X, 2.0), X * X);
+         Near (H.Cbrt (-X * X * X), -X);
+         Near (H.Exp_M1 (H.Ln_1p (X)), X);
+         Near (H.Log10 (H.Pow (10.0, X)), X);
+      end loop;
+      Near (H.Hypot (3.0, 4.0), 5.0);
+      Near (H.Tgamma (0.5), H.Sqrt (H.Pi));
+      Near (H.Tgamma (8.0), 5040.0);
+      Near (H.Lgamma (8.0), H.Ln (5040.0));
+      Near (H.Erf (0.5) + H.Erfc (0.5), 1.0);
+      Near (H.Sin (H.Asin (0.5)), 0.5);
+      Near (H.Cos (H.Acos (0.5)), 0.5);
+      Near (H.Tan (H.Atan (0.5)), 0.5);
+      Near (H.Atan2 (3.0, 4.0), H.Atan (3.0 / 4.0));
+      Near (H.Sinh (H.Asinh (0.5)), 0.5);
+      Near (H.Cosh (H.Acosh (1.5)), 1.5);
+      Near (H.Tanh (H.Atanh (0.5)), 0.5);
+      Near (H.Floor (-0.5), -1.0);
+      Near (H.Round (-0.5), -1.0);
+      Near (H.Fabs (-0.5), 0.5);
+      Near (H.Copy_Sign (2.0, -0.0), -2.0);
+      Near (H.Fmax (H.NaN, 2.0), 2.0);
+      Near (H.Fmax (2.0, H.NaN), 2.0);
+      Assert (H.Is_NaN (H.Sqrt (-1.0)), "sqrt domain");
+      Assert (H.Is_NaN (H.Ln (-1.0)), "log domain");
+      Assert (H.Ln (0.0) = -H.Infinity, "log zero");
+      Assert (H.Hypot (H.Infinity, H.NaN) = H.Infinity, "hypot inf");
+      Assert (H.Is_NaN (H.Fmax (H.NaN, H.NaN)), "fmax nan");
+      Assert (F.Sqrt (4.0) = 2.0 and then F.Cbrt (-8.0) = -2.0,
+              "Float instance");
+   end Scalar_Helpers;
 
    procedure Replay_Rule (T : in out Test) is
       pragma Unreferenced (T);

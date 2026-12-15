@@ -30,6 +30,10 @@ procedure Run_Tests is
       Result.Add_Test
         (Fixture_Caller.Create
            ("replay rule", Fixture_Tests.Replay_Rule'Access));
+      Result.Add_Test
+        (Fixture_Caller.Create
+           ("scalar helpers and Go test points",
+            Fixture_Tests.Scalar_Helpers'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
