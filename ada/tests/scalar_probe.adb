@@ -90,12 +90,25 @@ procedure Scalar_Probe with SPARK_Mode => Off is
                then "tgamma"
                else Op))).all (X);
    end Evaluate;
+   function Read_Real return Long_Float;
+   function Read_Real return Long_Float is
+      Text : constant String := Ada.Text_IO.Get_Line;
+   begin
+      return
+        (if Text = "NaN"
+         then H.NaN
+         elsif Text = "Inf"
+         then H.Infinity
+         elsif Text = "-Inf"
+         then -H.Infinity
+         else Long_Float'Value (Text));
+   end Read_Real;
 begin
    while not Ada.Text_IO.End_Of_File loop
       declare
          Op : constant String := Ada.Text_IO.Get_Line;
-         X  : constant Long_Float := Long_Float'Value (Ada.Text_IO.Get_Line);
-         Y  : constant Long_Float := Long_Float'Value (Ada.Text_IO.Get_Line);
+         X  : constant Long_Float := Read_Real;
+         Y  : constant Long_Float := Read_Real;
       begin
          declare
             Value : constant Long_Float := Evaluate (Op, X, Y);

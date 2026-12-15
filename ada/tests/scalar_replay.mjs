@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 const source = JSON.parse(readFileSync("tools/oracle/cases_math.json", "utf8"));
-const number = (value) => ({ nan: NaN, inf: Infinity, "-inf": -Infinity }[value] ?? Number(value));
+const number = (value) => ({ nan: NaN, inf: Infinity, "+inf": Infinity, "-inf": -Infinity }[String(value).toLowerCase()] ?? Number(value));
 const text = (value) => Number.isNaN(value) ? "NaN" : value === Infinity ? "Inf" : value === -Infinity ? "-Inf" : Object.is(value, -0) ? "-0.0" : String(value);
 
 // JSONL has a metadata line followed by rows. JSON stores its rows in cases.
