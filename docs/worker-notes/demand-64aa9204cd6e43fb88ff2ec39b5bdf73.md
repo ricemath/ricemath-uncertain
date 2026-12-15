@@ -35,3 +35,4 @@ The cache-adjusted gate rerun is green through host no_std and SIMD checks. All 
 The npm cache adjustment worked: the rerun has reached the package example without the read-only-cache error. No implementation changes are pending.
 The rerun passed npm packing, all 67,254 WebAssembly comparisons, Go formatting, and Go static analysis. It is now running Go race tests.
 Go race tests passed (44.4 seconds for the main module). The full gate is cross-compiling Go before its Ada steps.
+Full Ada gate is green: all 8 Node checks with no skips, all AUnit cases, strict compilation, formatting, and 26 SPARK checks proved. The full gate is now on Python tests.
