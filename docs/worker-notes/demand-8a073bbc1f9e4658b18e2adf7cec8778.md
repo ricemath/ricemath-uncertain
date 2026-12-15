@@ -12,3 +12,4 @@ The full gate stopped at the existing npm-page packed-package test, before reach
 The npm failure is environmental: its default cache is read-only (EROFS). Retry with npm_config_cache in target/; this needs no repository code change and preserves the gate checks.
 The full gate is rerunning with a writable npm cache. Existing compiled results are reused; no checks have been removed or weakened.
 All four focused npm-page tests pass with the writable cache. The full gate rerun continues through feature checks with no new failure.
+The gate rerun passed cross-platform SIMD and is finishing Monte Carlo and language-port validation. Continue to the required final gate result.
