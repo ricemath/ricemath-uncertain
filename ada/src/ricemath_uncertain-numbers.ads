@@ -113,6 +113,8 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    --  Apply uses the selected Math.D_* formula and its domain and units.
    --  Undefined derivatives give NaN, including at zero sigma.
    function Apply (Op : Unary_Operation; X : Uncertain) return Uncertain;
+   --  Transcendental inputs and outputs are dimensionless unless stated.
+   --  Each undefined real slope gives NaN uncertainty, without an exception.
    --  exp(x); slope exp(x). No domain error.
    function Exp (X : Uncertain) return Uncertain
    is (Apply (Exp, X));
@@ -220,6 +222,7 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    function Covariance_Matrix (Values : Value_Vectors.Vector) return Matrix;
    --  Means + Cholesky(cov)*unit inputs, in input units.
    --  Errors: dimensions, nonfinite, symmetry, PSD, identity exhaustion.
+   --  Matrix checks use max(1e-12, 64*epsilon)*max(abs(cov)).
    function Correlated_Values
      (Means : Real_Array; Cov : Matrix) return Values_Result;
 private

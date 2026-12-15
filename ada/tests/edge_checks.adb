@@ -174,6 +174,45 @@ is
             "singular covariance sampling");
       end;
    end Shared_Draws;
+   procedure Invalid_Draws;
+   procedure Invalid_Draws is
+      Calls  : Natural := 0;
+      function Counted (X : Real_Array) return Real;
+      function Counted (X : Real_Array) return Real is
+         pragma Unreferenced (X);
+      begin
+         Calls := Calls + 1;
+         return 7.0;
+      end Counted;
+      Empty  : constant Value_Vectors.Vector := Value_Vectors.Empty_Vector;
+      Inputs : Value_Vectors.Vector;
+      procedure Check_NaN (R : Mc_Result);
+      procedure Check_NaN (R : Mc_Result) is
+      begin
+         Assert
+           (Scalar.Is_NaN (R.Mean)
+            and then Scalar.Is_NaN (R.Std_Dev)
+            and then Scalar.Is_NaN (R.Low)
+            and then Scalar.Is_NaN (R.High),
+            "all invalid summary fields are NaN");
+         Assert (Calls = 0, "invalid inputs do not call function");
+      end Check_NaN;
+   begin
+      --  Given invalid sampling, when called, then F is never evaluated.
+      Check_NaN (MC.Monte_Carlo (Empty, Counted'Access, 0, 0));
+      Inputs.Append (New_Input (0.0, Scalar.Infinity).Value);
+      Check_NaN (MC.Monte_Carlo (Inputs, Counted'Access, 3, 0));
+      declare
+         R : constant Mc_Result :=
+           MC.Monte_Carlo (Empty, Counted'Access, 1, 0);
+      begin
+         Assert (Calls = 1 and then R.Samples = 1, "one evaluation");
+         Assert
+           (R.Mean = 7.0 and then R.Low = 7.0 and then R.High = 7.0,
+            "one draw summary");
+         Assert (Scalar.Is_NaN (R.Std_Dev), "sample divisor is zero");
+      end;
+   end Invalid_Draws;
    procedure Run is
    begin
       Matrix_Boundaries;
@@ -183,5 +222,6 @@ is
       Extreme_Correlation;
       Undefined_Norm;
       Shared_Draws;
+      Invalid_Draws;
    end Run;
 end Edge_Checks;
