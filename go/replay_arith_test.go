@@ -28,7 +28,8 @@ func replayArith(t *testing.T, route string) {
 		t.Fatal("invalid header tolerance")
 	}
 	var maximum [3]float64
-	for i, c := range cases {
+	for i := range cases {
+		c := &cases[i]
 		row := rows[i]
 		id, err := fixture.Number(row["id"])
 		if err != nil || id != float64(c.ID) {

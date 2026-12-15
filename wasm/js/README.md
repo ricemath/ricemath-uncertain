@@ -1,8 +1,16 @@
-# @ricemath/uncertain
+# @ricemath/uncertain, for JavaScript and TypeScript
 
-This package calculates numbers with linear uncertainty propagation.
-Every number comes from the packaged `.wasm` file, which is the ricemath-uncertain Rust core compiled to WebAssembly.
-The JavaScript wrapper computes nothing itself.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb)
+
+Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
+
+Each number has a best guess (the nominal value) and an uncertainty (the standard deviation, which tells you how far the true value can be from the guess). The library follows the uncertainty through each step of your formula.
+
+For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.07 square metres. You then know how much paint or floor board to buy.
+
+Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers.
+
+This package is the JavaScript and TypeScript way to use the library. It has TypeScript types. Every number comes from a packaged `.wasm` file (WebAssembly, a format that runs fast compiled code in Node and in browsers). The JavaScript code computes nothing itself.
 
 ## Install
 
@@ -10,30 +18,54 @@ The JavaScript wrapper computes nothing itself.
 npm install @ricemath/uncertain
 ```
 
-Use Node 22 or later. The package is an ES module only.
+- Version: the npm package `@ricemath/uncertain` has release 0.1.1 (2026-12-11).
+- Node: use Node 22 or later.
+- Browser: use a browser that runs WebAssembly.
+- Platform: the package has no native code. It runs on each platform that has Node 22 or a browser with WebAssembly.
+- Module type: the package is an ES module only. Use `import`. Do not use `require`.
+- Import line: `import { load, UncertainError, STATUS } from '@ricemath/uncertain';`
 
-## Example (Node)
+## Quick start
+
+Node. This program gets a result. Every result is an owned value: call `free()` on it when you no longer need it.
 
 ```js
 import { load } from '@ricemath/uncertain';
 
 const api = await load();
-const format = (v) => String(Number(v.toPrecision(15)));
+const fmt = (v) => String(Number(v.toPrecision(15)));
 const [x, y] = api.correlatedValues([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]]);
 const product = x.mul(y);
 const ratio = x.div(y);
-console.log(format(product.nominal()), format(product.stdDev()));
-// 6 1.47309198626562
-console.log(format(ratio.nominal()), format(ratio.stdDev()));
-// 1.5 0.213600093632938
+console.log(fmt(product.nominal()), fmt(product.stdDev()));
+console.log(fmt(ratio.nominal()), fmt(ratio.stdDev()));
 for (const value of [ratio, product, y, x]) value.free();
 ```
 
-Every result is an owned value. Call `free()` on it when you no longer need it.
+```text
+6 1.47309198626562
+1.5 0.213600093632938
+```
 
-## Example (browser)
+This program shows an error. A failed call throws `UncertainError`:
 
-Call `load()` with no argument. It fetches `ricemath_uncertain_wasm.wasm` from the folder of `uncertain.js`.
+```js
+import { load, UncertainError } from '@ricemath/uncertain';
+
+const api = await load();
+try {
+  api.create(1.0, -1.0);
+} catch (error) {
+  if (!(error instanceof UncertainError)) throw error;
+  console.log(error.status, error.statusName);
+}
+```
+
+```text
+1 invalid_std_dev
+```
+
+Browser. Call `load()` with no argument. It fetches `ricemath_uncertain_wasm.wasm` from the folder of `uncertain.js`.
 A bundler can move the `.wasm` file. In that case, pass the bytes or a compiled module:
 
 ```js
@@ -44,64 +76,1647 @@ const api = await load(bytes);
 // or: const api = await load(await WebAssembly.compileStreaming(fetch(url)));
 ```
 
-Each load creates an independent instance. One instance runs one call at a time.
+Each load creates an independent instance. One instance runs one call at a time. The examples in the next section use `api` from `load()` and the `fmt` line of the first program. `fmt` prints a number with 15 digits.
 
 ## Functions
 
-| Function | Description |
+The table is the index. Each name links to its section. Words to know: a value is an `Uncertain` object; the nominal value is the best guess; the standard deviation is the usual size of the error; the variance is the standard deviation multiplied by itself; covariance tells you how much two values change together; correlation is the covariance scaled to a number from -1 to 1.
+
+| Function | What it does |
 |---|---|
-| `load(source?)` | Load the module. The optional source is bytes or a `WebAssembly.Module`. |
-| `api.create(nominal, stdDev)` | Make an independent input. |
-| `api.exact(value)` | Make a value with no uncertainty. |
-| `api.correlatedValues(nominals, covariance)` | Make correlated inputs from a covariance matrix. |
-| `api.covariance(a, b)`, `api.correlation(a, b)` | Covariance and correlation of two values. |
-| `api.covarianceMatrix(values)` | Covariance matrix of a list of values. |
-| `api.monteCarlo(inputs, f, samples, seed)` | Seeded Monte Carlo run. It returns `{ samples, mean, stdDev, low, high }`. |
-| `api.libm` | `exp`, `ln`, `sin` and `cos` from the module, with the same bits as the Rust core. |
-| `api.statusName(status)`, `api.version()` | Name of a status code; version string. |
-| `nominal()`, `stdDev()`, `variance()` | Read a value. |
-| `clone()`, `free()` | Copy a value (it keeps its correlations); release a value. |
-| `neg`, `add`, `sub`, `mul`, `div`, `pow`, `atan2`, `hypot` | Arithmetic and two-value functions. |
-| `log(base)`, `powf(exponent)`, `powi(exponent)` | Functions with a number argument. |
-| `exp`, `exp2`, `expM1`, `ln`, `ln1p`, `log10`, `log2`, `sqrt`, `cbrt`, `abs` | Exponential, logarithm and root functions. |
-| `sin`, `cos`, `tan`, `asin`, `acos`, `atan` | Trigonometric functions. |
-| `sinh`, `cosh`, `tanh`, `asinh`, `acosh`, `atanh` | Hyperbolic functions. |
-| `erf`, `erfc`, `gamma` | Special functions. |
+| [`load`](#load) | Loads the module and gives you `api`. |
+| [`create`](#create) | Makes a measured value from your best guess and its uncertainty. |
+| [`exact`](#exact) | Makes a constant for a fixed-size calculation. |
+| [`nominal`](#nominal) | Tells you the best guess of a value. |
+| [`stdDev`](#stddev) | Tells you how uncertain a value is. |
+| [`variance`](#variance) | Tells you the spread of a value as a squared number. |
+| [`clone`](#clone) | Makes a copy of a value. |
+| [`free`](#free) | Releases a value that you do not need any more. |
+| [`neg`](#neg) | Changes the sign of a value. |
+| [`add`](#add) | Adds two values. |
+| [`sub`](#sub) | Subtracts one value from another. |
+| [`mul`](#mul) | Multiplies two values. |
+| [`div`](#div) | Divides one value by another. |
+| [`pow`](#pow) | Raises one uncertain value to the power of another uncertain value. |
+| [`atan2`](#atan2) | Finds the angle of a point from its two coordinates. |
+| [`hypot`](#hypot) | Finds the length of the long side of a right triangle from the two short sides. |
+| [`log`](#log) | Takes the logarithm of a value to a base that you choose. |
+| [`powf`](#powf) | Raises a value to a fixed real power. |
+| [`powi`](#powi) | Raises a value to a whole-number power. |
+| [`abs`](#abs) | Gives the size of a value and drops its sign. |
+| [`exp`](#exp) | Finds e raised to the value. |
+| [`exp2`](#exp2) | Finds 2 raised to the value. |
+| [`expM1`](#expm1) | Finds e raised to the value, minus 1, exact for small values. |
+| [`ln`](#ln) | Finds the natural logarithm of the value. |
+| [`ln1p`](#ln1p) | Finds the natural logarithm of 1 plus the value, exact for small values. |
+| [`log10`](#log10) | Finds the logarithm to base 10 of the value. |
+| [`log2`](#log2) | Finds the logarithm to base 2 of the value. |
+| [`sqrt`](#sqrt) | Finds the square root of the value. |
+| [`cbrt`](#cbrt) | Finds the cube root of the value. |
+| [`sin`](#sin) | Finds the sine of an angle. |
+| [`cos`](#cos) | Finds the cosine of an angle. |
+| [`tan`](#tan) | Finds the tangent of an angle. |
+| [`asin`](#asin) | Finds the angle whose sine is the value. |
+| [`acos`](#acos) | Finds the angle whose cosine is the value. |
+| [`atan`](#atan) | Finds the angle whose tangent is the value. |
+| [`sinh`](#sinh) | Finds the hyperbolic sine of the value. |
+| [`cosh`](#cosh) | Finds the hyperbolic cosine of the value. |
+| [`tanh`](#tanh) | Finds the hyperbolic tangent of the value. |
+| [`asinh`](#asinh) | Finds the inverse hyperbolic sine of the value. |
+| [`acosh`](#acosh) | Finds the inverse hyperbolic cosine of the value. |
+| [`atanh`](#atanh) | Finds the inverse hyperbolic tangent of the value. |
+| [`erf`](#erf) | Finds the error function, which gives the chance that a normal measurement falls within a range. |
+| [`erfc`](#erfc) | Finds the complementary error function, which is one minus the error function. |
+| [`gamma`](#gamma) | Finds the gamma function, which extends the factorial to real numbers. |
+| [`correlatedValues`](#correlatedvalues) | Makes a set of measured values that you know move together. |
+| [`covariance`](#covariance) | Tells you how much two results move together. |
+| [`correlation`](#correlation) | Tells you how strongly two results move together, as a number from -1 to 1. |
+| [`covarianceMatrix`](#covariancematrix) | Gives a table of how every pair in a list of results moves together. |
+| [`monteCarlo`](#montecarlo) | Tries many random inputs through your formula. |
+| [`libm`](#libm) | Gives `exp`, `ln`, `sin` and `cos` from the module. |
+| [`statusName`](#statusname) | Gives the name of a status code. |
+| [`version`](#version) | Gives the version of the library as text. |
+
+Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel, derivatives, propagate_numeric, agrees_with, UncertainN.
+
+**Start.** Call `load` once. All other calls use the `api` that it returns.
+
+### `load`
+
+**In plain words:** Loads the module and gives you `api`. Call it once before any other function.
+
+- **Call:** `const api = await load(source?)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `source` | `ArrayBuffer`, `ArrayBufferView` or `WebAssembly.Module` | none | The module bytes. Leave it out to load the file packaged next to `uncertain.js`. | Optional |
+
+- **Result:** A promise of an `UncertainModule` (`api`). Each load makes an independent instance.
+- **Errors:** The promise rejects when the bytes are not a valid module, or when the packaged file cannot be fetched. Give valid bytes or serve the `.wasm` file.
+- **Example:**
+
+  ```js
+  console.log(typeof api.create, typeof api.monteCarlo);
+  ```
+
+  ```text
+  function function
+  ```
+
+- **Method:** It instantiates the WebAssembly module and wraps its exports.
+
+**Make and read values.** Values come from `api`. Free each value when you finish with it.
+
+### `create`
+
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
+
+- **Call:** `api.create(nominal, stdDev)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `nominal` | `number` | any unit | The best guess. | any real number |
+  | `stdDev` | `number` | the unit of `nominal` | The uncertainty (standard deviation). | 0 or more, not NaN |
+
+- **Result:** An `Uncertain` that is independent of all others.
+- **Errors:** `UncertainError` with `INVALID_STD_DEV` when `stdDev` is negative or NaN: give 0 or more. `UncertainError` with `VAR_ID_EXHAUSTED` when all input identities are used: load the module again. `TypeError` when an argument is not a number.
+- **Example:**
+
+  ```js
+  const x = api.create(4.0, 0.02);
+  console.log(fmt(x.nominal()), fmt(x.stdDev()), fmt(x.variance()));
+  x.free();
+  ```
+
+  ```text
+  4 0.02 0.0004
+  ```
+
+- **Method:** It stores the value, and gives the value a new identity with derivative 1.
+
+### `exact`
+
+**In plain words:** Makes a constant for a fixed-size calculation.
+
+- **Call:** `api.exact(value)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `value` | `number` | any unit | The constant. | any `number`, also infinity and NaN |
+
+- **Result:** An `Uncertain` with uncertainty 0.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  const c = api.exact(2.54);
+  console.log(fmt(c.nominal()), fmt(c.stdDev()));
+  c.free();
+  ```
+
+  ```text
+  2.54 0
+  ```
+
+- **Method:** It stores the value with all derivatives zero.
+
+### `nominal`
+
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
+
+- **Call:** `x.nominal()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you read. | A value that you did not free |
+
+- **Result:** The best guess, a `number`, in the unit of the value.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  const x = api.create(4.0, 0.02);
+  console.log(fmt(x.nominal()));
+  x.free();
+  ```
+
+  ```text
+  4
+  ```
+
+- **Method:** It returns the stored value.
+
+### `stdDev`
+
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
+
+- **Call:** `x.stdDev()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you read. | A value that you did not free |
+
+- **Result:** The standard deviation, a `number`, in the unit of the value. It is 0 or more.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  const x = api.create(4.0, 0.02);
+  console.log(fmt(x.stdDev()));
+  x.free();
+  ```
+
+  ```text
+  0.02
+  ```
+
+- **Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
+
+### `variance`
+
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
+
+- **Call:** `x.variance()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you read. | A value that you did not free |
+
+- **Result:** The variance, a `number`, in the square of the unit of the value.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  const x = api.create(4.0, 0.02);
+  console.log(fmt(x.variance()));
+  x.free();
+  ```
+
+  ```text
+  0.0004
+  ```
+
+- **Method:** It is the covariance of the value with itself.
+
+### `clone`
+
+**In plain words:** Makes a copy of a value. The copy keeps the links of the value to its inputs.
+
+- **Call:** `x.clone()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value to copy. | A value that you did not free |
+
+- **Result:** A new `Uncertain` with the same numbers. It keeps the correlations of the original. You must free it.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  const x = api.create(4.0, 0.02);
+  const c = x.clone();
+  const d = x.sub(c);
+  console.log(fmt(d.nominal()), fmt(d.stdDev()));
+  for (const v of [x, c, d]) v.free();
+  ```
+
+  ```text
+  0 0
+  ```
+
+- **Method:** It copies the handle of the value in the module.
+
+### `free`
+
+**In plain words:** Releases a value that you do not need any more.
+
+- **Call:** `x.free()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value to release. | Call it once for each value |
+
+- **Result:** Nothing (`undefined`).
+- **Errors:** No status error. Do not use a value after you free it.
+- **Example:**
+
+  ```js
+  const x = api.create(4.0, 0.02);
+  x.free();
+  console.log('freed');
+  ```
+
+  ```text
+  freed
+  ```
+
+- **Method:** It frees the memory that the module holds for the value.
+
+**Combine values.** These methods take two values, or a value and a number.
+
+### `neg`
+
+**In plain words:** Changes the sign of a value. Use it to turn a gain into a loss.
+
+- **Call:** `x.neg()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value. | any real number |
+
+- **Result:** An `Uncertain` with the opposite sign.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const r = x.neg();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  -3 0.1
+  ```
+
+- **Method:** It negates the best guess and the derivatives.
+
+### `add`
+
+**In plain words:** Adds two values. Use it to find a total of measured parts.
+
+- **Call:** `x.add(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any, the same for both | The first value. | any real number |
+  | `b` | `Uncertain` | any, the same for both | The second value, from the same `load()` instance. | any real number |
+
+- **Result:** An `Uncertain`: x + y. The unit follows the usual rule of the operation.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const y = api.create(2.0, 0.2);
+  const r = x.add(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  5 0.223606797749979
+  ```
+
+- **Method:** It adds the best guesses and the derivatives.
+
+### `sub`
+
+**In plain words:** Subtracts one value from another. Use it to find a difference of measured values.
+
+- **Call:** `x.sub(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any, the same for both | The first value. | any real number |
+  | `b` | `Uncertain` | any, the same for both | The second value, from the same `load()` instance. | any real number |
+
+- **Result:** An `Uncertain`: x - y. The unit follows the usual rule of the operation.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const y = api.create(2.0, 0.2);
+  const r = x.sub(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  1 0.223606797749979
+  ```
+
+- **Method:** It subtracts the best guesses and the derivatives.
+
+### `mul`
+
+**In plain words:** Multiplies two values. Use it to find an area or a product of measured values.
+
+- **Call:** `x.mul(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The first value. | any real number |
+  | `b` | `Uncertain` | any | The second value, from the same `load()` instance. | any real number |
+
+- **Result:** An `Uncertain`: x * y. The unit follows the usual rule of the operation.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const y = api.create(2.0, 0.2);
+  const r = x.mul(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  6 0.632455532033676
+  ```
+
+- **Method:** It uses the product rule: each derivative is one value times the slope of the other.
+
+### `div`
+
+**In plain words:** Divides one value by another. Use it to find a ratio of measured values.
+
+- **Call:** `x.div(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The first value. | `b` is not 0 |
+  | `b` | `Uncertain` | any | The second value, from the same `load()` instance. | `b` is not 0 |
+
+- **Result:** An `Uncertain`: x / y. The unit is the unit of x per the unit of y.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const y = api.create(2.0, 0.2);
+  const r = x.div(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  1.5 0.158113883008419
+  ```
+
+- **Method:** It uses the quotient rule for the derivatives.
+
+### `pow`
+
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
+
+- **Call:** `x.pow(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The first value. | `this` greater than 0 when `b` is not a whole number |
+  | `b` | `Uncertain` | none | The second value, from the same `load()` instance. | `this` greater than 0 when `b` is not a whole number |
+
+- **Result:** An `Uncertain`: `this` to the power `b`, with the uncertainty of both.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const y = api.create(2.0, 0.2);
+  const r = x.pow(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  9 2.06652235241547
+  ```
+
+- **Method:** It adds the derivative for the base and the derivative for the exponent.
+
+### `atan2`
+
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
+
+- **Call:** `x.atan2(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | the same unit for both | The first value. | not both 0 |
+  | `b` | `Uncertain` | the same unit for both | The second value, from the same `load()` instance. | not both 0 |
+
+- **Result:** An `Uncertain` in radians, from -pi to pi. `this` is the y coordinate and `b` is the x coordinate.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(1.0, 0.1);
+  const y = api.create(2.0, 0.2);
+  const r = x.atan2(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  0.463647609000806 0.0565685424949238
+  ```
+
+- **Method:** It uses the partial derivatives of the two-argument arc tangent.
+
+### `hypot`
+
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
+
+- **Call:** `x.hypot(y)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | the same unit for both | The first value. | any real number |
+  | `b` | `Uncertain` | the same unit for both | The second value, from the same `load()` instance. | any real number |
+
+- **Result:** An `Uncertain`: the square root of `this` squared plus `b` squared, in the same unit.
+- **Errors:** `TypeError` if `b` is not an `Uncertain` of the same `load()` instance: pass a value that this instance made. No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const y = api.create(4.0, 0.2);
+  const r = x.hypot(y);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  for (const v of [x, y, r]) v.free();
+  ```
+
+  ```text
+  5 0.170880074906351
+  ```
+
+- **Method:** It uses the partial derivatives of the square root of the sum of squares.
+
+### `log`
+
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
+
+- **Call:** `x.log(base)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value. | greater than 0 |
+  | `base` | `number` | none | The base of the logarithm. | greater than 0 and not 1 |
+
+- **Result:** An `Uncertain`.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(8.0, 0.1);
+  const r = x.log(2);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  3 0.018033688011112
+  ```
+
+- **Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
+
+### `powf`
+
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
+
+- **Call:** `x.powf(exponent)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value. | greater than 0 when the exponent is not a whole number |
+  | `exponent` | `number` | none | The fixed power. | any real number |
+
+- **Result:** An `Uncertain`.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(9.0, 0.1);
+  const r = x.powf(0.5);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  3 0.0166666666666667
+  ```
+
+- **Method:** It uses the derivative n times x to the power n-1.
+
+### `powi`
+
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
+
+- **Call:** `x.powi(exponent)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value. | not 0 when the exponent is negative |
+  | `exponent` | `number` | none | The whole-number power. | a whole number from -2147483648 to 2147483647 |
+
+- **Result:** An `Uncertain`.
+- **Errors:** `RangeError` when `exponent` is not a whole number in the `i32` range: give a whole number in range. No status error. A zero value with a negative exponent gives infinity or NaN.
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.1);
+  const r = x.powi(2);
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  9 0.6
+  ```
+
+- **Method:** It multiplies the uncertainty by n times the value to the power n-1.
+
+**Functions of one value.** Call each one on a value. Each takes no other input.
+
+### `abs`
+
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
+
+- **Call:** `x.abs()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(-2.0, 0.1);
+  const r = x.abs();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  2 0.1
+  ```
+
+- **Method:** It copies the value and changes the sign of the derivatives if the value is negative.
+
+### `exp`
+
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.exp()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.exp();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.64872127070013 0.164872127070013
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `exp2`
+
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.exp2()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.exp2();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.4142135623731 0.0980258143468547
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `expM1`
+
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.expM1()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.expM1();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.648721270700128 0.164872127070013
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `ln`
+
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.ln()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | greater than 0 |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.ln();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.693147180559945 0.05
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `ln1p`
+
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.ln1p()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | greater than -1 |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.ln1p();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.09861228866811 0.0333333333333333
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `log10`
+
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.log10()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | greater than 0 |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.log10();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.301029995663981 0.0217147240951626
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `log2`
+
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.log2()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | greater than 0 |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.log2();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1 0.0721347520444482
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `sqrt`
+
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.sqrt()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | 0 or more |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.sqrt();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.4142135623731 0.0353553390593274
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `cbrt`
+
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.cbrt()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | any | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.cbrt();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.25992104989487 0.0209986841649146
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `sin`
+
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.sin()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | radians | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.sin();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.479425538604203 0.0877582561890373
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `cos`
+
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.cos()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | radians | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.cos();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.877582561890373 0.0479425538604203
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `tan`
+
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.tan()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | radians | The value that you call the method on. | not an odd multiple of pi/2 |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.tan();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.54630248984379 0.129844641040952
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `asin`
+
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.asin()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | -1 to 1 |
+
+- **Result:** An `Uncertain` in radians.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.asin();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.523598775598299 0.115470053837925
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `acos`
+
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.acos()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | -1 to 1 |
+
+- **Result:** An `Uncertain` in radians.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.acos();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.0471975511966 0.115470053837925
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `atan`
+
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.atan()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain` in radians.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.atan();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.463647609000806 0.08
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `sinh`
+
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.sinh()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.sinh();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.521095305493747 0.112762596520638
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `cosh`
+
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.cosh()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.cosh();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.12762596520638 0.0521095305493747
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `tanh`
+
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.tanh()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.tanh();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.46211715726001 0.0786447732965928
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `asinh`
+
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.asinh()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.asinh();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.481211825059603 0.0894427190999916
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `acosh`
+
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.acosh()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | 1 or more |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(2.0, 0.1);
+  const r = x.acosh();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  1.31695789692482 0.0577350269189626
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `atanh`
+
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.atanh()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | greater than -1 and less than 1 |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.atanh();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.549306144334055 0.133333333333333
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `erf`
+
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.erf()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.erf();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.520499877813047 0.0878782578935445
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `erfc`
+
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.erfc()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | any real number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(0.5, 0.1);
+  const r = x.erfc();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  0.479500122186953 0.0878782578935445
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+### `gamma`
+
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+- **Call:** `x.gamma()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `this` | `Uncertain` | none | The value that you call the method on. | not 0 and not a negative whole number |
+
+- **Result:** An `Uncertain`. Its `nominal()` is the value of the function. Its `stdDev()` is the propagated uncertainty.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity with a success status. Check the limits.
+- **Example:**
+
+  ```js
+  const x = api.create(3.5, 0.1);
+  const r = x.gamma();
+  console.log(fmt(r.nominal()), fmt(r.stdDev()));
+  x.free();
+  r.free();
+  ```
+
+  ```text
+  3.32335097044784 0.366617669224435
+  ```
+
+- **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Several values.** These functions are on `api`.
+
+### `correlatedValues`
+
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+- **Call:** `api.correlatedValues(nominals, covariance)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `nominals` | `number[]` | any | The best guesses. | Any numbers |
+  | `covariance` | `number[][]` | product of the units | A square table, row by row. | As wide as `nominals`, symmetric, positive semidefinite, all entries finite |
+
+- **Result:** `Uncertain[]`, one for each nominal. Free each one.
+- **Errors:** `UncertainError`: `DIMENSION_MISMATCH` (wrong size: make the table as wide as `nominals`), `NON_FINITE_COVARIANCE` (an entry is NaN or infinite: fix the entry), `NOT_SYMMETRIC` (make entry [i][j] equal to [j][i]), `NOT_POSITIVE_SEMIDEFINITE` (the table cannot be a covariance: correct it).
+- **Example:**
+
+  ```js
+  const [x, y] = api.correlatedValues([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]]);
+  console.log(fmt(x.stdDev()), fmt(y.stdDev()), fmt(api.correlation(x, y)));
+  x.free();
+  y.free();
+  ```
+
+  ```text
+  0.4 0.3 0.5
+  ```
+
+- **Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
+
+### `covariance`
+
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
+
+- **Call:** `api.covariance(a, b)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `a` | `Uncertain` | any | The first value. | A value of this instance |
+  | `b` | `Uncertain` | any | The second value. | A value of this instance |
+
+- **Result:** A `number`: the covariance, in the unit of `a` times the unit of `b`.
+- **Errors:** `TypeError` if an argument is not an `Uncertain` of this instance. A NaN input gives NaN.
+- **Example:**
+
+  ```js
+  const [x, y] = api.correlatedValues([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]]);
+  console.log(fmt(api.covariance(x, y)));
+  x.free();
+  y.free();
+  ```
+
+  ```text
+  0.06
+  ```
+
+- **Method:** It sums, over the shared inputs, the two derivatives times the input variance.
+
+### `correlation`
+
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+- **Call:** `api.correlation(a, b)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `a` | `Uncertain` | any | The first value. | A value of this instance |
+  | `b` | `Uncertain` | any | The second value. | A value of this instance |
+
+- **Result:** A `number` from -1 to 1. It has no unit.
+- **Errors:** `TypeError` if an argument is not an `Uncertain` of this instance. A value with zero uncertainty gives NaN.
+- **Example:**
+
+  ```js
+  const [x, y] = api.correlatedValues([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]]);
+  console.log(fmt(api.correlation(x, y)));
+  x.free();
+  y.free();
+  ```
+
+  ```text
+  0.5
+  ```
+
+- **Method:** It divides the covariance by the product of the two standard deviations.
+
+### `covarianceMatrix`
+
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
+
+- **Call:** `api.covarianceMatrix(values)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `Uncertain[]` | any | The values. | Values of this instance. The list can be empty. |
+
+- **Result:** `number[][]`: a square table, one row for each value.
+- **Errors:** `TypeError` if an item is not an `Uncertain` of this instance.
+- **Example:**
+
+  ```js
+  const [x, y] = api.correlatedValues([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]]);
+  console.log(JSON.stringify(api.covarianceMatrix([x, y]).map((row) => row.map(fmt))));
+  x.free();
+  y.free();
+  ```
+
+  ```text
+  [["0.16","0.06"],["0.06","0.09"]]
+  ```
+
+- **Method:** It finds the covariance of each pair.
+
+### `monteCarlo`
+
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
+
+- **Call:** `api.monteCarlo(inputs, f, samples, seed)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `inputs` | `Uncertain[]` | any | The independent inputs. | Can be empty |
+  | `f` | `(x: Float64Array) => number` | any | Your function. It gets one number for each input and gives one number. | Synchronous |
+  | `samples` | `number` | none | How many tries. | A whole number from 0 to 4294967295. Use 2 or more. |
+  | `seed` | `number` or `bigint` | none | The start of the random numbers. The same seed gives the same result. | Reduced to an unsigned 64-bit whole number |
+
+- **Result:** An `McResult`: `{ samples, mean, stdDev, low, high }`, all numbers. `low` and `high` are the 2.5 % and 97.5 % points. It needs no `free()`.
+- **Errors:** `RangeError` when `samples` is not a `u32` whole number. `TypeError` when `f` is not a function. If `f` throws, `monteCarlo` throws the same value. `UncertainError` for a status error. With `samples` 0, all fields but `samples` are NaN.
+- **Example:**
+
+  ```js
+  const [x, y] = api.correlatedValues([3.0, 2.0], [[0.16, 0.06], [0.06, 0.09]]);
+  const mc = api.monteCarlo([x, y], (v) => v[0] * v[1], 20000, 20261129);
+  console.log(mc.samples, fmt(mc.mean), fmt(mc.stdDev));
+  x.free();
+  y.free();
+  ```
+
+  ```text
+  20000 6.05612911944034 1.48435331583371
+  ```
+
+- **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
+
+**Helpers.** These members of `api` support the other functions.
+
+### `libm`
+
+**In plain words:** Gives `exp`, `ln`, `sin` and `cos` from the module. Use them in a `monteCarlo` callback when you want the same bits as the Rust core.
+
+- **Call:** `api.libm.exp(x)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number` | none (radians for `sin` and `cos`) | The argument. | any real number; `ln` needs more than 0 |
+
+- **Result:** A `number`.
+- **Errors:** No status error. A value outside the limits gives NaN or infinity.
+- **Example:**
+
+  ```js
+  console.log(fmt(api.libm.exp(1)), fmt(api.libm.ln(10)), fmt(api.libm.sin(0.5)), fmt(api.libm.cos(0.5)));
+  ```
+
+  ```text
+  2.71828182845905 2.30258509299405 0.479425538604203 0.877582561890373
+  ```
+
+- **Method:** It calls the scalar `libm` functions that are compiled into the module.
+
+### `statusName`
+
+**In plain words:** Gives the name of a status code. Use it to show an error to a person.
+
+- **Call:** `api.statusName(status)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `status` | `number` | none | A status code. | A whole number |
+
+- **Result:** A `string`: the name of the code.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  console.log(api.statusName(1));
+  console.log(api.statusName(10));
+  ```
+
+  ```text
+  invalid_std_dev
+  not an input
+  ```
+
+- **Method:** It asks the module for the name of the code.
+
+### `version`
+
+**In plain words:** Gives the version of the library as text.
+
+- **Call:** `api.version()`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | (none) |  |  |  |  |
+
+- **Result:** A `string`, for example `0.1.2`.
+- **Errors:** No status error.
+- **Example:**
+
+  ```js
+  console.log(api.version());
+  ```
+
+  ```text
+  0.1.2
+  ```
+
+- **Method:** It asks the module for its version string.
+
 
 ## Errors
 
-A failed call throws `UncertainError`. It has a numeric `status` and a string `statusName`.
+A failed call throws `UncertainError`. It extends `Error`. It has two members:
+
+- `status`: a number, the code.
+- `statusName`: a string, the name of the code.
+
 `STATUS` is a frozen object of the codes:
 
-| Constant | Value | `statusName` |
-|---|---:|---|
-| `OK` | 0 | `ok` |
-| `INVALID_STD_DEV` | 1 | `invalid_std_dev` |
-| `DIMENSION_MISMATCH` | 2 | `dimension_mismatch` |
-| `NON_FINITE_COVARIANCE` | 3 | `non_finite_covariance` |
-| `NOT_SYMMETRIC` | 4 | `not_symmetric` |
-| `NULL_POINTER` | 5 | `null_pointer` |
-| `PANIC` | 6 | `panic` |
-| `UNKNOWN_ERROR` | 7 | `unknown_error` |
-| `NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` |
-| `VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` |
-| `NOT_AN_INPUT` | 10 | see `api.statusName(10)` |
+| Constant | Value | `statusName` | Cause and what to correct |
+|---|---:|---|---|
+| `OK` | 0 | `ok` | Success. It is not thrown. |
+| `INVALID_STD_DEV` | 1 | `invalid_std_dev` | `create` got a negative or NaN `stdDev`. Give 0 or more. |
+| `DIMENSION_MISMATCH` | 2 | `dimension_mismatch` | The covariance table has the wrong size. Make it as wide as `nominals`. |
+| `NON_FINITE_COVARIANCE` | 3 | `non_finite_covariance` | An entry of the covariance table is NaN or infinite. Fix the entry. |
+| `NOT_SYMMETRIC` | 4 | `not_symmetric` | The covariance table is not symmetric. Make entry [i][j] equal to [j][i]. |
+| `NULL_POINTER` | 5 | `null_pointer` | The module got a null pointer. Report this as a fault. |
+| `PANIC` | 6 | `panic` | Reserved: a panic is a trap, so this code does not return. |
+| `UNKNOWN_ERROR` | 7 | `unknown_error` | The core gave an error that the wrapper does not know. Report it. |
+| `NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | The covariance table cannot be a covariance. Correct it. |
+| `VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | All input identities are used. Load the module again. |
+| `NOT_AN_INPUT` | 10 | `not an input` (see `api.statusName(10)`) | A value does not depend on exactly one independent input. |
 
-Argument checks can also throw `TypeError` or `RangeError`.
-A Rust panic is a WebAssembly trap. Load the module again after a trap.
+Argument checks can also throw `TypeError` (a wrong type) or `RangeError` (a number out of range).
+A Rust panic is a WebAssembly trap. Load the module again after a trap, and make new values in the new instance.
+A floating-point domain error, such as `ln` of a negative value, gives NaN or infinity with a success status. It throws nothing.
 
-## Numbers and accuracy
+## Number types
 
-All numbers are IEEE 754 binary64 (`number`). The seed of `monteCarlo` is a number or a bigint.
-Floating-point domain errors can return NaN or infinity with a success status.
-A callback that uses only `+`, `-`, `*` and `/` gives the same bits in JavaScript and Rust when the operation order matches.
-For `exp`, `ln`, `sin` and `cos` in a callback, use `api.libm`. JavaScript `Math` functions do not promise the same bits.
-The repository replays every case of its oracle files under Node and compares the bits with the Rust core.
+- All numbers are IEEE 754 binary64 (`number`, 64 bits). TypeScript has the type `number`.
+- The `seed` of `monteCarlo` is a `number` or a `bigint`. The library reduces it to an unsigned 64-bit whole number.
+- `samples` is a whole number from 0 to 4294967295. The exponent of `powi` is a whole number from -2147483648 to 2147483647.
+- Single precision (`f32`) is not in this language. The fixed-size value `UncertainN` is not in this language.
+- A callback that uses only `+`, `-`, `*` and `/` gives the same bits in JavaScript and Rust when the operation order matches. For `exp`, `ln`, `sin` and `cos` in a callback, use `api.libm`. JavaScript `Math` functions do not promise the same bits.
 
-## Documentation
+## Accuracy
 
-Read the full document at https://github.com/ricemath/ricemath-uncertain/blob/HEAD/docs/wasm.md
+The [validation report](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/validation-report.json) records test results of the Rust core against two references.
+The references are `uncertainties` 3.2.4 and mpmath 1.3.0 derivatives at 50 decimal digits.
+For arithmetic, the largest relative errors are `2.12e-15` and `3.16e-15`, in that order.
+For math functions, they are `9.53e-11` and `9.42e-14`.
+These are results for test cases. They are not bounds for each input.
+The package tests replay every test case under Node and compare the bits with the Rust core.
 
-## Licence
+## Release notes
 
-MIT OR Apache-2.0, at your option. See `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` in the package.
+Newest first. The [full CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md) lists all changes.
+
+- 0.1.1 (2026-12-11): first release of `@ricemath/uncertain` on npm. It has the WebAssembly module, the JavaScript wrapper and the TypeScript declarations. It has the functions of this page: values, arithmetic, math functions, covariance, correlated inputs and the seeded Monte Carlo check.
+- The Rust core under it is version 0.1.1 (first-order propagation with full correlation tracking, and the math functions of one and two values).
+
+## Help
+
+Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).
+
+## Technical notes
+
+- The module is the C library compiled for `wasm32-unknown-unknown`, with no formula of its own. It uses a plain C ABI, without wasm-bindgen. All calculations use the Rust core.
+- Build from a checkout: `cargo build --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm`. Then run `wasm/build-npm.sh`. It copies the module as `ricemath_uncertain_wasm.wasm`, with `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE`, into `wasm/js/`.
+- Names use camelCase after `rm_uncertain_` is removed: `exp_m1` is `expM1`, `ln_1p` is `ln1p`, `std_dev` is `stdDev`, `new` is `create`.
+- The module imports one host function, `env.rm_wasm_host_call(callback, x, n)`. The wrapper keeps a table from callback ids to JavaScript functions, copies the doubles into a new `Float64Array` and removes the entry in a `finally` block. If the callback throws, the host keeps the first thrown value, returns NaN and skips later calls. The wrapper then throws the same value.
+- Raw exports: `memory`, `rm_wasm_alloc`, `rm_wasm_free`, every `rm_uncertain_*` function of the C header, `rm_wasm_monte_carlo`, and `rm_wasm_libm_exp`, `rm_wasm_libm_ln`, `rm_wasm_libm_sin`, `rm_wasm_libm_cos`.
+- `uncertain.d.ts` is written by hand. The gate checks that its names agree with the wrapper. This is a name check, not a TypeScript type check.
+- The gate replays the oracle cases under Node and compares hexadecimal f64 bits with the Rust core. It runs the examples of this page and compares their output with the page. It tests Node and does not test a browser.
+- The npm release uses the workflow `.github/workflows/npm.yml` on a tag `npm-v*`, with npm trusted publishing.
+- Full document: https://github.com/ricemath/ricemath-uncertain/blob/main/docs/wasm.md
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

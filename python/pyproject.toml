@@ -4,8 +4,9 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathuncertain"
-version = "0.1.1"
-description = "Calculate measurement uncertainty and error propagation with correlation tracking and Monte Carlo checks."
+version = "0.1.2"
+description = "Calculate how measurement errors affect the results of your formulas."
+keywords = ["measurement", "uncertainty", "error propagation", "correlation", "Monte Carlo"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
@@ -19,6 +20,10 @@ classifiers = [
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Typing :: Typed",

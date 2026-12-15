@@ -1,0 +1,15 @@
+name = "ricemath_uncertain_tests"
+version = "0.1.2"
+description = "AUnit checks for ricemath_uncertain"
+licenses = "MIT OR Apache-2.0"
+project-files = ["tests.gpr"]
+
+[[depends-on]]
+aunit = "*"
+
+[[actions]]
+type = "test"
+command = ["sh", "-c", "cd ../.. && nice -n 10 gprbuild -P ada/tests/tests.gpr -j2 && target/ada/bin/run_tests"]
+
+[configuration]
+disabled = true

@@ -2,6 +2,7 @@ package main;
 use strict;
 use warnings;
 use Test2::V0;
+use File::Spec;
 use FindBin;
 use Carp                      qw(croak);
 use POSIX                     ();
@@ -9,13 +10,13 @@ use Math::RiceMath::Uncertain qw(Uncertain McResult monte_carlo correlated_value
 
 sub source {
     my ($path) = @_;
-    open my $fh, q{<}, "$FindBin::Bin/../../$path" or croak $!;
+    open my $fh, q{<}, File::Spec->catfile( $FindBin::Bin, 'fixtures', $path ) or croak $!;
     local $/ = undef;
     my $text = <$fh>;
     close $fh;
     return $text;
 }
-my $spec = source("docs/monte-carlo.md");
+my $spec = source("monte-carlo.md");
 
 sub setting {
     my ($key) = @_;
@@ -27,7 +28,8 @@ my $count = 0;
 
 # Given Rust stream pins, when replayed, then integer digits match exactly.
 # Floating summaries use the Rust statistical tolerance: Perl uses host libm.
-my $rust   = source("src/mc.rs");
+# Keep the source snapshot as text so source linters do not scan it as Rust code.
+my $rust   = source("mc.rs.txt");
 my @blocks = $rust =~ /let\s+seed\s*=\s*([\d_]+)(?:u64|_u64);(.*?)(?=\n[ ]{8}\})/xsg;
 while (@blocks) {
     my ( $seed, $block ) = splice @blocks, 0, 2;

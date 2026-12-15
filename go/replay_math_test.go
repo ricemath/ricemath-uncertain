@@ -29,13 +29,13 @@ type mathReplay struct {
 	undefined int
 }
 
-func loadMath(t *testing.T, route string) ([]fixture.Case, map[string]any, []map[string]any) {
+func loadMath(t *testing.T, route string) (cases []fixture.Case, header map[string]any, rows []map[string]any) {
 	t.Helper()
 	cases, err := fixture.ReadCases(repoPath(t, "tools/oracle/cases_math.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	header, rows, err := fixture.ReadJSONL("testdata/fixtures/math_" + route + ".jsonl")
+	header, rows, err = fixture.ReadJSONL("testdata/fixtures/math_" + route + ".jsonl")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,13 +45,13 @@ func loadMath(t *testing.T, route string) ([]fixture.Case, map[string]any, []map
 	return cases, header, rows
 }
 
-func (r *mathReplay) fail(c fixture.Case, component, format string, args ...any) {
+func (r *mathReplay) fail(c *fixture.Case, component, format string, args ...any) {
 	r.failures = append(r.failures, fmt.Sprintf("route %s case %d function %s component %s: ",
 		r.route, c.ID, c.Function, component)+fmt.Sprintf(format, args...))
 }
 
 // check applies the rule of tests/replay_math.rs to one component.
-func (r *mathReplay) check(c fixture.Case, index int, actual float64, raw any) {
+func (r *mathReplay) check(c *fixture.Case, index int, actual float64, raw any) {
 	name := mathComponents[index]
 	expected, err := fixture.Number(raw)
 	if err != nil {
@@ -78,7 +78,7 @@ func (r *mathReplay) check(c fixture.Case, index int, actual float64, raw any) {
 }
 
 // skips returns the explicit annotations of a route X row; route O has none.
-func (r *mathReplay) skips(c fixture.Case, row map[string]any) map[string]any {
+func (r *mathReplay) skips(c *fixture.Case, row map[string]any) map[string]any {
 	if r.route != "x" {
 		return nil
 	}
@@ -94,7 +94,7 @@ func (r *mathReplay) skips(c fixture.Case, row map[string]any) map[string]any {
 	return skips
 }
 
-func (r *mathReplay) replayCase(t *testing.T, c fixture.Case, row map[string]any) {
+func (r *mathReplay) replayCase(t *testing.T, c *fixture.Case, row map[string]any) {
 	t.Helper()
 	if id, err := fixture.Number(row["id"]); err != nil || id != float64(c.ID) {
 		r.fail(c, "id", "mismatched row id %v", row["id"])
@@ -131,7 +131,7 @@ func (r *mathReplay) replayCase(t *testing.T, c fixture.Case, row map[string]any
 }
 
 // derivatives evaluates the case on independent unit inputs.
-func (r *mathReplay) derivatives(t *testing.T, c fixture.Case, row, skips map[string]any) {
+func (r *mathReplay) derivatives(t *testing.T, c *fixture.Case, row, skips map[string]any) {
 	t.Helper()
 	independent := make([]Uncertain, len(c.Nominals))
 	for j, nominal := range c.Nominals {
@@ -162,8 +162,8 @@ func (r *mathReplay) derivatives(t *testing.T, c fixture.Case, row, skips map[st
 func runMath(t *testing.T, route string, cases []fixture.Case, header map[string]any, rows []map[string]any) *mathReplay {
 	t.Helper()
 	r := &mathReplay{route: route, header: header}
-	for i, c := range cases {
-		r.replayCase(t, c, rows[i])
+	for i := range cases {
+		r.replayCase(t, &cases[i], rows[i])
 	}
 	return r
 }
@@ -171,7 +171,8 @@ func runMath(t *testing.T, route string, cases []fixture.Case, header map[string
 func replayMath(t *testing.T, route string) *mathReplay {
 	t.Helper()
 	cases, header, rows := loadMath(t, route)
-	for _, c := range cases {
+	for i := range cases {
+		c := &cases[i]
 		if tolerance := fixture.Tolerance(header, c.Function); !(tolerance > 0 && tolerance < 1) {
 			t.Fatalf("route %s case %d: invalid header tolerance %g", route, c.ID, tolerance)
 		}

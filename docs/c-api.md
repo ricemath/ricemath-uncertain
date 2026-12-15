@@ -1,16 +1,23 @@
-# C library
+# ricemath-uncertain, for C
 
-The C library is a thin layer over the Rust crate. It has no formula of its own:
-all calculations use the crate's first-order propagation with full correlation
-tracking. The C99 header is `capi/include/ricemath_uncertain.h`.
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#java) | [Ada (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#ada) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb)
 
-## Build and link on Linux
+`ricemath-uncertain` finds how big the error in an answer is, when the inputs are measured values with small errors. Each number has a best guess and an uncertainty. The library follows the uncertainty through each step of your formula. For example, a room is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. The floor area is 12.00 square metres, and the area is uncertain by about 0.07 square metres. The library keeps track of inputs that you use twice, so the answer stays correct. The C library is a thin layer over the Rust crate. It has no formula of its own. The header `capi/include/ricemath_uncertain.h` is C99. The header also works in C++.
 
-From the repository root, build the static and shared libraries:
+## Install
+
+The C library is in this repository. It is not in a package registry. Build it from a checkout of the repository, with Rust 1.85 or later and a C compiler.
 
 ```sh
+git clone https://github.com/ricemath/ricemath-uncertain
+cd ricemath-uncertain
 cargo build --release -p ricemath-uncertain-capi
 ```
+
+- Output: the static library `target/release/libricemath_uncertain_capi.a` and the shared library `target/release/libricemath_uncertain_capi.so`.
+- Platform: the steps here are for Linux. The same library is tested on macOS, Windows and Linux on ARM.
+- Language: C99 or C++11 and later.
+- Import line: `#include "ricemath_uncertain.h"`, with `-I capi/include`.
 
 Compile and link a program with the static library:
 
@@ -26,100 +33,63 @@ cc -std=c99 -I capi/include prog.c -L target/release -lricemath_uncertain_capi -
 LD_LIBRARY_PATH=target/release ./prog
 ```
 
-## Calls and ownership
+## Quick start
 
-Names follow `rm_uncertain_<name>`, using the Rust method name for methods.
-Arithmetic uses `add`, `sub`, `mul`, `div` and `neg`; the header lists every call.
-`new` creates an independent input from a nominal value and standard deviation;
-`exact` creates a value with zero uncertainty. `derivative(value, input, out)`
-writes the derivative of `value` with respect to a one-input `input` (status 10 otherwise). `correlated_values` takes `n`
-nominals and a row-major `n * n` covariance matrix, then writes `n` handles.
-`covariance_matrix` takes `n` handles (`rm_uncertain *const *`) and writes the
-row-major `n * n` covariance matrix; null `values`, null `out` or a null element
-give status 5.
+This program finds the area of a room from two measured sides. It gets a result:
 
-A handle is an opaque `rm_uncertain *`, owned by the caller. Free every returned
-handle exactly once with `rm_uncertain_free`. Do not use a freed handle. A clone
-is separately owned and keeps the correlations of the original; constructing a
-new independent input does not retain them. Each arithmetic or math result is
-also a new owned handle.
+<!-- program -->
+```c
+#include <stdio.h>
+#include "ricemath_uncertain.h"
 
-Most calls return an `int32_t` status and write their result through the last
-argument. Check the status before using the result. Outputs are written only on
-success; errors and caught panics leave every output unchanged. Input reads
-finish before output writes. An output may replace an input pointer variable,
-but retain the original handle so that it can still be freed.
+int main(void) {
+    rm_uncertain *length, *width, *area;
+    double nominal, std_dev;
+    if (rm_uncertain_new(4.00, 0.02, &length) != RM_UNCERTAIN_OK) return 1;
+    if (rm_uncertain_new(3.00, 0.01, &width) != RM_UNCERTAIN_OK) return 1;
+    if (rm_uncertain_mul(length, width, &area) != RM_UNCERTAIN_OK) return 1;
+    rm_uncertain_nominal(area, &nominal);
+    rm_uncertain_std_dev(area, &std_dev);
+    printf("area: %g +/- %g\n", nominal, std_dev);
+    rm_uncertain_free(length);
+    rm_uncertain_free(width);
+    rm_uncertain_free(area);
+    return 0;
+}
+```
 
-## Status codes
+Printed result:
 
-| Constant | Value | `rm_uncertain_status_name` | Meaning |
-|---|---:|---|---|
-| `RM_UNCERTAIN_OK` | 0 | `ok` | Success |
-| `RM_UNCERTAIN_INVALID_STD_DEV` | 1 | `invalid_std_dev` | Negative or NaN standard deviation |
-| `RM_UNCERTAIN_DIMENSION_MISMATCH` | 2 | `dimension_mismatch` | Covariance dimensions differ or are too large |
-| `RM_UNCERTAIN_NON_FINITE_COVARIANCE` | 3 | `non_finite_covariance` | Nonfinite covariance entry |
-| `RM_UNCERTAIN_NOT_SYMMETRIC` | 4 | `not_symmetric` | Asymmetric covariance matrix |
-| `RM_UNCERTAIN_NULL_POINTER` | 5 | `null_pointer` | Null input or output pointer |
-| `RM_UNCERTAIN_PANIC` | 6 | `panic` | A Rust unwinding panic was caught |
-| `RM_UNCERTAIN_UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error |
-| `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix |
-| `RM_UNCERTAIN_VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted |
-| `RM_UNCERTAIN_NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input |
+```text
+area: 12 +/- 0.072111
+```
 
-`rm_uncertain_status_name` returns `unknown` for an unrecognized status code.
-That function and `rm_uncertain_version` return immutable, NUL-terminated strings
-valid for the library's lifetime. Do not free these strings.
+This program shows an error. A standard deviation cannot be negative:
 
-## Monte Carlo mode
+<!-- program -->
+```c
+#include <stdio.h>
+#include "ricemath_uncertain.h"
 
-`rm_uncertain_monte_carlo(inputs, n, f, user_data, samples, seed, out)` runs the
-core Monte Carlo method. `rm_uncertain_mc_fn` is a callback returning `double`,
-with arguments `const double *x`, `size_t n` and `void *user_data`.
-`rm_uncertain_mc_result` contains `double mean`, `std_dev`, `low` (2.5 % quantile),
-`high` (97.5 % quantile), then `size_t samples`.
+int main(void) {
+    rm_uncertain *x = NULL;
+    int32_t status = rm_uncertain_new(1.0, -0.5, &x);
+    if (status != RM_UNCERTAIN_OK) {
+        printf("status: %d %s\n", (int)status, rm_uncertain_status_name(status));
+        return 0;
+    }
+    rm_uncertain_free(x);
+    return 0;
+}
+```
 
-Null `inputs`, `f` or `out` gives status 5, even for `n == 0`, before checking
-whether `n` exceeds `isize::MAX / sizeof(rm_uncertain *)` (status 2).
-A null input element gives status 5. Errors leave `out` unchanged.
-Zero samples or a covariance matrix that cannot be factored gives NaN fields
-with status 0, without calling `f`. Otherwise `f` runs exactly `samples` times,
-on the calling thread, one call at a time. `x` points to `n` doubles and is valid
-only during the call. The callback must not unwind and may call other functions
-of this library. The library passes `user_data` unchanged and never reads it.
+Printed result:
 
-The method, generator and seed rule are described in [Monte Carlo mode](monte-carlo.md):
-the same seed gives the same bits on every platform for the same inputs and callback.
+```text
+status: 1 invalid_std_dev
+```
 
-## Pointer, panic and thread rules
-
-Null input or output pointers return `RM_UNCERTAIN_NULL_POINTER`, including for
-`correlated_values` with `n == 0`. The exception is `rm_uncertain_free(NULL)`,
-which does nothing. A non-null pointer must be valid: input handles must be live,
-arrays must be aligned and readable for the stated sizes, and outputs must be
-aligned and writable for the result. The library cannot validate arbitrary
-non-null pointers.
-
-Core calls catch unwinding Rust panics and return `RM_UNCERTAIN_PANIC` without
-writing outputs. `rm_uncertain_free` catches unwinding panics but returns no
-status. Failed allocation stops the process; an abort cannot be caught.
-Floating-point domain errors can produce NaN or infinity with a success status.
-An undefined derivative, such as `sqrt` at zero for an uncertain input, gives a
-NaN standard deviation (design point U4 in `PLAN.md`). An exact value has no
-input derivatives and therefore zero uncertainty, as described in
-`docs/derivatives.md`. Correlation is NaN if either standard deviation is zero.
-
-Calls may run concurrently, including reads of the same handle. The only global
-state is the core's atomic input identity counter. Synchronize freeing a handle
-with all uses of that handle, and synchronize writes to shared output storage.
-
-## Example
-
-`capi/examples/example.c` constructs correlated inputs, prints the nominal value
-and standard deviation of four results, prints the correlation of the product
-and ratio, then demonstrates an invalid standard deviation. It checks successful
-calls and frees all handles. Compile it with either command above, replacing
-`prog.c` with `capi/examples/example.c`. The gate compiles and runs both forms and
-compares their output with this block:
+The program `capi/examples/example.c` makes correlated inputs and prints four results and a correlation. Compile it with either command above, and replace `prog.c` with `capi/examples/example.c`. The gate compiles and runs both forms and compares their output with this block:
 
 <!-- expected output of capi/examples/example.c -->
 ```text
@@ -131,6 +101,2575 @@ correlation: -0.13506960331637
 status: 1 invalid_std_dev
 ```
 
-## Not yet exposed
+## Functions
 
-The C library does not yet expose the fixed-size type `UncertainN` or a `no_std` build for microcontrollers.
+Names follow `rm_uncertain_<name>`, and the header lists every call. This section tells how a handle works. Then it gives one section for each function.
+
+- A handle is an opaque `rm_uncertain *`. It holds a value and its correlation data. The caller owns every handle that a call returns.
+- Free each returned handle exactly once with `rm_uncertain_free`. Do not use a freed handle.
+- Most calls return an `int32_t` status and write their result through the last argument. Check the status before you use the result.
+- A call writes its outputs only on success. An error or a caught panic leaves every output unchanged.
+- A null input or output pointer gives status 5. The one exception is `rm_uncertain_free(NULL)`, which does nothing. A non-null pointer must be valid: the library cannot check it.
+- An output pointer may point to the variable of an input handle. Keep the original handle, so that you can still free it.
+- A clone has its own owner and keeps the correlations of the original. A new independent input from `rm_uncertain_new` has none.
+- Calls may run at the same time, including reads of the same handle. Do not free a handle while another thread uses it. Do not write to shared output storage from two threads.
+- Angles are in radians. A math domain error, such as `rm_uncertain_ln` of a negative value, gives NaN or infinity with status 0.
+- An exact value has no input derivatives, so its uncertainty is zero. Where a derivative is not defined, such as `sqrt` at zero for an uncertain input, the standard deviation is NaN.
+
+Index:
+
+| Function | In short |
+|---|---|
+| [`rm_uncertain_new`](#rm_uncertain_new) | Independent input. |
+| [`rm_uncertain_exact`](#rm_uncertain_exact) | Value with zero uncertainty. |
+| [`rm_uncertain_free`](#rm_uncertain_free) | Frees one owned handle; null does nothing. |
+| [`rm_uncertain_clone`](#rm_uncertain_clone) | Clone retaining correlations. |
+| [`rm_uncertain_neg`](#rm_uncertain_neg) | Negates a value. |
+| [`rm_uncertain_exp`](#rm_uncertain_exp) | Natural exponential. |
+| [`rm_uncertain_exp2`](#rm_uncertain_exp2) | Base-two exponential. |
+| [`rm_uncertain_exp_m1`](#rm_uncertain_exp_m1) | exp(x) minus one. |
+| [`rm_uncertain_ln`](#rm_uncertain_ln) | Natural logarithm. |
+| [`rm_uncertain_ln_1p`](#rm_uncertain_ln_1p) | Natural log of one plus x. |
+| [`rm_uncertain_log10`](#rm_uncertain_log10) | Base-ten logarithm. |
+| [`rm_uncertain_log2`](#rm_uncertain_log2) | Base-two logarithm. |
+| [`rm_uncertain_sqrt`](#rm_uncertain_sqrt) | Square root. |
+| [`rm_uncertain_cbrt`](#rm_uncertain_cbrt) | Cube root. |
+| [`rm_uncertain_sin`](#rm_uncertain_sin) | Sine. |
+| [`rm_uncertain_cos`](#rm_uncertain_cos) | Cosine. |
+| [`rm_uncertain_tan`](#rm_uncertain_tan) | Tangent. |
+| [`rm_uncertain_asin`](#rm_uncertain_asin) | Inverse sine. |
+| [`rm_uncertain_acos`](#rm_uncertain_acos) | Inverse cosine. |
+| [`rm_uncertain_atan`](#rm_uncertain_atan) | Inverse tangent. |
+| [`rm_uncertain_sinh`](#rm_uncertain_sinh) | Hyperbolic sine. |
+| [`rm_uncertain_cosh`](#rm_uncertain_cosh) | Hyperbolic cosine. |
+| [`rm_uncertain_tanh`](#rm_uncertain_tanh) | Hyperbolic tangent. |
+| [`rm_uncertain_asinh`](#rm_uncertain_asinh) | Inverse hyperbolic sine. |
+| [`rm_uncertain_acosh`](#rm_uncertain_acosh) | Inverse hyperbolic cosine. |
+| [`rm_uncertain_atanh`](#rm_uncertain_atanh) | Inverse hyperbolic tangent. |
+| [`rm_uncertain_abs`](#rm_uncertain_abs) | Absolute value. |
+| [`rm_uncertain_erf`](#rm_uncertain_erf) | Error function. |
+| [`rm_uncertain_erfc`](#rm_uncertain_erfc) | Complementary error function. |
+| [`rm_uncertain_gamma`](#rm_uncertain_gamma) | Gamma function. |
+| [`rm_uncertain_add`](#rm_uncertain_add) | Adds values. |
+| [`rm_uncertain_sub`](#rm_uncertain_sub) | Subtracts b from a. |
+| [`rm_uncertain_mul`](#rm_uncertain_mul) | Multiplies values. |
+| [`rm_uncertain_div`](#rm_uncertain_div) | Divides a by b. |
+| [`rm_uncertain_pow`](#rm_uncertain_pow) | Uncertain power. |
+| [`rm_uncertain_atan2`](#rm_uncertain_atan2) | atan2(a, b). |
+| [`rm_uncertain_hypot`](#rm_uncertain_hypot) | Hypotenuse. |
+| [`rm_uncertain_log`](#rm_uncertain_log) | Logarithm in base. |
+| [`rm_uncertain_powf`](#rm_uncertain_powf) | Real power. |
+| [`rm_uncertain_powi`](#rm_uncertain_powi) | Integer power. |
+| [`rm_uncertain_nominal`](#rm_uncertain_nominal) | Nominal value. |
+| [`rm_uncertain_std_dev`](#rm_uncertain_std_dev) | Standard deviation. |
+| [`rm_uncertain_variance`](#rm_uncertain_variance) | Variance. |
+| [`rm_uncertain_derivative`](#rm_uncertain_derivative) | d value / d input; input needs exactly one independent input, else status 10. |
+| [`rm_uncertain_covariance`](#rm_uncertain_covariance) | Covariance. |
+| [`rm_uncertain_correlation`](#rm_uncertain_correlation) | Correlation; NaN for zero deviation. |
+| [`rm_uncertain_covariance_matrix`](#rm_uncertain_covariance_matrix) |  |
+| [`rm_uncertain_correlated_values`](#rm_uncertain_correlated_values) | Writes the row-major n*n covariance matrix of n values to out. |
+| [`rm_uncertain_monte_carlo`](#rm_uncertain_monte_carlo) |  |
+| [`rm_uncertain_status_name`](#rm_uncertain_status_name) | Status text, or "unknown". |
+| [`rm_uncertain_version`](#rm_uncertain_version) | Core version text. |
+
+Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+
+Use a loop over the single-value calls. The fixed-size type `UncertainN` and single precision (`f32`) are not in the C library.
+
+### `rm_uncertain_new`
+
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_new(double nominal, double std_dev, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominal` | `double` | any | the best guess | any finite or non-finite `double` |
+| `std_dev` | `double` | same as `nominal` | the standard deviation | zero or more, not NaN |
+| `out` | `rm_uncertain **` | - | receives the new handle | not null |
+
+**Result:** A new handle in `*out`. It is independent of all other handles. You own it.
+
+**Errors:**
+
+- `RM_UNCERTAIN_INVALID_STD_DEV` (1): `std_dev` is negative or NaN. Pass zero or a positive number.
+- `RM_UNCERTAIN_VAR_ID_EXHAUSTED` (9): the library has no free input identity. Restart the program.
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *y;
+rm_uncertain_new(10.0, 0.5, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+10 0.5
+```
+
+**Method:** It stores the value and gives it a new identity with derivative 1.
+
+### `rm_uncertain_exact`
+
+**In plain words:** Makes a constant for a fixed-size calculation.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_exact(double value, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `double` | any | the exact value | any `double` |
+| `out` | `rm_uncertain **` | - | receives the new handle | not null |
+
+**Result:** A new handle in `*out` with standard deviation zero. You own it.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *y;
+rm_uncertain_exact(2.5, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2.5 0
+```
+
+**Method:** It stores the value with no input identity, so every derivative is zero.
+
+### `rm_uncertain_free`
+
+**In plain words:** Gives back the memory of one handle.
+
+**Call:**
+
+```c
+void rm_uncertain_free(rm_uncertain *x);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `rm_uncertain *` | - | the handle to free | a handle that you own and have not freed, or null |
+
+**Result:** Nothing. The function returns `void`.
+
+**Errors:**
+
+- It gives no status. Null does nothing. A caught panic is ignored. Do not free a handle twice, and do not use it after you free it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x;
+rm_uncertain_new(1.0, 0.1, &x);
+rm_uncertain_free(x);
+rm_uncertain_free(NULL);
+printf("freed\n");
+```
+
+Printed result:
+
+```text
+freed
+```
+
+**Method:** It drops the owned value, and the memory of its correlation data.
+
+### `rm_uncertain_clone`
+
+**In plain words:** Makes a second handle for the same value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_clone(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | - | the handle to copy | live, not null |
+| `out` | `rm_uncertain **` | - | receives the copy | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlations of `x`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+double c;
+rm_uncertain_new(3.0, 0.2, &x);
+rm_uncertain_clone(x, &y);
+rm_uncertain_correlation(x, y, &c);
+printf("%g\n", c);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+1
+```
+
+**Method:** It copies the value and its derivatives with the same input identities.
+
+### `rm_uncertain_neg`
+
+**In plain words:** Changes the sign of a value. Use it for the opposite of a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_neg(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(3.0, 0.1, &x);
+rm_uncertain_neg(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+-3 0.1
+```
+
+**Method:** It negates the nominal value and the derivatives, so the standard deviation stays the same.
+
+### `rm_uncertain_exp`
+
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_exp(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(1.0, 0.1, &x);
+rm_uncertain_exp(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2.71828 0.271828
+```
+
+**Method:** It applies natural exponential to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_exp2`
+
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_exp2(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(3.0, 0.1, &x);
+rm_uncertain_exp2(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+8 0.554518
+```
+
+**Method:** It applies base-two exponential to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_exp_m1`
+
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_exp_m1(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_exp_m1(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.648721 0.164872
+```
+
+**Method:** It applies exp(x) minus one to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_ln`
+
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_ln(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | more than 0 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(2.0, 0.1, &x);
+rm_uncertain_ln(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.693147 0.05
+```
+
+**Method:** It applies natural logarithm to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_ln_1p`
+
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_ln_1p(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | more than -1 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_ln_1p(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.405465 0.0666667
+```
+
+**Method:** It applies natural log of one plus x to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_log10`
+
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_log10(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | more than 0 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(100.0, 0.1, &x);
+rm_uncertain_log10(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2 0.000434294
+```
+
+**Method:** It applies base-ten logarithm to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_log2`
+
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_log2(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | more than 0 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(8.0, 0.1, &x);
+rm_uncertain_log2(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+3 0.0180337
+```
+
+**Method:** It applies base-two logarithm to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_sqrt`
+
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_sqrt(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | 0 or more (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(4.0, 0.1, &x);
+rm_uncertain_sqrt(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2 0.025
+```
+
+**Method:** It applies square root to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_cbrt`
+
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_cbrt(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(27.0, 0.1, &x);
+rm_uncertain_cbrt(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+3 0.0037037
+```
+
+**Method:** It applies cube root to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_sin`
+
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_sin(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | radians | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_sin(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.479426 0.0877583
+```
+
+**Method:** It applies sine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_cos`
+
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_cos(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | radians | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_cos(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.877583 0.0479426
+```
+
+**Method:** It applies cosine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_tan`
+
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_tan(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | radians | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_tan(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.546302 0.129845
+```
+
+**Method:** It applies tangent to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_asin`
+
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_asin(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | -1 to 1 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_asin(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.523599 0.11547
+```
+
+**Method:** It applies inverse sine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_acos`
+
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_acos(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | -1 to 1 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_acos(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+1.0472 0.11547
+```
+
+**Method:** It applies inverse cosine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_atan`
+
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_atan(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_atan(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.463648 0.08
+```
+
+**Method:** It applies inverse tangent to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_sinh`
+
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_sinh(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(1.0, 0.1, &x);
+rm_uncertain_sinh(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+1.1752 0.154308
+```
+
+**Method:** It applies hyperbolic sine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_cosh`
+
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_cosh(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(1.0, 0.1, &x);
+rm_uncertain_cosh(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+1.54308 0.11752
+```
+
+**Method:** It applies hyperbolic cosine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_tanh`
+
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_tanh(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(1.0, 0.1, &x);
+rm_uncertain_tanh(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.761594 0.0419974
+```
+
+**Method:** It applies hyperbolic tangent to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_asinh`
+
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_asinh(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(1.0, 0.1, &x);
+rm_uncertain_asinh(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.881374 0.0707107
+```
+
+**Method:** It applies inverse hyperbolic sine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_acosh`
+
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_acosh(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | 1 or more (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(2.0, 0.1, &x);
+rm_uncertain_acosh(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+1.31696 0.057735
+```
+
+**Method:** It applies inverse hyperbolic cosine to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_atanh`
+
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_atanh(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | more than -1 and less than 1 (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_atanh(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.549306 0.133333
+```
+
+**Method:** It applies inverse hyperbolic tangent to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_abs`
+
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_abs(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(-3.0, 0.1, &x);
+rm_uncertain_abs(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+3 0.1
+```
+
+**Method:** It applies absolute value to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_erf`
+
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_erf(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_erf(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.5205 0.0878783
+```
+
+**Method:** It applies error function to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_erfc`
+
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_erfc(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(0.5, 0.1, &x);
+rm_uncertain_erfc(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.4795 0.0878783
+```
+
+**Method:** It applies complementary error function to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_gamma`
+
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_gamma(const rm_uncertain *x, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | not 0 or a negative whole number (outside this range the result is NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out` with the nominal value and the standard deviation of the result. You own it. Angles are in radians.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(3.0, 0.1, &x);
+rm_uncertain_gamma(x, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2 0.184557
+```
+
+**Method:** It applies gamma function to the nominal value. It multiplies the standard deviation by the absolute derivative of the function.
+
+### `rm_uncertain_add`
+
+**In plain words:** Adds two values. Use it to add two measured values.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_add(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | same as `a` | the second value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(4.0, 0.1, &a);
+rm_uncertain_new(2.0, 0.2, &b);
+rm_uncertain_add(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+6 0.223607
+```
+
+**Method:** It adds the nominal values and the derivatives. Shared inputs cancel or add as the derivatives say.
+
+### `rm_uncertain_sub`
+
+**In plain words:** Subtracts b from a. Use it to find a difference of two measured values.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_sub(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | same as `a` | the second value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(4.0, 0.1, &a);
+rm_uncertain_new(2.0, 0.2, &b);
+rm_uncertain_sub(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2 0.223607
+```
+
+**Method:** It subtracts the nominal values and the derivatives.
+
+### `rm_uncertain_mul`
+
+**In plain words:** Multiplies two values. Use it for an area or a product of measured values.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_mul(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | same as `a` | the second value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(4.0, 0.1, &a);
+rm_uncertain_new(2.0, 0.2, &b);
+rm_uncertain_mul(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+8 0.824621
+```
+
+**Method:** It uses the product rule: the derivative is a times the derivative of b plus b times the derivative of a.
+
+### `rm_uncertain_div`
+
+**In plain words:** Divides a by b. Use it for a ratio of measured values.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_div(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | same as `a` | the second value | not zero for a finite result |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(4.0, 0.1, &a);
+rm_uncertain_new(2.0, 0.2, &b);
+rm_uncertain_div(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2 0.206155
+```
+
+**Method:** It uses the quotient rule. The nominal value of b should not be zero (the result is then NaN or infinite, with status 0).
+
+### `rm_uncertain_pow`
+
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_pow(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | no unit | the second value | uses `a` more than 0 for a real result |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(2.0, 0.1, &a);
+rm_uncertain_new(3.0, 0.2, &b);
+rm_uncertain_pow(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+8 1.634
+```
+
+**Method:** It uses the derivatives of a to the power b with respect to a and b.
+
+### `rm_uncertain_atan2`
+
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_atan2(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | same as `a` | the second value | not both zero |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(3.0, 0.1, &a);
+rm_uncertain_new(4.0, 0.2, &b);
+rm_uncertain_atan2(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.643501 0.0288444
+```
+
+**Method:** It uses the partial derivatives of the two-argument arc tangent. `a` is the y coordinate and `b` is the x coordinate. The result is in radians.
+
+### `rm_uncertain_hypot`
+
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_hypot(const rm_uncertain *a, const rm_uncertain *b, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | same as `a` | the second value | any value |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it. It keeps the correlation of `a` and `b`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *a, *b, *y;
+rm_uncertain_new(3.0, 0.1, &a);
+rm_uncertain_new(4.0, 0.2, &b);
+rm_uncertain_hypot(a, b, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(a);
+rm_uncertain_free(b);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+5 0.17088
+```
+
+**Method:** It uses the partial derivatives of the square root of the sum of squares.
+
+### `rm_uncertain_log`
+
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_log(const rm_uncertain *x, double base, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | live, not null |
+| `base` | `double` | no unit | the base | more than 0 and not 1 (else NaN or infinite, with status 0) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(8.0, 0.1, &x);
+rm_uncertain_log(x, 2.0, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+3 0.0180337
+```
+
+**Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
+
+### `rm_uncertain_powf`
+
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_powf(const rm_uncertain *x, double exponent, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | live, not null |
+| `exponent` | `double` | no unit | the exponent | any `double` (a negative value with a non-whole exponent gives NaN) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(4.0, 0.1, &x);
+rm_uncertain_powf(x, 0.5, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+2 0.025
+```
+
+**Method:** It uses the derivative n times x to the power n-1.
+
+### `rm_uncertain_powi`
+
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_powi(const rm_uncertain *x, int32_t exponent, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | live, not null |
+| `exponent` | `int32_t` | no unit | the exponent | any `int32_t` (zero to a negative power gives infinity) |
+| `out` | `rm_uncertain **` | - | receives the result | not null |
+
+**Result:** A new handle in `*out`. You own it.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+rm_uncertain_new(2.0, 0.1, &x);
+rm_uncertain_powi(x, 3, &y);
+double v, s;
+rm_uncertain_nominal(y, &v);
+rm_uncertain_std_dev(y, &s);
+printf("%g %g\n", v, s);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+8 1.2
+```
+
+**Method:** It multiplies the standard deviation by the absolute value of n times x to the power n-1.
+
+### `rm_uncertain_nominal`
+
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_nominal(const rm_uncertain *x, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | live, not null |
+| `out` | `double *` | same as the value | nominal value | not null |
+
+**Result:** The nominal value in `*out`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x;
+double r;
+rm_uncertain_new(10.0, 0.5, &x);
+rm_uncertain_nominal(x, &r);
+printf("%g\n", r);
+rm_uncertain_free(x);
+```
+
+Printed result:
+
+```text
+10
+```
+
+**Method:** It reads the stored nominal value.
+
+### `rm_uncertain_std_dev`
+
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_std_dev(const rm_uncertain *x, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | live, not null |
+| `out` | `double *` | same as the value | standard deviation | not null |
+
+**Result:** The standard deviation in `*out`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x;
+double r;
+rm_uncertain_new(10.0, 0.5, &x);
+rm_uncertain_std_dev(x, &r);
+printf("%g\n", r);
+rm_uncertain_free(x);
+```
+
+Printed result:
+
+```text
+0.5
+```
+
+**Method:** It takes the square root of the variance.
+
+### `rm_uncertain_variance`
+
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_variance(const rm_uncertain *x, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `const rm_uncertain *` | any | the value | live, not null |
+| `out` | `double *` | unit of the value, squared | variance | not null |
+
+**Result:** The variance in `*out`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x;
+double r;
+rm_uncertain_new(10.0, 0.5, &x);
+rm_uncertain_variance(x, &r);
+printf("%g\n", r);
+rm_uncertain_free(x);
+```
+
+Printed result:
+
+```text
+0.25
+```
+
+**Method:** It sums, over the inputs, the squared derivative times the input variance.
+
+### `rm_uncertain_derivative`
+
+**In plain words:** Tells how fast a result changes when one input changes.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_derivative(const rm_uncertain *value, const rm_uncertain *input, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `const rm_uncertain *` | any | the result to study | live, not null |
+| `input` | `const rm_uncertain *` | any | the input to differentiate by | must depend on exactly one independent input |
+| `out` | `double *` | unit of `value` per unit of `input` | receives the derivative | not null |
+
+**Result:** The derivative of `value` with respect to `input`, in `*out`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NOT_AN_INPUT` (10): `input` does not depend on exactly one independent input. Pass a handle from `rm_uncertain_new`.
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+double d;
+rm_uncertain_new(3.0, 0.1, &x);
+rm_uncertain_mul(x, x, &y);
+rm_uncertain_derivative(y, x, &d);
+printf("%g\n", d);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+6
+```
+
+**Method:** It reads the stored derivative of `value` for the identity of `input`.
+
+### `rm_uncertain_covariance`
+
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_covariance(const rm_uncertain *a, const rm_uncertain *b, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | any | the second value | live, not null |
+| `out` | `double *` | unit of `a` times unit of `b` | receives the covariance | not null |
+
+**Result:** The covariance in `*out`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+double r;
+rm_uncertain_new(3.0, 0.1, &x);
+rm_uncertain_mul(x, x, &y);
+rm_uncertain_covariance(x, y, &r);
+printf("%g\n", r);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+0.06
+```
+
+**Method:** It sums, over the shared inputs, the two derivatives times the input variance.
+
+### `rm_uncertain_correlation`
+
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_correlation(const rm_uncertain *a, const rm_uncertain *b, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the first value | live, not null |
+| `b` | `const rm_uncertain *` | any | the second value | live, not null |
+| `out` | `double *` | no unit | receives the correlation | not null |
+
+**Result:** The correlation in `*out`. It is NaN if either standard deviation is zero.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x, *y;
+double r;
+rm_uncertain_new(3.0, 0.1, &x);
+rm_uncertain_mul(x, x, &y);
+rm_uncertain_correlation(x, y, &r);
+printf("%g\n", r);
+rm_uncertain_free(x);
+rm_uncertain_free(y);
+```
+
+Printed result:
+
+```text
+1
+```
+
+**Method:** It divides the covariance by the product of the two standard deviations.
+
+### `rm_uncertain_covariance_matrix`
+
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_covariance_matrix(rm_uncertain *const *values, size_t n, double *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `rm_uncertain *const *` | any | array of `n` handles | not null, no null element |
+| `n` | `size_t` | count | number of handles | any; `n` too large gives status 2 |
+| `out` | `double *` | unit of row times unit of column | receives `n * n` numbers, row by row | room for `n * n` doubles, not null |
+
+**Result:** The `n * n` covariance matrix in `out`, row-major.
+
+**Errors:**
+
+- `RM_UNCERTAIN_DIMENSION_MISMATCH` (2): `n * n` is too large. Use a smaller `n`.
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output. A null element also gives this status.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *v[2];
+double m[4];
+rm_uncertain_new(1.0, 0.1, &v[0]);
+rm_uncertain_new(2.0, 0.2, &v[1]);
+rm_uncertain_covariance_matrix(v, 2, m);
+printf("%g %g\n%g %g\n", m[0], m[1], m[2], m[3]);
+rm_uncertain_free(v[0]);
+rm_uncertain_free(v[1]);
+```
+
+Printed result:
+
+```text
+0.01 0
+0 0.04
+```
+
+**Method:** It finds the covariance of each pair.
+
+### `rm_uncertain_correlated_values`
+
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_correlated_values(const double *nominals, const double *cov, size_t n, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `nominals` | `const double *` | any | the `n` best guesses | not null |
+| `cov` | `const double *` | unit products | `n * n` covariances, row by row | symmetric, finite, positive semidefinite, not null |
+| `n` | `size_t` | count | number of values | any |
+| `out` | `rm_uncertain **` | - | array of `n` slots for the new handles | not null |
+
+**Result:** `n` new handles in `out[0]` to `out[n-1]`. You own each one and must free each one.
+
+**Errors:**
+
+- `RM_UNCERTAIN_DIMENSION_MISMATCH` (2): the sizes do not fit. Check `n`.
+- `RM_UNCERTAIN_NON_FINITE_COVARIANCE` (3): an entry is NaN or infinite. Correct the matrix.
+- `RM_UNCERTAIN_NOT_SYMMETRIC` (4): the matrix is not symmetric. Make `cov[i][j]` equal `cov[j][i]`.
+- `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` (8): the matrix has a negative spread. Correct the matrix.
+- `RM_UNCERTAIN_NULL_POINTER` (5): an input or output pointer is null. Pass a live handle and a writable output. This includes `n == 0`.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
+**Example:**
+
+<!-- example -->
+```c
+double nom[2] = {1.0, 2.0};
+double cov[4] = {0.04, 0.01, 0.01, 0.09};
+rm_uncertain *v[2];
+double c;
+rm_uncertain_correlated_values(nom, cov, 2, v);
+rm_uncertain_correlation(v[0], v[1], &c);
+printf("%g\n", c);
+rm_uncertain_free(v[0]);
+rm_uncertain_free(v[1]);
+```
+
+Printed result:
+
+```text
+0.166667
+```
+
+**Method:** It splits the matrix with a Cholesky factorisation and builds each value from shared base inputs.
+
+### `rm_uncertain_monte_carlo`
+
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_monte_carlo(rm_uncertain *const *inputs, size_t n, rm_uncertain_mc_fn f, void *user_data, size_t samples, uint64_t seed, rm_uncertain_mc_result *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `inputs` | `rm_uncertain *const *` | any | array of `n` handles | not null, no null element |
+| `n` | `size_t` | count | number of inputs | any |
+| `f` | `rm_uncertain_mc_fn` | - | your formula: `double f(const double *x, size_t n, void *user_data)` | not null; must not unwind |
+| `user_data` | `void *` | - | passed to `f`; the library never reads it | may be null |
+| `samples` | `size_t` | count | number of calls to `f` | 0 gives NaN fields |
+| `seed` | `uint64_t` | - | start of the random series | any |
+| `out` | `rm_uncertain_mc_result *` | - | receives `mean`, `std_dev`, `low`, `high`, `samples` | not null |
+
+**Result:** A `rm_uncertain_mc_result` in `*out`: `mean`, `std_dev`, `low` (2.5 % quantile) and `high` (97.5 % quantile) as `double`, and `samples` as `size_t`.
+
+**Errors:**
+
+- `RM_UNCERTAIN_NULL_POINTER` (5): `inputs`, `f` or `out` is null, or an element is null. Pass valid pointers.
+- `RM_UNCERTAIN_DIMENSION_MISMATCH` (2): `n` is too large. Use a smaller `n`.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+- Zero `samples`, or a covariance that cannot be factored, gives NaN fields and status 0 without calling `f`.
+
+**Example:**
+
+<!-- program -->
+```c
+#include <stdio.h>
+#include "ricemath_uncertain.h"
+
+static double sum(const double *x, size_t n, void *user_data) {
+    (void)user_data;
+    (void)n;
+    return x[0] + x[1];
+}
+
+int main(void) {
+    rm_uncertain *v[2];
+    rm_uncertain_mc_result r;
+    rm_uncertain_new(1.0, 0.1, &v[0]);
+    rm_uncertain_new(2.0, 0.2, &v[1]);
+    rm_uncertain_monte_carlo(v, 2, sum, NULL, 1000, 42, &r);
+    printf("%.2f %.2f %zu\n", r.mean, r.std_dev, r.samples);
+    rm_uncertain_free(v[0]);
+    rm_uncertain_free(v[1]);
+    return 0;
+}
+```
+
+Printed result:
+
+```text
+3.00 0.23 1000
+```
+
+**Method:** It draws `samples` points from the normal distribution of the inputs with a fixed generator, calls `f` for each, and reports the mean, the standard deviation and the 2.5 % and 97.5 % quantiles.
+
+### `rm_uncertain_status_name`
+
+**In plain words:** Turns a status code into a short word.
+
+**Call:**
+
+```c
+const char *rm_uncertain_status_name(int32_t status);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `status` | `int32_t` | - | a status code | any; an unknown code gives `unknown` |
+
+**Result:** A `const char *` text such as `ok` or `invalid_std_dev`. It is static and ends with NUL. Do not free it.
+
+**Errors:**
+
+- It gives no error.
+
+**Example:**
+
+<!-- example -->
+```c
+printf("%s\n%s\n", rm_uncertain_status_name(0), rm_uncertain_status_name(1));
+```
+
+Printed result:
+
+```text
+ok
+invalid_std_dev
+```
+
+**Method:** It looks the code up in a fixed table.
+
+### `rm_uncertain_version`
+
+**In plain words:** Tells the version of the library.
+
+**Call:**
+
+```c
+const char *rm_uncertain_version(void);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| (none) | - | - | - | - |
+
+**Result:** A `const char *` such as `0.1.2`. It is static and ends with NUL. Do not free it.
+
+**Errors:**
+
+- It gives no error.
+
+**Example:**
+
+<!-- example -->
+```c
+printf("%s\n", rm_uncertain_version());
+```
+
+Printed result:
+
+```text
+0.1.2
+```
+
+**Method:** It returns the version text of the Rust core.
+
+## Prebuilt archives
+
+Prebuilt archives are on the release page: https://github.com/ricemath/ricemath-uncertain/releases
+
+Each archive is named `ricemath-uncertain-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+
+These targets are supported:
+
+- `x86_64-unknown-linux-gnu`
+- `aarch64-unknown-linux-gnu`
+- `x86_64-apple-darwin`
+- `aarch64-apple-darwin`
+- `x86_64-pc-windows-msvc`
+
+Each archive holds the C header, the shared library, the static library, and the licence files.
+
+Download `SHA256SUMS.txt` from the same release. Then run this command in the download folder:
+
+```
+sha256sum -c SHA256SUMS.txt
+```
+
+## Errors
+
+Most functions return an `int32_t` status. `RM_UNCERTAIN_OK` (0) means success. Read the detail of an error with `rm_uncertain_status_name(status)`. It gives a short text such as `invalid_std_dev`, or `unknown` for a code that it does not know. Do not free that text. `rm_uncertain_version` also gives static text.
+
+| Constant | Value | `rm_uncertain_status_name` | Cause and what to correct |
+|---|---:|---|---|
+| `RM_UNCERTAIN_OK` | 0 | `ok` | Success |
+| `RM_UNCERTAIN_INVALID_STD_DEV` | 1 | `invalid_std_dev` | Negative or NaN standard deviation. Give zero or more. |
+| `RM_UNCERTAIN_DIMENSION_MISMATCH` | 2 | `dimension_mismatch` | Covariance dimensions differ or are too large. Fix `n`. |
+| `RM_UNCERTAIN_NON_FINITE_COVARIANCE` | 3 | `non_finite_covariance` | Nonfinite covariance entry. Fix the entry. |
+| `RM_UNCERTAIN_NOT_SYMMETRIC` | 4 | `not_symmetric` | Asymmetric covariance matrix. Make it symmetric. |
+| `RM_UNCERTAIN_NULL_POINTER` | 5 | `null_pointer` | Null input or output pointer. Pass a valid pointer. |
+| `RM_UNCERTAIN_PANIC` | 6 | `panic` | A Rust panic was caught. Report it as a fault. |
+| `RM_UNCERTAIN_UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error. Report it. |
+| `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix. Correct it. |
+| `RM_UNCERTAIN_VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted. Restart the program. |
+| `RM_UNCERTAIN_NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input. |
+
+`rm_uncertain_free` gives no status. A failed memory allocation stops the process, and no code can catch that.
+
+## Number types
+
+- `double` is an IEEE 754 binary64 number. All values, derivatives and results are `double`.
+- `size_t` gives counts and sizes. `uint64_t` gives the Monte Carlo `seed`. `int32_t` gives the exponent of `rm_uncertain_powi` (-2147483648 to 2147483647) and every status.
+- `rm_uncertain_mc_result` has `double mean`, `std_dev`, `low`, `high` and `size_t samples`.
+- `rm_uncertain_mc_fn` is `double (*)(const double *x, size_t n, void *user_data)`.
+- Single precision (`f32`) is not in the C library. Use `double`.
+- Results have the same bits on every platform, because all math goes through the `libm` crate.
+
+## Accuracy
+
+The [validation report](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/validation-report.json) records test results of the Rust core against two references. The references are `uncertainties` 3.2.4 and mpmath 1.3.0 derivatives at 50 decimal digits. For arithmetic, the largest relative errors are `2.12e-15` and `3.16e-15`, in that order. For math functions, they are `9.53e-11` and `9.42e-14`. These are results for test cases. They are not bounds for each input. The tests of the C library replay every test case through the C functions and compare the bits with the Rust core.
+
+## Release notes
+
+Newest first. The [full CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md) lists all changes.
+
+- Unreleased: `rm_uncertain_monte_carlo` runs a Monte Carlo check with a C callback.
+- Unreleased: `rm_uncertain_covariance_matrix` gives the covariance matrix of many handles.
+- Unreleased: first version of the C library: a static and a shared library, with the header `capi/include/ricemath_uncertain.h`.
+- The Rust core under it is version 0.1.1 (2026-12-08): first-order propagation with full correlation tracking, and the math functions of one and two values.
+
+## Help
+
+Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).
+
+## Technical notes
+
+- The C library has no formula of its own. All calculations use the first-order propagation of the Rust crate, with full correlation tracking.
+- Core calls catch unwinding Rust panics and return `RM_UNCERTAIN_PANIC` without writing outputs. `rm_uncertain_free` also catches them.
+- Input reads finish before output writes. The only global state is the core's atomic input identity counter.
+- Monte Carlo: null `inputs`, `f` or `out` gives status 5, even for `n == 0`, before the check that `n` is less than `isize::MAX / sizeof(rm_uncertain *)` (status 2). `f` runs exactly `samples` times, on the calling thread, one call at a time. `x` is valid only during the call. The callback must not unwind and may call other functions of this library. The method, generator and seed rule are in [Monte Carlo mode](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/monte-carlo.md): the same seed gives the same bits on every platform for the same inputs and callback.
+- An exact value has zero uncertainty, as described in [derivatives](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/derivatives.md). Correlation is NaN if either standard deviation is zero. The undefined derivative is design point U4 in `PLAN.md`.
+- The gate builds the libraries, runs a C99 smoke test under address and undefined-behaviour checks, compiles the header as C++11, and checks that the header declares exactly the functions that the crate exports.
+- The C library does not expose the fixed-size type `UncertainN` or a `no_std` build for microcontrollers.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
