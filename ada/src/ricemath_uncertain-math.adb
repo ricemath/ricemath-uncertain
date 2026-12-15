@@ -1,61 +1,8 @@
-with Ricemath_Uncertain.Float_Helpers;
 --  Native floating-point derivatives cannot be proved in SPARK.
 
 package body Ricemath_Uncertain.Math
   with SPARK_Mode => Off
 is
-   package H is new Ricemath_Uncertain.Float_Helpers (Real);
-   Ln_2  : constant Real := H.Of_64 (0.69314718055994530942);
-   Ln_10 : constant Real := H.Of_64 (2.30258509299404568402);
-   function Defined (Condition : Boolean; Derivative : Real) return Real;
-   function Defined (Condition : Boolean; Derivative : Real) return Real
-   is (if Condition then Derivative else H.NaN);
-   function D_Exp (X : Real) return Evaluation
-   is ((H.Exp (X), H.Exp (X), 0.0));
-   function D_Exp2 (X : Real) return Evaluation
-   is ((H.Exp2 (X), H.Exp2 (X) * Ln_2, 0.0));
-   function D_Exp_M1 (X : Real) return Evaluation
-   is ((H.Exp_M1 (X), H.Exp (X), 0.0));
-   function D_Ln (X : Real) return Evaluation
-   is ((H.Ln (X), Defined (X > 0.0, 1.0 / X), 0.0));
-   function D_Ln_1p (X : Real) return Evaluation
-   is ((H.Ln_1p (X), Defined (X > -1.0, 1.0 / (1.0 + X)), 0.0));
-   function D_Log10 (X : Real) return Evaluation
-   is ((H.Log10 (X), Defined (X > 0.0, (1.0 / X) / Ln_10), 0.0));
-   function D_Log2 (X : Real) return Evaluation
-   is ((H.Log2 (X), Defined (X > 0.0, (1.0 / X) / Ln_2), 0.0));
-   function D_Sin (X : Real) return Evaluation
-   is ((H.Sin (X), H.Cos (X), 0.0));
-   function D_Cos (X : Real) return Evaluation
-   is ((H.Cos (X), -H.Sin (X), 0.0));
-   function D_Tan (X : Real) return Evaluation
-   is ((H.Tan (X), 1.0 / H.Cos (X) / H.Cos (X), 0.0));
-   function D_Asin (X : Real) return Evaluation
-   is ((H.Asin (X),
-        Defined (abs X < 1.0, 1.0 / H.Sqrt ((1.0 - X) * (1.0 + X))),
-        0.0));
-   function D_Acos (X : Real) return Evaluation
-   is ((H.Acos (X), -D_Asin (X).Left, 0.0));
-   function D_Sinh (X : Real) return Evaluation
-   is ((H.Sinh (X), H.Cosh (X), 0.0));
-   function D_Cosh (X : Real) return Evaluation
-   is ((H.Cosh (X), H.Sinh (X), 0.0));
-   function D_Asinh (X : Real) return Evaluation
-   is ((H.Asinh (X), 1.0 / H.Hypot (X, 1.0), 0.0));
-   function D_Acosh (X : Real) return Evaluation
-   is ((H.Acosh (X),
-        Defined (X > 1.0, (1.0 / H.Sqrt (X - 1.0)) / H.Sqrt (X + 1.0)),
-        0.0));
-   function D_Atanh (X : Real) return Evaluation
-   is ((H.Atanh (X),
-        Defined (abs X < 1.0, (1.0 / (1.0 - X)) / (1.0 + X)),
-        0.0));
-   function D_Abs (X : Real) return Evaluation
-   is ((abs X, Defined (X /= 0.0, (if X > 0.0 then 1.0 else -1.0)), 0.0));
-   function D_Erf (X : Real) return Evaluation
-   is ((H.Erf (X), 2.0 / H.Sqrt (H.Pi) * H.Exp (-X * X), 0.0));
-   function D_Erfc (X : Real) return Evaluation
-   is ((H.Erfc (X), -D_Erf (X).Left, 0.0));
    function D_Sqrt (X : Real) return Evaluation is
       Y : constant Real := H.Sqrt (X);
    begin
@@ -87,10 +34,7 @@ is
       end if;
       return (H.Pow (X, P), D, 0.0);
    end D_Powf;
-   function D_Powi (X : Real; P : Interfaces.Integer_32) return Evaluation is
-   begin
-      return D_Powf (X, Real (Long_Float (P)));
-   end D_Powi;
+
    function D_Pow (X, P : Real) return Evaluation is
       Result : Evaluation := D_Powf (X, P);
    begin
@@ -171,8 +115,7 @@ is
          Z := X - H.Round (X);
          Reflection := H.Pi * H.Cos (H.Pi * Z) / H.Sin (H.Pi * Z);
          V := 1.0 - X;
-      elsif H.Epsilon < H.Of_64 (1.0e-10) and then abs D < 0.0625
-      then
+      elsif H.Epsilon < H.Of_64 (1.0e-10) and then abs D < 0.0625 then
          D := D - H.Of_64 (9.549_995_429_965_697e-17);
          for I in reverse Root'Range loop
             Series := Series * D + Root (I);
