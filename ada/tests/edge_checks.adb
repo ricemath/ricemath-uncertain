@@ -2,7 +2,10 @@ with AUnit.Assertions;
 with Ricemath_Uncertain.Numbers;
 with Ricemath_Uncertain.Numbers.MC;
 --  Native floating-point validation cannot be proved in SPARK.
-package body Edge_Checks with SPARK_Mode => Off is
+
+package body Edge_Checks
+  with SPARK_Mode => Off
+is
    package N is new Ricemath_Uncertain.Numbers (Real);
    package MC is new N.MC;
    use AUnit.Assertions;
@@ -10,7 +13,7 @@ package body Edge_Checks with SPARK_Mode => Off is
    use N;
    procedure Matrix_Boundaries;
    procedure Matrix_Boundaries is
-      T : constant Real :=
+      T       : constant Real :=
         Real'Max (Scalar.Of_64 (1.0E-12), 64.0 * Real'Model_Epsilon);
       Outside : constant Real := Real'Adjacent (T, Real'Last);
       procedure Check (Cov : Matrix; Expected : Error_Kind);
@@ -85,7 +88,8 @@ package body Edge_Checks with SPARK_Mode => Off is
          return Real (81 - Calls);
       end Descending;
       Empty : constant Value_Vectors.Vector := Value_Vectors.Empty_Vector;
-      R : constant Mc_Result := MC.Monte_Carlo (Empty, Descending'Access, 80, 1);
+      R     : constant Mc_Result :=
+        MC.Monte_Carlo (Empty, Descending'Access, 80, 1);
    begin
       --  Given 80 descending values, when sorted, then ranks are 2 and 78.
       Assert (Calls = 80 and then R.Samples = 80, "callback count");
