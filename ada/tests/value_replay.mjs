@@ -13,6 +13,7 @@ function run(cmd,args,opts={}) {
 test("Given arithmetic and math oracle rows, when Ada propagates both real types, then values and deviations pass", t => {
   if(spawnSync("gprbuild",["--version"]).status!==0){t.skip("Ada compiler unavailable");return;}
   run("nice",["-n","10","gprbuild","-P","ada/tests/tests.gpr","-j2"]);
+  const roundExpression=e=>e.constant!==undefined?{constant:Math.fround(e.constant)}:e.args?{...e,args:e.args.map(roundExpression)}:e;
   const jobs=[];
   const identity = n => Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>Number(i===j)));
   for(const family of ["arith","math"]){
@@ -22,7 +23,7 @@ test("Given arithmetic and math oracle rows, when Ada propagates both real types
       for(const row of rows){
         const c=cases[row.id];
         for(const bits of [64,32]) jobs.push({c,row,header,bits,route,family});
-        jobs.push({c:{...c,nominals:c.nominals.map(Math.fround),covariance:c.covariance.map(r=>r.map(Math.fround))},row,header,bits:64,route,family,baseline:true});
+        jobs.push({c:{...c,nominals:c.nominals.map(Math.fround),expression:roundExpression(c.expression),covariance:c.covariance.map(r=>r.map(Math.fround))},row,header,bits:64,route,family,baseline:true});
         jobs.push({c:{...c,covariance:identity(c.nominals.length)},row,header,bits:64,route,family,gradient:true});
       }
     }
@@ -62,7 +63,7 @@ test("Given arithmetic and math oracle rows, when Ada propagates both real types
     }
     if(bits===32){
       const inScope=v=>v===0||(Number.isFinite(Math.fround(v))&&Math.abs(Math.fround(v))>=2**-126);
-      if(![...c.nominals,...c.covariance.flat(),number(row.nominal),...(c.undefined_derivative?[]:[number(row.std_dev)])].every(inScope))return;
+      if(![...c.nominals,...c.covariance.flat(),number(row.nominal),...(c.undefined_derivative?[]:[number(row.std_dev),...(row.derivatives??[]).map(number)])].every(inScope))return;
       const base=values[i+1].trim().split(/\s+/).map(number);
       if(!c.undefined_derivative&&!base.slice(0,2).every(Number.isFinite))return;
     }
