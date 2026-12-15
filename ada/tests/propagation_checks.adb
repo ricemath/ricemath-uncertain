@@ -43,7 +43,8 @@ is
    Tol       : constant Real :=
      Real'Max
        (Real (Setting ("docs/core-spec.md", "relative tolerance ")),
-        16.0 * Real'Model_Epsilon);
+        Real (Setting ("docs/f32.md", "f32 rule factor "))
+        * Real'Model_Epsilon);
    Agreement : constant Real :=
      Real (Setting ("docs/monte-carlo.md", "agreement tolerance "));
    Count     : constant Natural :=

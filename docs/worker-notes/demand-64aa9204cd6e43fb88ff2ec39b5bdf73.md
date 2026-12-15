@@ -18,3 +18,4 @@ The replay exposed f32 domain changes. Applying the existing normal-range and ro
 Fixture replay passed all 36,383 evaluations, including both routes, both precisions in their documented scope, gradients, and propagation.json. Splitting the direct tests into short procedures.
 Direct tests are split into short generic procedures. Added exact sample-count, mean, sample-deviation, and nearest-rank checks; continuing the full gate.
 Final focused replay now also checks f32 oracle derivatives, using the same documented rounded-input error bound as values.
+Both AUnit and formatting checks pass. The offline gate has passed Rust std tests and is progressing through alloc/no_std configurations. No fixtures or Rust sources changed.
