@@ -55,7 +55,9 @@ end Math_Probe;`);
   writeFileSync(`${dir}/probe.gpr`, `with "${root}/ada/ricemath_uncertain.gpr";
 project Probe is
   for Source_Dirs use ("."); for Object_Dir use "obj"; for Exec_Dir use "."; for Main use ("math_probe.adb");
-  package Compiler renames Ricemath_Uncertain.Compiler;
+  package Compiler is
+    for Default_Switches ("Ada") use ("-gnat2022", "-gnatwa", "-gnatwe", "-gnata", "-gnatVa", "-gnatVF", "-ffp-contract=off", "-O1");
+  end Compiler;
 end Probe;`);
   run("nice", ["-n", "10", "gprbuild", "-P", `${dir}/probe.gpr`, "-j2"]);
 }

@@ -93,7 +93,12 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
         Defined (X /= 0.0, (1.0 / H.Cbrt (X)) / H.Cbrt (X) / 3.0),
         0.0));
    --  ln(x)/ln(base); slope (1/x)/ln(base). Requires x, base > 0, base /= 1.
-   function D_Log (X, Base : Real) return Evaluation;
+   function D_Log (X, Base : Real) return Evaluation
+   is ((H.Ln (X) / H.Ln (Base),
+        Defined
+          (X > 0.0 and then Base > 0.0 and then Base /= 1.0,
+           (1.0 / X) / H.Ln (Base)),
+        0.0));
    --  x**p, power units; slope p*x**(p-1). Zero base needs p >= 1 or p = 0.
    function D_Powf (X, P : Real) return Evaluation;
    --  x**p; slope powf with a rounded i32 exponent. Same units and errors.

@@ -3,15 +3,6 @@
 package body Ricemath_Uncertain.Math
   with SPARK_Mode => Off
 is
-   function D_Log (X, Base : Real) return Evaluation is
-      B : constant Real := H.Ln (Base);
-   begin
-      return
-        (H.Ln (X) / B,
-         Defined
-           (X > 0.0 and then Base > 0.0 and then Base /= 1.0, (1.0 / X) / B),
-         0.0);
-   end D_Log;
    function D_Powf (X, P : Real) return Evaluation is
       D : Real;
    begin

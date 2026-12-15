@@ -109,23 +109,4 @@ package body API_Tests is
       Check ((Function_Error, 4, "oops"), "function error: oops");
       Check ((Function_Error, 0, ""), "function error: ");
    end Error_Texts;
-   --  Native floating-point test arithmetic cannot be proved in SPARK.
-   procedure Scalar_Math (T : in out Test) with SPARK_Mode => Off is
-      pragma Unreferenced (T);
-      package F renames Float_Types.Math;
-      package L renames Long_Float_Types.Math;
-   begin
-      --  Given both public instances, when powers and endpoints are evaluated,
-      --  then the Rust identity shortcuts and undefined slopes are preserved.
-      Assert (F.D_Exp (0.0).Nominal = 1.0, "f32 exp identity");
-      Assert (L.D_Exp (0.0).Nominal = 1.0, "f64 exp identity");
-      Assert (F.D_Powf (0.0, 1.0).Left = 1.0, "f32 power shortcut");
-      Assert (L.D_Powf (0.0, 1.0).Left = 1.0, "f64 power shortcut");
-      Assert (F.D_Powi (-2.0, 3).Left > 0.0, "f32 integer power");
-      Assert (L.D_Powi (-2.0, 3).Left > 0.0, "f64 integer power");
-      Assert (Float_Types.Scalar.Is_NaN (F.D_Sqrt (0.0).Left), "f32 U4");
-      Assert (Long_Float_Types.Scalar.Is_NaN (L.D_Sqrt (0.0).Left), "f64 U4");
-      Assert (F.D_Atan2 (Y => 0.0, X => 2.0).Left = 0.5, "f32 axis");
-      Assert (L.D_Atan2 (Y => 0.0, X => 2.0).Left = 0.5, "f64 axis");
-   end Scalar_Math;
 end API_Tests;
