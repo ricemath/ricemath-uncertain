@@ -56,6 +56,14 @@ export function replayScalars() {
     const [op, x, y, expected] = line.split(" ");
     cases.push({ op, x: number(x), y: number(y), expected: number(expected), tol: tolerance, context: "Go test point" });
   }
+  // Exact identities form a separate route for helpers outside the oracle cases.
+  for (const [op, x, y, expected] of [
+    ["floor", -0.5, 0, -1], ["round", -0.5, 0, -1],
+    ["copysign", 2, -0, -2], ["abs", -0.5, 0, 0.5],
+    ["fmax", NaN, 2, 2], ["fmax", 2, NaN, 2], ["fmax", NaN, NaN, NaN],
+    ["sqrt", -1, 0, NaN], ["ln", -1, 0, NaN], ["ln", 0, 0, -Infinity],
+    ["hypot", Infinity, NaN, Infinity], ["pow", -1, Infinity, 1],
+  ]) cases.push({ op, x, y, expected, tol: tolerance, context: "identity" });
   const input = cases.flatMap(({op, x, y}) => [op, text(x), text(y)]).join("\n") + "\n";
   const run = spawnSync("target/ada/bin/scalar_probe", [], { input, encoding: "utf8", maxBuffer: 2 ** 22 });
   assert.equal(run.status, 0, run.stderr);
