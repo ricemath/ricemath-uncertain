@@ -8,3 +8,5 @@ The negative example check rejected a changed output and named output, line 1; d
 The full gate has passed prerequisite, documentation, lint, fixture-header, and initial Rust test checks; no further source change is needed so far.
 The full offline gate is still running; its completed checks remain green. Continue monitoring the declared command without changing unrelated code.
 The gate continues through cross-platform and SIMD validation with no failure reported. The Ada formatter correction remains the only source change.
+The full gate stopped at the existing npm-page packed-package test, before reaching its Ada stage. Investigate that focused failure without changing unrelated implementation or weakening checks.
+The npm failure is environmental: its default cache is read-only (EROFS). Retry with npm_config_cache in target/; this needs no repository code change and preserves the gate checks.
