@@ -7,3 +7,4 @@ The focused build is running. I replaced redundant numeric conversions with the 
 Focused fixture replay passed before consolidation (both oracle routes and 2362 f32 rows). Expression functions now reuse Of_64 and live with their formula declarations; strict compilation is being checked.
 The duplicated Ada replay units have been replaced by a generated adapter driven by the API declarations. The new adapter is built only in target/; the full gate is running with writable cache paths.
 The library compiles after moving expression functions beside their declarations. I am validating the generated adapter and measuring the remaining source footprint against the requested budget.
+The generated replay adapter now compiles; focused gate checks are running. The requested 400-line aggregate budget is not met yet; numerical coverage has been retained.
