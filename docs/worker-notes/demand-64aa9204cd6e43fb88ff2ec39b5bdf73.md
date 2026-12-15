@@ -3,3 +3,4 @@ I will first inspect the plan, source contracts, fixture routes, and Ada test la
 I will add Ada tests before implementation, preserve Rust operation order, and run the declared gate.
 All edits will stay in Ada plus this required progress record; fixtures and plans stay unchanged.
 - 2026-12-15T06:32:26Z launcher: no commit for 62 s; 124 s elapsed. Files changed so far: docs/worker-notes/demand-64aa9204cd6e43fb88ff2ec39b5bdf73.md.
+Added fixture replay tests first; implementing the missing uncertainty API and Monte Carlo next.
