@@ -77,6 +77,7 @@ test("Given every math fixture, when Ada replays both types, then oracle compone
   assert.ok(f32count > 2300);
   t.diagnostic(`2494 rows per route in f64; ${f32count} in f32 scope`);
   boundaries();
+  harmonicChecks();
 });
 
 function boundaries() {
@@ -96,8 +97,18 @@ function boundaries() {
   for (const x of [-400,400]) add("tanh",x,0,v=>assert.equal(v[1],0));
   for (const x of [NaN,-Infinity,-33,-32,-1,-0,0]) add("digamma",x,0,v=>assert.ok(Number.isNaN(v[0])));
   add("digamma",Infinity,0,v=>assert.equal(v[0],Infinity));
+  for (const x of [-2,3]) add("powf",x,1,v=>assert.equal(v[1],1));
+  for (const [x,negative] of [[0.5,true],[-0.5,true],[2.5,false],[-31.5,false],[-32.5,false]])
+    add("gamma",x,0,v=>{ assert.ok(Number.isFinite(v[1])); if (Math.abs(x)<3) assert.equal(v[1]<0,negative); });
+  for (const x of [-31,-32,-33,0]) add("gamma",x,0,v=>assert.ok(Number.isNaN(v[1])));
+  for (const x of [16,1e6,1e15]) add("gamma",x,0,v=>assert.ok(v[1]>0));
+  for (const x of [Number.MIN_VALUE,-Number.MIN_VALUE,2,-2])
+    add("abs",x,0,v=>assert.equal(v[1],x>0?1:-1));
+  // Subnormal probes retain their type; the narrow route has its own minima.
+  const tiny = probe(points.slice(-4)); tiny.forEach((v,i)=>checks[checks.length-4+i](v));
+  points.splice(-4); checks.splice(-4);
   for (const precision of ["64","32"]) probe(points,precision).forEach((v,i)=>checks[i](v));
-  const xs = [-31.75,-0.25,0.25,15.5,16,16.5,32.25];
+  const xs = [-31.75,-0.25,0.25,14.5,15,15.5,15.75,16,16.5,32.25,40.25,-31.5,-32.5,-32.25,-33.5,-40.5,0.5,-0.5];
   const psi = probe(xs.flatMap(x=>[{op:"digamma",x},{op:"digamma",x:x+1}]));
   xs.forEach((x,i)=>close(psi[2*i+1][0]-psi[2*i][0],1/x));
   for (const x of [-32.25,-32.5,-32.75,-100.25,-1048576.25]) {
@@ -125,4 +136,52 @@ function boundaries() {
       if (angle===1/12) { const r=u===Math.exp(-0.5)?1:u===Math.exp(-2)?2:Math.sqrt(-2*Math.log(u)); close(x,r*Math.sqrt(3)/2); close(y,r/2); }
     }
   }
+}
+
+// Independent harmonic limit, using fixed-point integer arithmetic and
+// Richardson extrapolation, rather than the implementation's Bernoulli series.
+function harmonicChecks() {
+  const q = 1n << 180n;
+  const fixed = x => {
+    const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0,x);
+    const bits = data.getBigUint64(0), exp = Number((bits >> 52n) & 2047n)-1023;
+    const mantissa = (bits & ((1n << 52n)-1n)) | (1n << 52n);
+    return (bits >> 63n ? -mantissa : mantissa) * (1n << BigInt(180+exp-52));
+  };
+  const {rows} = readFixture("math_o.jsonl");
+  const ln = rows.find(r=>r.function==="exp2" && Number(r.nominal)===1).derivatives[0];
+  const [whole,fraction] = ln.split(".");
+  const ln2 = BigInt(whole+fraction)*q/(10n**BigInt(fraction.length));
+  const harmonic = x => {
+    const start = x<0?6:5, table=[], limit=1<<(start+11), input=fixed(x);
+    let sum=0n, next=1<<start;
+    for (let k=0;k<limit;k++) {
+      sum+=q*q/(input+BigInt(k)*q);
+      if (k+1===next) {table.push(BigInt(table.length+start)*ln2-sum); next*=2;}
+    }
+    for (let order=1;order<12;order++) {
+      const scale=1n<<BigInt(order);
+      for (let i=0;i<12-order;i++) table[i]=(scale*table[i+1]-table[i])/(scale-1n);
+    }
+    assert.equal(Number(table[0])/Number(q),Number(table[1])/Number(q));
+    return Number(table[0])/Number(q);
+  };
+  const points=[];
+  for (const [file,prefix] of [["math.md","harmonic-probe"],["14-math.md","window-probe"]]) {
+    for (const match of readFileSync(`docs/mutants/${file}`,"utf8").matchAll(new RegExp(`^${prefix}: (\\S+) (\\S+)$`,"gm")))
+      points.push({op:"digamma",x:Number(match[1]),bound:Number(match[2])});
+  }
+  for (const x of [1.4971242353683623,1.5189858881683622,16.00535774230957]) points.push({op:"digamma",x,bound:0});
+  assert.equal(points.length,12);
+  probe(points).forEach((v,i)=>{
+    const expected=harmonic(points[i].x);
+    const data=new DataView(new ArrayBuffer(8)); data.setFloat64(0,expected);
+    data.setBigUint64(0,data.getBigUint64(0)+1n);
+    const ulp=Math.abs(data.getFloat64(0)-expected);
+    assert.ok(Math.abs(v[0]-expected)<=points[i].bound*ulp,`harmonic ${points[i].x}: ${v[0]} != ${expected}`);
+  });
+  const gammaPoints=rows.filter(r=>r.function==="gamma" && !cases[r.id].composed);
+  probe(gammaPoints.map(r=>({op:"digamma",x:cases[r.id].nominals[0]}))).forEach((v,i)=>{
+    const r=gammaPoints[i]; close(v[0],Number(r.derivatives[0])/Number(r.nominal));
+  });
 }
