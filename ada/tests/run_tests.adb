@@ -4,10 +4,12 @@ with AUnit.Run;
 with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with API_Tests;
+with Doc_Checks;
 
 procedure Run_Tests is
    use AUnit.Test_Suites;
    package Caller is new AUnit.Test_Caller (API_Tests.Test);
+   package Doc_Caller is new AUnit.Test_Caller (Doc_Checks.Test);
    function Suite return Access_Test_Suite;
    function Suite return Access_Test_Suite is
       Result : constant Access_Test_Suite := new Test_Suite;
@@ -21,6 +23,13 @@ procedure Run_Tests is
       Result.Add_Test
         (Caller.Create
            ("propagation and Monte Carlo", API_Tests.Propagation'Access));
+      Result.Add_Test
+        (Doc_Caller.Create
+           ("Ada page example", Doc_Checks.Example_Matches_Page'Access));
+      Result.Add_Test
+        (Doc_Caller.Create
+           ("Ada page functions",
+            Doc_Checks.Every_Function_Has_Section'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
