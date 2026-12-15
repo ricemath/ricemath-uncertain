@@ -248,7 +248,8 @@ package body API_Tests is
             Bad ([[0.0, 1.0], [1.0, 1.0]], Not_Positive_Semidefinite);
             Bad ([[1.0, 2.0], [2.0, 1.0]], Not_Positive_Semidefinite);
          end;
-         --  Given normal inputs, when sampled, then linear and closed forms agree.
+         --  Given normal inputs, when sampled, then linear and closed forms
+         --  agree.
          Inputs :=
            Correlated_Values
              ([2.0, 1.0, -0.5],
