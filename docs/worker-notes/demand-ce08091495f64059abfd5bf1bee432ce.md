@@ -14,3 +14,4 @@ Fixed the AUnit declaration to match its SPARK_Mode body annotation; strict comp
 All three AUnit tests pass. Added f32 subnormal sign checks, adjacent-to-one exponent guards, both exact gamma quotient probe inputs, and full Box-Muller quadrant/opposite-angle checks. The focused tests stay well under one minute.
 Final focused replay passes with 14 harmonic-limit probes and all added boundary cases. Formatting and whitespace checks pass. No fixtures, generators, plan, gate script, dependency declarations, or files outside Ada and the required worker note were changed.
 Full gate passed default Rust tests and documentation tests, then entered no_std checks. The final Ada source and replay remain unchanged while the gate completes.
+The gate has passed no-default-features tests and host no_std checks and is checking alloc without std. Final focused replay runtime is about four seconds; three AUnit tests pass. Waiting for the required full-gate result.
