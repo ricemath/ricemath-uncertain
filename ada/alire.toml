@@ -1,0 +1,12 @@
+name = "ricemath_uncertain"
+version = "0.1.1"
+description = "Measurement uncertainty and first-order propagation"
+licenses = "MIT OR Apache-2.0"
+project-files = ["ricemath_uncertain.gpr"]
+
+[[actions]]
+type = "test"
+command = ["sh", "-c", "cd .. && nice -n 10 gprbuild -P ada/tests/tests.gpr -j2 && target/ada/bin/run_tests"]
+
+[configuration]
+disabled = true

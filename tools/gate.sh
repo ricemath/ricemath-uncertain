@@ -7,6 +7,8 @@ export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
+# Optional tools do not belong to the mandatory setup-provider audit.
+optional_tool() { command -v "$1" >/dev/null 2>&1; }
 require_tool() { have "$1" || fail "required tool $1 is not installed"; }
 require_target() {
   local installed
@@ -372,7 +374,9 @@ done
 step "Go: the module alone (a copy of go/ outside the repository)"
 if have_go_alone=$(command -v go); then
   go_alone=$(mktemp -d)
-  git archive --format=tar HEAD go | tar -xf - -C "$go_alone"
+  # Keep binary archive data out of captured command output.
+  git archive --format=tar --output="$go_alone/go.tar" HEAD go
+  tar -xf "$go_alone/go.tar" -C "$go_alone"
   (
     cd "$go_alone/go"
     unset RICEMATH_REPO_TESTS
@@ -385,6 +389,36 @@ if have_go_alone=$(command -v go); then
   )
   rm -rf "$go_alone"
 fi
+
+# Ada tools are optional. All generated files stay outside ada/.
+export ADA_BUILD_ROOT="$PWD/target/ada"
+export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+step "Ada: missing-tool and Rust-source regression tests"
+node --test ada/tests/gate.mjs
+ada_before=$(git status --porcelain --untracked-files=all --ignored -- ada)
+step "Ada: strict compiler checks"
+if optional_tool gprbuild; then
+  nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
+else printf 'SKIPPED: gprbuild\n'; fi
+step "Ada: gnatformat --check"
+if optional_tool gprbuild && optional_tool gnatformat; then
+  gnatformat --check --no-subprojects -P ada/ricemath_uncertain.gpr
+  gnatformat --check --no-subprojects -P ada/tests/tests.gpr
+else printf 'SKIPPED: gnatformat\n'; fi
+step "Ada: gnatcheck"
+if optional_tool gprbuild && optional_tool gnatcheck; then
+  nice -n 10 gnatcheck -P ada/ricemath_uncertain.gpr -U -j2 -rules -from=ada/gnatcheck.rules
+else printf 'SKIPPED: gnatcheck\n'; fi
+step "Ada: gnatprove level 2, silver (absence of run-time errors)"
+if optional_tool gprbuild && optional_tool gnatprove; then
+  nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --timeout=10 --checks-as-errors=on
+else printf 'SKIPPED: gnatprove\n'; fi
+step "Ada: AUnit tests"
+if optional_tool gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
+  nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
+  target/ada/bin/run_tests
+else printf 'SKIPPED: AUnit\n'; fi
+[ "$ada_before" = "$(git status --porcelain --untracked-files=all --ignored -- ada)" ] || fail "Ada build changed the source tree"
 
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
