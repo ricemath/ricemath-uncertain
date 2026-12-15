@@ -228,8 +228,16 @@ is
    end Degenerate_MC;
    procedure Invalid_Large_Sample;
    procedure Invalid_Large_Sample is
-      Values : Value_Vectors.Vector;
+      Values             : Value_Vectors.Vector;
+      Means              : constant Real_Array (1 .. 10_000) :=
+        [others => 0.0];
+      Invalid_Dimensions : constant Values_Result :=
+        Correlated_Values (Means, [[1.0]]);
    begin
+      Assert
+        (not Invalid_Dimensions.Success
+         and then Invalid_Dimensions.Kind = Dimension_Mismatch,
+         "dimensions checked before factor allocation");
       Values.Append (New_Input (0.0, Scalar.Infinity).Value);
       declare
          R : constant Mc_Result :=

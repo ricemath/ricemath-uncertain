@@ -313,52 +313,55 @@ is
    function Correlated_Values
      (Means : Real_Array; Cov : Matrix) return Values_Result
    is
-      Count         : constant Natural := Means'Length;
-      Lower         : Matrix (1 .. Count, 1 .. Count);
-      Bases, Values : Value_Vectors.Vector;
+      Count : constant Natural := Means'Length;
    begin
       if Cov'Length (1) /= Count or else Cov'Length (2) /= Count then
          return Bad (Dimension_Mismatch);
       end if;
       declare
-         Check : constant Values_Result := Cholesky (Cov, Lower);
+         Lower         : Matrix (1 .. Count, 1 .. Count);
+         Bases, Values : Value_Vectors.Vector;
       begin
-         if not Check.Success then
-            return Check;
-         end if;
-      end;
-      for I in 1 .. Count loop
          declare
-            Base : constant Input_Result := New_Input (0.0, 1.0);
+            Check : constant Values_Result := Cholesky (Cov, Lower);
          begin
-            if not Base.Success then
-               return Bad (Base.Kind);
+            if not Check.Success then
+               return Check;
             end if;
-            Bases.Append (Base.Value);
          end;
-      end loop;
-      for I in 1 .. Count loop
-         declare
-            X    : Uncertain (I);
-            Used : Natural := 0;
-         begin
-            for J in 1 .. I loop
-               if Lower (I, J) /= 0.0 then
-                  Used := Used + 1;
-                  X.Ids (Used) := Bases (J - 1).Ids (1);
-                  X.Derivatives (Used) := Lower (I, J);
-                  X.Std_Devs (Used) := 1.0;
+         for I in 1 .. Count loop
+            declare
+               Base : constant Input_Result := New_Input (0.0, 1.0);
+            begin
+               if not Base.Success then
+                  return Bad (Base.Kind);
                end if;
-            end loop;
-            Values.Append
-              (Uncertain'
-                 (Used,
-                  Means (Means'First + I - 1),
-                  X.Ids (1 .. Used),
-                  X.Derivatives (1 .. Used),
-                  X.Std_Devs (1 .. Used)));
-         end;
-      end loop;
-      return (True, Dimension_Mismatch, Values);
+               Bases.Append (Base.Value);
+            end;
+         end loop;
+         for I in 1 .. Count loop
+            declare
+               X    : Uncertain (I);
+               Used : Natural := 0;
+            begin
+               for J in 1 .. I loop
+                  if Lower (I, J) /= 0.0 then
+                     Used := Used + 1;
+                     X.Ids (Used) := Bases (J - 1).Ids (1);
+                     X.Derivatives (Used) := Lower (I, J);
+                     X.Std_Devs (Used) := 1.0;
+                  end if;
+               end loop;
+               Values.Append
+                 (Uncertain'
+                    (Used,
+                     Means (Means'First + I - 1),
+                     X.Ids (1 .. Used),
+                     X.Derivatives (1 .. Used),
+                     X.Std_Devs (1 .. Used)));
+            end;
+         end loop;
+         return (True, Dimension_Mismatch, Values);
+      end;
    end Correlated_Values;
 end Ricemath_Uncertain.Numbers;
