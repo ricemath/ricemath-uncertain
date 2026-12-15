@@ -13,7 +13,13 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    Batch_Chunk : constant Positive := Ricemath_Uncertain.Batch_Chunk;
 
    type Real_Array is array (Natural range <>) of Real;
-   type Uncertain (Input_Count : Natural) is private;
+   type Id_Array is array (Natural range <>) of Var_Id;
+   type Uncertain (Input_Count : Natural) is record
+      Nominal     : Real := 0.0;
+      Ids         : Id_Array (1 .. Input_Count);
+      Derivatives : Real_Array (1 .. Input_Count) := [others => 0.0];
+      Std_Devs    : Real_Array (1 .. Input_Count) := [others => 0.0];
+   end record;
    subtype Uncertain_N is Uncertain;
 
    type Mc_Result is record
@@ -22,10 +28,16 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    end record;
    --  Exact(x) has no inputs. New_Input has slope 1 in input units.
    --  New_Input rejects NaN or negative sigma before identity exhaustion.
-   type Input_Result (Success : Boolean := False; Kind : Error_Kind := Invalid_Std_Dev) is record
+   type Input_Result
+     (Success : Boolean := False;
+      Kind    : Error_Kind := Invalid_Std_Dev)
+   is record
       case Success is
-         when True => Value : Uncertain (1);
-         when False => Failure : Error (Kind, 0);
+         when True =>
+            Value : Uncertain (1);
+
+         when False =>
+            Failure : Error (Kind, 0);
       end case;
    end record;
    function New_Input (Value, Sigma : Real) return Input_Result;
@@ -34,7 +46,7 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    function Nominal (X : Uncertain) return Real;
    --  Derivatives are sorted by identity, in output/input units; no errors.
    type Derivative is record
-      Id : Var_Id;
+      Id    : Var_Id;
       Slope : Real;
    end record;
    type Derivative_Array is array (Natural range <>) of Derivative;
@@ -70,7 +82,33 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    is (A / Exact (B));
    function "/" (A : Real; B : Uncertain) return Uncertain
    is (Exact (A) / B);
-   type Unary_Operation is (Exp, Exp2, Exp_M1, Ln, Ln_1p, Log10, Log2, Sqrt, Cbrt, Sin, Cos, Tan, Asin, Acos, Atan, Sinh, Cosh, Tanh, Asinh, Acosh, Atanh, Absolute, Erf, Erfc, Gamma, Negate);
+   type Unary_Operation is
+     (Exp,
+      Exp2,
+      Exp_M1,
+      Ln,
+      Ln_1p,
+      Log10,
+      Log2,
+      Sqrt,
+      Cbrt,
+      Sin,
+      Cos,
+      Tan,
+      Asin,
+      Acos,
+      Atan,
+      Sinh,
+      Cosh,
+      Tanh,
+      Asinh,
+      Acosh,
+      Atanh,
+      Absolute,
+      Erf,
+      Erfc,
+      Gamma,
+      Negate);
    --  Apply uses the selected Math.D_* formula and its domain and units.
    --  Undefined derivatives give NaN, including at zero sigma.
    function Apply (Op : Unary_Operation; X : Uncertain) return Uncertain;
@@ -160,28 +198,27 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    function Atan2 (Y, X : Uncertain) return Uncertain;
    --  hypot(x,y), input units; undefined derivative at the origin.
    function Hypot (X, Y : Uncertain) return Uncertain;
-   package Value_Vectors is new Ada.Containers.Indefinite_Vectors
-     (Natural, Uncertain);
+   package Value_Vectors is new
+     Ada.Containers.Indefinite_Vectors (Natural, Uncertain);
    type Matrix is array (Positive range <>, Positive range <>) of Real;
-   type Values_Result (Success : Boolean := False; Kind : Error_Kind := Dimension_Mismatch) is record
+   type Values_Result
+     (Success : Boolean := False;
+      Kind    : Error_Kind := Dimension_Mismatch)
+   is record
       case Success is
-         when True => Value : Value_Vectors.Vector;
-         when False => Failure : Error (Kind, 0);
+         when True =>
+            Value : Value_Vectors.Vector;
+
+         when False =>
+            Failure : Error (Kind, 0);
       end case;
    end record;
    --  Matrix of pairwise covariance, product units; NaN propagates.
    function Covariance_Matrix (Values : Value_Vectors.Vector) return Matrix;
    --  Means + Cholesky(cov)*unit inputs, in input units.
    --  Errors: dimensions, nonfinite, symmetry, PSD, identity exhaustion.
-   function Correlated_Values (Means : Real_Array; Cov : Matrix)
-     return Values_Result;
+   function Correlated_Values
+     (Means : Real_Array; Cov : Matrix) return Values_Result;
 private
    function Cholesky (Cov : Matrix; Lower : out Matrix) return Values_Result;
-   type Id_Array is array (Natural range <>) of Var_Id;
-   type Uncertain (Input_Count : Natural) is record
-      Nominal     : Real := 0.0;
-      Ids         : Id_Array (1 .. Input_Count);
-      Derivatives : Real_Array (1 .. Input_Count) := [others => 0.0];
-      Std_Devs    : Real_Array (1 .. Input_Count) := [others => 0.0];
-   end record;
 end Ricemath_Uncertain.Numbers;

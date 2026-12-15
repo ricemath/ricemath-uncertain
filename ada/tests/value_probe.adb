@@ -12,6 +12,7 @@ procedure Value_Probe with SPARK_Mode => Off is
       package MC is new N.MC;
       use N;
       package IO is new Ada.Text_IO.Float_IO (Real);
+      function Read_Real return Real;
       function Read_Real return Real is
          S : constant String := Ada.Text_IO.Get_Line;
       begin
@@ -20,6 +21,7 @@ procedure Value_Probe with SPARK_Mode => Off is
          elsif S = "-Inf" then return -Scalar.Infinity;
          else return Real'Value (S); end if;
       end Read_Real;
+      procedure Put (X : Real);
       procedure Put (X : Real) is
       begin
          IO.Put (X, Fore => 1, Aft => 17, Exp => 3);
@@ -29,6 +31,7 @@ procedure Value_Probe with SPARK_Mode => Off is
       Means : Real_Array (1 .. Count);
       Cov : Matrix (1 .. Count, 1 .. Count);
       Inputs, Stack : Value_Vectors.Vector;
+      function Pop return Uncertain;
       function Pop return Uncertain is
          X : constant Uncertain := Stack.Last_Element;
       begin
