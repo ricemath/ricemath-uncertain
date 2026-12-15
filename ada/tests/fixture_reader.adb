@@ -5,9 +5,15 @@ package body Fixture_Reader is
    use Ada.Strings.Unbounded;
 
    Zero : constant Long_Float := 0.0;
-   Two  : Long_Float := 2.0 with Volatile;
-   pragma Warnings (Off, Two);
-   Inf  : constant Long_Float := Long_Float'Last * Two;
+   Inf  : constant Long_Float := Long_Float'Last * Long_Float'Value ("2.0");
+
+   function Image (N : Natural) return String;
+   procedure Scan
+     (Text : String; Line_No : Natural; Cases : out Natural; Close : Boolean);
+   procedure Read_Line_At
+     (Path : String; Wanted : Natural; Text : out Unbounded_String;
+      Total : out Natural);
+   function Parse (Text : String) return Long_Float;
 
    function Image (N : Natural) return String is
       Text : constant String := Natural'Image (N);

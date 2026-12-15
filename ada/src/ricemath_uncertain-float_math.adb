@@ -4,12 +4,9 @@ is
    use Elementary;
 
    Zero : constant Real := 0.0;
-   --  A variable, so the compiler does not fold the overflow away.
-   Two  : Real := 2.0
-   with Volatile;
 
    function Infinity return Real
-   is (Real'Last * Two);
+   is (Real'Last * Real'Value ("2.0"));
    function Quiet_Nan return Real
    is (Infinity - Infinity);
 

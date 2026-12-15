@@ -15,7 +15,8 @@ package Fixture_Reader is
    --  A top-level number or numeric string of a row; nan and inf are read.
    function Number (Line, Key : String) return Long_Float;
 
-   --  Tolerance of a fixture row: the override of the function, else the default.
+   --  Tolerance of a fixture row: the override of the function,
+   --  else the default.
    function Tolerance (Head, Function_Name : String) return Long_Float;
 
    --  The replay rule: non-finite values must match, others by relative error.
