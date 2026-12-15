@@ -43,7 +43,7 @@ procedure Math_Probe with SPARK_Mode => Off is
          elsif Op = "powf" then return M.D_Powf (X, Y);
          elsif Op = "powi" then return M.D_Powi (X, Interfaces.Integer_32 (Y));
          elsif Op = "pow" then return M.D_Pow (X, Y);
-         elsif Op = "atan2" then return M.D_Atan2 (X, Y);
+         elsif Op = "atan2" then return M.D_Atan2 (Y => X, X => Y);
          elsif Op = "hypot" then return M.D_Hypot (X, Y);
          elsif Op = "digamma" then return (M.Digamma (X), 0.0, 0.0);
          elsif Op = "box_muller" then

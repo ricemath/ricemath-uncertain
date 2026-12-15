@@ -10,3 +10,4 @@ The library compiles after moving expression functions beside their declarations
 The generated replay adapter now compiles; focused gate checks are running. The requested 400-line aggregate budget is not met yet; numerical coverage has been retained.
 The adapter now handles GNAT nonfinite output and preserves the strict compiler warnings, validity checks, and disabled contraction. I have kept the harmonic-limit and boundary tests rather than remove coverage to meet the line count.
 All seven Ada Node regression checks and all three AUnit tests pass. The math replay still covers 2494 rows per f64 route and 2362 in-scope f32 rows. The full gate remains in progress; the aggregate line budget remains open.
+Enabling warnings as errors exposed the atan2 argument-name warning in the generated adapter. I fixed it with named associations and reran the full Ada regression entry point.
