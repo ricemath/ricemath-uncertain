@@ -88,7 +88,7 @@ function boundaries() {
     for (const [x, y] of [[z,z],[z,-2]])
       add("atan2", x, y, v => assert.ok(Number.isNaN(v[1]) && Number.isNaN(v[2])));
     add("atan2", z, 2, v => assert.equal(v[1], 0.5));
-    for (const p of [0,1,2]) add("powf", z, p, v => assert.equal(v[1], p === 1 ? 1 : 0));
+    for (const p of [0,1,2]) add("powf", z, p, v => assert.ok(v[1] === (p === 1 ? 1 : 0)));
     for (const p of [-1,0.5]) add("powf", z, p, v => assert.ok(Number.isNaN(v[1])));
   }
   for (const [x,y] of [[-2,2],[2,0],[2,1],[2,-2]]) add("log", x, y, v => assert.ok(Number.isNaN(v[1])));
@@ -115,8 +115,8 @@ function boundaries() {
   }
   for (const [x,y] of [[3,4],[-3,-4],[0,4]]) {
     const v = probe([{op:"atan2",x,y}])[0];
-    close(v[1],central(a=>Math.atan2(a,y),x));
-    close(v[2],central(b=>Math.atan2(x,b),y));
+    close(v[1],central(a=>Math.atan2(a,y),x),readFixture("math_x.jsonl").header.tolerance_rel);
+    close(v[2],central(b=>Math.atan2(x,b),y),readFixture("math_x.jsonl").header.tolerance_rel);
   }
   for (const u of [Math.exp(-0.5),Math.exp(-2),0.25,0.5,0.75,1]) {
     for (const angle of [1/12,7/12,0.125,0.375,0.625,0.875]) {
