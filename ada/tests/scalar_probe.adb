@@ -6,79 +6,89 @@ with Ricemath_Uncertain.Long_Float_Types;
 procedure Scalar_Probe with SPARK_Mode => Off is
    package H renames Ricemath_Uncertain.Long_Float_Types.Scalar;
    package IO is new Ada.Text_IO.Float_IO (Long_Float);
+   type Unary_Operation is
+     (Exp,
+      Exp2,
+      Exp_M1,
+      Ln,
+      Ln_1p,
+      Log10,
+      Log2,
+      Sqrt,
+      Cbrt,
+      Sin,
+      Cos,
+      Tan,
+      Asin,
+      Acos,
+      Atan,
+      Sinh,
+      Cosh,
+      Tanh,
+      Asinh,
+      Acosh,
+      Atanh,
+      Fabs,
+      Erf,
+      Erfc,
+      Tgamma,
+      Lgamma,
+      Floor,
+      Round);
+   type Unary_Function is access function (X : Long_Float) return Long_Float;
+   Functions : constant array (Unary_Operation) of Unary_Function :=
+     [H.Exp'Access,
+      H.Exp2'Access,
+      H.Exp_M1'Access,
+      H.Ln'Access,
+      H.Ln_1p'Access,
+      H.Log10'Access,
+      H.Log2'Access,
+      H.Sqrt'Access,
+      H.Cbrt'Access,
+      H.Sin'Access,
+      H.Cos'Access,
+      H.Tan'Access,
+      H.Asin'Access,
+      H.Acos'Access,
+      H.Atan'Access,
+      H.Sinh'Access,
+      H.Cosh'Access,
+      H.Tanh'Access,
+      H.Asinh'Access,
+      H.Acosh'Access,
+      H.Atanh'Access,
+      H.Fabs'Access,
+      H.Erf'Access,
+      H.Erfc'Access,
+      H.Tgamma'Access,
+      H.Lgamma'Access,
+      H.Floor'Access,
+      H.Round'Access];
    function Evaluate (Op : String; X, Y : Long_Float) return Long_Float;
    function Evaluate (Op : String; X, Y : Long_Float) return Long_Float is
    begin
-      if Op = "exp" then
-         return H.Exp (X);
-      elsif Op = "exp2" then
-         return H.Exp2 (X);
-      elsif Op = "exp_m1" then
-         return H.Exp_M1 (X);
-      elsif Op = "ln" then
-         return H.Ln (X);
-      elsif Op = "ln_1p" then
-         return H.Ln_1p (X);
-      elsif Op = "log10" then
-         return H.Log10 (X);
-      elsif Op = "log2" then
-         return H.Log2 (X);
-      elsif Op = "log" then
+      if Op = "log" then
          return H.Ln (X) / H.Ln (Y);
-      elsif Op = "sqrt" then
-         return H.Sqrt (X);
-      elsif Op = "cbrt" then
-         return H.Cbrt (X);
       elsif Op = "pow" or else Op = "powf" or else Op = "powi" then
          return H.Pow (X, Y);
-      elsif Op = "sin" then
-         return H.Sin (X);
-      elsif Op = "cos" then
-         return H.Cos (X);
-      elsif Op = "tan" then
-         return H.Tan (X);
-      elsif Op = "asin" then
-         return H.Asin (X);
-      elsif Op = "acos" then
-         return H.Acos (X);
-      elsif Op = "atan" then
-         return H.Atan (X);
       elsif Op = "atan2" then
          return H.Atan2 (Y => X, X => Y);
-      elsif Op = "sinh" then
-         return H.Sinh (X);
-      elsif Op = "cosh" then
-         return H.Cosh (X);
-      elsif Op = "tanh" then
-         return H.Tanh (X);
-      elsif Op = "asinh" then
-         return H.Asinh (X);
-      elsif Op = "acosh" then
-         return H.Acosh (X);
-      elsif Op = "atanh" then
-         return H.Atanh (X);
       elsif Op = "hypot" then
          return H.Hypot (X, Y);
-      elsif Op = "abs" then
-         return H.Fabs (X);
-      elsif Op = "erf" then
-         return H.Erf (X);
-      elsif Op = "erfc" then
-         return H.Erfc (X);
-      elsif Op = "gamma" then
-         return H.Tgamma (X);
-      elsif Op = "lgamma" then
-         return H.Lgamma (X);
-      elsif Op = "floor" then
-         return H.Floor (X);
-      elsif Op = "round" then
-         return H.Round (X);
       elsif Op = "copysign" then
          return H.Copy_Sign (X, Y);
       elsif Op = "fmax" then
          return H.Fmax (X, Y);
       end if;
-      raise Program_Error with "unknown scalar operation " & Op;
+      return
+        Functions
+          (Unary_Operation'Value
+             ((if Op = "abs"
+               then "fabs"
+               elsif Op = "gamma"
+               then "tgamma"
+               else Op))).all (X);
    end Evaluate;
 begin
    while not Ada.Text_IO.End_Of_File loop

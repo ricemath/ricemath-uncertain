@@ -35,4 +35,12 @@ func main() {
 	} {
 		fmt.Printf("%s 3.2 1.3 %.17g\n", name, f(3.2, 1.3))
 	}
+	for _, x := range []float64{math.Inf(1), math.Inf(-1), math.NaN(), 1000, -1000} {
+		for name, f := range map[string]func(float64) float64{
+			"exp": math.Exp, "sinh": math.Sinh, "cosh": math.Cosh,
+		} {
+			fmt.Printf("%s %.17g 0 %.17g\n", name, x, f(x))
+		}
+	}
+
 }
