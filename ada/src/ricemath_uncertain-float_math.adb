@@ -3,8 +3,12 @@ package body Ricemath_Uncertain.Float_Math
 is
    use Elementary;
 
-   Zero     : constant Real := 0.0;
-   Quiet_Nan : constant Real := Real'Machine_Radix * 0.0;
+   Zero : constant Real := 0.0;
+   --  A variable, so the compiler does not fold the overflow away.
+   Two  : Real := 2.0 with Volatile;
+
+   function Infinity return Real is (Real'Last * Two);
+   function Quiet_Nan return Real is (Infinity - Infinity);
 
    function Of_Long (Value : Long_Float) return Real is
    begin
@@ -69,7 +73,7 @@ is
    function Ln (X : Real) return Real is
    begin
       if X = Zero then
-         return -Real'Last * 2.0;
+         return -Infinity;
       elsif X < Zero then
          return Quiet_Nan;
       end if;
