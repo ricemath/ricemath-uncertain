@@ -2,7 +2,6 @@
 
 package Fixture_Reader is
    Fixture_Error : exception;
-   --  The message of Fixture_Error names the line.
 
    --  JSONL: rows after the header line. JSON: elements of "cases".
    function Count_Rows (Path : String) return Natural;
