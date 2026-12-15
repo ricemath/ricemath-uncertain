@@ -1,4 +1,5 @@
 --  Reader and replay helper for the fixture files of tests/fixtures/.
+
 package Fixture_Reader is
    Fixture_Error : exception;
    --  The message of Fixture_Error names the line.
@@ -20,6 +21,5 @@ package Fixture_Reader is
    function Tolerance (Head, Function_Name : String) return Long_Float;
 
    --  The replay rule: non-finite values must match, others by relative error.
-   function Within
-     (Actual, Expected, Tolerance : Long_Float) return Boolean;
+   function Within (Actual, Expected, Tolerance : Long_Float) return Boolean;
 end Fixture_Reader;

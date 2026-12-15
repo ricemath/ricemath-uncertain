@@ -22,16 +22,14 @@ procedure Run_Tests is
         (Caller.Create ("Rust error text", API_Tests.Error_Texts'Access));
       Result.Add_Test
         (Fixture_Caller.Create
-           ("fixture row counts",
-            Fixture_Tests.Row_Counts'Access));
+           ("fixture row counts", Fixture_Tests.Row_Counts'Access));
       Result.Add_Test
         (Fixture_Caller.Create
            ("bad row names the line",
             Fixture_Tests.Bad_Row_Names_Line'Access));
       Result.Add_Test
         (Fixture_Caller.Create
-           ("replay rule",
-            Fixture_Tests.Replay_Rule'Access));
+           ("replay rule", Fixture_Tests.Replay_Rule'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

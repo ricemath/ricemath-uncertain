@@ -4,12 +4,15 @@ with Ada.Text_IO;
 package body Fixture_Reader is
    use Ada.Strings.Unbounded;
 
-   Inf  : constant Long_Float := Long_Float'Last * Long_Float'Value ("2.0");
+   Inf : constant Long_Float := Long_Float'Last * Long_Float'Value ("2.0");
    function Image (N : Natural) return String;
-   procedure Scan (Text : String; Line_No : Natural; Cases : out Natural;
-                   Close : Boolean);
-   procedure Read_Line_At (Path : String; Wanted : Natural;
-                           Text : out Unbounded_String; Total : out Natural);
+   procedure Scan
+     (Text : String; Line_No : Natural; Cases : out Natural; Close : Boolean);
+   procedure Read_Line_At
+     (Path   : String;
+      Wanted : Natural;
+      Text   : out Unbounded_String;
+      Total  : out Natural);
    function Parse (Text : String) return Long_Float;
 
    function Image (N : Natural) return String is
@@ -18,7 +21,8 @@ package body Fixture_Reader is
       return Text (Text'First + 1 .. Text'Last);
    end Image;
 
-   procedure Fail (Line_No : Natural; Why : String) with No_Return;
+   procedure Fail (Line_No : Natural; Why : String)
+   with No_Return;
    procedure Fail (Line_No : Natural; Why : String) is
    begin
       raise Fixture_Error with "line " & Image (Line_No) & ": " & Why;
@@ -28,12 +32,12 @@ package body Fixture_Reader is
    procedure Scan
      (Text : String; Line_No : Natural; Cases : out Natural; Close : Boolean)
    is
-      Stack   : String (1 .. 64);
-      Depth   : Natural := 0;
-      In_Str  : Boolean := False;
-      Escape  : Boolean := False;
+      Stack    : String (1 .. 64);
+      Depth    : Natural := 0;
+      In_Str   : Boolean := False;
+      Escape   : Boolean := False;
       In_Cases : Boolean := False;
-      I       : Positive := Text'First;
+      I        : Positive := Text'First;
    begin
       Cases := 0;
       while I <= Text'Last loop
@@ -50,7 +54,8 @@ package body Fixture_Reader is
                end if;
             elsif C = '"' then
                In_Str := True;
-               if Depth = 1 and then I + 7 <= Text'Last
+               if Depth = 1
+                 and then I + 7 <= Text'Last
                  and then Text (I .. I + 7) = """cases"":"
                then
                   In_Cases := True;
@@ -86,13 +91,15 @@ package body Fixture_Reader is
       end if;
    end Scan;
 
-   function Is_Jsonl (Path : String) return Boolean is
-     (Path'Length > 6 and then Path (Path'Last - 5 .. Path'Last) = ".jsonl");
+   function Is_Jsonl (Path : String) return Boolean
+   is (Path'Length > 6 and then Path (Path'Last - 5 .. Path'Last) = ".jsonl");
 
    --  Reads the non-empty lines; line N of the result keeps its file number.
    procedure Read_Line_At
-     (Path : String; Wanted : Natural; Text : out Unbounded_String;
-      Total : out Natural)
+     (Path   : String;
+      Wanted : Natural;
+      Text   : out Unbounded_String;
+      Total  : out Natural)
    is
       File : Ada.Text_IO.File_Type;
    begin
@@ -101,7 +108,7 @@ package body Fixture_Reader is
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
-            Line : constant String := Ada.Text_IO.Get_Line (File);
+            Line  : constant String := Ada.Text_IO.Get_Line (File);
             Dummy : Natural;
          begin
             if Line'Length > 0 then
@@ -134,10 +141,10 @@ package body Fixture_Reader is
          return Total - 1;
       end if;
       declare
-         File  : Ada.Text_IO.File_Type;
-         Count : Natural := 0;
+         File    : Ada.Text_IO.File_Type;
+         Count   : Natural := 0;
          Line_No : Natural := 0;
-         Cases : Natural;
+         Cases   : Natural;
       begin
          Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
          --  Whole-file scan: join lines, keep depth between lines.
@@ -249,9 +256,9 @@ package body Fixture_Reader is
                Inner : constant String := "{" & Head (Start .. Stop);
             begin
                if Function_Name'Length > 0
-                 and then (for some I in Inner'First
-                           .. Inner'Last - Pattern'Length + 1
-                           => Inner (I .. I + Pattern'Length - 1) = Pattern)
+                 and then (for some I in
+                             Inner'First .. Inner'Last - Pattern'Length + 1 =>
+                             Inner (I .. I + Pattern'Length - 1) = Pattern)
                then
                   return Number (Inner, Function_Name);
                end if;
@@ -262,11 +269,12 @@ package body Fixture_Reader is
    end Tolerance;
 
    function Within (Actual, Expected, Tolerance : Long_Float) return Boolean is
-      Scale : Long_Float := abs Expected;
+      Scale       : Long_Float := abs Expected;
       Delta_Value : Long_Float;
    begin
       if Expected /= Expected or else abs Expected = Inf then
-         return (Actual /= Actual and then Expected /= Expected)
+         return
+           (Actual /= Actual and then Expected /= Expected)
            or else Actual = Expected;
       end if;
       if Scale = 0.0 then
