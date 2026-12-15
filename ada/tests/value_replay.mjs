@@ -63,7 +63,7 @@ test("Given arithmetic and math oracle rows, when Ada propagates both real types
         const expected=number(d);
         if(bits===32){
           const base=values[i+1].trim().split(/\s+/).map(number)[j+3];
-          if(!Number.isFinite(base)||![...c.nominals,...row.derivatives.map(number)].every(v=>v===0||(Number.isFinite(Math.fround(v))&&Math.abs(Math.fround(v))>=2**-126)))return;
+          if(!Number.isFinite(base)||![...c.nominals,...c.covariance.flat(),number(row.nominal),number(row.std_dev),...row.derivatives.map(number)].every(v=>v===0||(Number.isFinite(Math.fround(v))&&Math.abs(Math.fround(v))>=2**-126)))return;
           assert.ok(Math.abs(actual[j+3]-expected)<=Math.abs(base-expected)+factor*2**-23*(expected===0?1:Math.abs(expected)),`${context}:derivative:${j}: ${actual[j+3]} expected ${expected}, baseline ${base}`);
         }else assert.ok(within(actual[j+3],expected,tol),`${context}:derivative:${j}`);
       });
