@@ -3,16 +3,6 @@
 package body Ricemath_Uncertain.Math
   with SPARK_Mode => Off
 is
-   function D_Sqrt (X : Real) return Evaluation is
-      Y : constant Real := H.Sqrt (X);
-   begin
-      return (Y, Defined (X > 0.0, 0.5 / Y), 0.0);
-   end D_Sqrt;
-   function D_Cbrt (X : Real) return Evaluation is
-      Y : constant Real := H.Cbrt (X);
-   begin
-      return (Y, Defined (X /= 0.0, (1.0 / Y) / Y / 3.0), 0.0);
-   end D_Cbrt;
    function D_Log (X, Base : Real) return Evaluation is
       B : constant Real := H.Ln (Base);
    begin
@@ -41,11 +31,6 @@ is
       Result.Right := Defined (X > 0.0, Result.Nominal * H.Ln (X));
       return Result;
    end D_Pow;
-   function D_Atan (X : Real) return Evaluation is
-      V : constant Real := H.Hypot (1.0, X);
-   begin
-      return (H.Atan (X), (1.0 / V) / V, 0.0);
-   end D_Atan;
    function D_Atan2 (Y, X : Real) return Evaluation is
       V     : constant Real := H.Hypot (X, Y);
       Valid : constant Boolean :=

@@ -85,9 +85,13 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
    function D_Erfc (X : Real) return Evaluation
    is ((H.Erfc (X), -D_Erf (X).Left, 0.0));
    --  sqrt(x), square-root units; slope 0.5/sqrt(x). Undefined at x <= 0.
-   function D_Sqrt (X : Real) return Evaluation;
+   function D_Sqrt (X : Real) return Evaluation
+   is ((H.Sqrt (X), Defined (X > 0.0, 0.5 / H.Sqrt (X)), 0.0));
    --  cbrt(x), cube-root units; slope (1/y)/y/3. Undefined at zero.
-   function D_Cbrt (X : Real) return Evaluation;
+   function D_Cbrt (X : Real) return Evaluation
+   is ((H.Cbrt (X),
+        Defined (X /= 0.0, (1.0 / H.Cbrt (X)) / H.Cbrt (X) / 3.0),
+        0.0));
    --  ln(x)/ln(base); slope (1/x)/ln(base). Requires x, base > 0, base /= 1.
    function D_Log (X, Base : Real) return Evaluation;
    --  x**p, power units; slope p*x**(p-1). Zero base needs p >= 1 or p = 0.
@@ -98,7 +102,8 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
    --  x**p; partials p*x**(p-1), y*ln(x). Exponent slope requires x > 0.
    function D_Pow (X, P : Real) return Evaluation;
    --  atan(x), radians; slope (1/hypot(1,x))/hypot(1,x). No domain error.
-   function D_Atan (X : Real) return Evaluation;
+   function D_Atan (X : Real) return Evaluation
+   is ((H.Atan (X), (1.0 / H.Hypot (1.0, X)) / H.Hypot (1.0, X), 0.0));
    --  atan2(y,x), radians; partials (x/h)/h, -(y/h)/h.
    --  Undefined at the origin and at y = 0, x < 0.
    function D_Atan2 (Y, X : Real) return Evaluation;
