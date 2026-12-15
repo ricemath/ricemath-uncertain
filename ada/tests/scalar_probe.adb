@@ -87,7 +87,19 @@ begin
          X  : constant Long_Float := Long_Float'Value (Ada.Text_IO.Get_Line);
          Y  : constant Long_Float := Long_Float'Value (Ada.Text_IO.Get_Line);
       begin
-         IO.Put (Evaluate (Op, X, Y), Fore => 1, Aft => 17, Exp => 3);
+         declare
+            Value : constant Long_Float := Evaluate (Op, X, Y);
+         begin
+            if H.Is_NaN (Value) then
+               Ada.Text_IO.Put ("nan");
+            elsif Value = H.Infinity then
+               Ada.Text_IO.Put ("inf");
+            elsif Value = -H.Infinity then
+               Ada.Text_IO.Put ("-inf");
+            else
+               IO.Put (Value, Fore => 1, Aft => 17, Exp => 3);
+            end if;
+         end;
          Ada.Text_IO.New_Line;
       end;
    end loop;
