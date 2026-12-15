@@ -2,11 +2,10 @@ with Ada.Numerics.Generic_Elementary_Functions;
 
 --  Float helpers of the Rust Float trait. Math runs in the Ada standard
 --  elementary functions, so last bits can differ from Rust.
+
 generic
    type Real is digits <>;
-package Ricemath_Uncertain.Float_Math
-  with SPARK_Mode => Off
-is
+package Ricemath_Uncertain.Float_Math with SPARK_Mode => Off is
    package Elementary is new Ada.Numerics.Generic_Elementary_Functions (Real);
 
    Epsilon : constant Real := Real'Epsilon;

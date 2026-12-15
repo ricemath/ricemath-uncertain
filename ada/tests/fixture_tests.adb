@@ -28,7 +28,7 @@ package body Fixture_Tests is
       Check_Rows ("arith_x.jsonl", 2048);
       Check_Rows ("math_o.jsonl", 2494);
       Check_Rows ("math_x.jsonl", 2494);
-      Check_Rows ("propagation.json", 0);
+      Check_Rows ("propagation.json", 65);
    end Row_Counts;
 
    procedure Bad_Row_Names_Line (T : in out Test) is

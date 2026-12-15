@@ -5,10 +5,13 @@ is
 
    Zero : constant Real := 0.0;
    --  A variable, so the compiler does not fold the overflow away.
-   Two  : Real := 2.0 with Volatile;
+   Two  : Real := 2.0
+   with Volatile;
 
-   function Infinity return Real is (Real'Last * Two);
-   function Quiet_Nan return Real is (Infinity - Infinity);
+   function Infinity return Real
+   is (Real'Last * Two);
+   function Quiet_Nan return Real
+   is (Infinity - Infinity);
 
    function Of_Long (Value : Long_Float) return Real is
    begin
@@ -58,7 +61,7 @@ is
 
    function Exp2 (X : Real) return Real is
    begin
-      return Real (2.0) ** X;
+      return Real (2.0)**X;
    end Exp2;
 
    --  Small inputs use a series, so exp (x) - 1 does not cancel.
@@ -122,19 +125,19 @@ is
       if Y = Zero then
          return 1.0;
       end if;
-      return X ** Y;
+      return X**Y;
    end Pow;
 
    function Hypot (X, Y : Real) return Real is
-      A : constant Real := abs X;
-      B : constant Real := abs Y;
-      Big : constant Real := Real'Max (A, B);
+      A     : constant Real := abs X;
+      B     : constant Real := abs Y;
+      Big   : constant Real := Real'Max (A, B);
       Small : constant Real := Real'Min (A, B);
    begin
       if Big = Zero then
          return Zero;
       end if;
-      return Big * Elementary.Sqrt (1.0 + (Small / Big) ** 2);
+      return Big * Elementary.Sqrt (1.0 + (Small / Big)**2);
    end Hypot;
 
    function Sin (X : Real) return Real is

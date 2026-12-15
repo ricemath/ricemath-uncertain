@@ -6,6 +6,7 @@ package body Fixture_Reader is
 
    Zero : constant Long_Float := 0.0;
    Two  : Long_Float := 2.0 with Volatile;
+   pragma Warnings (Off, Two);
    Inf  : constant Long_Float := Long_Float'Last * Two;
 
    function Image (N : Natural) return String is
