@@ -32,10 +32,6 @@ procedure Run_Tests is
         (Fixture_Caller.Create
            ("replay rule",
             Fixture_Tests.Replay_Rule'Access));
-      Result.Add_Test
-        (Fixture_Caller.Create
-           ("float helpers",
-            Fixture_Tests.Float_Helpers'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

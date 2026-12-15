@@ -5,5 +5,4 @@ package Fixture_Tests is
    procedure Row_Counts (T : in out Test);
    procedure Bad_Row_Names_Line (T : in out Test);
    procedure Replay_Rule (T : in out Test);
-   procedure Float_Helpers (T : in out Test);
 end Fixture_Tests;

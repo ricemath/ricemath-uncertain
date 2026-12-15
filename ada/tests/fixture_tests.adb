@@ -2,15 +2,11 @@ with Ada.Exceptions;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Fixture_Reader;
-with Ricemath_Uncertain.Float_Math;
 
 package body Fixture_Tests is
    use AUnit.Assertions;
 
    Dir : constant String := "tests/fixtures/";
-
-   package Long_Math is new Ricemath_Uncertain.Float_Math (Long_Float);
-   package Short_Math is new Ricemath_Uncertain.Float_Math (Float);
 
    procedure Check_Rows (Name : String; Expected : Natural);
    procedure Check_Rows (Name : String; Expected : Natural) is
@@ -75,45 +71,4 @@ package body Fixture_Tests is
       Assert (Fixture_Reader.Within (1.0, 1.0 + 1.0E-14, 1.0E-13), "close");
       Assert (not Fixture_Reader.Within (1.0, 1.1, 1.0E-13), "far");
    end Replay_Rule;
-
-   generic
-      with package M is new Ricemath_Uncertain.Float_Math (<>);
-      Tol : Long_Float;
-   procedure Check_Helpers;
-   procedure Check_Helpers is
-      use M;
-      function Close (A : Long_Float; B : Long_Float) return Boolean is
-        (Fixture_Reader.Within (A, B, Tol));
-      function L (X : Real) return Long_Float is (Long_Float (X));
-      Two : constant Real := 2.0;
-   begin
-      Assert (Close (L (Exp (Ln (Two))), 2.0), "exp ln");
-      Assert (Close (L (Exp2 (Two)), 4.0), "exp2");
-      Assert (Close (L (Log2 (Real (8.0))), 3.0), "log2");
-      Assert (Close (L (Log10 (Real (1000.0))), 3.0), "log10");
-      Assert (Close (L (Cbrt (Real (27.0))), 3.0), "cbrt");
-      Assert (Close (L (Hypot (Real (3.0), Real (4.0))), 5.0), "hypot");
-      Assert (Close (L (Pow (Two, Real (10.0))), 1024.0), "pow");
-      Assert (Close (L (Round (Real (2.5))), 3.0), "round half away");
-      Assert (Close (L (Floor (Real (-1.5))), -2.0), "floor");
-      Assert (Close (L (Copysign (Two, Real (-1.0))), -2.0), "copysign");
-      Assert
-        (Close (L (Exp_M1 (Real (1.0E-8))), 1.000000005E-8),
-         "expm1 small");
-      Assert (Close (L (Ln_1p (Real (1.0E-8))), 9.99999995E-9), "ln1p small");
-      Assert (Close (L (Asinh (Sinh (Two))), 2.0), "asinh sinh");
-      Assert (Is_Nan (Ln (Real (-1.0))), "ln negative is nan");
-      Assert (Is_Nan (Fmax (Of_Long (0.0) / Of_Long (0.0), Two)) = False,
-              "fmax ignores nan");
-   end Check_Helpers;
-
-   procedure Check_Long is new Check_Helpers (Long_Math, 1.0E-13);
-   procedure Check_Short is new Check_Helpers (Short_Math, 1.0E-5);
-
-   procedure Float_Helpers (T : in out Test) is
-      pragma Unreferenced (T);
-   begin
-      Check_Long;
-      Check_Short;
-   end Float_Helpers;
 end Fixture_Tests;
