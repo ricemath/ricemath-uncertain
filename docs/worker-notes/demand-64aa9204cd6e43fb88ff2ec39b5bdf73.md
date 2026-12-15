@@ -34,3 +34,4 @@ The cache-adjusted gate rerun is green through host no_std and SIMD checks. All 
 - 2026-12-15T06:57:12Z launcher: no commit for 61 s; 1609 s elapsed. Files changed so far: ada/src/ricemath_uncertain-numbers-mc.adb, ada/src/ricemath_uncertain-numbers-mc.ads, ada/src/ricemath_uncertain-numbers.adb, ada/src/ricemath_uncertain-numbers.ads, ada/tests/api_tests.adb, ada/tests/api_tests.ads, ada/tests/gate.mjs, ada/tests/propagation_checks.adb, ada/tests/propagation_checks.ads, ada/tests/run_tests.adb, ada/tests/tests.gpr, ada/tests/value_probe.adb.
 The npm cache adjustment worked: the rerun has reached the package example without the read-only-cache error. No implementation changes are pending.
 The rerun passed npm packing, all 67,254 WebAssembly comparisons, Go formatting, and Go static analysis. It is now running Go race tests.
+Go race tests passed (44.4 seconds for the main module). The full gate is cross-compiling Go before its Ada steps.
