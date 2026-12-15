@@ -170,87 +170,40 @@ is
           -(A.Nominal / B.Nominal) / B.Nominal));
    function "-" (X : Uncertain) return Uncertain
    is (Combine (X, Exact (0.0), -X.Nominal, -1.0, 0.0));
+   type Unary_Function is access function (X : Real) return Math.Evaluation;
+   Functions :
+     constant array (Unary_Operation range Exp .. Gamma) of Unary_Function :=
+       [Math.D_Exp'Access,
+        Math.D_Exp2'Access,
+        Math.D_Exp_M1'Access,
+        Math.D_Ln'Access,
+        Math.D_Ln_1p'Access,
+        Math.D_Log10'Access,
+        Math.D_Log2'Access,
+        Math.D_Sqrt'Access,
+        Math.D_Cbrt'Access,
+        Math.D_Sin'Access,
+        Math.D_Cos'Access,
+        Math.D_Tan'Access,
+        Math.D_Asin'Access,
+        Math.D_Acos'Access,
+        Math.D_Atan'Access,
+        Math.D_Sinh'Access,
+        Math.D_Cosh'Access,
+        Math.D_Tanh'Access,
+        Math.D_Asinh'Access,
+        Math.D_Acosh'Access,
+        Math.D_Atanh'Access,
+        Math.D_Abs'Access,
+        Math.D_Erf'Access,
+        Math.D_Erfc'Access,
+        Math.D_Gamma'Access];
    function Apply (Op : Unary_Operation; X : Uncertain) return Uncertain is
    begin
-      case Op is
-         when Exp      =>
-            return Unary (X, Math.D_Exp (X.Nominal));
-
-         when Exp2     =>
-            return Unary (X, Math.D_Exp2 (X.Nominal));
-
-         when Exp_M1   =>
-            return Unary (X, Math.D_Exp_M1 (X.Nominal));
-
-         when Ln       =>
-            return Unary (X, Math.D_Ln (X.Nominal));
-
-         when Ln_1p    =>
-            return Unary (X, Math.D_Ln_1p (X.Nominal));
-
-         when Log10    =>
-            return Unary (X, Math.D_Log10 (X.Nominal));
-
-         when Log2     =>
-            return Unary (X, Math.D_Log2 (X.Nominal));
-
-         when Sqrt     =>
-            return Unary (X, Math.D_Sqrt (X.Nominal));
-
-         when Cbrt     =>
-            return Unary (X, Math.D_Cbrt (X.Nominal));
-
-         when Sin      =>
-            return Unary (X, Math.D_Sin (X.Nominal));
-
-         when Cos      =>
-            return Unary (X, Math.D_Cos (X.Nominal));
-
-         when Tan      =>
-            return Unary (X, Math.D_Tan (X.Nominal));
-
-         when Asin     =>
-            return Unary (X, Math.D_Asin (X.Nominal));
-
-         when Acos     =>
-            return Unary (X, Math.D_Acos (X.Nominal));
-
-         when Atan     =>
-            return Unary (X, Math.D_Atan (X.Nominal));
-
-         when Sinh     =>
-            return Unary (X, Math.D_Sinh (X.Nominal));
-
-         when Cosh     =>
-            return Unary (X, Math.D_Cosh (X.Nominal));
-
-         when Tanh     =>
-            return Unary (X, Math.D_Tanh (X.Nominal));
-
-         when Asinh    =>
-            return Unary (X, Math.D_Asinh (X.Nominal));
-
-         when Acosh    =>
-            return Unary (X, Math.D_Acosh (X.Nominal));
-
-         when Atanh    =>
-            return Unary (X, Math.D_Atanh (X.Nominal));
-
-         when Absolute =>
-            return Unary (X, Math.D_Abs (X.Nominal));
-
-         when Erf      =>
-            return Unary (X, Math.D_Erf (X.Nominal));
-
-         when Erfc     =>
-            return Unary (X, Math.D_Erfc (X.Nominal));
-
-         when Gamma    =>
-            return Unary (X, Math.D_Gamma (X.Nominal));
-
-         when Negate   =>
-            return -X;
-      end case;
+      if Op = Negate then
+         return -X;
+      end if;
+      return Unary (X, Functions (Op) (X.Nominal));
    end Apply;
    function Powf (X : Uncertain; P : Real) return Uncertain
    is (Unary (X, Math.D_Powf (X.Nominal, P)));

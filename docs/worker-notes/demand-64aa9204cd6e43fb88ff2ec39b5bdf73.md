@@ -14,3 +14,4 @@ Compilation is progressing with warnings as errors. The new replay covers every 
 Compiler warnings caught the RNG initialization loop; switched to explicit indexed state updates. Checking replay and AUnit outcomes before the full gate.
 Full gate started offline. Extending replay to propagation.json and sensitivity outputs while it checks the other language ports.
 AUnit passes both precisions. Extended replay now checks oracle gradients and all propagation fixture expressions; aligned f32 Cholesky tolerance and IEEE sorting with the documented contracts.
+The replay exposed f32 domain changes. Applying the existing normal-range and rounded-input baseline scope, with no changes to saved fixtures.
