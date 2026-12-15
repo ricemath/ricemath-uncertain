@@ -80,29 +80,49 @@ is
    end Agreement_Boundaries;
    procedure Quantile_Ranks;
    procedure Quantile_Ranks is
-      Calls : Natural := 0;
+      type Rank_Case is record
+         Count, Low, High : Positive;
+      end record;
+      Cases        : constant array (Positive range <>) of Rank_Case :=
+        [(1, 1, 1),
+         (2, 1, 2),
+         (39, 1, 39),
+         (40, 1, 39),
+         (41, 2, 40),
+         (79, 2, 78),
+         (80, 2, 78),
+         (81, 3, 79),
+         (1000, 25, 975)];
+      Calls, Count : Natural := 0;
       function Descending (X : Real_Array) return Real;
       function Descending (X : Real_Array) return Real is
          pragma Unreferenced (X);
       begin
          Calls := Calls + 1;
-         return Real (81 - Calls);
+         return Real (Count - Calls + 1);
       end Descending;
-      Empty : constant Value_Vectors.Vector := Value_Vectors.Empty_Vector;
-      R     : constant Mc_Result :=
-        MC.Monte_Carlo (Empty, Descending'Access, 80, 1);
+      Empty        : constant Value_Vectors.Vector :=
+        Value_Vectors.Empty_Vector;
    begin
-      --  Given 80 descending values, when sorted, then ranks are 2 and 78.
-      Assert (Calls = 80 and then R.Samples = 80, "callback count");
-      Assert (R.Mean = 40.5, "sample mean");
-      Assert (R.Low = 2.0 and then R.High = 78.0, "integer quantile ranks");
+      --  Given descending draws, when sorted, then nearest ranks match Rust.
+      for C of Cases loop
+         Calls := 0;
+         Count := C.Count;
+         declare
+            R : constant Mc_Result :=
+              MC.Monte_Carlo (Empty, Descending'Access, Count, 1);
+         begin
+            Assert (Calls = Count and then R.Samples = Count, "draw count");
+            Assert (R.Mean = Real (Count + 1) / 2.0, "sample mean");
+            Assert
+              (R.Low = Real (C.Low) and then R.High = Real (C.High),
+               "nearest quantile ranks");
+         end;
+      end loop;
    end Quantile_Ranks;
    procedure Extreme_Correlation;
    procedure Extreme_Correlation is
-      Small : constant Real :=
-        (if Real'Digits < 10
-         then Real (Long_Float'(1.0E-30))
-         else Real (Long_Float'(1.0E-200)));
+      Small : constant Real := Real'Scaling (1.0, Real'Machine_Emin * 3 / 4);
       Large : constant Real := 1.0 / Small;
    begin
       --  Given extreme sigma, when normalized, then correlation stays finite.
@@ -129,6 +149,31 @@ is
       Assert (Covariance (Undefined, Independent) = 0.0, "disjoint NaN");
       Assert (Covariance (Independent, Undefined) = 0.0, "reverse NaN");
    end Undefined_Norm;
+   procedure Shared_Draws;
+   procedure Shared_Draws is
+      X      : constant Uncertain := New_Input (3.0, 2.0).Value;
+      Inputs : Value_Vectors.Vector;
+      Calls  : Natural := 0;
+      function Difference (V : Real_Array) return Real;
+      function Difference (V : Real_Array) return Real is
+      begin
+         Calls := Calls + 1;
+         Assert (V (1) = V (2), "shared draws are equal");
+         return V (2) - V (1);
+      end Difference;
+   begin
+      --  Given the same input twice, when sampled, then each draw cancels.
+      Inputs.Append (X);
+      Inputs.Append (X);
+      declare
+         R : constant Mc_Result :=
+           MC.Monte_Carlo (Inputs, Difference'Access, 17, 7);
+      begin
+         Assert
+           (Calls = 17 and then R = (17, 0.0, 0.0, 0.0, 0.0),
+            "singular covariance sampling");
+      end;
+   end Shared_Draws;
    procedure Run is
    begin
       Matrix_Boundaries;
@@ -137,5 +182,6 @@ is
       Quantile_Ranks;
       Extreme_Correlation;
       Undefined_Norm;
+      Shared_Draws;
    end Run;
 end Edge_Checks;
