@@ -14,7 +14,7 @@ is
    function Init (Seed : Unsigned_64) return Generator is
       State : Unsigned_64 := Seed;
       Z     : Unsigned_64;
-      R     : Generator;
+      R     : Generator := (S => [others => 0], others => <>);
    begin
       for W of R.S loop
          State := State + 16#9E37_79B9_7F4A_7C15#;
