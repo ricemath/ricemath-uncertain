@@ -22,3 +22,4 @@ Both AUnit and formatting checks pass. The offline gate has passed Rust std test
 Added f32 derivative checks. One erfc composition reaches subnormal intermediate values, so I am checking its documented f32 replay scope before finalizing.
 The derivative scope check now includes nominal value, deviation, and covariance, as docs/f32.md requires. No numeric bound was loosened. Full gate is at SIMD verification.
 Final replay passed 54,551 evaluations, now including f32 gradients. All three AUnit cases pass, including both precision instances and exact sample summaries. Awaiting the full project gate.
+The final source and test formatting checks are clean. Rust SIMD checks passed; the gate is now on the aarch64 execution route.
