@@ -75,7 +75,6 @@ function probe(points, precision = "64") {
     return [v,l,r,f(Math.hypot(f(f(l*0.25)+f(r*off)),f(r*0.25)))];
   });
 }
-// Run the original Rust unit tests against Ada, retaining their independent routes.
 function rustTests() {
   const source = readFileSync("src/math.rs", "utf8"), start = source.indexOf("mod mutants_math {");
   assert.ok(start > 0, "Rust math test module exists");
