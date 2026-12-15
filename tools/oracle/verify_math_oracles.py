@@ -34,7 +34,7 @@ def main() -> None:
             command = [sys.executable, str(ROOT / "tools/oracle" / script)]
             if script != "gen_cases_math.py":
                 command += ["--date", "2026-11-29"]
-            subprocess.run(command, cwd=ROOT, check=True)  # noqa: S603 -- fixed generator path, no shell
+            subprocess.run(command, cwd=ROOT, check=True)
         assert [digest(path) for path in paths] == expected
         assert [digest(path) for path in arithmetic] == before
     cases = json.loads((ROOT / paths[0]).read_text())["cases"]
