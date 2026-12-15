@@ -68,9 +68,17 @@ fn main() -> Result<(), ricemath_uncertain::UncertainError> {
     let length = Uncertain::new(10.0, 0.5)?;
     let width = Uncertain::new(3.0, 0.2)?;
     let area = &length * &width;
-    println!("area = {:.2} +/- {:.2} m²", area.nominal(), area.std_dev());
+    println!(
+        "area = {:.2} +/- {:.2} m²",
+        area.nominal(),
+        area.std_dev()
+    );
     let repeated = &length - length.clone();
-    println!("length - length = {} +/- {}", repeated.nominal(), repeated.std_dev());
+    println!(
+        "length - length = {} +/- {}",
+        repeated.nominal(),
+        repeated.std_dev()
+    );
     Ok(())
 }
 # #[cfg(not(feature = "alloc"))]
@@ -232,15 +240,16 @@ This list is the index. Each name links to its section.
 **Call:**
 
 ```rust,ignore
-pub fn new(nominal: f64, std_dev: f64) -> Result<Uncertain, UncertainError>
+pub fn new(
+    nominal: f64,
+    std_dev: f64,
+) -> Result<Uncertain, UncertainError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `nominal` | `f64` | any unit U | The best guess, in any unit. | Any `f64` number. |
-| `std_dev` | `f64` | same as the value | The uncertainty (standard deviation), in the same unit. | It must be zero or more, and not NaN. |
+- `nominal`: type `f64`; unit any unit U. The best guess, in any unit. Limits: Any `f64` number.
+- `std_dev`: type `f64`; unit same as the value. The uncertainty (standard deviation), in the same unit. Limits: It must be zero or more, and not NaN.
 
 **Result:** Type `Result<Uncertain, UncertainError>`. A new uncertain number that is independent of all others.
 
@@ -282,9 +291,7 @@ pub fn exact(value: f64) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `value` | `f64` | any unit U | The number, in any unit. | Any `f64`, also infinity and NaN. |
+- `value`: type `f64`; unit any unit U. The number, in any unit. Limits: Any `f64`, also infinity and NaN.
 
 **Result:** Type `Uncertain`. An uncertain number with uncertainty zero.
 
@@ -322,9 +329,7 @@ pub fn nominal(&self) -> f64
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+- `self`: type `&Uncertain`; unit the unit of the value. The value that you call it on. Limits: none.
 
 **Result:** Type `f64`. The best guess, in the unit of the value.
 
@@ -362,9 +367,7 @@ pub fn std_dev(&self) -> f64
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+- `self`: type `&Uncertain`; unit the unit of the value. The value that you call it on. Limits: none.
 
 **Result:** Type `f64`. The standard deviation, in the unit of the value. It is zero or more, or NaN if an input was NaN.
 
@@ -402,9 +405,7 @@ pub fn variance(&self) -> f64
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+- `self`: type `&Uncertain`; unit the unit of the value. The value that you call it on. Limits: none.
 
 **Result:** Type `f64`. The variance, in the square of the unit of the value.
 
@@ -437,14 +438,14 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 **Call:**
 
 ```rust,ignore
-pub fn derivatives(&self) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_
+pub fn derivatives(
+    &self,
+) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | the unit of the value | The value that you call it on. | none |
+- `self`: type `&Uncertain`; unit the unit of the value. The value that you call it on. Limits: none.
 
 **Result:** Type `impl ExactSizeIterator<Item = (VarId, f64)> + '_`. A list of pairs. Each pair has an input identity (`VarId`) and the slope of the value for that input.
 
@@ -489,10 +490,8 @@ pub fn powi(&self, argument: i32) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U | The value that you call it on. | none |
-| `argument` | `i32` | none | The exponent, a whole number (`i32`). | none |
+- `self`: type `&Uncertain`; unit any unit U. The value that you call it on. Limits: none.
+- `argument`: type `i32`; unit none. The exponent, a whole number (`i32`). Limits: none.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: U^n.
 
@@ -531,10 +530,8 @@ pub fn powf(&self, argument: f64) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U | The value that you call it on. | none |
-| `argument` | `f64` | none | The exponent, any `f64`, with no uncertainty. | none |
+- `self`: type `&Uncertain`; unit any unit U. The value that you call it on. Limits: none.
+- `argument`: type `f64`; unit none. The exponent, any `f64`, with no uncertainty. Limits: none.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: U^n.
 
@@ -573,10 +570,8 @@ pub fn pow(&self, rhs: &Uncertain) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none | The value that you call it on. | none |
-| `rhs` | `&Uncertain` | none | The exponent, an uncertain number. | none |
+- `self`: type `&Uncertain`; unit none. The value that you call it on. Limits: none.
+- `rhs`: type `&Uncertain`; unit none. The exponent, an uncertain number. Limits: none.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none.
 
@@ -616,10 +611,8 @@ pub fn log(&self, argument: f64) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none | The value that you call it on. | none |
-| `argument` | `f64` | none | The base, a positive `f64` that is not 1. | none |
+- `self`: type `&Uncertain`; unit none. The value that you call it on. Limits: none.
+- `argument`: type `f64`; unit none. The base, a positive `f64` that is not 1. Limits: none.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none.
 
@@ -658,11 +651,9 @@ pub fn atan2(&self, rhs: &Uncertain) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U, same for both | The value that you call it on. | none |
-| `self` | — | any unit U, same for both | The y coordinate, in any unit. | none |
-| `rhs` | `&Uncertain` | any unit U, same for both | The x coordinate, in the same unit. | none |
+- `self`: type `&Uncertain`; unit any unit U, same for both. The value that you call it on. Limits: none.
+- `self`: type —; unit any unit U, same for both. The y coordinate, in any unit. Limits: none.
+- `rhs`: type `&Uncertain`; unit any unit U, same for both. The x coordinate, in the same unit. Limits: none.
 
 **Result:** Type `Uncertain`. The angle in radians, from -pi to pi. Unit: radians.
 
@@ -702,11 +693,9 @@ pub fn hypot(&self, rhs: &Uncertain) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U, same for both | The value that you call it on. | none |
-| `self` | — | any unit U, same for both | One side, in any unit. | none |
-| `rhs` | `&Uncertain` | any unit U, same for both | The other side, in the same unit. | none |
+- `self`: type `&Uncertain`; unit any unit U, same for both. The value that you call it on. Limits: none.
+- `self`: type —; unit any unit U, same for both. One side, in any unit. Limits: none.
+- `rhs`: type `&Uncertain`; unit any unit U, same for both. The other side, in the same unit. Limits: none.
 
 **Result:** Type `Uncertain`. The length, in the same unit. Unit: U.
 
@@ -746,9 +735,7 @@ pub fn abs(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U | The value that you call it on. | none |
+- `self`: type `&Uncertain`; unit any unit U. The value that you call it on. Limits: none.
 
 **Result:** Type `Uncertain`. An uncertain number that is zero or more. Unit: U.
 
@@ -787,9 +774,7 @@ pub fn exp(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -828,9 +813,7 @@ pub fn exp2(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -869,9 +852,7 @@ pub fn exp_m1(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -910,9 +891,7 @@ pub fn ln(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be greater than zero. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be greater than zero.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -951,9 +930,7 @@ pub fn ln_1p(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be greater than -1. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be greater than -1.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -992,9 +969,7 @@ pub fn log10(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be greater than zero. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be greater than zero.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1033,9 +1008,7 @@ pub fn log2(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be greater than zero. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be greater than zero.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1074,9 +1047,7 @@ pub fn sqrt(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U | The value that you call it on. | Must be zero or more. |
+- `self`: type `&Uncertain`; unit any unit U. The value that you call it on. Limits: Must be zero or more.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: U^(1/2).
 
@@ -1115,9 +1086,7 @@ pub fn cbrt(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | any unit U | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit any unit U. The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: U^(1/3).
 
@@ -1156,9 +1125,7 @@ pub fn sin(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | radians | The value that you call it on. | Must be any angle in radians. |
+- `self`: type `&Uncertain`; unit radians. The value that you call it on. Limits: Must be any angle in radians.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none.
 
@@ -1197,9 +1164,7 @@ pub fn cos(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | radians | The value that you call it on. | Must be any angle in radians. |
+- `self`: type `&Uncertain`; unit radians. The value that you call it on. Limits: Must be any angle in radians.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none.
 
@@ -1238,9 +1203,7 @@ pub fn tan(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | radians | The value that you call it on. | Must be any angle in radians, but not near an odd multiple of pi/2. |
+- `self`: type `&Uncertain`; unit radians. The value that you call it on. Limits: Must be any angle in radians, but not near an odd multiple of pi/2.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none.
 
@@ -1279,9 +1242,7 @@ pub fn asin(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none | The value that you call it on. | Must be -1 to 1. |
+- `self`: type `&Uncertain`; unit none. The value that you call it on. Limits: Must be -1 to 1.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: radians.
 
@@ -1320,9 +1281,7 @@ pub fn acos(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none | The value that you call it on. | Must be -1 to 1. |
+- `self`: type `&Uncertain`; unit none. The value that you call it on. Limits: Must be -1 to 1.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: radians.
 
@@ -1361,9 +1320,7 @@ pub fn atan(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none. The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: radians.
 
@@ -1402,9 +1359,7 @@ pub fn sinh(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1443,9 +1398,7 @@ pub fn cosh(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1484,9 +1437,7 @@ pub fn tanh(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1525,9 +1476,7 @@ pub fn asinh(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be any real number. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be any real number.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1566,9 +1515,7 @@ pub fn acosh(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be 1 or more. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be 1 or more.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1607,9 +1554,7 @@ pub fn atanh(&self) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&Uncertain` | none (dimensionless) | The value that you call it on. | Must be greater than -1 and less than 1. |
+- `self`: type `&Uncertain`; unit none (dimensionless). The value that you call it on. Limits: Must be greater than -1 and less than 1.
 
 **Result:** Type `Uncertain`. An uncertain number. Unit: none (dimensionless).
 
@@ -1648,9 +1593,7 @@ pub fn erf(value: &Uncertain) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `value` | `&Uncertain` | none | An uncertain number, any real number. | It has no unit. |
+- `value`: type `&Uncertain`; unit none. An uncertain number, any real number. Limits: It has no unit.
 
 **Result:** Type `Uncertain`. An uncertain number.
 
@@ -1689,9 +1632,7 @@ pub fn erfc(value: &Uncertain) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `value` | `&Uncertain` | none | An uncertain number, any real number. | It has no unit. |
+- `value`: type `&Uncertain`; unit none. An uncertain number, any real number. Limits: It has no unit.
 
 **Result:** Type `Uncertain`. An uncertain number.
 
@@ -1730,9 +1671,7 @@ pub fn gamma(value: &Uncertain) -> Uncertain
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `value` | `&Uncertain` | none | An uncertain number, not zero and not a negative whole number. | It has no unit. |
+- `value`: type `&Uncertain`; unit none. An uncertain number, not zero and not a negative whole number. Limits: It has no unit.
 
 **Result:** Type `Uncertain`. An uncertain number.
 
@@ -1771,10 +1710,8 @@ pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&Uncertain` | same as the values | An uncertain number. | none |
-| `b` | `&Uncertain` | same as the values | An uncertain number. | none |
+- `a`: type `&Uncertain`; unit same as the values. An uncertain number. Limits: none.
+- `b`: type `&Uncertain`; unit same as the values. An uncertain number. Limits: none.
 
 **Result:** Type `f64`. The covariance, in the unit of `a` times the unit of `b`.
 
@@ -1814,10 +1751,8 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&Uncertain` | same as the values | An uncertain number. | none |
-| `b` | `&Uncertain` | same as the values | An uncertain number. | none |
+- `a`: type `&Uncertain`; unit same as the values. An uncertain number. Limits: none.
+- `b`: type `&Uncertain`; unit same as the values. An uncertain number. Limits: none.
 
 **Result:** Type `f64`. The correlation coefficient. It has no unit.
 
@@ -1857,9 +1792,7 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `values` | `&[Uncertain]` | same as the values | A slice of uncertain numbers. | It can be empty. |
+- `values`: type `&[Uncertain]`; unit same as the values. A slice of uncertain numbers. Limits: It can be empty.
 
 **Result:** Type `Vec<Vec<f64>>`. A square table (list of lists) with one row for each value.
 
@@ -1895,15 +1828,16 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 **Call:**
 
 ```rust,ignore
-pub fn correlated_values(nominals: &[f64], cov: &[Vec<f64>]) -> Result<Vec<Uncertain>, UncertainError>
+pub fn correlated_values(
+    nominals: &[f64],
+    cov: &[Vec<f64>],
+) -> Result<Vec<Uncertain>, UncertainError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `nominals` | `&[f64]` | any unit U | The best guesses, any `f64`. | none |
-| `cov` | `&[Vec<f64>]` | same as the values | A square table of covariances. | It must be as wide as `nominals`, symmetric and positive semidefinite. |
+- `nominals`: type `&[f64]`; unit any unit U. The best guesses, any `f64`. Limits: none.
+- `cov`: type `&[Vec<f64>]`; unit same as the values. A square table of covariances. Limits: It must be as wide as `nominals`, symmetric and positive semidefinite.
 
 **Result:** Type `Result<Vec<Uncertain>, UncertainError>`. A list of uncertain numbers, one for each nominal.
 
@@ -1915,7 +1849,10 @@ pub fn correlated_values(nominals: &[f64], cov: &[Vec<f64>]) -> Result<Vec<Uncer
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, correlated_values, covariance};
-let values = correlated_values(&[3.0, 2.0], &[vec![1.0, 0.5], vec![0.5, 1.0]])?;
+let values = correlated_values(
+    &[3.0, 2.0],
+    &[vec![1.0, 0.5], vec![0.5, 1.0]],
+)?;
 let [a, b] = values.as_slice() else {
     return Err(UncertainError::DimensionMismatch);
 };
@@ -1941,18 +1878,20 @@ Some(DimensionMismatch)
 **Call:**
 
 ```rust,ignore
-pub fn propagate_numeric<const K: usize, E, F>(inputs: [&Uncertain; K], steps: Option<[f64; K]>, f: F) -> Result<Uncertain, NumericError<E>>
+pub fn propagate_numeric<const K: usize, E, F>(
+    inputs: [&Uncertain; K],
+    steps: Option<[f64; K]>,
+    f: F,
+) -> Result<Uncertain, NumericError<E>>
 where
-    F: FnMut([f64; K]) -> Result<f64, E>
+    F: FnMut([f64; K]) -> Result<f64, E>,
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `inputs` | `[&Uncertain; K]` | same as the values | The uncertain inputs, as an array of references. | none |
-| `steps` | `Option<[f64; K]>` | same as the input | A small step for each input, or `None` to choose one. | An input that is zero and uncertain needs its own step. A step must be more than zero and finite. |
-| `f` | `F` | none | Your function. | It takes the numbers and gives a number or your own error. |
+- `inputs`: type `[&Uncertain; K]`; unit same as the values. The uncertain inputs, as an array of references. Limits: none.
+- `steps`: type `Option<[f64; K]>`; unit same as the input. A small step for each input, or `None` to choose one. Limits: An input that is zero and uncertain needs its own step. A step must be more than zero and finite.
+- `f`: type `F`; unit none. Your function. Limits: It takes the numbers and gives a number or your own error.
 
 **Result:** Type `Result<Uncertain, NumericError<E>>`. An uncertain number.
 
@@ -1967,7 +1906,9 @@ where
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(2.0, 0.1)?;
-let y = Uncertain::propagate_numeric([&x], None, |[a]| Ok::<_, ()>(a * a));
+let y = Uncertain::propagate_numeric([&x], None, |[a]| {
+    Ok::<_, ()>(a * a)
+});
 if let Ok(y) = y {
     println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 }
@@ -1990,16 +1931,18 @@ Ok::<(), ricemath_uncertain::UncertainError>(())
 **Call:**
 
 ```rust,ignore
-pub fn input<T: Float, const N: usize>(index: usize, nominal: T, std_dev: T) -> Option<UncertainN<T, N>>
+pub fn input<T: Float, const N: usize>(
+    index: usize,
+    nominal: T,
+    std_dev: T,
+) -> Option<UncertainN<T, N>>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `index` | `usize` | none | The place of the input. | It must be less than N. |
-| `nominal` | `T` | any unit U | The best guess, any number. | none |
-| `std_dev` | `T` | same as the values | The uncertainty, zero or more, not NaN. | none |
+- `index`: type `usize`; unit none. The place of the input. Limits: It must be less than N.
+- `nominal`: type `T`; unit any unit U. The best guess, any number. Limits: none.
+- `std_dev`: type `T`; unit same as the values. The uncertainty, zero or more, not NaN. Limits: none.
 
 **Result:** Type `Option<UncertainN<T, N>>`. `Some` value, or `None`.
 
@@ -2011,7 +1954,8 @@ pub fn input<T: Float, const N: usize>(index: usize, nominal: T, std_dev: T) -> 
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 println!("{} +/- {}", x.nominal(), x.std_dev());
 println!("{}", UncertainN::<f64, 1>::input(1, 2.0, 0.1).is_none());
 Ok::<(), UncertainError>(())
@@ -2039,9 +1983,7 @@ pub fn exact<T: Float, const N: usize>(value: T) -> UncertainN<T, N>
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `value` | `T` | any unit U | Any number. | none |
+- `value`: type `T`; unit any unit U. Any number. Limits: none.
 
 **Result:** Type `UncertainN<T, N>`. A value with uncertainty zero.
 
@@ -2068,15 +2010,16 @@ println!("{} +/- {}", c.nominal(), c.std_dev());
 **Call:**
 
 ```rust,ignore
-pub fn correlated<T: Float, const N: usize>(nominals: [T; N], cov: [[T; N]; N]) -> Option<[UncertainN<T, N>; N]>
+pub fn correlated<T: Float, const N: usize>(
+    nominals: [T; N],
+    cov: [[T; N]; N],
+) -> Option<[UncertainN<T, N>; N]>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `nominals` | `[T; N]` | any unit U | N best guesses. | none |
-| `cov` | `[[T; N]; N]` | same as the values | An N by N table. | It must be finite, symmetric and positive semidefinite. |
+- `nominals`: type `[T; N]`; unit any unit U. N best guesses. Limits: none.
+- `cov`: type `[[T; N]; N]`; unit same as the values. An N by N table. Limits: It must be finite, symmetric and positive semidefinite.
 
 **Result:** Type `Option<[UncertainN<T, N>; N]>`. `Some` array of N values, or `None`.
 
@@ -2088,7 +2031,10 @@ pub fn correlated<T: Float, const N: usize>(nominals: [T; N], cov: [[T; N]; N]) 
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
-let values = UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]);
+let values = UncertainN::<f64, 2>::correlated(
+    [3.0, 2.0],
+    [[1.0, 0.5], [0.5, 1.0]],
+);
 let Some([a, b]) = values else {
     return Err(UncertainError::NotSymmetric);
 };
@@ -2112,15 +2058,16 @@ Ok::<(), UncertainError>(())
 **Call:**
 
 ```rust,ignore
-pub fn propagate<T: Float, const N: usize, const K: usize, E>(inputs: [&UncertainN<T, N>; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>) -> Result<UncertainN<T, N>, E>
+pub fn propagate<T: Float, const N: usize, const K: usize, E>(
+    inputs: [&UncertainN<T, N>; K],
+    f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>,
+) -> Result<UncertainN<T, N>, E>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `inputs` | `[&UncertainN<T, N>; K]` | same as the values | K fixed-size values, as references. | none |
-| `f` | `impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>` | none | Your function on dual numbers. | It gives a dual number or your error. |
+- `inputs`: type `[&UncertainN<T, N>; K]`; unit same as the values. K fixed-size values, as references. Limits: none.
+- `f`: type `impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>`; unit none. Your function on dual numbers. Limits: It gives a dual number or your error.
 
 **Result:** Type `Result<UncertainN<T, N>, E>`. A fixed-size value, or your error.
 
@@ -2132,7 +2079,8 @@ pub fn propagate<T: Float, const N: usize, const K: usize, E>(inputs: [&Uncertai
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let y = UncertainN::propagate([&x], |[a]| Ok::<_, ()>(a * a));
 if let Ok(y) = y {
     println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
@@ -2156,15 +2104,22 @@ Ok::<(), UncertainError>(())
 **Call:**
 
 ```rust,ignore
-pub fn propagate_many<T: Float, const N: usize, const K: usize, const M: usize, E>(inputs: [&UncertainN<T, N>; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>) -> Result<[UncertainN<T, N>; M], E>
+pub fn propagate_many<
+    T: Float,
+    const N: usize,
+    const K: usize,
+    const M: usize,
+    E,
+>(
+    inputs: [&UncertainN<T, N>; K],
+    f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>,
+) -> Result<[UncertainN<T, N>; M], E>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `inputs` | `[&UncertainN<T, N>; K]` | same as the values | K fixed-size values. | none |
-| `f` | `impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>` | none | Your function. | It gives M dual numbers or your error. |
+- `inputs`: type `[&UncertainN<T, N>; K]`; unit same as the values. K fixed-size values. Limits: none.
+- `f`: type `impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>`; unit none. Your function. Limits: It gives M dual numbers or your error.
 
 **Result:** Type `Result<[UncertainN<T, N>; M], E>`. An array of M fixed-size values, or your error.
 
@@ -2176,8 +2131,11 @@ pub fn propagate_many<T: Float, const N: usize, const K: usize, const M: usize, 
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
-let y = UncertainN::propagate_many([&x], |[a]| Ok::<_, ()>([a * a, a + a]));
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
+let y = UncertainN::propagate_many([&x], |[a]| {
+    Ok::<_, ()>([a * a, a + a])
+});
 if let Ok([square, double]) = y {
     println!("{:.4} {:.4}", square.nominal(), double.nominal());
 }
@@ -2200,16 +2158,18 @@ Ok::<(), UncertainError>(())
 **Call:**
 
 ```rust,ignore
-pub fn add_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+pub fn add_batch<T: Float, const N: usize>(
+    a: &[UncertainN<T, N>],
+    b: &[UncertainN<T, N>],
+    out: &mut [UncertainN<T, N>],
+) -> Result<(), BatchError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[UncertainN<T, N>]` | same as the values | The first slice. | none |
-| `b` | `&[UncertainN<T, N>]` | same as the values | The second slice. | none |
-| `out` | `&mut [UncertainN<T, N>]` | same as the values | The slice for the results. | none |
+- `a`: type `&[UncertainN<T, N>]`; unit same as the values. The first slice. Limits: none.
+- `b`: type `&[UncertainN<T, N>]`; unit same as the values. The second slice. Limits: none.
+- `out`: type `&mut [UncertainN<T, N>]`; unit same as the values. The slice for the results. Limits: none.
 
 **Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
 
@@ -2223,7 +2183,8 @@ pub fn add_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[Uncertai
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, add_batch};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let b = [
     UncertainN::<f64, 1>::exact(1.0),
@@ -2254,16 +2215,18 @@ Ok(())
 **Call:**
 
 ```rust,ignore
-pub fn sub_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+pub fn sub_batch<T: Float, const N: usize>(
+    a: &[UncertainN<T, N>],
+    b: &[UncertainN<T, N>],
+    out: &mut [UncertainN<T, N>],
+) -> Result<(), BatchError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[UncertainN<T, N>]` | same as the values | The first slice. | none |
-| `b` | `&[UncertainN<T, N>]` | same as the values | The second slice. | none |
-| `out` | `&mut [UncertainN<T, N>]` | same as the values | The slice for the results. | none |
+- `a`: type `&[UncertainN<T, N>]`; unit same as the values. The first slice. Limits: none.
+- `b`: type `&[UncertainN<T, N>]`; unit same as the values. The second slice. Limits: none.
+- `out`: type `&mut [UncertainN<T, N>]`; unit same as the values. The slice for the results. Limits: none.
 
 **Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
 
@@ -2275,7 +2238,8 @@ pub fn sub_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[Uncertai
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, sub_batch};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let b = [
     UncertainN::<f64, 1>::exact(1.0),
@@ -2306,16 +2270,18 @@ Ok(())
 **Call:**
 
 ```rust,ignore
-pub fn mul_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+pub fn mul_batch<T: Float, const N: usize>(
+    a: &[UncertainN<T, N>],
+    b: &[UncertainN<T, N>],
+    out: &mut [UncertainN<T, N>],
+) -> Result<(), BatchError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[UncertainN<T, N>]` | same as the values | The first slice. | none |
-| `b` | `&[UncertainN<T, N>]` | same as the values | The second slice. | none |
-| `out` | `&mut [UncertainN<T, N>]` | same as the values | The slice for the results. | none |
+- `a`: type `&[UncertainN<T, N>]`; unit same as the values. The first slice. Limits: none.
+- `b`: type `&[UncertainN<T, N>]`; unit same as the values. The second slice. Limits: none.
+- `out`: type `&mut [UncertainN<T, N>]`; unit same as the values. The slice for the results. Limits: none.
 
 **Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
 
@@ -2327,7 +2293,8 @@ pub fn mul_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[Uncertai
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, mul_batch};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let b = [
     UncertainN::<f64, 1>::exact(1.0),
@@ -2358,16 +2325,18 @@ Ok(())
 **Call:**
 
 ```rust,ignore
-pub fn div_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>
+pub fn div_batch<T: Float, const N: usize>(
+    a: &[UncertainN<T, N>],
+    b: &[UncertainN<T, N>],
+    out: &mut [UncertainN<T, N>],
+) -> Result<(), BatchError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[UncertainN<T, N>]` | same as the values | The first slice. | none |
-| `b` | `&[UncertainN<T, N>]` | same as the values | The second slice. | none |
-| `out` | `&mut [UncertainN<T, N>]` | same as the values | The slice for the results. | none |
+- `a`: type `&[UncertainN<T, N>]`; unit same as the values. The first slice. Limits: none.
+- `b`: type `&[UncertainN<T, N>]`; unit same as the values. The second slice. Limits: none.
+- `out`: type `&mut [UncertainN<T, N>]`; unit same as the values. The slice for the results. Limits: none.
 
 **Result:** Type `Result<(), BatchError>`. The results are written to `out`. The function gives `Ok`.
 
@@ -2379,7 +2348,8 @@ pub fn div_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[Uncertai
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, div_batch};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let b = [
     UncertainN::<f64, 1>::exact(1.0),
@@ -2410,16 +2380,18 @@ Ok(())
 **Call:**
 
 ```rust,ignore
-pub fn covariance_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [T]) -> Result<(), BatchError>
+pub fn covariance_batch<T: Float, const N: usize>(
+    a: &[UncertainN<T, N>],
+    b: &[UncertainN<T, N>],
+    out: &mut [T],
+) -> Result<(), BatchError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `a` | `&[UncertainN<T, N>]` | same as the values | The first slice. | none |
-| `b` | `&[UncertainN<T, N>]` | same as the values | The second slice. | none |
-| `out` | `&mut [T]` | same as the values | The slice of numbers for the results. | none |
+- `a`: type `&[UncertainN<T, N>]`; unit same as the values. The first slice. Limits: none.
+- `b`: type `&[UncertainN<T, N>]`; unit same as the values. The second slice. Limits: none.
+- `out`: type `&mut [T]`; unit same as the values. The slice of numbers for the results. Limits: none.
 
 **Result:** Type `Result<(), BatchError>`. The covariances are written to `out`.
 
@@ -2431,7 +2403,8 @@ pub fn covariance_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[U
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, covariance_batch};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let b = [
     UncertainN::<f64, 1>::exact(1.0),
@@ -2460,15 +2433,16 @@ Ok(())
 **Call:**
 
 ```rust,ignore
-pub fn variance_batch<T: Float, const N: usize>(values: &[UncertainN<T, N>], out: &mut [T]) -> Result<(), BatchError>
+pub fn variance_batch<T: Float, const N: usize>(
+    values: &[UncertainN<T, N>],
+    out: &mut [T],
+) -> Result<(), BatchError>
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `values` | `&[UncertainN<T, N>]` | same as the values | The slice. | none |
-| `out` | `&mut [T]` | same as the values | The slice of numbers for the results. | It must have the same length. |
+- `values`: type `&[UncertainN<T, N>]`; unit same as the values. The slice. Limits: none.
+- `out`: type `&mut [T]`; unit same as the values. The slice of numbers for the results. Limits: It must have the same length.
 
 **Result:** Type `Result<(), BatchError>`. The variances are written to `out`.
 
@@ -2480,7 +2454,8 @@ pub fn variance_batch<T: Float, const N: usize>(values: &[UncertainN<T, N>], out
 # #[cfg(feature = "alloc")]
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, variance_batch};
-let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+    .ok_or(UncertainError::InvalidStdDev)?;
 let a = [x, UncertainN::<f64, 1>::exact(3.0)];
 let mut out = [0.0; 2];
 println!("{:?}", variance_batch(&a, &mut out));
@@ -2537,17 +2512,20 @@ true
 **Call:**
 
 ```rust,ignore
-pub fn monte_carlo(inputs: &[Uncertain], f: impl Fn(&[f64]) -> f64, samples: usize, seed: u64) -> McResult
+pub fn monte_carlo(
+    inputs: &[Uncertain],
+    f: impl Fn(&[f64]) -> f64,
+    samples: usize,
+    seed: u64,
+) -> McResult
 ```
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `inputs` | `&[Uncertain]` | same as the values | The uncertain inputs, as a slice. | It can be empty. |
-| `f` | `impl Fn(&[f64]) -> f64` | none | Your function. | It takes the numbers and gives one number. |
-| `samples` | `usize` | none | How many tries. | Use 2 or more. |
-| `seed` | `u64` | none | Any `u64`. | The same seed gives the same result. |
+- `inputs`: type `&[Uncertain]`; unit same as the values. The uncertain inputs, as a slice. Limits: It can be empty.
+- `f`: type `impl Fn(&[f64]) -> f64`; unit none. Your function. Limits: It takes the numbers and gives one number.
+- `samples`: type `usize`; unit none. How many tries. Limits: Use 2 or more.
+- `seed`: type `u64`; unit none. Any `u64`. Limits: The same seed gives the same result.
 
 **Result:** Type `McResult`. A `McResult` with the number of samples, mean, standard deviation, and the 2.5 % and 97.5 % points.
 
@@ -2598,11 +2576,9 @@ pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool
 
 **Inputs:**
 
-| Name | Type | Unit | Meaning | Limits |
-|---|---|---|---|---|
-| `self` | `&McResult` | the unit of the value | The result. | none |
-| `linear` | `&Uncertain` | same as the value | The uncertain result from the quick method, in the same unit. | none |
-| `rel_tol` | `f64` | none (a fraction) | The allowed difference as a fraction of the Monte Carlo spread. | Zero or more, not NaN. |
+- `self`: type `&McResult`; unit the unit of the value. The result. Limits: none.
+- `linear`: type `&Uncertain`; unit same as the value. The uncertain result from the quick method, in the same unit. Limits: none.
+- `rel_tol`: type `f64`; unit none (a fraction). The allowed difference as a fraction of the Monte Carlo spread. Limits: Zero or more, not NaN.
 
 **Result:** Type `bool`. `true` or `false`.
 
