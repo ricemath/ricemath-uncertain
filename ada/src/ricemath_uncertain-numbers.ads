@@ -1,8 +1,11 @@
+with Ricemath_Uncertain.Float_Helpers;
 --  Floating-point storage and later arithmetic use native real types.
 
 generic
    type Real is digits <>;
 package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
+   package Scalar is new Ricemath_Uncertain.Float_Helpers (Real);
+
    Version     : constant String := Ricemath_Uncertain.Version;
    Batch_Chunk : constant Positive := Ricemath_Uncertain.Batch_Chunk;
 
