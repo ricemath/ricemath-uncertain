@@ -79,5 +79,4 @@ test("Given replay values, when compared, then zero and nonfinite rules hold", (
   assert.ok(!within(NaN, 0, tol));
   assert.ok(!within(Infinity, 1, tol));
 });
-
 await import("./math_replay.mjs");
