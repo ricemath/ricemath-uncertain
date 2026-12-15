@@ -42,3 +42,4 @@ Monitoring the full-gate rerun with the writable temporary npm cache. Ada source
 Monitoring the full-gate rerun with the writable temporary npm cache. Ada sources and tests remain complete; no source edits since the successful focused checks.
 Monitoring the full-gate rerun with the writable temporary npm cache. Ada sources and tests remain complete; no source edits since the successful focused checks.
 Monitoring the full-gate rerun with the writable temporary npm cache. Ada sources and tests remain complete; no source edits since the successful focused checks.
+Second full gate passed all Ada, Python, Perl, MATLAB, and Excel checks, then Wine failed to create its server directory under read-only /run/user/1000. Retrying the gate with XDG_RUNTIME_DIR in /tmp as well as the writable npm cache. No repository changes are needed.
