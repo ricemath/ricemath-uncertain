@@ -1,16 +1,88 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { readFixture, within } from "./scalar_replay.mjs";
 
 const cases = JSON.parse(readFileSync("tools/oracle/cases_math.json", "utf8")).cases;
-const number = v => ({nan: NaN, inf: Infinity, "-inf": -Infinity}[String(v).toLowerCase()] ?? Number(v));
+const number = v => ({nan: NaN, inf: Infinity, "-inf": -Infinity, "+inf": Infinity}[String(v).toLowerCase()] ?? Number(v));
 const text = v => Number.isNaN(v) ? "NaN" : v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : Object.is(v, -0) ? "-0.0" : String(v);
 const tolerance = readFixture("math_o.jsonl").header.tolerance_rel;
 const f32spec = readFileSync("docs/f32.md", "utf8");
 const factor = Number(f32spec.match(/f32 rule factor (\d+)/)[1]);
 const epsilon = 2 ** -23;
+// Generate only the test adapter. The public declarations supply the dispatch.
+function buildProbe() {
+  const root = `${process.cwd()}/target/ada`, dir = `${root}/math-probe`;
+  mkdirSync(`${dir}/obj`, {recursive: true});
+  const api = readFileSync("ada/src/ricemath_uncertain-math.ads", "utf8");
+  const dispatch = [...api.matchAll(/function (D_\w+) \(X : Real\)/g)]
+    .map(([,name]) => `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X); end if;`).join("\n");
+  writeFileSync(`${dir}/math_probe.adb`, `with Ada.Text_IO; with Interfaces;
+with Ricemath_Uncertain.Math;
+procedure Math_Probe is
+   generic type Real is digits <>;
+   procedure Run;
+   procedure Run is
+      package M is new Ricemath_Uncertain.Math (Real);
+      package H renames M.H;
+      package IO is new Ada.Text_IO.Float_IO (Real);
+      function Read return Real is
+         S : constant String := Ada.Text_IO.Get_Line;
+      begin return (if S = "NaN" then H.NaN elsif S = "Inf" then H.Infinity
+         elsif S = "-Inf" then -H.Infinity else Real'Value (S)); end Read;
+      Op : constant String := Ada.Text_IO.Get_Line;
+      X : constant Real := Read; Y : constant Real := Read;
+      Wrap : constant String := Ada.Text_IO.Get_Line;
+      Off : constant Real := Read; B : constant Real := X + 32.0;
+      function Evaluate return M.Evaluation is
+      begin
+         ${dispatch}
+         if Op = "log" then return M.D_Log (X, Y);
+         elsif Op = "powf" then return M.D_Powf (X, Y);
+         elsif Op = "powi" then return M.D_Powi (X, Interfaces.Integer_32 (Y));
+         elsif Op = "pow" then return M.D_Pow (X, Y);
+         elsif Op = "atan2" then return M.D_Atan2 (X, Y);
+         elsif Op = "hypot" then return M.D_Hypot (X, Y);
+         elsif Op = "digamma" then return (M.Digamma (X), 0.0, 0.0);
+         elsif Op = "box_muller" then
+            declare V : constant M.Real_Pair := M.Box_Muller (X, Y);
+            begin return (V.First, V.Second, 0.0); end;
+         else raise Constraint_Error with Op; end if;
+      end Evaluate;
+      V : M.Evaluation := Evaluate;
+   begin
+      if Wrap = "add" then V.Nominal := V.Nominal + B; V.Left := V.Left + 1.0;
+      elsif Wrap = "sub" then V.Nominal := V.Nominal - B; V.Left := V.Left - 1.0;
+      elsif Wrap = "mul" then
+         V.Left := V.Left * B + V.Nominal; V.Right := V.Right * B; V.Nominal := V.Nominal * B;
+      elsif Wrap = "div" then
+         V.Left := V.Left / B + V.Nominal * (-(1.0 / B) / B);
+         V.Right := V.Right / B; V.Nominal := V.Nominal / B;
+      end if;
+      for Value of [V.Nominal, V.Left, V.Right,
+         H.Hypot (V.Left * 0.25 + V.Right * Off, V.Right * 0.25)] loop
+         IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
+      end loop;
+      Ada.Text_IO.New_Line;
+   end Run;
+   procedure Wide is new Run (Long_Float); procedure Narrow is new Run (Float);
+begin
+   while not Ada.Text_IO.End_Of_File loop
+      if Ada.Text_IO.Get_Line = "32" then Narrow; else Wide; end if;
+   end loop;
+end Math_Probe;`);
+  writeFileSync(`${dir}/probe.gpr`, `with "${process.cwd()}/ada/ricemath_uncertain.gpr";
+project Probe is
+   for Source_Dirs use ("."); for Object_Dir use "obj";
+   for Exec_Dir use "${root}/bin"; for Main use ("math_probe.adb");
+   package Compiler is
+      for Default_Switches ("Ada") use ("-gnat2022", "-ffp-contract=off", "-O1");
+   end Compiler;
+end Probe;`);
+  const build = spawnSync("nice", ["-n", "10", "gprbuild", "-P", `${dir}/probe.gpr`, "-j2"], {encoding: "utf8"});
+  assert.equal(build.status, 0, build.stdout + build.stderr);
+}
 function probe(points, precision = "64") {
   const input = points.flatMap(p => [precision, p.op, text(p.x), text(p.y ?? 0), p.wrap ?? "none", text(p.off ?? 0)]).join("\n") + "\n";
   const run = spawnSync("target/ada/bin/math_probe", [], {input, encoding: "utf8", maxBuffer: 2 ** 24});
@@ -32,8 +104,7 @@ test("Given every math fixture, when Ada replays both types, then oracle compone
   if (spawnSync("gprbuild", ["--version"]).status !== 0 || spawnSync("gprls", ["-P", "aunit", "-s"]).status !== 0) {
     t.skip("Ada compiler or AUnit unavailable"); return;
   }
-  const build = spawnSync("nice", ["-n", "10", "gprbuild", "-P", "ada/tests/tests.gpr", "-j2"], {encoding: "utf8"});
-  assert.equal(build.status, 0, build.stdout + build.stderr);
+  buildProbe();
   const points = cases.map(point), wide = probe(points);
   const rounded = points.map(p => ({...p, x: Math.fround(p.x), y: Math.fround(p.y)}));
   const baseline = probe(rounded), narrow = probe(rounded, "32");
