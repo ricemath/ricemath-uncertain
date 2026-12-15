@@ -87,9 +87,8 @@ function rustTests() {
     return `fn ${name}${generic ? "<T: Scalar>" : ""}(x:${type}${binary ? `, y:${type}` : ""}) -> (${Array(tuple ? 3 : 2).fill(type).join(",")}) { let v=probe("${name.slice(2)}",x.wide(),${binary ? "y.wide()" : "0.0"},${type}::BITS); (${[0,1,...(tuple?[2]:[])].map(i=>`${type}::of(v[${i}])`).join(",")}) }`;
   }).join("\n");
   const manifest = readFileSync("Cargo.toml", "utf8"), libm = manifest.match(/^libm\s*=\s*\{[^\n]*version\s*=\s*"([^"]+)"/m)?.[1] ?? manifest.match(/^libm\s*=\s*"([^"]+)"/m)[1];
-  writeFileSync(`${dir}/Cargo.toml`, `[package]\nname="ada-math-validation"\nversion="0.0.0"\nedition="2024"\n[workspace]\n[dependencies]\nlibm="${libm}"\nserde_json="1"\n[features]\nmc=[]\n[lib]\npath="src.rs"\n`);
-  writeFileSync(`${dir}/src.rs`, `#![cfg(test)]
-use std::{io::Write,process::{Command,Stdio}};
+  writeFileSync(`${dir}/Cargo.toml`, `[package]\nname="ada-math-validation"\nversion="0.0.0"\nedition="2024"\n[workspace]\n[dependencies]\nlibm="${libm}"\nserde_json="1"\n[features]\nmc=[]\n[[test]]\nname="math"\npath="src.rs"\n`);
+  writeFileSync(`${dir}/src.rs`, `use std::{io::Write,process::{Command,Stdio}};
 trait Scalar: Copy { const BITS:u32; fn wide(self)->f64; fn of(x:f64)->Self; }
 impl Scalar for f64 { const BITS:u32=64; fn wide(self)->f64{self} fn of(x:f64)->Self{x} }
 impl Scalar for f32 { const BITS:u32=32; fn wide(self)->f64{f64::from(self)} fn of(x:f64)->Self{x as Self} }

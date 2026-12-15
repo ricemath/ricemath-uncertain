@@ -116,8 +116,7 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
    --  atan(x), radians; slope (1/hypot(1,x))/hypot(1,x). No domain error.
    function D_Atan (X : Real) return Evaluation
    is ((H.Atan (X), (1.0 / H.Hypot (1.0, X)) / H.Hypot (1.0, X), 0.0));
-   --  atan2(y,x), radians; partials (x/h)/h, -(y/h)/h.
-   --  Undefined at the origin and at y = 0, x < 0.
+   --  atan2(y,x), radians; slopes x/h/h,-y/h/h. NaN at y=0,x<=0.
    function D_Atan2 (Y, X : Real) return Evaluation;
    --  tanh(x); slope 4e/(1+e)**2, e=exp(-2|x|). No domain error.
    function D_Tanh (X : Real) return Evaluation;
@@ -125,8 +124,7 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
    function D_Hypot (X, Y : Real) return Evaluation;
    --  gamma(x); slope signed exp(lgamma(x))*psi(x). Undefined at poles.
    function D_Gamma (X : Real) return Evaluation;
-   --  psi(x) = gamma'(x)/gamma(x), dimensionless. NaN at nonpositive
-   --  integers, NaN and negative infinity. Uses recurrence and reflection.
+   --  psi=gamma'/gamma, unitless. NaN at nonpositive integers, NaN or -Inf.
    function Digamma (X : Real) return Real;
    type Real_Pair is record
       First, Second : Real;

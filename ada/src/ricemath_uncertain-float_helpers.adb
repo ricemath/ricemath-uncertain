@@ -200,9 +200,12 @@ is
       elsif A = 0.0 then
          return 0.0;
       end if;
-      --  Wide squares avoid intermediate rounding and overflow in f32.
+      --  Wide evaluation avoids intermediate rounding in f32.
       if Real'Digits < Long_Float'Digits then
-         return Real (Wide_Math.Sqrt (Long_Float (A)**2 + Long_Float (B)**2));
+         return
+           Real
+             (Long_Float (A)
+              * Wide_Math.Sqrt (1.0 + (Long_Float (B) / Long_Float (A))**2));
       end if;
       return A * Sqrt (1.0 + (B / A) * (B / A));
    end Hypot;
