@@ -36,8 +36,7 @@ class McResult:
         """
         limit = rel_tol * self.std_dev
         return (
-            abs(linear.std_dev - self.std_dev) <= limit
-            and abs(linear.nominal - self.mean) <= limit
+            abs(linear.std_dev - self.std_dev) <= limit and abs(linear.nominal - self.mean) <= limit
         )
 
 
