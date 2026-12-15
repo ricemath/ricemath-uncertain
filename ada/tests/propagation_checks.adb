@@ -248,6 +248,104 @@ is
       Close (R.Std_Dev, Scalar.Sqrt (5.0 / 3.0));
       Assert (R.Low = 1.0 and then R.High = 4.0, "nearest rank");
    end Exact_Summary;
+   procedure Numerical_Route;
+   procedure Numerical_Route is
+      A     : constant Uncertain := New_Input (3.2, 0.2).Value;
+      B     : constant Uncertain := New_Input (1.3, 0.4).Value;
+      H     : constant Long_Float :=
+        Setting ("docs/core-spec.md", "use a step of ");
+      Bound : constant Real :=
+        Real'Max
+          (Tol,
+           Real (Setting ("docs/core-spec.md", "and relative tolerance ")));
+      function F (X, Y : Long_Float; Op : Positive) return Long_Float;
+      function F (X, Y : Long_Float; Op : Positive) return Long_Float is
+      begin
+         case Op is
+            when 1      =>
+               return X + Y;
+
+            when 2      =>
+               return X - Y;
+
+            when 3      =>
+               return X * Y;
+
+            when 4      =>
+               return X / Y;
+
+            when 5      =>
+               return -X;
+
+            when 6      =>
+               return 2.0 / X;
+
+            when 7      =>
+               return X * 2.0;
+
+            when 8      =>
+               return 2.0 - X;
+
+            when others =>
+               return (X + Y) / (X - Y);
+         end case;
+      end F;
+      function G (Op : Positive) return Uncertain;
+      function G (Op : Positive) return Uncertain is
+      begin
+         case Op is
+            when 1      =>
+               return A + B;
+
+            when 2      =>
+               return A - B;
+
+            when 3      =>
+               return A * B;
+
+            when 4      =>
+               return A / B;
+
+            when 5      =>
+               return -A;
+
+            when 6      =>
+               return 2.0 / A;
+
+            when 7      =>
+               return A * 2.0;
+
+            when 8      =>
+               return 2.0 - A;
+
+            when others =>
+               return (A + B) / (A - B);
+         end case;
+      end G;
+      X     : constant Long_Float := Long_Float (Nominal (A));
+      Y     : constant Long_Float := Long_Float (Nominal (B));
+   begin
+      --  Independent central differences evaluate only scalar arithmetic.
+      for Op in 1 .. 9 loop
+         declare
+            DA    : constant Real :=
+              Real ((F (X + H, Y, Op) - F (X - H, Y, Op)) / (2.0 * H));
+            DB    : constant Real :=
+              Real ((F (X, Y + H, Op) - F (X, Y - H, Op)) / (2.0 * H));
+            V     : constant Uncertain := G (Op);
+            Sigma : constant Real := Scalar.Hypot (DA * 0.2, DB * 0.4);
+         begin
+            Close (Nominal (V), Real (F (X, Y, Op)));
+            Assert (abs (Std_Dev (V) - Sigma) <= Bound, "numerical deviation");
+            Assert
+              (abs (Covariance (V, A) - DA * 0.2 * 0.2) <= Bound,
+               "numerical covariance");
+            Assert
+              (abs (Correlation (V, A) - DA * 0.2 / Sigma) <= Bound,
+               "numerical correlation");
+         end;
+      end loop;
+   end Numerical_Route;
    procedure Run is
    begin
       Identities;
@@ -257,5 +355,6 @@ is
       Exponential_MC;
       Degenerate_MC;
       Exact_Summary;
+      Numerical_Route;
    end Run;
 end Propagation_Checks;
