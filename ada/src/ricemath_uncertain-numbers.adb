@@ -178,3 +178,104 @@ package body Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
       B : constant Uncertain := Y;
       E : constant Math.Evaluation := Math.D_Hypot (A.Nominal, B.Nominal);
    begin return Combine (A, B, E.Nominal, E.Left, E.Right); end Hypot;
+   function Covariance_Matrix (Values : Value_Vectors.Vector) return Matrix is
+      Count : constant Natural := Natural (Values.Length);
+      R : Matrix (1 .. Count, 1 .. Count);
+   begin
+      for I in 1 .. Count loop
+         for J in 1 .. I loop
+            R (I, J) := Covariance (Values (I - 1), Values (J - 1));
+            R (J, I) := R (I, J);
+         end loop;
+      end loop;
+      return R;
+   end Covariance_Matrix;
+   function Bad (Kind : Error_Kind) return Values_Result is
+     ((False, Kind, (Kind, 0)));
+   function Cholesky (Cov : Matrix; Lower : out Matrix) return Values_Result is
+      Count : constant Natural := Cov'Length (1);
+      Scale, Tolerance, Residual : Real := 0.0;
+   begin
+      Lower := [others => [others => 0.0]];
+      if Cov'Length (2) /= Count then return Bad (Dimension_Mismatch); end if;
+      for X of Cov loop
+         if not (abs X < Scalar.Infinity) then
+            return Bad (Non_Finite_Covariance);
+         end if;
+         Scale := Real'Max (Scale, abs X);
+      end loop;
+      Tolerance := Scalar.Of_64 (1.0E-12) * Scale;
+      for I in 1 .. Count loop
+         for J in 1 .. I - 1 loop
+            if abs (Cov (Cov'First (1) + I - 1, Cov'First (2) + J - 1)
+                    - Cov (Cov'First (1) + J - 1, Cov'First (2) + I - 1)) > Tolerance
+            then return Bad (Not_Symmetric); end if;
+         end loop;
+      end loop;
+      for I in 1 .. Count loop
+         for J in 1 .. I loop
+            Residual := (if I = J
+              then Cov (Cov'First (1) + I - 1, Cov'First (2) + I - 1)
+              else 0.5 * Cov (Cov'First (1) + I - 1, Cov'First (2) + J - 1)
+                 + 0.5 * Cov (Cov'First (1) + J - 1, Cov'First (2) + I - 1));
+            for K in 1 .. J - 1 loop
+               Residual := Residual - Lower (I, K) * Lower (J, K);
+            end loop;
+            if not (abs Residual < Scalar.Infinity) then
+               return Bad (Not_Positive_Semidefinite);
+            end if;
+            if I = J then
+               if Residual < -Tolerance then return Bad (Not_Positive_Semidefinite); end if;
+               Lower (I, J) := Scalar.Sqrt (Real'Max (Residual, 0.0));
+            elsif Lower (J, J) = 0.0 then
+               if abs Residual > Tolerance then return Bad (Not_Positive_Semidefinite); end if;
+            else
+               Lower (I, J) := Residual / Lower (J, J);
+               if not (abs Lower (I, J) < Scalar.Infinity) then
+                  return Bad (Not_Positive_Semidefinite);
+               end if;
+            end if;
+         end loop;
+      end loop;
+      return (True, Dimension_Mismatch, Value_Vectors.Empty_Vector);
+   end Cholesky;
+   function Correlated_Values (Means : Real_Array; Cov : Matrix)
+     return Values_Result is
+      Count : constant Natural := Means'Length;
+      Lower : Matrix (1 .. Count, 1 .. Count);
+      Bases, Values : Value_Vectors.Vector;
+   begin
+      if Cov'Length (1) /= Count or else Cov'Length (2) /= Count then
+         return Bad (Dimension_Mismatch);
+      end if;
+      declare
+         Check : constant Values_Result := Cholesky (Cov, Lower);
+      begin
+         if not Check.Success then return Check; end if;
+      end;
+      for I in 1 .. Count loop
+         declare
+            Base : constant Input_Result := New_Input (0.0, 1.0);
+         begin
+            if not Base.Success then return Bad (Base.Kind); end if;
+            Bases.Append (Base.Value);
+         end;
+      end loop;
+      for I in 1 .. Count loop
+         declare
+            X : Uncertain (I);
+            Used : Natural := 0;
+         begin
+            for J in 1 .. I loop
+               if Lower (I, J) /= 0.0 then
+                  Used := Used + 1; X.Ids (Used) := Bases (J - 1).Ids (1);
+                  X.Derivatives (Used) := Lower (I, J); X.Std_Devs (Used) := 1.0;
+               end if;
+            end loop;
+            Values.Append (Uncertain'(Used, Means (Means'First + I - 1),
+              X.Ids (1 .. Used), X.Derivatives (1 .. Used), X.Std_Devs (1 .. Used)));
+         end;
+      end loop;
+      return (True, Dimension_Mismatch, Values);
+   end Correlated_Values;
+end Ricemath_Uncertain.Numbers;
