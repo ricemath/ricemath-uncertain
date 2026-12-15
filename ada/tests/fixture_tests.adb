@@ -101,6 +101,8 @@ package body Fixture_Tests is
       Near (H.Copy_Sign (2.0, -0.0), -2.0);
       Near (H.Fmax (H.NaN, 2.0), 2.0);
       Near (H.Fmax (2.0, H.NaN), 2.0);
+      Near (H.Pow (-1.0, H.Infinity), 1.0);
+      Assert (H.Pow (-H.Infinity, 0.5) = H.Infinity, "power infinity");
       Assert (H.Is_NaN (H.Sqrt (-1.0)), "sqrt domain");
       Assert (H.Is_NaN (H.Ln (-1.0)), "log domain");
       Assert (H.Ln (0.0) = -H.Infinity, "log zero");
@@ -121,6 +123,18 @@ package body Fixture_Tests is
          "tolerance override or default wrong");
       Assert
         (Fixture_Reader.Number (Row, "nominal") = 9.0, "nominal not read");
+      Assert
+        (Fixture_Reader.Within
+           (Fixture_Reader.Number ("{""v"":""nan""}", "v"),
+            Ricemath_Uncertain.Long_Float_Types.Scalar.NaN,
+            0.0),
+         "NaN number and replay");
+      Assert
+        (Fixture_Reader.Within
+           (Fixture_Reader.Number ("{""v"":""-inf""}", "v"),
+            -Ricemath_Uncertain.Long_Float_Types.Scalar.Infinity,
+            0.0),
+         "infinity number and replay");
       Assert (Fixture_Reader.Within (1.0, 1.0 + 1.0E-14, 1.0E-13), "close");
       Assert (not Fixture_Reader.Within (1.0, 1.1, 1.0E-13), "far");
    end Replay_Rule;

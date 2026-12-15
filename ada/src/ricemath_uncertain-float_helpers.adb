@@ -98,6 +98,13 @@ is
          return 1.0;
       elsif Is_NaN (X) or else Is_NaN (Y) then
          return NaN;
+      elsif abs Y = Infinity then
+         if abs X = 1.0 then
+            return 1.0;
+         end if;
+         return (if (abs X > 1.0) = (Y > 0.0) then Infinity else 0.0);
+      elsif abs X = Infinity then
+         Result := (if Y > 0.0 then Infinity else 0.0);
       elsif X < 0.0 and then Floor (Y) /= Y then
          return NaN;
       elsif X = 0.0 then

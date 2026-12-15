@@ -100,7 +100,8 @@ package body Fixture_Reader is
       Text   : out Unbounded_String;
       Total  : out Natural)
    is
-      File : Ada.Text_IO.File_Type;
+      File    : Ada.Text_IO.File_Type;
+      Line_No : Natural := 0;
    begin
       Text := Null_Unbounded_String;
       Total := 0;
@@ -110,11 +111,12 @@ package body Fixture_Reader is
             Line  : constant String := Ada.Text_IO.Get_Line (File);
             Dummy : Natural;
          begin
+            Line_No := Line_No + 1;
             if Line'Length > 0 then
                Total := Total + 1;
-               Scan (Line, Total, Dummy, True);
+               Scan (Line, Line_No, Dummy, True);
                if Line (Line'First) /= '{' then
-                  Fail (Total, "row is not an object");
+                  Fail (Line_No, "row is not an object");
                end if;
                if Total = Wanted then
                   Text := To_Unbounded_String (Line);
@@ -126,6 +128,11 @@ package body Fixture_Reader is
    exception
       when Ada.Text_IO.Name_Error =>
          raise Fixture_Error with "cannot open " & Path;
+      when others =>
+         if Ada.Text_IO.Is_Open (File) then
+            Ada.Text_IO.Close (File);
+         end if;
+         raise;
    end Read_Line_At;
 
    function Count_Rows (Path : String) return Natural is
@@ -207,7 +214,7 @@ package body Fixture_Reader is
                First : Natural := I + Pattern'Length;
                Last  : Natural;
             begin
-               while Line (First) = ' ' loop
+               while First <= Line'Last and then Line (First) = ' ' loop
                   First := First + 1;
                end loop;
                if Line (First) = '"' then
@@ -229,6 +236,9 @@ package body Fixture_Reader is
          end if;
       end loop;
       raise Fixture_Error with "key " & Key & " missing";
+   exception
+      when Constraint_Error =>
+         raise Fixture_Error with "bad number for key " & Key;
    end Number;
 
    function Tolerance (Head, Function_Name : String) return Long_Float is
