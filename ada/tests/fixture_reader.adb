@@ -4,16 +4,7 @@ with Ada.Text_IO;
 package body Fixture_Reader is
    use Ada.Strings.Unbounded;
 
-   Zero : constant Long_Float := 0.0;
    Inf  : constant Long_Float := Long_Float'Last * Long_Float'Value ("2.0");
-
-   function Image (N : Natural) return String;
-   procedure Scan
-     (Text : String; Line_No : Natural; Cases : out Natural; Close : Boolean);
-   procedure Read_Line_At
-     (Path : String; Wanted : Natural; Text : out Unbounded_String;
-      Total : out Natural);
-   function Parse (Text : String) return Long_Float;
 
    function Image (N : Natural) return String is
       Text : constant String := Natural'Image (N);
@@ -27,8 +18,7 @@ package body Fixture_Reader is
       raise Fixture_Error with "line " & Image (Line_No) & ": " & Why;
    end Fail;
 
-   --  Checks brackets and strings of one text. Counts the objects that open
-   --  at depth 3 inside the array "cases" when Count_Cases is set.
+   --  Checks brackets and strings; counts objects at depth 3 in "cases".
    procedure Scan
      (Text : String; Line_No : Natural; Cases : out Natural; Close : Boolean)
    is
@@ -232,8 +222,8 @@ package body Fixture_Reader is
 
    function Tolerance (Head, Function_Name : String) return Long_Float is
       Pattern : constant String := """" & Function_Name & """:";
-      Start   : Natural := 0;
       Marker  : constant String := """tolerance_rel_by_function"":";
+      Start   : Natural := 0;
    begin
       for I in Head'First .. Head'Last - Marker'Length + 1 loop
          if Head (I .. I + Marker'Length - 1) = Marker then
@@ -273,7 +263,7 @@ package body Fixture_Reader is
          return (Actual /= Actual and then Expected /= Expected)
            or else Actual = Expected;
       end if;
-      if Scale = Zero then
+      if Scale = 0.0 then
          Scale := 1.0;
       end if;
       Delta_Value := abs (Actual - Expected) / Scale;
