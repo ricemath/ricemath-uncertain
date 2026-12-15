@@ -25,6 +25,8 @@ test("Given arithmetic and math oracle rows, when Ada propagates both real types
         for(const bits of [64,32]) jobs.push({c,row,header,bits,route,family});
         jobs.push({c:{...c,nominals:c.nominals.map(Math.fround),expression:roundExpression(c.expression),covariance:c.covariance.map(r=>r.map(Math.fround))},row,header,bits:64,route,family,baseline:true});
         jobs.push({c:{...c,covariance:identity(c.nominals.length)},row,header,bits:64,route,family,gradient:true});
+        jobs.push({c:{...c,covariance:identity(c.nominals.length)},row,header,bits:32,route,family,gradient:true});
+        jobs.push({c:{...c,nominals:c.nominals.map(Math.fround),expression:roundExpression(c.expression),covariance:identity(c.nominals.length)},row,header,bits:64,route,family,gradient:true,baseline:true});
       }
     }
   }
@@ -57,7 +59,13 @@ test("Given arithmetic and math oracle rows, when Ada propagates both real types
     const tol=header.tolerance_rel_by_function?.[c.function]??header.tolerance_rel;
     if(jobs[i].gradient){
       if(!c.undefined_derivative&&row.derivatives)row.derivatives.forEach((d,j)=>{
-        if(route!=="x"||!row.x_skip?.[`d${j}`])assert.ok(within(actual[j+3],number(d),tol),`${context}:derivative:${j}`);
+        if(route==="x"&&row.x_skip?.[`d${j}`])return;
+        const expected=number(d);
+        if(bits===32){
+          const base=values[i+1].trim().split(/\s+/).map(number)[j+3];
+          if(!Number.isFinite(base)||![...c.nominals,...row.derivatives.map(number)].every(v=>v===0||(Number.isFinite(Math.fround(v))&&Math.abs(Math.fround(v))>=2**-126)))return;
+          assert.ok(Math.abs(actual[j+3]-expected)<=Math.abs(base-expected)+factor*2**-23*(expected===0?1:Math.abs(expected)),`${context}:derivative:${j}`);
+        }else assert.ok(within(actual[j+3],expected,tol),`${context}:derivative:${j}`);
       });
       return;
     }
