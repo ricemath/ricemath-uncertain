@@ -20,3 +20,4 @@ Direct tests are split into short generic procedures. Added exact sample-count, 
 Final focused replay now also checks f32 oracle derivatives, using the same documented rounded-input error bound as values.
 Both AUnit and formatting checks pass. The offline gate has passed Rust std tests and is progressing through alloc/no_std configurations. No fixtures or Rust sources changed.
 Added f32 derivative checks. One erfc composition reaches subnormal intermediate values, so I am checking its documented f32 replay scope before finalizing.
+The derivative scope check now includes nominal value, deviation, and covariance, as docs/f32.md requires. No numeric bound was loosened. Full gate is at SIMD verification.
