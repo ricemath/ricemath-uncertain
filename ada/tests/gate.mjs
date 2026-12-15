@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { readFixture, within } from "./scalar_replay.mjs";
 
 const gate = readFileSync("tools/gate.sh", "utf8");
 const start = gate.indexOf("# Ada tools are optional.");
@@ -50,4 +51,31 @@ test("Given both oracle routes and Go points, when Ada helpers run, then toleran
   }
   const { replayScalars } = await import("./scalar_replay.mjs");
   assert.ok(replayScalars() > 1000);
+});
+
+// These are the row counts used by the Go fixture replay.
+test("Given each fixture, when read, then its row count matches Go", () => {
+  for (const [name, count] of Object.entries({
+    "arith_o.jsonl": 2048, "arith_x.jsonl": 2048,
+    "math_o.jsonl": 2494, "math_x.jsonl": 2494, "propagation.json": 12,
+  })) assert.equal(readFixture(name).rows.length, count, name);
+});
+
+test("Given a malformed row, when read, then the error names its line", () => {
+  assert.throws(() => readFixture("bad.jsonl", '{}\n\n{"d":[1,2}'), /line 3:/);
+  assert.throws(() => readFixture("empty.jsonl", ""), /line 1: header missing/);
+});
+
+test("Given replay values, when compared, then zero and nonfinite rules hold", () => {
+  const { tolerance_rel: tol, tolerance_rel_by_function: overrides } = readFixture("math_x.jsonl").header;
+  assert.ok(overrides.tanh > tol);
+  assert.ok(within(0, 0, tol));
+  assert.ok(within(tol, 0, tol));
+  assert.ok(!within(2 * tol, 0, tol));
+  assert.ok(within(NaN, NaN, tol));
+  assert.ok(within(Infinity, Infinity, tol));
+  assert.ok(within(-Infinity, -Infinity, tol));
+  assert.ok(!within(Infinity, -Infinity, tol));
+  assert.ok(!within(NaN, 0, tol));
+  assert.ok(!within(Infinity, 1, tol));
 });

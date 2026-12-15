@@ -6,12 +6,40 @@ const source = JSON.parse(readFileSync("tools/oracle/cases_math.json", "utf8"));
 const number = (value) => ({ nan: NaN, inf: Infinity, "-inf": -Infinity }[value] ?? Number(value));
 const text = (value) => Number.isNaN(value) ? "NaN" : value === Infinity ? "Inf" : value === -Infinity ? "-Inf" : Object.is(value, -0) ? "-0.0" : String(value);
 
+// JSONL has a metadata line followed by rows. JSON stores its rows in cases.
+// Parse errors identify the physical line; no fixture data is generated here.
+export function readFixture(name, text = readFileSync(`tests/fixtures/${name}`, "utf8")) {
+  const parse = (line, index) => {
+    try {
+      const value = JSON.parse(line);
+      assert.ok(value && typeof value === "object" && !Array.isArray(value));
+      return value;
+    } catch (error) {
+      throw new Error(`${name}: line ${index + 1}: ${error.message}`);
+    }
+  };
+  if (!name.endsWith(".jsonl")) {
+    const value = parse(text, 0);
+    return { header: value.header, rows: value.cases };
+  }
+  const values = text.split("\n").flatMap((line, index) => line.trim() ? [parse(line, index)] : []);
+  assert.ok(values.length, `${name}: line 1: header missing`);
+  const [header, ...rows] = values;
+  return { header, rows };
+}
+
+export function within(actual, expected, tolerance) {
+  return Number.isNaN(expected) ? Number.isNaN(actual) :
+    !Number.isFinite(expected) ? actual === expected :
+    Number.isFinite(actual) && Math.abs(actual - expected) / (expected === 0 ? 1 : Math.abs(expected)) <= tolerance;
+}
+
 export function replayScalars() {
   const build = spawnSync("nice", ["-n", "10", "gprbuild", "-P", "ada/tests/tests.gpr", "-j2"], { encoding: "utf8" });
   assert.equal(build.status, 0, build.stdout + build.stderr);
   const cases = [];
   for (const route of ["o", "x"]) {
-    const [header, ...rows] = readFileSync(`tests/fixtures/math_${route}.jsonl`, "utf8").trim().split("\n").map(JSON.parse);
+    const { header, rows } = readFixture(`math_${route}.jsonl`);
     assert.equal(rows.length, source.cases.length);
     for (const row of rows) {
       const c = source.cases[row.id];
@@ -23,7 +51,7 @@ export function replayScalars() {
   }
   const go = spawnSync("nice", ["-n", "10", "go", "run", "-p", "2", "ada/tests/scalar_reference.go"], { encoding: "utf8", env: { ...process.env, GOMAXPROCS: "2", GOPROXY: "off" } });
   assert.equal(go.status, 0, go.stderr);
-  const tolerance = JSON.parse(readFileSync("tests/fixtures/math_o.jsonl", "utf8").split("\n")[0]).tolerance_rel;
+  const tolerance = readFixture("math_o.jsonl").header.tolerance_rel;
   for (const line of go.stdout.trim().split("\n")) {
     const [op, x, y, expected] = line.split(" ");
     cases.push({ op, x: number(x), y: number(y), expected: number(expected), tol: tolerance, context: "Go test point" });
@@ -35,9 +63,8 @@ export function replayScalars() {
   assert.equal(values.length, cases.length);
   for (const [i, c] of cases.entries()) {
     const actual = values[i];
-    const error = Math.abs(actual - c.expected) / (c.expected === 0 ? 1 : Math.abs(c.expected));
-    assert.ok(Number.isNaN(c.expected) ? Number.isNaN(actual) : !Number.isFinite(c.expected) ? actual === c.expected : Number.isFinite(actual) && error <= c.tol,
-      `${c.context} ${c.op}(${c.x},${c.y}): ${actual} != ${c.expected}, error ${error}, tolerance ${c.tol}`);
+    assert.ok(within(actual, c.expected, c.tol),
+      `${c.context} ${c.op}(${c.x},${c.y}): ${actual} != ${c.expected}, tolerance ${c.tol}`);
   }
   return cases.length;
 }
