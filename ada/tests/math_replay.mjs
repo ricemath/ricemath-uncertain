@@ -34,8 +34,6 @@ procedure Math_Probe with SPARK_Mode => Off is
          elsif S = "-Inf" then -H.Infinity else Real'Value (S)); end Read;
       Op : constant String := Ada.Text_IO.Get_Line;
       X : constant Real := Read; Y : constant Real := Read;
-      Wrap : constant String := Ada.Text_IO.Get_Line;
-      Off : constant Real := Read; B : constant Real := X + 32.0;
       function Evaluate return M.Evaluation is
       begin
          ${dispatch}
@@ -51,24 +49,11 @@ procedure Math_Probe with SPARK_Mode => Off is
             begin return (V.First, V.Second, 0.0); end;
          else raise Constraint_Error with Op; end if;
       end Evaluate;
-      V : M.Evaluation := Evaluate;
+      V : constant M.Evaluation := Evaluate;
    begin
-      if Wrap = "add" then V.Nominal := V.Nominal + B; V.Left := V.Left + 1.0;
-      elsif Wrap = "sub" then V.Nominal := V.Nominal - B; V.Left := V.Left - 1.0;
-      elsif Wrap = "mul" then
-         V.Left := V.Left * B + V.Nominal; V.Right := V.Right * B; V.Nominal := V.Nominal * B;
-      elsif Wrap = "div" then
-         V.Left := V.Left / B + V.Nominal * (-(1.0 / B) / B);
-         V.Right := V.Right / B; V.Nominal := V.Nominal / B;
-      end if;
-      declare
-         Values : constant array (1 .. 4) of Real := [V.Nominal, V.Left, V.Right,
-            H.Hypot (V.Left * 0.25 + V.Right * Off, V.Right * 0.25)];
-      begin
-         for Value of Values loop
-            IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
-         end loop;
-      end;
+      for Value of [V.Nominal, V.Left, V.Right] loop
+         IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
+      end loop;
       Ada.Text_IO.New_Line;
    end Run;
    procedure Wide is new Run (Long_Float); procedure Narrow is new Run (Float);
@@ -89,12 +74,20 @@ end Probe;`);
   assert.equal(build.status, 0, build.stdout + build.stderr);
 }
 function probe(points, precision = "64") {
-  const input = points.flatMap(p => [precision, p.op, text(p.x), text(p.y ?? 0), p.wrap ?? "none", text(p.off ?? 0)]).join("\n") + "\n";
+  const input = points.flatMap(p => [precision, p.op, text(p.x), text(p.y ?? 0)]).join("\n") + "\n";
   const run = spawnSync("target/ada/bin/math_probe", [], {input, encoding: "utf8", maxBuffer: 2 ** 24});
   assert.equal(run.status, 0, run.stdout.slice(-500) + run.stderr);
   const values = run.stdout.trim().split("\n").map(line => line.trim().split(/\s+/).map(number));
   assert.equal(values.length, points.length);
-  return values;
+  const round = precision === "32" ? Math.fround : x => x;
+  return values.map(([v, l, r], i) => {
+    const {x, wrap, off = 0} = points[i], b = round(x + 32);
+    if (wrap === "add") { v = round(v + b); l = round(l + 1); }
+    if (wrap === "sub") { v = round(v - b); l = round(l - 1); }
+    if (wrap === "mul") { l = round(round(l * b) + v); r = round(r * b); v = round(v * b); }
+    if (wrap === "div") { l = round(round(l / b) + round(v * round(round(-1 / b) / b))); r = round(r / b); v = round(v / b); }
+    return [v, l, r, round(Math.hypot(round(round(l * 0.25) + round(r * off)), round(r * 0.25)))];
+  });
 }
 function point(c) {
   const expr = c.composed ? c.expression.args[0] : c.expression;
