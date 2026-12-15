@@ -1,6 +1,7 @@
 with Interfaces;
 with Ricemath_Uncertain.Float_Helpers;
 --  Native floating-point derivatives cannot be proved in SPARK.
+
 generic
    type Real is digits <>;
 package Ricemath_Uncertain.Math with SPARK_Mode => Off is
@@ -10,10 +11,9 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
    --  Keep a derivative in its input units; return NaN if undefined.
    function Defined (Condition : Boolean; Derivative : Real) return Real
    is (if Condition then Derivative else H.NaN);
-   --  Left and Right are partials with respect to the argument order.
-   --  All inputs are dimensionless, except angles in radians and the
-   --  matching units of sqrt, cbrt, powers, abs and hypot.
-   --  Domain errors are IEEE NaN, not exceptions or Error records.
+   --  Left and Right are input partials. Angles are radians.
+   --  Roots and powers change units; abs and hypot keep input units.
+   --  Other inputs are unitless. Domain errors return IEEE NaN.
    type Evaluation is record
       Nominal, Left, Right : Real := 0.0;
    end record;

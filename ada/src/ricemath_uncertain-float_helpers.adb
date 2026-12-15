@@ -200,7 +200,6 @@ is
       elsif A = 0.0 then
          return 0.0;
       end if;
-      --  Wide evaluation avoids intermediate rounding in f32.
       if Real'Digits < Long_Float'Digits then
          return
            Real
