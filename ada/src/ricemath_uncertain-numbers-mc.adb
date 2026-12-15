@@ -1,4 +1,5 @@
 with Ada.Containers.Generic_Array_Sort;
+with Ada.Unchecked_Conversion;
 
 package body Ricemath_Uncertain.Numbers.MC
   with SPARK_Mode => Off
@@ -62,19 +63,18 @@ is
      (Item : Mc_Result; Linear : Uncertain; Rel_Tol : Real) return Boolean
    is (abs (Std_Dev (Linear) - Item.Std_Dev) <= Rel_Tol * Item.Std_Dev
        and then abs (Nominal (Linear) - Item.Mean) <= Rel_Tol * Item.Std_Dev);
-   function Less (A, B : Real) return Boolean;
-   function Less (A, B : Real) return Boolean is
+   type Bits is mod 2**Long_Float'Size;
+   function To_Bits is new Ada.Unchecked_Conversion (Long_Float, Bits);
+   function Order (X : Real) return Bits;
+   function Order (X : Real) return Bits is
+      B    : constant Bits := To_Bits (Long_Float (X));
+      Sign : constant Bits := 2**(Long_Float'Size - 1);
    begin
-      if A /= A then
-         return Real'Copy_Sign (1.0, A) < 0.0 and then B = B;
-      elsif B /= B then
-         return Real'Copy_Sign (1.0, B) > 0.0;
-      elsif A = B then
-         return Real'Copy_Sign (1.0, A) < Real'Copy_Sign (1.0, B);
-      else
-         return A < B;
-      end if;
-   end Less;
+      return (if (B and Sign) /= 0 then not B else B or Sign);
+   end Order;
+   function Less (A, B : Real) return Boolean;
+   function Less (A, B : Real) return Boolean
+   is (Order (A) < Order (B));
    procedure Sort is new
      Ada.Containers.Generic_Array_Sort (Natural, Real, Real_Array, Less);
    function Rank (Samples, Per_Mille : Natural) return Positive;

@@ -309,7 +309,8 @@ is
          end if;
          Scale := Real'Max (Scale, abs X);
       end loop;
-      Tolerance := Scalar.Of_64 (1.0E-12) * Scale;
+      Tolerance :=
+        Real'Max (Scalar.Of_64 (1.0E-12), 64.0 * Real'Model_Epsilon) * Scale;
       for I in 1 .. Count loop
          for J in 1 .. I - 1 loop
             if abs (Cov (Cov'First (1) + I - 1, Cov'First (2) + J - 1)

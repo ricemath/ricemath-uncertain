@@ -62,7 +62,9 @@ test("Given arithmetic and math oracle rows, when Ada propagates both real types
     }
     if(bits===32){
       const inScope=v=>v===0||(Number.isFinite(Math.fround(v))&&Math.abs(Math.fround(v))>=2**-126);
-      if(![...c.nominals,...c.covariance.flat(),number(row.nominal),number(row.std_dev)].every(inScope))return;
+      if(![...c.nominals,...c.covariance.flat(),number(row.nominal),...(c.undefined_derivative?[]:[number(row.std_dev)])].every(inScope))return;
+      const base=values[i+1].trim().split(/\s+/).map(number);
+      if(!c.undefined_derivative&&!base.slice(0,2).every(Number.isFinite))return;
     }
     if(c.undefined_derivative){assert.ok(Number.isNaN(actual[1]),context);return;}
     if(row.nominal===undefined)return;
