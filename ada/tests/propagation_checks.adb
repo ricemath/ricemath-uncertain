@@ -76,7 +76,9 @@ is
       Close (Std_Dev (X / X), 0.0);
       Assert (Derivatives (X - X)'Length = 0, "zero derivatives discarded");
       Assert
-        (Derivatives (X) (1).Id = Derivatives (X) (1).Id, "copy identity");
+        (Derivatives (2.0 * X) (1).Id = Derivatives (X) (1).Id,
+         "copy identity");
+      Close (Derivatives (2.0 * X) (1).Slope, 2.0);
       Assert
         (Derivatives (X) (1).Id /= Derivatives (Y) (1).Id,
          "independent identity");
@@ -233,7 +235,7 @@ is
          Calls := Calls + 1;
          return Real ((Calls * 3) mod 4 + 1);
       end Sequence;
-      Empty : Value_Vectors.Vector;
+      Empty : constant Value_Vectors.Vector := Value_Vectors.Empty_Vector;
       R     : constant Mc_Result :=
         MC.Monte_Carlo (Empty, Sequence'Access, 4, 1);
       Zero  : constant Mc_Result :=
