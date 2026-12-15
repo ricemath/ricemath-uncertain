@@ -20,7 +20,6 @@ function buildProbe() {
     const rhs = args.includes("Integer_32") ? "Interfaces.Integer_32 (Y)" : "Y";
     return `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X${/[,;]/.test(args) ? `, ${rhs}` : ""}); end if;`;
   }).join("\n");
-  // Reuse the scalar reader, including its IEEE spellings, in both precisions.
   const reader = readFileSync("ada/tests/scalar_probe.adb", "utf8").match(/   function Read_Real return Long_Float is[\s\S]*?   end Read_Real;/)[0].replaceAll("Long_Float", "Real");
   writeFileSync(`${dir}/math_probe.adb`, `with Ada.Text_IO; with Interfaces; with Ricemath_Uncertain.Math;
 -- Native floating-point replay cannot be proved in SPARK.
@@ -76,10 +75,10 @@ function probe(points, precision = "64") {
     return [v,l,r,f(Math.hypot(f(f(l*0.25)+f(r*off)),f(r*0.25)))];
   });
 }
-// Reuse every Rust math unit test with adapters that execute the Ada package.
-// The independent harmonic limit, finite differences and geometry stay unchanged.
+// Run the original Rust unit tests against Ada, retaining their independent routes.
 function rustTests() {
   const source = readFileSync("src/math.rs", "utf8"), start = source.indexOf("mod mutants_math {");
+  assert.ok(start > 0, "Rust math test module exists");
   const tests = source.slice(start).replaceAll('include_str!("../', `include_str!("${root}/`);
   const names = [...source.matchAll(/pub\(crate\) fn (d_\w+)<T: Float>\(([^)]*)\)/g)];
   const wrappers = names.filter(([,name]) => tests.includes(`${name}(`)).map(([,name,args]) => {
@@ -87,7 +86,7 @@ function rustTests() {
     const generic = name === "d_tanh", type = generic ? "T" : "f64";
     return `fn ${name}${generic ? "<T: Scalar>" : ""}(x:${type}${binary ? `, y:${type}` : ""}) -> (${Array(tuple ? 3 : 2).fill(type).join(",")}) { let v=probe("${name.slice(2)}",x.wide(),${binary ? "y.wide()" : "0.0"},${type}::BITS); (${[0,1,...(tuple?[2]:[])].map(i=>`${type}::of(v[${i}])`).join(",")}) }`;
   }).join("\n");
-  const lock = readFileSync("Cargo.toml", "utf8"), libm = lock.match(/^libm\s*=\s*\{[^\n]*version\s*=\s*"([^"]+)"/m)?.[1] ?? lock.match(/^libm\s*=\s*"([^"]+)"/m)[1];
+  const manifest = readFileSync("Cargo.toml", "utf8"), libm = manifest.match(/^libm\s*=\s*\{[^\n]*version\s*=\s*"([^"]+)"/m)?.[1] ?? manifest.match(/^libm\s*=\s*"([^"]+)"/m)[1];
   writeFileSync(`${dir}/Cargo.toml`, `[package]\nname="ada-math-validation"\nversion="0.0.0"\nedition="2024"\n[workspace]\n[dependencies]\nlibm="${libm}"\nserde_json="1"\n[features]\nmc=[]\n[lib]\npath="src.rs"\n`);
   writeFileSync(`${dir}/src.rs`, `#![cfg(test)]
 use std::{io::Write,process::{Command,Stdio}};
@@ -107,7 +106,8 @@ fn box_muller(x:f64,y:f64)->(f64,f64){let v=probe("box_muller",x,y,64);(v[0],v[1
 use libm::sqrt; use std::f64::consts::PI;
 const DIGAMMA_ROOT_HI:f64=1.461_632_144_968_362_2;
 ${tests}`);
-  run("nice", ["-n","10","cargo","test","--offline","--manifest-path",`${dir}/Cargo.toml`,"--features","mc","-j","2"], {env:{...process.env,CARGO_TARGET_DIR:`${root}/target/ada/rust-validation`}});
+  const results = run("nice", ["-n","10","cargo","test","--offline","--manifest-path",`${dir}/Cargo.toml`,"--features","mc","-j","2"], {env:{...process.env,CARGO_TARGET_DIR:`${root}/target/ada/rust-validation`}});
+  assert.ok(results.includes(`${[...tests.matchAll(/#\[test\]/g)].length} passed; 0 failed`), results);
 }
 test("Given math fixtures and Rust tests, when Ada evaluates both types, then results pass", t => {
   if (spawnSync("gprbuild", ["--version"]).status !== 0) { t.skip("Ada compiler unavailable"); return; }
