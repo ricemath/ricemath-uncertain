@@ -3,19 +3,6 @@
 package body Ricemath_Uncertain.Math
   with SPARK_Mode => Off
 is
-   function D_Powf (X, P : Real) return Evaluation is
-      D : Real;
-   begin
-      if P = 0.0 then
-         D := 0.0;
-      elsif P = 1.0 then
-         D := 1.0;
-      else
-         D := Defined (X /= 0.0 or else P > 1.0, P * H.Pow (X, P - 1.0));
-      end if;
-      return (H.Pow (X, P), D, 0.0);
-   end D_Powf;
-
    function D_Pow (X, P : Real) return Evaluation is
       Result : Evaluation := D_Powf (X, P);
    begin

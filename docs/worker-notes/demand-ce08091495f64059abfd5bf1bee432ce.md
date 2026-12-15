@@ -8,3 +8,4 @@ The first consolidation derives dispatch from public declarations and shares bou
 I replaced the duplicated Node ports of Rust unit tests with a generated Rust adapter that runs those same tests against Ada. This reuses all independent references and boundary cases instead of maintaining a second copy.
 The reused Rust test adapter is now in place. I removed duplicate AUnit identity checks that the shared test suite covers and am validating the compact replay before the final gate run.
 The full gate reached wasm documentation tests but npm could not write its default cache. I restarted the gate with an npm cache under /tmp; no repository configuration changed.
+The compact suite passes all fixture checks and all reused Rust tests in under ten seconds. Final reduction uses expression functions and wide f32 hypot squares; compiler and formatting checks pass.

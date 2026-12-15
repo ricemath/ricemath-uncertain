@@ -82,13 +82,13 @@ function rustTests() {
   const source = readFileSync("src/math.rs", "utf8"), start = source.indexOf("mod mutants_math {");
   const tests = source.slice(start).replaceAll('include_str!("../', `include_str!("${root}/`);
   const names = [...source.matchAll(/pub\(crate\) fn (d_\w+)<T: Float>\(([^)]*)\)/g)];
-  const wrappers = names.map(([,name,args]) => {
-    const binary = args.includes(","), tuple = ["d_atan2","d_pow"].includes(name);
+  const wrappers = names.filter(([,name]) => tests.includes(`${name}(`)).map(([,name,args]) => {
+    const binary = args.includes(","), tuple = ["d_atan2","d_pow","d_hypot"].includes(name);
     const generic = name === "d_tanh", type = generic ? "T" : "f64";
     return `fn ${name}${generic ? "<T: Scalar>" : ""}(x:${type}${binary ? `, y:${type}` : ""}) -> (${Array(tuple ? 3 : 2).fill(type).join(",")}) { let v=probe("${name.slice(2)}",x.wide(),${binary ? "y.wide()" : "0.0"},${type}::BITS); (${[0,1,...(tuple?[2]:[])].map(i=>`${type}::of(v[${i}])`).join(",")}) }`;
-  }).filter(s=>!s.startsWith("fn d_powi<")).join("\n");
+  }).join("\n");
   const lock = readFileSync("Cargo.toml", "utf8"), libm = lock.match(/^libm\s*=\s*\{[^\n]*version\s*=\s*"([^"]+)"/m)?.[1] ?? lock.match(/^libm\s*=\s*"([^"]+)"/m)[1];
-  writeFileSync(`${dir}/Cargo.toml`, `[package]\nname="ada-math-validation"\nversion="0.0.0"\nedition="2024"\n[workspace]\n[dependencies]\nlibm="${libm}"\nserde_json="1"\n[features]\nmc=[]\n`);
+  writeFileSync(`${dir}/Cargo.toml`, `[package]\nname="ada-math-validation"\nversion="0.0.0"\nedition="2024"\n[workspace]\n[dependencies]\nlibm="${libm}"\nserde_json="1"\n[features]\nmc=[]\n[lib]\npath="src.rs"\n`);
   writeFileSync(`${dir}/src.rs`, `#![cfg(test)]
 use std::{io::Write,process::{Command,Stdio}};
 trait Scalar: Copy { const BITS:u32; fn wide(self)->f64; fn of(x:f64)->Self; }
@@ -97,8 +97,7 @@ impl Scalar for f32 { const BITS:u32=32; fn wide(self)->f64{f64::from(self)} fn 
 fn probe(op:&str,x:f64,y:f64,bits:u32)->[f64;3] {
   let mut child=Command::new("${dir}/math_probe").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
   let spelling=|v:f64|if v==f64::INFINITY{"Inf".to_owned()}else if v==f64::NEG_INFINITY{"-Inf".to_owned()}else{v.to_string()};
-  let x=spelling(x);let y=spelling(y);
-  write!(child.stdin.take().unwrap(),"{bits}\\n{op}\\n{x}\\n{y}\\n").unwrap();
+  writeln!(child.stdin.take().unwrap(),"{bits}\\n{op}\\n{}\\n{}",spelling(x),spelling(y)).unwrap();
   let output=child.wait_with_output().unwrap(); assert!(output.status.success());
   let values:Vec<f64>=String::from_utf8(output.stdout).unwrap().split_whitespace().map(|s|s.trim_end_matches('*').parse().unwrap()).collect(); values.try_into().unwrap()
 }
@@ -108,8 +107,6 @@ fn box_muller(x:f64,y:f64)->(f64,f64){let v=probe("box_muller",x,y,64);(v[0],v[1
 use libm::sqrt; use std::f64::consts::PI;
 const DIGAMMA_ROOT_HI:f64=1.461_632_144_968_362_2;
 ${tests}`);
-  const manifest = readFileSync(`${dir}/Cargo.toml`, "utf8") + '\n[lib]\npath="src.rs"\n';
-  writeFileSync(`${dir}/Cargo.toml`, manifest);
   run("nice", ["-n","10","cargo","test","--offline","--manifest-path",`${dir}/Cargo.toml`,"--features","mc","-j","2"], {env:{...process.env,CARGO_TARGET_DIR:`${root}/target/ada/rust-validation`}});
 }
 test("Given math fixtures and Rust tests, when Ada evaluates both types, then results pass", t => {

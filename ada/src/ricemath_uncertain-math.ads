@@ -100,7 +100,14 @@ package Ricemath_Uncertain.Math with SPARK_Mode => Off is
            (1.0 / X) / H.Ln (Base)),
         0.0));
    --  x**p, power units; slope p*x**(p-1). Zero base needs p >= 1 or p = 0.
-   function D_Powf (X, P : Real) return Evaluation;
+   function D_Powf (X, P : Real) return Evaluation
+   is ((H.Pow (X, P),
+        (if P = 0.0
+         then 0.0
+         elsif P = 1.0
+         then 1.0
+         else Defined (X /= 0.0 or else P > 1.0, P * H.Pow (X, P - 1.0))),
+        0.0));
    --  x**p; slope powf with a rounded i32 exponent. Same units and errors.
    function D_Powi (X : Real; P : Interfaces.Integer_32) return Evaluation
    is (D_Powf (X, H.Of_64 (Long_Float (P))));
