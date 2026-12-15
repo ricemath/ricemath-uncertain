@@ -5,7 +5,7 @@ import test from "node:test";
 import { readFixture, within } from "./scalar_replay.mjs";
 
 const cases = JSON.parse(readFileSync("tools/oracle/cases_math.json", "utf8")).cases;
-const number = v => ({nan: NaN, inf: Infinity, "-inf": -Infinity, "+inf": Infinity}[String(v).toLowerCase()] ?? Number(v));
+const number = v => ({nan: NaN, inf: Infinity, "-inf": -Infinity, "+inf": Infinity}[String(v).replace(/\*+$/, "").toLowerCase()] ?? Number(v));
 const text = v => Number.isNaN(v) ? "NaN" : v === Infinity ? "Inf" : v === -Infinity ? "-Inf" : Object.is(v, -0) ? "-0.0" : String(v);
 const tolerance = readFixture("math_o.jsonl").header.tolerance_rel;
 const f32spec = readFileSync("docs/f32.md", "utf8");
