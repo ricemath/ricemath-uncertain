@@ -36,3 +36,4 @@ The npm cache adjustment worked: the rerun has reached the package example witho
 The rerun passed npm packing, all 67,254 WebAssembly comparisons, Go formatting, and Go static analysis. It is now running Go race tests.
 Go race tests passed (44.4 seconds for the main module). The full gate is cross-compiling Go before its Ada steps.
 Full Ada gate is green: all 8 Node checks with no skips, all AUnit cases, strict compilation, formatting, and 26 SPARK checks proved. The full gate is now on Python tests.
+Review found a check-order issue: Ada elaborated draw arrays before rejecting bad covariance. Moved draw storage after validation and added a Natural_Last sample-count regression without allocating draws.
