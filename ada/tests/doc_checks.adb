@@ -4,11 +4,8 @@ with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Doc_Example;
---  Text handling only; nothing here is provable in SPARK.
 
-package body Doc_Checks
-  with SPARK_Mode => Off
-is
+package body Doc_Checks is
    use AUnit.Assertions;
    package Lines is new
      Ada.Containers.Indefinite_Vectors (Positive, String);
@@ -107,37 +104,42 @@ is
       return False;
    end Has_Section;
 
+   Count : Natural := 0;
+
+   procedure Scan (Text : Lines.Vector; Spec : String);
+   procedure Scan (Text : Lines.Vector; Spec : String) is
+      Head : constant String := "   function ";
+   begin
+      for Line of Read (Spec) loop
+         if Line'Length > Head'Length
+           and then Line (1 .. Head'Length) = Head
+           and then Line (Head'Length + 1) /= '"'
+         then
+            declare
+               Rest : constant String := Line (Head'Length + 1 .. Line'Last);
+               Stop : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
+               Last : constant Natural :=
+                 (if Stop = 0 then Rest'Last else Stop - 1);
+               Name : constant String := Rest (Rest'First .. Last);
+            begin
+               if Name not in "Apply" | "Cholesky" then
+                  Count := Count + 1;
+                  Assert (Has_Section (Text, Name), Name & " has no section");
+               end if;
+            end;
+         end if;
+      end loop;
+   end Scan;
+
    --  Given the specs, when each public function is read, then the page has
-   --  a section with that name. Internal helpers are listed in Skip.
+   --  a section with that name. Internal helpers are skipped.
    procedure Every_Function_Has_Section (T : in out Test) is
       pragma Unreferenced (T);
-      Text  : constant Lines.Vector := Read (Page);
-      Specs : constant array (1 .. 2) of access constant String :=
-        [new String'("ada/src/ricemath_uncertain-numbers.ads"),
-         new String'("ada/src/ricemath_uncertain-numbers-mc.ads")];
-      Head  : constant String := "   function ";
-      Count : Natural := 0;
+      Text : constant Lines.Vector := Read (Page);
    begin
-      for Spec of Specs loop
-         for Line of Read (Spec.all) loop
-            if Line'Length > Head'Length
-              and then Line (1 .. Head'Length) = Head
-              and then Line (Head'Length + 1) /= '"'
-            then
-               declare
-                  Rest : constant String := Line (Head'Length + 1 .. Line'Last);
-                  Stop : constant Natural := Ada.Strings.Fixed.Index (Rest, " ");
-                  Name : constant String :=
-                    Rest (1 .. (if Stop = 0 then Rest'Last else Stop - 1));
-               begin
-                  if Name not in "Apply" | "Cholesky" then
-                     Count := Count + 1;
-                     Assert (Has_Section (Text, Name), Name & " has no section");
-                  end if;
-               end;
-            end if;
-         end loop;
-      end loop;
+      Count := 0;
+      Scan (Text, "ada/src/ricemath_uncertain-numbers.ads");
+      Scan (Text, "ada/src/ricemath_uncertain-numbers-mc.ads");
       Assert (Count > 40, "too few functions found");
    end Every_Function_Has_Section;
 end Doc_Checks;
