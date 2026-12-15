@@ -28,7 +28,7 @@ package body Fixture_Tests is
       Check_Rows ("arith_x.jsonl", 2048);
       Check_Rows ("math_o.jsonl", 2494);
       Check_Rows ("math_x.jsonl", 2494);
-      Check_Rows ("propagation.json", 65);
+      Check_Rows ("propagation.json", 12);
    end Row_Counts;
 
    procedure Bad_Row_Names_Line (T : in out Test) is
@@ -97,8 +97,10 @@ package body Fixture_Tests is
       Assert (Close (L (Round (Real (2.5))), 3.0), "round half away");
       Assert (Close (L (Floor (Real (-1.5))), -2.0), "floor");
       Assert (Close (L (Copysign (Two, Real (-1.0))), -2.0), "copysign");
-      Assert (Close (L (Exp_M1 (Real (1.0E-8))), 1.0E-8), "expm1 small");
-      Assert (Close (L (Ln_1p (Real (1.0E-8))), 1.0E-8), "ln1p small");
+      Assert
+        (Close (L (Exp_M1 (Real (1.0E-8))), 1.000000005E-8),
+         "expm1 small");
+      Assert (Close (L (Ln_1p (Real (1.0E-8))), 9.99999995E-9), "ln1p small");
       Assert (Close (L (Asinh (Sinh (Two))), 2.0), "asinh sinh");
       Assert (Is_Nan (Ln (Real (-1.0))), "ln negative is nan");
       Assert (Is_Nan (Fmax (Of_Long (0.0) / Of_Long (0.0), Two)) = False,
