@@ -106,6 +106,9 @@ function boundaries() {
     add("abs",x,0,v=>assert.equal(v[1],x>0?1:-1));
   // Subnormal probes retain their type; the narrow route has its own minima.
   const tiny = probe(points.slice(-4)); tiny.forEach((v,i)=>checks[checks.length-4+i](v));
+  probe([{op:"abs",x:2**-149},{op:"abs",x:-(2**-149)}],"32").forEach((v,i)=>assert.equal(v[1],i===0?1:-1));
+  const nearOne = probe([{op:"powf",x:0,y:1+Number.EPSILON},{op:"powf",x:0,y:1-Number.EPSILON/2}]);
+  assert.equal(nearOne[0][1],0); assert.ok(Number.isNaN(nearOne[1][1]));
   points.splice(-4); checks.splice(-4);
   for (const precision of ["64","32"]) probe(points,precision).forEach((v,i)=>checks[i](v));
   const xs = [-31.75,-0.25,0.25,14.5,15,15.5,15.75,16,16.5,32.25,40.25,-31.5,-32.5,-32.25,-33.5,-40.5,0.5,-0.5];
@@ -133,6 +136,12 @@ function boundaries() {
     for (const angle of [1/12,7/12,0.125,0.375,0.625,0.875]) {
       const [x,y] = probe([{op:"box_muller",x:u,y:angle}])[0];
       close(Math.exp(-(x*x+y*y)/2),u);
+      if (angle===7/12) { const opposite=probe([{op:"box_muller",x:u,y:1/12}])[0]; close(x,-opposite[0]); close(y,-opposite[1]); }
+      if ([0.125,0.375,0.625,0.875].includes(angle)) {
+        close(Math.abs(x),Math.abs(y));
+        if (u<1) {assert.equal(Math.sign(x),angle<0.25||angle>0.75?1:-1); assert.equal(Math.sign(y),angle<0.5?1:-1);}
+        else {assert.ok(x===0 && y===0);}
+      }
       if (angle===1/12) { const r=u===Math.exp(-0.5)?1:u===Math.exp(-2)?2:Math.sqrt(-2*Math.log(u)); close(x,r*Math.sqrt(3)/2); close(y,r/2); }
     }
   }
@@ -172,7 +181,8 @@ function harmonicChecks() {
       points.push({op:"digamma",x:Number(match[1]),bound:Number(match[2])});
   }
   for (const x of [1.4971242353683623,1.5189858881683622,16.00535774230957]) points.push({op:"digamma",x,bound:0});
-  assert.equal(points.length,12);
+  for (const id of [2443,2465]) points.push({op:"digamma",x:cases[id].nominals[0],bound:0});
+  assert.equal(points.length,14);
   probe(points).forEach((v,i)=>{
     const expected=harmonic(points[i].x);
     const data=new DataView(new ArrayBuffer(8)); data.setFloat64(0,expected);
