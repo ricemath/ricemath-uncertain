@@ -1,7 +1,17 @@
 name = "ricemath_uncertain"
 version = "0.1.1"
 description = "Measurement uncertainty and first-order propagation"
+long-description = """Ricemath_uncertain works with measured values in Ada. Each value has a best guess and an uncertainty. The library carries the uncertainty through your formula and tells you how big the error of the answer is. It tracks values that depend on the same input, so shared errors are not counted twice.
+
+Main functions: New_Input, Exact, Nominal, Std_Dev, Variance, Covariance, Correlation, the arithmetic operators, Exp, Ln, Sqrt, Sin, Cos, Powf, Hypot, Erf, Gamma, Correlated_Values and Monte_Carlo. It gives the same results as the Rust library.
+
+See https://ricemath.com/uncertain for the user page and examples."""
+website = "https://ricemath.com/uncertain"
+authors = ["Kevin J. Rice"]
+maintainers = ["Kevin J. Rice <info@ricemath.com>"]
+maintainers-logins = ["justanyone"]
 licenses = "MIT OR Apache-2.0"
+tags = ["uncertainty", "measurement", "error-propagation", "statistics", "science"]
 project-files = ["ricemath_uncertain.gpr"]
 
 [[actions]]
