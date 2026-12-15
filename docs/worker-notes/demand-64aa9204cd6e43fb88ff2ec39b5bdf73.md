@@ -12,3 +12,4 @@ Fixture replay builds are running; fixed the dynamic Ada error record aggregate.
 Added AUnit ports of the core and Monte Carlo behaviors for both real types, with tolerances read from the repository specs.
 Compilation is progressing with warnings as errors. The new replay covers every arithmetic and math oracle row in both precisions; numerical checks are next.
 Compiler warnings caught the RNG initialization loop; switched to explicit indexed state updates. Checking replay and AUnit outcomes before the full gate.
+Full gate started offline. Extending replay to propagation.json and sensitivity outputs while it checks the other language ports.
