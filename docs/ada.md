@@ -1,0 +1,637 @@
+# Ada library
+
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#java) | [Ada](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#fortran) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#csharp) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb)
+
+## In plain words
+
+Every measurement has a small error. This Ada package lets you write a formula with measured values. It then tells you how big the error of the answer is. Each value has a best guess and an uncertainty. The package carries the uncertainty through each step of your formula. It gives the same results as the Rust library.
+
+## Install
+
+Use Alire with Ada 2022 and `gnat` 14 or newer. In your crate, run:
+
+```sh
+alr with ricemath_uncertain
+```
+
+From a clone of the repository, add `ada/ricemath_uncertain.gpr` to your project with `with "path/to/ada/ricemath_uncertain.gpr";`, or run `alr with ricemath_uncertain --use=path/to/ada`.
+
+The package `Ricemath_Uncertain.Numbers` is generic. Instantiate it with a floating-point type:
+
+```ada
+package N is new Ricemath_Uncertain.Numbers (Long_Float);
+```
+
+`Ricemath_Uncertain.Float_Types` and `Ricemath_Uncertain.Long_Float_Types` are ready instances for `Float` and `Long_Float`. Monte Carlo is the child package `Numbers.MC`, also generic with no parameter.
+
+## Limits and errors
+
+Use one unit for each quantity. Use radians for angles. `New_Input` and `Correlated_Values` return a result record: read `Success` before you read `Value`, and read `Failure` when it is false. `Error_Text` gives the text of an error. Other functions do not raise errors. A bad input gives NaN or infinity in the result, as in Rust. Indices and lengths count from zero, as in Rust.
+
+Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+
+Rust batch functions and fixed-size values have no Ada counterpart. Loop over scalar values.
+
+## Example
+
+This program uses the main functions and one error case. The test `Ada page example` checks that the code and the output below equal `ada/examples/doc_example.adb` and its output.
+
+<!-- ada-example-code -->
+```ada
+with Ada.Characters.Latin_1;
+with Ada.Long_Float_Text_IO;
+with Ada.Strings;
+with Ada.Strings.Fixed;
+with Ricemath_Uncertain;
+with Ricemath_Uncertain.Numbers;
+
+package body Doc_Example is
+   package N is new Ricemath_Uncertain.Numbers (Long_Float);
+   use N;
+
+   function Image (Value : Long_Float) return String;
+   function Image (Value : Long_Float) return String is
+      Buffer : String (1 .. 24);
+   begin
+      Ada.Long_Float_Text_IO.Put (Buffer, Value, Aft => 2, Exp => 0);
+      return Ada.Strings.Fixed.Trim (Buffer, Ada.Strings.Both);
+   end Image;
+
+   function Line (Name : String; Value : Uncertain) return String;
+   function Line (Name : String; Value : Uncertain) return String is
+   begin
+      return
+        Name
+        & ": "
+        & Image (Nominal (Value))
+        & " +/- "
+        & Image (Std_Dev (Value))
+        & Ada.Characters.Latin_1.LF;
+   end Line;
+
+   function Run return String is
+      X   : constant Uncertain := New_Input (3.0, 0.4).Value;
+      Y   : constant Uncertain := New_Input (2.0, 0.3).Value;
+      Bad : constant Input_Result := New_Input (1.0, -0.1);
+   begin
+      return
+        Line ("sum", X + Y)
+        & Line ("product", X * Y)
+        & "invalid deviation: "
+        & Ricemath_Uncertain.Error_Text (Bad.Failure)
+        & Ada.Characters.Latin_1.LF;
+   end Run;
+end Doc_Example;
+```
+
+<!-- ada-example-output -->
+```text
+sum: 5.00 +/- 0.50
+product: 6.00 +/- 1.20
+invalid deviation: standard deviation must be nonnegative and not NaN
+```
+
+## Functions
+
+### Arithmetic operators
+
+**In plain words:** Adds, subtracts, multiplies and divides uncertain values, or an uncertain value and a plain number. Unary minus is also there.
+
+**Call:** `Z := A + B;` and `-`, `*`, `/`. A plain `Real` can be on either side. Unary `-X`.
+
+**Units:** Follow each operation. `+` and `-` need one unit.
+
+**It fails when:** It does not raise an error. Division by zero gives the IEEE limit, and an undefined slope gives NaN.
+
+**Example:** `Z := X * Y;`
+
+### New_Input (Rust: Uncertain::new)
+
+**In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
+
+**Call:** `function New_Input (Value, Sigma : Real) return Input_Result`
+
+**Units:** Value and Sigma use the same unit. Sigma is 0 or more.
+
+**It fails when:** `std_dev` is negative or NaN (error `InvalidStdDev`). It also fails if all input identities are used (`VarIdExhausted`).
+
+**Example:** `R := New_Input (3.0, 0.4);  --  R.Value is the input`
+
+### Exact
+
+**In plain words:** Makes a constant for a fixed-size calculation.
+
+**Call:** `function Exact (Value : Real) return Uncertain`
+
+**Units:** Any unit.
+
+**It fails when:** It does not fail.
+
+**Example:** `C := Exact (2.0);`
+
+### Nominal
+
+**In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
+
+**Call:** `function Nominal (X : Uncertain) return Real`
+
+**Units:** Unit of X.
+
+**It fails when:** It does not fail.
+
+**Example:** `V := Nominal (X);`
+
+### Std_Dev
+
+**In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
+
+**Call:** `function Std_Dev (X : Uncertain) return Real`
+
+**Units:** Unit of X.
+
+**It fails when:** It does not fail.
+
+**Example:** `S := Std_Dev (X);`
+
+### Variance
+
+**In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
+
+**Call:** `function Variance (X : Uncertain) return Real`
+
+**Units:** Square of the unit of X.
+
+**It fails when:** It does not fail.
+
+**Example:** `V := Variance (X);`
+
+### Derivatives
+
+**In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
+
+**Call:** `function Derivatives (X : Uncertain) return Derivative_Array`
+
+**Units:** Output unit per input unit. Each entry has Id and Slope.
+
+**It fails when:** It does not fail.
+
+**Example:** `D := Derivatives (X);`
+
+### Covariance
+
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
+
+**Call:** `function Covariance (A, B : Uncertain) return Real`
+
+**Units:** Unit of A times unit of B.
+
+**It fails when:** It does not fail. A NaN input gives NaN.
+
+**Example:** `C := Covariance (A, B);`
+
+### Correlation
+
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+**Call:** `function Correlation (A, B : Uncertain) return Real`
+
+**Units:** No unit. The value is from -1 to 1.
+
+**It fails when:** It does not fail. A value with zero uncertainty gives NaN.
+
+**Example:** `R := Correlation (A, B);`
+
+### Powi
+
+**In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
+
+**Call:** `function Powi (X : Uncertain; P : Integer) return Uncertain`
+
+**Units:** P has no unit. The result unit is the unit of X to the power P.
+
+**It fails when:** The value is zero and the exponent is negative, or the result is out of range. The result is then infinite or NaN. No error is returned.
+
+**Example:** `Y := Powi (X, 3);`
+
+### Powf
+
+**In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
+
+**Call:** `function Powf (X : Uncertain; P : Real) return Uncertain`
+
+**Units:** P has no unit. The result unit is the unit of X to the power P.
+
+**It fails when:** The value is negative and the exponent is not a whole number, or the value is zero and the exponent is negative. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Powf (X, 1.5);`
+
+### Pow
+
+**In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
+
+**Call:** `function Pow (X, P : Uncertain) return Uncertain`
+
+**Units:** Both have no unit.
+
+**It fails when:** The power is undefined, for example a negative base with a fraction as exponent. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Pow (X, P);`
+
+### Log
+
+**In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
+
+**Call:** `function Log (X : Uncertain; Base : Real) return Uncertain`
+
+**Units:** X has no unit. Base has no unit.
+
+**It fails when:** The value is zero or negative, or the base is not valid. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Log (X, 3.0);`
+
+### Atan2
+
+**In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
+
+**Call:** `function Atan2 (Y, X : Uncertain) return Uncertain`
+
+**Units:** Y and X share one unit. The result is in radians.
+
+**It fails when:** Both coordinates are zero. The slope is then NaN. No error is returned.
+
+**Example:** `A := Atan2 (Y, X);`
+
+### Hypot
+
+**In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
+
+**Call:** `function Hypot (X, Y : Uncertain) return Uncertain`
+
+**Units:** X and Y share one unit. The result has that unit.
+
+**It fails when:** Both sides are zero. The slope is then NaN. No error is returned.
+
+**Example:** `H := Hypot (X, Y);`
+
+### Absolute
+
+**In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
+
+**Call:** `function Absolute (X : Uncertain) return Uncertain`
+
+**Units:** Same unit as the input.
+
+**It fails when:** The value is exactly zero. The slope there is not defined, so the result can be NaN. No error is returned.
+
+**Example:** `Y := Absolute (X);`
+
+### Exp
+
+**In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Exp (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Exp (X);`
+
+### Exp2
+
+**In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Exp2 (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Exp2 (X);`
+
+### Exp_M1
+
+**In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Exp_M1 (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Exp_M1 (X);`
+
+### Ln
+
+**In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Ln (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Ln (X);`
+
+### Ln_1p
+
+**In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Ln_1p (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not greater than -1. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Ln_1p (X);`
+
+### Log10
+
+**In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Log10 (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Log10 (X);`
+
+### Log2
+
+**In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Log2 (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Log2 (X);`
+
+### Sqrt
+
+**In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Sqrt (X : Uncertain) return Uncertain`
+
+**Units:** Result unit is the square root of the unit of X.
+
+**It fails when:** The value is not zero or more. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Sqrt (X);`
+
+### Cbrt
+
+**In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Cbrt (X : Uncertain) return Uncertain`
+
+**Units:** Result unit is the cube root of the unit of X.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Cbrt (X);`
+
+### Sin
+
+**In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Sin (X : Uncertain) return Uncertain`
+
+**Units:** X is in radians.
+
+**It fails when:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Sin (X);`
+
+### Cos
+
+**In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Cos (X : Uncertain) return Uncertain`
+
+**Units:** X is in radians.
+
+**It fails when:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Cos (X);`
+
+### Tan
+
+**In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Tan (X : Uncertain) return Uncertain`
+
+**Units:** X is in radians.
+
+**It fails when:** The value is not any angle in radians, but not near an odd multiple of pi/2. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Tan (X);`
+
+### Asin
+
+**In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Asin (X : Uncertain) return Uncertain`
+
+**Units:** The result is in radians.
+
+**It fails when:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Asin (X);`
+
+### Acos
+
+**In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Acos (X : Uncertain) return Uncertain`
+
+**Units:** The result is in radians.
+
+**It fails when:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Acos (X);`
+
+### Atan
+
+**In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Atan (X : Uncertain) return Uncertain`
+
+**Units:** The result is in radians.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Atan (X);`
+
+### Sinh
+
+**In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Sinh (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Sinh (X);`
+
+### Cosh
+
+**In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Cosh (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Cosh (X);`
+
+### Tanh
+
+**In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Tanh (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Tanh (X);`
+
+### Asinh
+
+**In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Asinh (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Asinh (X);`
+
+### Acosh
+
+**In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Acosh (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not 1 or more. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Acosh (X);`
+
+### Atanh
+
+**In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Atanh (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not greater than -1 and less than 1. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Atanh (X);`
+
+### Erf
+
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Erf (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Erf (X);`
+
+### Erfc
+
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Erfc (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Erfc (X);`
+
+### Gamma
+
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `function Gamma (X : Uncertain) return Uncertain`
+
+**Units:** No unit.
+
+**It fails when:** The value is not not zero and not a negative whole number. The result is then NaN or infinite. No error is returned.
+
+**Example:** `Y := Gamma (X);`
+
+### Covariance_Matrix
+
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
+
+**Call:** `function Covariance_Matrix (Values : Value_Vectors.Vector) return Matrix`
+
+**Units:** Entry (I, J) has the unit of value I times the unit of value J.
+
+**It fails when:** It does not fail.
+
+**Example:** `M := Covariance_Matrix (Values);`
+
+### Correlated_Values
+
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+**Call:** `function Correlated_Values (Means : Real_Array; Cov : Matrix) return Values_Result`
+
+**Units:** Nominals and the diagonal of Cov follow the unit of each value.
+
+**It fails when:** The table has the wrong size (`DimensionMismatch`), has an entry that is not finite (`NonFiniteCovariance`), is not symmetric (`NotSymmetric`) or is not positive semidefinite (`NotPositiveSemidefinite`).
+
+**Example:** `R := Correlated_Values (Nominals, Cov);`
+
+### Monte_Carlo
+
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
+
+**Call:** `function Monte_Carlo (Inputs : Value_Vectors.Vector; F : not null access function (X : Real_Array) return Real; Samples : Natural; Seed : Interfaces.Unsigned_64) return Mc_Result`
+
+**Units:** The result has the unit that F returns.
+
+**It fails when:** It gives NaN in all fields but `samples` when `samples` is 0, or when the covariance of the inputs cannot be factored. No error is returned.
+
+**Example:** `R := Monte_Carlo (Inputs, F'Access, 10_000, 42);`
+
+### Agrees_With
+
+**In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
+
+**Call:** `function Agrees_With (Item : Mc_Result; Linear : Uncertain; Rel_Tol : Real) return Boolean`
+
+**Units:** Item and Linear share one unit. Rel_Tol has no unit.
+
+**It fails when:** It returns `false` when a value is NaN or the tolerance is NaN.
+
+**Example:** `Ok := Agrees_With (R, Y, 0.1);`
+
+## Release notes
+
+- 0.1.1: the first Ada release. It has every public function of the Rust library except the batch and fixed-size ones. Install it with Alire.
+
+## Licence
+
+MIT OR Apache-2.0, at your option.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
