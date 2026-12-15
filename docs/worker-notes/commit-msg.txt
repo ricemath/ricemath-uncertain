@@ -1,0 +1,13 @@
+Refactory 12: clear S603 in verify_math_oracles.py
+
+The generator command is now a literal argv list, so ruff S603 is gone
+and its baseline pair is removed.
+
+Sites that stay:
+- tools/lint/check_lints.py S603: ruff runs with a computed file list and
+  executable path; noqa is forbidden and a literal argv would change the
+  files checked.
+- go/go.mod and the four govulncheck sites in fixture.ReadJSONL
+  (GO-2026-7038): waiting for the vuln.go.dev page (NEEDS_INPUT.json).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
