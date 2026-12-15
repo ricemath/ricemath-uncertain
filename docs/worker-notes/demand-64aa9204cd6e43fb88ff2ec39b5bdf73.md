@@ -11,3 +11,4 @@ Fixture replay builds are running; fixed the dynamic Ada error record aggregate.
 - 2026-12-15T06:39:07Z launcher: no commit for 60 s; 525 s elapsed. Files changed so far: ada/src/ricemath_uncertain-numbers-mc.adb, ada/src/ricemath_uncertain-numbers-mc.ads, ada/src/ricemath_uncertain-numbers.adb, ada/src/ricemath_uncertain-numbers.ads, ada/tests/gate.mjs, ada/tests/tests.gpr, ada/tests/value_probe.adb, ada/tests/value_replay.mjs, docs/worker-notes/demand-64aa9204cd6e43fb88ff2ec39b5bdf73.md.
 Added AUnit ports of the core and Monte Carlo behaviors for both real types, with tolerances read from the repository specs.
 Compilation is progressing with warnings as errors. The new replay covers every arithmetic and math oracle row in both precisions; numerical checks are next.
+Compiler warnings caught the RNG initialization loop; switched to explicit indexed state updates. Checking replay and AUnit outcomes before the full gate.
