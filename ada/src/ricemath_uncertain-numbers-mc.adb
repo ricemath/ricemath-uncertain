@@ -1,6 +1,8 @@
 with Ada.Containers.Generic_Array_Sort;
 with Ada.Unchecked_Conversion;
 
+--  Native floating-point arithmetic cannot be proved in SPARK.
+
 package body Ricemath_Uncertain.Numbers.MC
   with SPARK_Mode => Off
 is

@@ -15,3 +15,4 @@ Compiler warnings caught the RNG initialization loop; switched to explicit index
 Full gate started offline. Extending replay to propagation.json and sensitivity outputs while it checks the other language ports.
 AUnit passes both precisions. Extended replay now checks oracle gradients and all propagation fixture expressions; aligned f32 Cholesky tolerance and IEEE sorting with the documented contracts.
 The replay exposed f32 domain changes. Applying the existing normal-range and rounded-input baseline scope, with no changes to saved fixtures.
+Fixture replay passed all 36,383 evaluations, including both routes, both precisions in their documented scope, gradients, and propagation.json. Splitting the direct tests into short procedures.

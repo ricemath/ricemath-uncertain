@@ -1,3 +1,5 @@
+--  Native floating-point arithmetic cannot be proved in SPARK.
+
 package body Ricemath_Uncertain.Numbers
   with SPARK_Mode => Off
 is

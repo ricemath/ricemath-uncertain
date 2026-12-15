@@ -223,6 +223,28 @@ is
            (MC.Monte_Carlo (Inputs, Constant_F'Access, 100, 1).Std_Dev),
          "invalid covariance");
    end Degenerate_MC;
+   procedure Exact_Summary;
+   procedure Exact_Summary is
+      Calls : Natural := 0;
+      function Sequence (V : Real_Array) return Real;
+      function Sequence (V : Real_Array) return Real is
+         pragma Unreferenced (V);
+      begin
+         Calls := Calls + 1;
+         return Real ((Calls * 3) mod 4 + 1);
+      end Sequence;
+      Empty : Value_Vectors.Vector;
+      R     : constant Mc_Result :=
+        MC.Monte_Carlo (Empty, Sequence'Access, 4, 1);
+      Zero  : constant Mc_Result :=
+        MC.Monte_Carlo (Empty, Sequence'Access, 0, 1);
+   begin
+      Assert
+        (Calls = 4 and then Scalar.Is_NaN (Zero.Mean), "evaluation count");
+      Close (R.Mean, 2.5);
+      Close (R.Std_Dev, Scalar.Sqrt (5.0 / 3.0));
+      Assert (R.Low = 1.0 and then R.High = 4.0, "nearest rank");
+   end Exact_Summary;
    procedure Run is
    begin
       Identities;
@@ -231,5 +253,6 @@ is
       Linear_MC;
       Exponential_MC;
       Degenerate_MC;
+      Exact_Summary;
    end Run;
 end Propagation_Checks;
