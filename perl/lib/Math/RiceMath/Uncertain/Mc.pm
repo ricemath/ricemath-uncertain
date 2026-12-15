@@ -117,7 +117,7 @@ sub agrees_with {
     my ( $self, $linear, $rel_tol ) = @_;
     my $limit = $rel_tol * $self->{std_dev};
     return abs( $linear->std_dev() - $self->{std_dev} ) <= $limit
-      && abs( $linear->nominal() - ( $self->{mean} // 0 ) ) <= $limit;
+        && abs( $linear->nominal() - ( $self->{mean} // 0 ) ) <= $limit;
 }
 
 1;
