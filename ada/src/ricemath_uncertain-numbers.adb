@@ -290,7 +290,6 @@ is
       return R;
    end Covariance_Matrix;
    function Bad (Kind : Error_Kind) return Values_Result;
-   function Bad (Kind : Error_Kind) return Values_Result;
    function Bad (Kind : Error_Kind) return Values_Result is
       E : Error (Kind, 0);
    begin
