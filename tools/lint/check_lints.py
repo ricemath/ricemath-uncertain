@@ -317,7 +317,7 @@ class Checker:
             pairs.update((name, code) for code in codes)
         executable = shutil.which("ruff")
         if executable and self.python_files:
-            result = subprocess.run(
+            result = subprocess.run(  # noqa: S603 -- ruff path from shutil.which, no shell
                 [
                     executable,
                     "check",
