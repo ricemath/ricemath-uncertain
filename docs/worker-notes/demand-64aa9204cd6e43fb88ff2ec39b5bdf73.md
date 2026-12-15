@@ -24,3 +24,6 @@ The derivative scope check now includes nominal value, deviation, and covariance
 Final replay passed 54,551 evaluations, now including f32 gradients. All three AUnit cases pass, including both precision instances and exact sample summaries. Awaiting the full project gate.
 The final source and test formatting checks are clean. Rust SIMD checks passed; the gate is now on the aarch64 execution route.
 No remaining focused-test failures. The full gate has reached aarch64 qemu tests; final code is frozen while that run continues.
+Added the independent central-difference core test route for arithmetic, covariance, and correlation, with all tolerances and steps read from the specifications.
+The full gate passed the C smoke checks and has reached WebAssembly. The Ada implementation and fixture replay remain unchanged; the added numerical route is compiling.
+Full gate stopped at npm pack because the default cache is read-only. Rerunning unchanged gate with npm_config_cache under target/, a writable build directory.
