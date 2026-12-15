@@ -41,6 +41,7 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
       end case;
    end record;
    function New_Input (Value, Sigma : Real) return Input_Result;
+   --  Constant value in its own units, with zero uncertainty; no errors.
    function Exact (Value : Real) return Uncertain;
    --  Nominal is the central value in output units; no errors.
    function Nominal (X : Uncertain) return Real;
@@ -189,8 +190,10 @@ package Ricemath_Uncertain.Numbers with SPARK_Mode => Off is
    is (Apply (Gamma, X));
    --  x**p; units raised to p; undefined real slopes give NaN.
    function Powf (X : Uncertain; P : Real) return Uncertain;
+   --  Integer x**p, units raised to p; undefined real slopes give NaN.
    function Powi (X : Uncertain; P : Integer) return Uncertain
    is (Powf (X, Real (Long_Float (P))));
+   --  x**p, units raised to p; exponent slope requires positive x.
    function Pow (X, P : Uncertain) return Uncertain;
    --  ln(x)/ln(base), unitless; invalid domain gives NaN.
    function Log (X : Uncertain; Base : Real) return Uncertain;
