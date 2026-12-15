@@ -15,7 +15,9 @@ export function readFixture(name, text = readFileSync(`tests/fixtures/${name}`, 
       assert.ok(value && typeof value === "object" && !Array.isArray(value));
       return value;
     } catch (error) {
-      throw new Error(`${name}: line ${index + 1}: ${error.message}`);
+      const position = error.message.match(/at position (\d+)/)?.[1];
+      const offset = position ? line.slice(0, Number(position)).split("\n").length - 1 : 0;
+      throw new Error(`${name}: line ${index + offset + 1}: ${error.message}`);
     }
   };
   if (!name.endsWith(".jsonl")) {
