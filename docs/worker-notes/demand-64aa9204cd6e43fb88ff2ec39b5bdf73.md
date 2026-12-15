@@ -23,3 +23,4 @@ Added f32 derivative checks. One erfc composition reaches subnormal intermediate
 The derivative scope check now includes nominal value, deviation, and covariance, as docs/f32.md requires. No numeric bound was loosened. Full gate is at SIMD verification.
 Final replay passed 54,551 evaluations, now including f32 gradients. All three AUnit cases pass, including both precision instances and exact sample summaries. Awaiting the full project gate.
 The final source and test formatting checks are clean. Rust SIMD checks passed; the gate is now on the aarch64 execution route.
+No remaining focused-test failures. The full gate has reached aarch64 qemu tests; final code is frozen while that run continues.
