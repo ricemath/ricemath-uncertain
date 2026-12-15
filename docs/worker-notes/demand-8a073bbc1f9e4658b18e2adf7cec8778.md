@@ -15,3 +15,4 @@ All four focused npm-page tests pass with the writable cache. The full gate reru
 The gate rerun passed cross-platform SIMD and is finishing Monte Carlo and language-port validation. Continue to the required final gate result.
 The rerun passed the prior npm failure, C checks, and WebAssembly replay with zero differences; Go race tests are now running.
 Go race tests and benchmarks passed; Go target cross-builds are in progress. Keep waiting for the complete declared gate.
+The full gate passed Ada strict compilation, gnatformat, and the proof step; optional gnatcheck is unavailable and skipped by the existing gate. AUnit and remaining ports continue.
