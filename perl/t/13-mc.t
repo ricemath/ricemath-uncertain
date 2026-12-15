@@ -145,6 +145,8 @@ for my $t ( 0, -0.5, POSIX::nan() ) {
 my $zero = McResult->new( std_dev => 0 );
 ok( $zero->agrees_with( Uncertain->new( 0,  0 ), 0 ),   "zero spread agreement" );
 ok( !$zero->agrees_with( Uncertain->new( 0, 2 ), 0.5 ), "zero spread disagreement" );
+ok( $mc->agrees_with( Uncertain->new( 0, 2 ), 0.5 ), "same means agree" );
+ok( !$mc->agrees_with( Uncertain->new( 1.5, 2 ), 0.5 ), "different means disagree" );
 ok( !McResult->new( std_dev => POSIX::nan() )->agrees_with( Uncertain->new( 0, 2 ), 0.5 ),
     "NaN disagreement" );
 

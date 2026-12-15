@@ -13,9 +13,11 @@ type McResult struct {
 	Mean, StdDev, Low, High float64
 }
 
-// AgreesWith checks |linear deviation - sampled deviation| <= relTol * sampled deviation; NaNs give false.
+// AgreesWith checks that both |linear deviation - sampled deviation| and
+// |linear nominal - sampled mean| are at most relTol * sampled deviation; NaNs give false.
 func (r McResult) AgreesWith(linear Uncertain, relTol float64) bool {
-	return math.Abs(linear.StdDev()-r.StdDev) <= relTol*r.StdDev
+	limit := relTol * r.StdDev
+	return math.Abs(linear.StdDev()-r.StdDev) <= limit && math.Abs(linear.Nominal()-r.Mean) <= limit
 }
 
 // MonteCarlo draws normally distributed inputs with their covariance and evaluates f.

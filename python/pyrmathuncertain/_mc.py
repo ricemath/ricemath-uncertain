@@ -29,8 +29,16 @@ class McResult:
     samples: int
 
     def agrees_with(self, linear: Uncertain, rel_tol: float) -> bool:
-        """Compare deviations relative to the Monte Carlo deviation."""
-        return abs(linear.std_dev - self.std_dev) <= rel_tol * self.std_dev
+        """Compare deviations and means relative to the Monte Carlo deviation.
+
+        Both ``|linear.std_dev - std_dev|`` and ``|linear.nominal - mean|`` must be
+        at most ``rel_tol * std_dev``. A NaN on either side gives False.
+        """
+        limit = rel_tol * self.std_dev
+        return (
+            abs(linear.std_dev - self.std_dev) <= limit
+            and abs(linear.nominal - self.mean) <= limit
+        )
 
 
 class _CallbackFailure(AbstractContextManager["_CallbackFailure"]):
