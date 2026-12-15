@@ -16,10 +16,8 @@ function buildProbe() {
   const root = `${process.cwd()}/target/ada`, dir = `${root}/math-probe`;
   mkdirSync(`${dir}/obj`, {recursive: true});
   const api = readFileSync("ada/src/ricemath_uncertain-math.ads", "utf8");
-  const dispatch = [...api.matchAll(/function (D_\w+) \(([^)]+)\)/g)].map(([, name, args]) => {
-    const rhs = args.includes("Integer_32") ? "Interfaces.Integer_32 (Y)" : "Y";
-    return `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X${args.includes(",") || args.includes(";") ? `, ${rhs}` : ""}); end if;`;
-  }).join("\n");
+  const dispatch = [...api.matchAll(/function (D_\w+) \(X : Real\)/g)]
+    .map(([,name]) => `if Op = "${name.slice(2).toLowerCase()}" then return M.${name}(X); end if;`).join("\n");
   writeFileSync(`${dir}/math_probe.adb`, `with Ada.Text_IO; with Interfaces;
 with Ricemath_Uncertain.Math;
 --  Native floating-point replay cannot be proved in SPARK.
@@ -36,20 +34,41 @@ procedure Math_Probe with SPARK_Mode => Off is
          elsif S = "-Inf" then -H.Infinity else Real'Value (S)); end Read;
       Op : constant String := Ada.Text_IO.Get_Line;
       X : constant Real := Read; Y : constant Real := Read;
+      Wrap : constant String := Ada.Text_IO.Get_Line;
+      Off : constant Real := Read; B : constant Real := X + 32.0;
       function Evaluate return M.Evaluation is
       begin
          ${dispatch}
-         if Op = "digamma" then return (M.Digamma (X), 0.0, 0.0);
+         if Op = "log" then return M.D_Log (X, Y);
+         elsif Op = "powf" then return M.D_Powf (X, Y);
+         elsif Op = "powi" then return M.D_Powi (X, Interfaces.Integer_32 (Y));
+         elsif Op = "pow" then return M.D_Pow (X, Y);
+         elsif Op = "atan2" then return M.D_Atan2 (Y => X, X => Y);
+         elsif Op = "hypot" then return M.D_Hypot (X, Y);
+         elsif Op = "digamma" then return (M.Digamma (X), 0.0, 0.0);
          elsif Op = "box_muller" then
             declare V : constant M.Real_Pair := M.Box_Muller (X, Y);
             begin return (V.First, V.Second, 0.0); end;
          else raise Constraint_Error with Op; end if;
       end Evaluate;
-      V : constant M.Evaluation := Evaluate;
+      V : M.Evaluation := Evaluate;
    begin
-      for Value of [V.Nominal, V.Left, V.Right] loop
-         IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
-      end loop;
+      if Wrap = "add" then V.Nominal := V.Nominal + B; V.Left := V.Left + 1.0;
+      elsif Wrap = "sub" then V.Nominal := V.Nominal - B; V.Left := V.Left - 1.0;
+      elsif Wrap = "mul" then
+         V.Left := V.Left * B + V.Nominal; V.Right := V.Right * B; V.Nominal := V.Nominal * B;
+      elsif Wrap = "div" then
+         V.Left := V.Left / B + V.Nominal * (-(1.0 / B) / B);
+         V.Right := V.Right / B; V.Nominal := V.Nominal / B;
+      end if;
+      declare
+         Values : constant array (1 .. 4) of Real := [V.Nominal, V.Left, V.Right,
+            H.Hypot (V.Left * 0.25 + V.Right * Off, V.Right * 0.25)];
+      begin
+         for Value of Values loop
+            IO.Put (Value, Fore => 1, Aft => 17, Exp => 3); Ada.Text_IO.Put (" ");
+         end loop;
+      end;
       Ada.Text_IO.New_Line;
    end Run;
    procedure Wide is new Run (Long_Float); procedure Narrow is new Run (Float);
@@ -70,20 +89,12 @@ end Probe;`);
   assert.equal(build.status, 0, build.stdout + build.stderr);
 }
 function probe(points, precision = "64") {
-  const input = points.flatMap(p => [precision, p.op, text(p.x), text(p.y ?? 0)]).join("\n") + "\n";
+  const input = points.flatMap(p => [precision, p.op, text(p.x), text(p.y ?? 0), p.wrap ?? "none", text(p.off ?? 0)]).join("\n") + "\n";
   const run = spawnSync("target/ada/bin/math_probe", [], {input, encoding: "utf8", maxBuffer: 2 ** 24});
   assert.equal(run.status, 0, run.stdout.slice(-500) + run.stderr);
   const values = run.stdout.trim().split("\n").map(line => line.trim().split(/\s+/).map(number));
   assert.equal(values.length, points.length);
-  const round = precision === "32" ? Math.fround : x => x;
-  return values.map(([v, l, r], i) => {
-    const {x, wrap, off = 0} = points[i], b = round(x + 32);
-    if (wrap === "add") { v = round(v + b); l = round(l + 1); }
-    if (wrap === "sub") { v = round(v - b); l = round(l - 1); }
-    if (wrap === "mul") { l = round(round(l * b) + v); r = round(r * b); v = round(v * b); }
-    if (wrap === "div") { l = round(round(l / b) + round(v * round(round(-1 / b) / b))); r = round(r / b); v = round(v / b); }
-    return [v, l, r, round(Math.hypot(round(round(l * 0.25) + round(r * off)), round(r * 0.25)))];
-  });
+  return values;
 }
 function point(c) {
   const expr = c.composed ? c.expression.args[0] : c.expression;
@@ -147,27 +158,25 @@ test("Given every math fixture, when Ada replays both types, then oracle compone
 
 function boundaries() {
   const points = [], checks = [];
-  const add = (op, x, y, expected, component = 1) => {
-    points.push({op, x, y}); checks.push(typeof expected === "function" ? expected : v => assert.ok(within(v[component], expected, tolerance), `${op}(${x},${y})`));
-  };
+  const add = (op, x, y, check) => { points.push({op, x, y}); checks.push(check); };
   for (const z of [0, -0]) {
     for (const op of ["ln", "log10", "log2", "sqrt", "cbrt", "abs"])
-      add(op, z, 0, NaN);
+      add(op, z, 0, v => assert.ok(Number.isNaN(v[1])));
     for (const [x, y] of [[z,z],[z,-2]])
       add("atan2", x, y, v => assert.ok(Number.isNaN(v[1]) && Number.isNaN(v[2])));
-    add("atan2", z, 2, 0.5);
-    for (const p of [0,1,2]) add("powf", z, p, p === 1 ? 1 : 0);
-    for (const p of [-1,0.5]) add("powf", z, p, NaN);
+    add("atan2", z, 2, v => assert.equal(v[1], 0.5));
+    for (const p of [0,1,2]) add("powf", z, p, v => assert.ok(v[1] === (p === 1 ? 1 : 0)));
+    for (const p of [-1,0.5]) add("powf", z, p, v => assert.ok(Number.isNaN(v[1])));
   }
-  for (const [x,y] of [[-2,2],[2,0],[2,1],[2,-2]]) add("log", x, y, NaN);
-  for (const x of [-1,1]) for (const op of ["asin","acos","atanh"]) add(op,x,0,NaN);
-  for (const x of [-400,400]) add("tanh",x,0,0);
-  for (const x of [NaN,-Infinity,-33,-32,-1,-0,0]) add("digamma",x,0,NaN, 0);
-  add("digamma",Infinity,0,Infinity, 0);
-  for (const x of [-2,3]) add("powf",x,1,1);
+  for (const [x,y] of [[-2,2],[2,0],[2,1],[2,-2]]) add("log", x, y, v => assert.ok(Number.isNaN(v[1])));
+  for (const x of [-1,1]) for (const op of ["asin","acos","atanh"]) add(op,x,0,v=>assert.ok(Number.isNaN(v[1])));
+  for (const x of [-400,400]) add("tanh",x,0,v=>assert.equal(v[1],0));
+  for (const x of [NaN,-Infinity,-33,-32,-1,-0,0]) add("digamma",x,0,v=>assert.ok(Number.isNaN(v[0])));
+  add("digamma",Infinity,0,v=>assert.equal(v[0],Infinity));
+  for (const x of [-2,3]) add("powf",x,1,v=>assert.equal(v[1],1));
   for (const [x,negative] of [[0.5,true],[-0.5,true],[2.5,false],[-31.5,false],[-32.5,false]])
     add("gamma",x,0,v=>{ assert.ok(Number.isFinite(v[1])); if (Math.abs(x)<3) assert.equal(v[1]<0,negative); });
-  for (const x of [-31,-32,-33,0]) add("gamma",x,0,NaN);
+  for (const x of [-31,-32,-33,0]) add("gamma",x,0,v=>assert.ok(Number.isNaN(v[1])));
   for (const x of [16,1e6,1e15]) add("gamma",x,0,v=>assert.ok(v[1]>0));
   for (const x of [Number.MIN_VALUE,-Number.MIN_VALUE,2,-2])
     add("abs",x,0,v=>assert.equal(v[1],x>0?1:-1));
@@ -218,7 +227,12 @@ function boundaries() {
 // Richardson extrapolation, rather than the implementation's Bernoulli series.
 function harmonicChecks() {
   const q = 1n << 180n;
-  const fixed = x => BigInt(x * 2 ** 52) << 128n;
+  const fixed = x => {
+    const data = new DataView(new ArrayBuffer(8)); data.setFloat64(0,x);
+    const bits = data.getBigUint64(0), exp = Number((bits >> 52n) & 2047n)-1023;
+    const mantissa = (bits & ((1n << 52n)-1n)) | (1n << 52n);
+    return (bits >> 63n ? -mantissa : mantissa) * (1n << BigInt(180+exp-52));
+  };
   const {rows} = readFixture("math_o.jsonl");
   const ln = rows.find(r=>r.function==="exp2" && Number(r.nominal)===1).derivatives[0];
   const [whole,fraction] = ln.split(".");
