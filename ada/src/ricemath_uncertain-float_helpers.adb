@@ -84,7 +84,7 @@ is
       Y := Exp (Ln (abs X) / 3.0);
       --  Refine without forming a square that could overflow.
       Y := Y + ((abs X / Y) / Y - Y) / 3.0;
-      return Copy_Sign (Y, X);
+      return Copy_Sign (X => Y, Y => X);
    end Cbrt;
 
    function Pow (X, Y : Real) return Real is
@@ -182,13 +182,12 @@ is
       return A * Sqrt (1.0 + (B / A) * (B / A));
    end Hypot;
 
-   function Erf (X : Real) return Real is
+   function Erf_Small (X : Real) return Real;
+   function Erf_Small (X : Real) return Real is
       Term : Real := X;
       Sum : Real := X;
    begin
-      if abs X > 1.5 then
-         return Copy_Sign (1.0 - Erfc (abs X), X);
-      elsif Is_NaN (X) then
+      if Is_NaN (X) then
          return X;
       end if;
       for N in 1 .. 128 loop
@@ -201,9 +200,10 @@ is
          end;
       end loop;
       return (2.0 / Sqrt (Pi)) * Sum;
-   end Erf;
+   end Erf_Small;
 
-   function Erfc (X : Real) return Real is
+   function Erfc_Positive (X : Real) return Real;
+   function Erfc_Positive (X : Real) return Real is
       B : Real := X * X + 0.5;
       C : Real := 1.0 / Real'Model_Small;
       D : Real := 1.0 / B;
@@ -212,10 +212,8 @@ is
    begin
       if Is_NaN (X) then
          return X;
-      elsif X < 0.0 then
-         return 2.0 - Erfc (-X);
       elsif X <= 1.5 then
-         return 1.0 - Erf (X);
+         return 1.0 - Erf_Small (X);
       elsif X > Sqrt (-Ln (Real'Model_Small)) then
          return 0.0;
       end if;
@@ -231,9 +229,17 @@ is
          exit when abs (Factor - 1.0) <= Epsilon;
       end loop;
       return Exp (-X * X) * (X / Sqrt (Pi)) * H;
-   end Erfc;
+   end Erfc_Positive;
 
-   function Lgamma (X : Real) return Real is
+   function Erfc (X : Real) return Real is
+     (if X < 0.0 then 2.0 - Erfc_Positive (-X) else Erfc_Positive (X));
+
+   function Erf (X : Real) return Real is
+     (if abs X > 1.5 then Copy_Sign (1.0 - Erfc (abs X), X)
+      else Erf_Small (X));
+
+   function Lgamma_Positive (X : Real) return Real;
+   function Lgamma_Positive (X : Real) return Real is
       Y : Real := X;
       Shift : Real := 0.0;
       Z, Series : Real;
@@ -244,17 +250,6 @@ is
          -1.0 / 1680.0, 1.0 / 1188.0, -691.0 / 360360.0,
          1.0 / 156.0, -3617.0 / 122400.0];
    begin
-      if Is_NaN (X) then
-         return X;
-      elsif abs X = Infinity or else X = 0.0 then
-         return Infinity;
-      elsif X < 0.0 then
-         if Floor (X) = X then
-            return Infinity;
-         end if;
-         return Ln (Pi) - Ln (abs Sin (Pi * (X - 2.0 * Floor (X / 2.0))))
-           - Lgamma (1.0 - X);
-      end if;
       while Y < 16.0 loop
          Shift := Shift - Ln (Y);
          Y := Y + 1.0;
@@ -266,6 +261,22 @@ is
       end loop;
       return (Y - 0.5) * Ln (Y) - Y + 0.5 * Ln (2.0 * Pi)
         + Series / Y + Shift;
+   end Lgamma_Positive;
+
+   function Lgamma (X : Real) return Real is
+   begin
+      if Is_NaN (X) then
+         return X;
+      elsif abs X = Infinity or else X = 0.0 then
+         return Infinity;
+      elsif X < 0.0 then
+         if Floor (X) = X then
+            return Infinity;
+         end if;
+         return Ln (Pi) - Ln (abs Sin (Pi * (X - 2.0 * Floor (X / 2.0))))
+           - Lgamma_Positive (1.0 - X);
+      end if;
+      return Lgamma_Positive (X);
    end Lgamma;
 
    function Tgamma (X : Real) return Real is
