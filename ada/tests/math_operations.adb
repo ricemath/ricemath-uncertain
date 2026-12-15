@@ -6,59 +6,6 @@ package body Math_Operations
   with SPARK_Mode => Off
 is
    package IO is new Ada.Text_IO.Float_IO (Real);
-   type Operation is
-     (Exp,
-      Exp2,
-      Exp_M1,
-      Ln,
-      Ln_1p,
-      Log10,
-      Log2,
-      Sqrt,
-      Cbrt,
-      Sin,
-      Cos,
-      Tan,
-      Asin,
-      Acos,
-      Atan,
-      Sinh,
-      Cosh,
-      Tanh,
-      Asinh,
-      Acosh,
-      Atanh,
-      Abs_Op,
-      Erf,
-      Erfc,
-      Gamma);
-   type Unary is access function (X : Real) return M.Evaluation;
-   Functions : constant array (Operation) of Unary :=
-     [M.D_Exp'Access,
-      M.D_Exp2'Access,
-      M.D_Exp_M1'Access,
-      M.D_Ln'Access,
-      M.D_Ln_1p'Access,
-      M.D_Log10'Access,
-      M.D_Log2'Access,
-      M.D_Sqrt'Access,
-      M.D_Cbrt'Access,
-      M.D_Sin'Access,
-      M.D_Cos'Access,
-      M.D_Tan'Access,
-      M.D_Asin'Access,
-      M.D_Acos'Access,
-      M.D_Atan'Access,
-      M.D_Sinh'Access,
-      M.D_Cosh'Access,
-      M.D_Tanh'Access,
-      M.D_Asinh'Access,
-      M.D_Acosh'Access,
-      M.D_Atanh'Access,
-      M.D_Abs'Access,
-      M.D_Erf'Access,
-      M.D_Erfc'Access,
-      M.D_Gamma'Access];
    function Read_Real return Real;
    function Read_Real return Real is
       Text : constant String := Ada.Text_IO.Get_Line;
@@ -112,9 +59,82 @@ is
             return (V.First, V.Second, 0.0);
          end;
       end if;
-      return
-        Functions (Operation'Value ((if Op = "abs" then "abs_op" else Op))).all
-          (X);
+      if Op = "exp" then
+         return M.D_Exp (X);
+      end if;
+      if Op = "exp2" then
+         return M.D_Exp2 (X);
+      end if;
+      if Op = "exp_m1" then
+         return M.D_Exp_M1 (X);
+      end if;
+      if Op = "ln" then
+         return M.D_Ln (X);
+      end if;
+      if Op = "ln_1p" then
+         return M.D_Ln_1p (X);
+      end if;
+      if Op = "log10" then
+         return M.D_Log10 (X);
+      end if;
+      if Op = "log2" then
+         return M.D_Log2 (X);
+      end if;
+      if Op = "sin" then
+         return M.D_Sin (X);
+      end if;
+      if Op = "cos" then
+         return M.D_Cos (X);
+      end if;
+      if Op = "tan" then
+         return M.D_Tan (X);
+      end if;
+      if Op = "asin" then
+         return M.D_Asin (X);
+      end if;
+      if Op = "acos" then
+         return M.D_Acos (X);
+      end if;
+      if Op = "sinh" then
+         return M.D_Sinh (X);
+      end if;
+      if Op = "cosh" then
+         return M.D_Cosh (X);
+      end if;
+      if Op = "asinh" then
+         return M.D_Asinh (X);
+      end if;
+      if Op = "acosh" then
+         return M.D_Acosh (X);
+      end if;
+      if Op = "atanh" then
+         return M.D_Atanh (X);
+      end if;
+      if Op = "abs" then
+         return M.D_Abs (X);
+      end if;
+      if Op = "erf" then
+         return M.D_Erf (X);
+      end if;
+      if Op = "erfc" then
+         return M.D_Erfc (X);
+      end if;
+      if Op = "sqrt" then
+         return M.D_Sqrt (X);
+      end if;
+      if Op = "cbrt" then
+         return M.D_Cbrt (X);
+      end if;
+      if Op = "atan" then
+         return M.D_Atan (X);
+      end if;
+      if Op = "tanh" then
+         return M.D_Tanh (X);
+      end if;
+      if Op = "gamma" then
+         return M.D_Gamma (X);
+      end if;
+      raise Constraint_Error with "unknown math operation: " & Op;
    end Evaluate;
    --  Fixtures compose the scalar result with x+32.
    --  Keep Rust arithmetic order.

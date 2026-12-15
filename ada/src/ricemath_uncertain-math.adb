@@ -5,8 +5,8 @@ package body Ricemath_Uncertain.Math
   with SPARK_Mode => Off
 is
    package H is new Ricemath_Uncertain.Float_Helpers (Real);
-   Ln_2  : constant Real := Real (Long_Float'(0.69314718055994530942));
-   Ln_10 : constant Real := Real (Long_Float'(2.30258509299404568402));
+   Ln_2  : constant Real := H.Of_64 (0.69314718055994530942);
+   Ln_10 : constant Real := H.Of_64 (2.30258509299404568402);
    function Defined (Condition : Boolean; Derivative : Real) return Real;
    function Defined (Condition : Boolean; Derivative : Real) return Real
    is (if Condition then Derivative else H.NaN);
@@ -132,34 +132,34 @@ is
       V                                 : Real := X;
       Correction, Z, Series, Reflection : Real := 0.0;
       D                                 : Real :=
-        X - Real (Long_Float'(1.461_632_144_968_362_2));
+        X - H.Of_64 (1.461_632_144_968_362_2);
       type Coefficients is array (Positive range <>) of Real;
       Root                              : constant Coefficients :=
-        [Real (Long_Float'(0.967_672_245_447_621_2)),
-         Real (Long_Float'(-0.442_763_168_983_592_1)),
-         Real (Long_Float'(0.258_499_760_955_651)),
-         Real (Long_Float'(-0.163_942_705_442_406_52)),
-         Real (Long_Float'(0.107_824_050_691_262_37)),
-         Real (Long_Float'(-0.072_199_561_256_454_71)),
-         Real (Long_Float'(0.048_804_288_164_143_11)),
-         Real (Long_Float'(-0.033_161_126_474_847_36)),
-         Real (Long_Float'(0.022_597_648_232_218_104)),
-         Real (Long_Float'(-0.015_424_765_904_948_96)),
-         Real (Long_Float'(0.010_538_791_616_612_175)),
-         Real (Long_Float'(-0.007_204_534_386_356_869)),
-         Real (Long_Float'(0.004_926_781_395_729_853)),
-         Real (Long_Float'(-0.003_369_801_655_439_328)),
-         Real (Long_Float'(0.002_305_126_326_734_928)),
-         Real (Long_Float'(-0.001_576_936_771_430_197_2))];
+        [H.Of_64 (0.967_672_245_447_621_2),
+         H.Of_64 (-0.442_763_168_983_592_1),
+         H.Of_64 (0.258_499_760_955_651),
+         H.Of_64 (-0.163_942_705_442_406_52),
+         H.Of_64 (0.107_824_050_691_262_37),
+         H.Of_64 (-0.072_199_561_256_454_71),
+         H.Of_64 (0.048_804_288_164_143_11),
+         H.Of_64 (-0.033_161_126_474_847_36),
+         H.Of_64 (0.022_597_648_232_218_104),
+         H.Of_64 (-0.015_424_765_904_948_96),
+         H.Of_64 (0.010_538_791_616_612_175),
+         H.Of_64 (-0.007_204_534_386_356_869),
+         H.Of_64 (0.004_926_781_395_729_853),
+         H.Of_64 (-0.003_369_801_655_439_328),
+         H.Of_64 (0.002_305_126_326_734_928),
+         H.Of_64 (-0.001_576_936_771_430_197_2)];
       B                                 : constant Coefficients :=
-        [Real (Long_Float'(1.0 / 12.0)),
-         Real (Long_Float'(1.0 / 120.0)),
-         Real (Long_Float'(1.0 / 252.0)),
-         Real (Long_Float'(1.0 / 240.0)),
-         Real (Long_Float'(1.0 / 132.0)),
-         Real (Long_Float'(691.0 / 32760.0)),
-         Real (Long_Float'(1.0 / 12.0)),
-         Real (Long_Float'(3617.0 / 8160.0))];
+        [H.Of_64 (1.0 / 12.0),
+         H.Of_64 (1.0 / 120.0),
+         H.Of_64 (1.0 / 252.0),
+         H.Of_64 (1.0 / 240.0),
+         H.Of_64 (1.0 / 132.0),
+         H.Of_64 (691.0 / 32760.0),
+         H.Of_64 (1.0 / 12.0),
+         H.Of_64 (3617.0 / 8160.0)];
    begin
       if H.Is_NaN (X)
         or else X = -H.Infinity
@@ -171,9 +171,9 @@ is
          Z := X - H.Round (X);
          Reflection := H.Pi * H.Cos (H.Pi * Z) / H.Sin (H.Pi * Z);
          V := 1.0 - X;
-      elsif H.Epsilon < Real (Long_Float'(1.0e-10)) and then abs D < 0.0625
+      elsif H.Epsilon < H.Of_64 (1.0e-10) and then abs D < 0.0625
       then
-         D := D - Real (Long_Float'(9.549_995_429_965_697e-17));
+         D := D - H.Of_64 (9.549_995_429_965_697e-17);
          for I in reverse Root'Range loop
             Series := Series * D + Root (I);
          end loop;
