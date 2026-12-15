@@ -6,7 +6,8 @@ returns an `McResult`: the sample mean, the sample standard deviation (divisor
 `samples - 1`), and the 2.5 % and 97.5 % quantiles. This is the propagation of
 distributions of JCGM 101 (source: JCGM 101:2008, locator: missing, read: via the
 project plan). `McResult::agrees_with(&linear, rel_tol)` tells whether the linear
-standard deviation is within `rel_tol` of the Monte Carlo one.
+standard deviation and the linear nominal value are each within `rel_tol` times the
+Monte Carlo standard deviation of the Monte Carlo values.
 
 ## When to use it
 
