@@ -64,7 +64,6 @@ test("Given each fixture, when read, then its row count matches Go", () => {
 test("Given a malformed row, when read, then the error names its line", () => {
   assert.throws(() => readFixture("bad.jsonl", '{}\n\n{"d":[1,2}'), /line 3:/);
   assert.throws(() => readFixture("empty.jsonl", ""), /line 1: header missing/);
-  assert.throws(() => readFixture("bad.json", '{\n"cases": [\n}'), /line 3:/);
 });
 
 test("Given replay values, when compared, then zero and nonfinite rules hold", () => {

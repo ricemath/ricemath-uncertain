@@ -7,7 +7,7 @@ const number = (value) => ({ nan: NaN, inf: Infinity, "+inf": Infinity, "-inf": 
 const text = (value) => Number.isNaN(value) ? "NaN" : value === Infinity ? "Inf" : value === -Infinity ? "-Inf" : Object.is(value, -0) ? "-0.0" : String(value);
 
 // JSONL has a metadata line followed by rows. JSON stores its rows in cases.
-// Parse errors identify the physical line; no fixture data is generated here.
+// JSONL errors identify the physical line; no fixture data is generated here.
 export function readFixture(name, text = readFileSync(`tests/fixtures/${name}`, "utf8")) {
   const parse = (line, index) => {
     try {
@@ -15,9 +15,7 @@ export function readFixture(name, text = readFileSync(`tests/fixtures/${name}`, 
       assert.ok(value && typeof value === "object" && !Array.isArray(value));
       return value;
     } catch (error) {
-      const position = error.message.match(/at position (\d+)/)?.[1];
-      const offset = position ? line.slice(0, Number(position)).split("\n").length - 1 : 0;
-      throw new Error(`${name}: line ${index + offset + 1}: ${error.message}`);
+      throw new Error(`${name}: line ${index + 1}: ${error.message}`);
     }
   };
   if (!name.endsWith(".jsonl")) {
