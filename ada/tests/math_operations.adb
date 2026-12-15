@@ -116,7 +116,8 @@ is
         Functions (Operation'Value ((if Op = "abs" then "abs_op" else Op))).all
           (X);
    end Evaluate;
-   --  Fixtures compose the scalar result with x+32. Keep Rust arithmetic order.
+   --  Fixtures compose the scalar result with x+32.
+   --  Keep Rust arithmetic order.
    procedure Compose (V : in out M.Evaluation; Wrap : String; X : Real);
    procedure Compose (V : in out M.Evaluation; Wrap : String; X : Real) is
       B : constant Real := X + 32.0;

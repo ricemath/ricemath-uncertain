@@ -4,6 +4,8 @@ package body Ricemath_Uncertain.Float_Helpers
   with SPARK_Mode => Off
 is
    package Math is new Ada.Numerics.Generic_Elementary_Functions (Real);
+   package Wide_Math is new
+     Ada.Numerics.Generic_Elementary_Functions (Long_Float);
    Ln_2  : constant Real := Real (Long_Float'(0.69314718055994530942));
    Ln_10 : constant Real := Real (Long_Float'(2.30258509299404568402));
 
@@ -197,6 +199,16 @@ is
          return NaN;
       elsif A = 0.0 then
          return 0.0;
+      end if;
+      --  Round the f32 hypot once, as a native math function does.
+      --  Separate f32 ratio and square rounding can lose a derivative bit.
+      if Real'Digits < Long_Float'Digits then
+         declare
+            Ratio : constant Long_Float := Long_Float (B) / Long_Float (A);
+         begin
+            return
+              Real (Long_Float (A) * Wide_Math.Sqrt (1.0 + Ratio * Ratio));
+         end;
       end if;
       return A * Sqrt (1.0 + (B / A) * (B / A));
    end Hypot;
