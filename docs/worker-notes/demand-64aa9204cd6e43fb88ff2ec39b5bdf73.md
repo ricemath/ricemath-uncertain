@@ -13,3 +13,4 @@ Added AUnit ports of the core and Monte Carlo behaviors for both real types, wit
 Compilation is progressing with warnings as errors. The new replay covers every arithmetic and math oracle row in both precisions; numerical checks are next.
 Compiler warnings caught the RNG initialization loop; switched to explicit indexed state updates. Checking replay and AUnit outcomes before the full gate.
 Full gate started offline. Extending replay to propagation.json and sensitivity outputs while it checks the other language ports.
+AUnit passes both precisions. Extended replay now checks oracle gradients and all propagation fixture expressions; aligned f32 Cholesky tolerance and IEEE sorting with the documented contracts.
