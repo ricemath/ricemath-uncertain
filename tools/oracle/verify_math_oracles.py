@@ -30,11 +30,11 @@ def main() -> None:
              "tests/fixtures/math_o.jsonl"]
     expected = [digest(path) for path in paths]
     for _ in range(2):
-        for script in ("gen_route_x_math.py",):
-            command = [sys.executable, str(ROOT / "tools/oracle" / script)]
-            if script != "gen_cases_math.py":
-                command += ["--date", "2026-11-29"]
-            subprocess.run(command, cwd=ROOT, check=True)
+        subprocess.run(
+            [sys.executable, "tools/oracle/gen_route_x_math.py", "--date", "2026-11-29"],
+            cwd=ROOT,
+            check=True,
+        )
         assert [digest(path) for path in paths] == expected
         assert [digest(path) for path in arithmetic] == before
     cases = json.loads((ROOT / paths[0]).read_text())["cases"]
