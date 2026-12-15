@@ -18,3 +18,4 @@ Go race tests and benchmarks passed; Go target cross-builds are in progress. Kee
 The full gate passed Ada strict compilation, gnatformat, and the proof step; optional gnatcheck is unavailable and skipped by the existing gate. AUnit and remaining ports continue.
 All five AUnit tests passed inside the full gate, including both documentation tests. The gate has moved beyond Ada into the remaining language-port checks.
 Python validation and Perl source tests passed. Standalone Perl distribution validation is running; the complete gate is still green so far.
+The gate reached XLL but Wine failed because /run/user/1000 is read-only. Use a writable XDG_RUNTIME_DIR under target/ along with the npm cache, then rerun the unchanged gate.
