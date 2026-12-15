@@ -1,3 +1,0 @@
-Refactory 12: worker notes; gate green, waiting for GO-2026-7038
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
