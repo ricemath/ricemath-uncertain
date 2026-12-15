@@ -1,11 +1,13 @@
 with Ada.Strings.Unbounded;
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 
 package body Fixture_Reader is
    use Ada.Strings.Unbounded;
 
    Inf : constant Long_Float := Long_Float'Last * Long_Float'Value ("2.0");
-   function Image (N : Natural) return String;
+   function Image (N : Natural) return String
+   is (Ada.Strings.Fixed.Trim (Natural'Image (N), Ada.Strings.Both));
    procedure Scan
      (Text : String; Line_No : Natural; Cases : out Natural; Close : Boolean);
    procedure Read_Line_At
@@ -14,12 +16,6 @@ package body Fixture_Reader is
       Text   : out Unbounded_String;
       Total  : out Natural);
    function Parse (Text : String) return Long_Float;
-
-   function Image (N : Natural) return String is
-      Text : constant String := Natural'Image (N);
-   begin
-      return Text (Text'First + 1 .. Text'Last);
-   end Image;
 
    procedure Fail (Line_No : Natural; Why : String)
    with No_Return;
@@ -102,17 +98,21 @@ package body Fixture_Reader is
    is
       File    : Ada.Text_IO.File_Type;
       Line_No : Natural := 0;
+      Body_Text : Unbounded_String;
+      Jsonl : constant Boolean := Is_Jsonl (Path);
    begin
       Text := Null_Unbounded_String;
       Total := 0;
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
-            Line  : constant String := Ada.Text_IO.Get_Line (File);
+            Line : constant String := Ada.Text_IO.Get_Line (File);
             Dummy : Natural;
          begin
             Line_No := Line_No + 1;
-            if Line'Length > 0 then
+            if not Jsonl then
+               Append (Body_Text, Line);
+            elsif Line'Length > 0 then
                Total := Total + 1;
                Scan (Line, Line_No, Dummy, True);
                if Line (Line'First) /= '{' then
@@ -124,6 +124,12 @@ package body Fixture_Reader is
             end if;
          end;
       end loop;
+      if not Jsonl then
+         Scan (To_String (Body_Text), Line_No, Total, True);
+         Text := Body_Text;
+      elsif Total = 0 then
+         Fail (1, "header missing");
+      end if;
       Ada.Text_IO.Close (File);
    exception
       when Ada.Text_IO.Name_Error =>
@@ -136,39 +142,11 @@ package body Fixture_Reader is
    end Read_Line_At;
 
    function Count_Rows (Path : String) return Natural is
-      Text  : Unbounded_String;
+      Text : Unbounded_String;
       Total : Natural;
    begin
-      if Is_Jsonl (Path) then
-         Read_Line_At (Path, 0, Text, Total);
-         if Total = 0 then
-            raise Fixture_Error with "line 1: header missing";
-         end if;
-         return Total - 1;
-      end if;
-      declare
-         File    : Ada.Text_IO.File_Type;
-         Count   : Natural := 0;
-         Line_No : Natural := 0;
-         Cases   : Natural;
-      begin
-         Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
-         declare
-            Body_Text : Unbounded_String;
-         begin
-            while not Ada.Text_IO.End_Of_File (File) loop
-               Append (Body_Text, Ada.Text_IO.Get_Line (File));
-               Line_No := Line_No + 1;
-            end loop;
-            Scan (To_String (Body_Text), Line_No, Cases, True);
-            Count := Cases;
-         end;
-         Ada.Text_IO.Close (File);
-         return Count;
-      exception
-         when Ada.Text_IO.Name_Error =>
-            raise Fixture_Error with "cannot open " & Path;
-      end;
+      Read_Line_At (Path, 0, Text, Total);
+      return (if Is_Jsonl (Path) then Total - 1 else Total);
    end Count_Rows;
 
    function Header (Path : String) return String is
@@ -207,69 +185,43 @@ package body Fixture_Reader is
 
    function Number (Line, Key : String) return Long_Float is
       Pattern : constant String := """" & Key & """:";
+      Start : constant Natural := Ada.Strings.Fixed.Index (Line, Pattern);
+      First, Last : Positive;
    begin
-      for I in Line'First .. Line'Last - Pattern'Length + 1 loop
-         if Line (I .. I + Pattern'Length - 1) = Pattern then
-            declare
-               First : Natural := I + Pattern'Length;
-               Last  : Natural;
-            begin
-               while First <= Line'Last and then Line (First) = ' ' loop
-                  First := First + 1;
-               end loop;
-               if Line (First) = '"' then
-                  First := First + 1;
-                  Last := First;
-                  while Line (Last) /= '"' loop
-                     Last := Last + 1;
-                  end loop;
-                  return Parse (Line (First .. Last - 1));
-               end if;
-               Last := First;
-               while Last <= Line'Last
-                 and then Line (Last) not in ',' | '}' | ' '
-               loop
-                  Last := Last + 1;
-               end loop;
-               return Parse (Line (First .. Last - 1));
-            end;
-         end if;
+      if Start = 0 then
+         raise Fixture_Error with "key " & Key & " missing";
+      end if;
+      First := Start + Pattern'Length;
+      while Line (First) = ' ' loop
+         First := First + 1;
       end loop;
-      raise Fixture_Error with "key " & Key & " missing";
+      if Line (First) = '"' then
+         First := First + 1;
+         Last := Ada.Strings.Fixed.Index (Line, """", First);
+      else
+         Last := First;
+         while Last <= Line'Last and then Line (Last) not in ',' | '}' | ' ' loop
+            Last := Last + 1;
+         end loop;
+      end if;
+      return Parse (Line (First .. Last - 1));
    exception
       when Constraint_Error =>
          raise Fixture_Error with "bad number for key " & Key;
    end Number;
 
    function Tolerance (Head, Function_Name : String) return Long_Float is
-      Pattern : constant String := """" & Function_Name & """:";
-      Marker  : constant String := """tolerance_rel_by_function"":";
-      Start   : Natural := 0;
+      Marker : constant String := """tolerance_rel_by_function"":";
+      Start : constant Natural := Ada.Strings.Fixed.Index (Head, Marker);
    begin
-      for I in Head'First .. Head'Last - Marker'Length + 1 loop
-         if Head (I .. I + Marker'Length - 1) = Marker then
-            Start := I + Marker'Length;
-            exit;
-         end if;
-      end loop;
-      if Start > 0 then
+      if Start > 0 and then Function_Name'Length > 0 then
          declare
-            Stop : Natural := Start;
+            Stop : constant Natural := Ada.Strings.Fixed.Index (Head, "}", Start);
+            Inner : constant String := Head (Start + Marker'Length .. Stop);
          begin
-            while Head (Stop) /= '}' loop
-               Stop := Stop + 1;
-            end loop;
-            declare
-               Inner : constant String := "{" & Head (Start .. Stop);
-            begin
-               if Function_Name'Length > 0
-                 and then (for some I in
-                             Inner'First .. Inner'Last - Pattern'Length + 1 =>
-                             Inner (I .. I + Pattern'Length - 1) = Pattern)
-               then
-                  return Number (Inner, Function_Name);
-               end if;
-            end;
+            if Ada.Strings.Fixed.Index (Inner, """" & Function_Name & """:") > 0 then
+               return Number (Inner, Function_Name);
+            end if;
          end;
       end if;
       return Number (Head, "tolerance_rel");

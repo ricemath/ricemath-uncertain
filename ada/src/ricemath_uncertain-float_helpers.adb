@@ -10,18 +10,25 @@ is
    function Fmax (X, Y : Real) return Real
    is (if Is_NaN (X) or else Y > X then Y else X);
 
-   function Exp (X : Real) return Real is
+   --  Native overflow has the same limit for exp and hyperbolic functions.
+   generic
+      with function Native (X : Real) return Real;
+      Signed : Boolean := False;
+   function With_Overflow (X : Real) return Real;
+   function With_Overflow (X : Real) return Real is
    begin
-      if Is_NaN (X) or else X = Infinity then
-         return X;
-      elsif X = -Infinity then
-         return 0.0;
-      end if;
-      return Math.Exp (X);
+      return Native (X);
    exception
       when Constraint_Error =>
-         return Infinity;
-   end Exp;
+         return (if Signed then Copy_Sign (Infinity, X) else Infinity);
+   end With_Overflow;
+   function Native_Exp is new With_Overflow (Math.Exp);
+   function Native_Sinh is new With_Overflow (Math.Sinh, Signed => True);
+   function Native_Cosh is new With_Overflow (Math.Cosh);
+
+   function Exp (X : Real) return Real
+   is (if Is_NaN (X) or else X = Infinity then X
+       elsif X = -Infinity then 0.0 else Native_Exp (X));
 
    function Exp2 (X : Real) return Real
    is (Exp (X * Ln_2));
@@ -147,29 +154,11 @@ is
       return Math.Arctan (Y, X);
    end Atan2;
 
-   function Sinh (X : Real) return Real is
-   begin
-      if Is_NaN (X) or else abs X = Infinity then
-         return X;
-      end if;
-      return Math.Sinh (X);
-   exception
-      when Constraint_Error =>
-         return Copy_Sign (Infinity, X);
-   end Sinh;
-
-   function Cosh (X : Real) return Real is
-   begin
-      if Is_NaN (X) then
-         return X;
-      elsif abs X = Infinity then
-         return Infinity;
-      end if;
-      return Math.Cosh (X);
-   exception
-      when Constraint_Error =>
-         return Infinity;
-   end Cosh;
+   function Sinh (X : Real) return Real
+   is (if Is_NaN (X) or else abs X = Infinity then X else Native_Sinh (X));
+   function Cosh (X : Real) return Real
+   is (if Is_NaN (X) then X
+       elsif abs X = Infinity then Infinity else Native_Cosh (X));
 
    function Tanh (X : Real) return Real
    is (if Is_NaN (X)
