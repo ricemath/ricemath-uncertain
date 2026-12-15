@@ -66,13 +66,13 @@ package body Fixture_Tests is
       package H renames Ricemath_Uncertain.Long_Float_Types.Scalar;
       package F renames Ricemath_Uncertain.Float_Types.Scalar;
       Head : constant String := Fixture_Reader.Header (Dir & "math_o.jsonl");
-      Tol : constant Long_Float := Fixture_Reader.Tolerance (Head, "");
+      Tol  : constant Long_Float := Fixture_Reader.Tolerance (Head, "");
       procedure Near (Actual, Expected : Long_Float);
       procedure Near (Actual, Expected : Long_Float) is
       begin
-         Assert (Fixture_Reader.Within (Actual, Expected, Tol),
-                 Long_Float'Image (Actual) & " /= " &
-                 Long_Float'Image (Expected));
+         Assert
+           (Fixture_Reader.Within (Actual, Expected, Tol),
+            Long_Float'Image (Actual) & " /= " & Long_Float'Image (Expected));
       end Near;
    begin
       for X of Long_Float_Array'(2.0, 4.0, 8.0) loop
@@ -106,8 +106,8 @@ package body Fixture_Tests is
       Assert (H.Ln (0.0) = -H.Infinity, "log zero");
       Assert (H.Hypot (H.Infinity, H.NaN) = H.Infinity, "hypot inf");
       Assert (H.Is_NaN (H.Fmax (H.NaN, H.NaN)), "fmax nan");
-      Assert (F.Sqrt (4.0) = 2.0 and then F.Cbrt (-8.0) = -2.0,
-              "Float instance");
+      Assert
+        (F.Sqrt (4.0) = 2.0 and then F.Cbrt (-8.0) = -2.0, "Float instance");
    end Scalar_Helpers;
 
    procedure Replay_Rule (T : in out Test) is

@@ -21,8 +21,12 @@ func main() {
 	}
 	for name, f := range unary {
 		x := 0.5
-		if name == "acosh" { x = 1.5 }
-		if name == "abs" || name == "floor" || name == "round" { x = -0.5 }
+		if name == "acosh" {
+			x = 1.5
+		}
+		if name == "abs" || name == "floor" || name == "round" {
+			x = -0.5
+		}
 		fmt.Printf("%s %.17g 0 %.17g\n", name, x, f(x))
 	}
 	for name, f := range map[string]func(float64, float64) float64{

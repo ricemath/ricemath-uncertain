@@ -1,19 +1,26 @@
 --  Native floating-point functions cannot be proved in SPARK.
+
 generic
    type Real is digits <>;
 package Ricemath_Uncertain.Float_Helpers with SPARK_Mode => Off is
-   Epsilon : constant Real := Real'Model_Epsilon;
-   Pi_64 : constant Long_Float := 3.14159265358979323846;
-   Pi : constant Real := Real (Pi_64);
+   Epsilon  : constant Real := Real'Model_Epsilon;
+   Pi_64    : constant Long_Float := 3.14159265358979323846;
+   Pi       : constant Real := Real (Pi_64);
    Infinity : constant Real := Real'Last * Real'Value ("2.0");
-   NaN : constant Real := Infinity - Infinity;
+   NaN      : constant Real := Infinity - Infinity;
 
-   function Of_64 (X : Long_Float) return Real is (Real (X));
-   function Is_NaN (X : Real) return Boolean is (X /= X);
-   function Fabs (X : Real) return Real is (abs X);
-   function Floor (X : Real) return Real is (Real'Floor (X));
-   function Round (X : Real) return Real is (Real'Rounding (X));
-   function Copy_Sign (X, Y : Real) return Real is (Real'Copy_Sign (X, Y));
+   function Of_64 (X : Long_Float) return Real
+   is (Real (X));
+   function Is_NaN (X : Real) return Boolean
+   is (X /= X);
+   function Fabs (X : Real) return Real
+   is (abs X);
+   function Floor (X : Real) return Real
+   is (Real'Floor (X));
+   function Round (X : Real) return Real
+   is (Real'Rounding (X));
+   function Copy_Sign (X, Y : Real) return Real
+   is (Real'Copy_Sign (X, Y));
    function Fmax (X, Y : Real) return Real;
    function Exp (X : Real) return Real;
    function Exp2 (X : Real) return Real;
