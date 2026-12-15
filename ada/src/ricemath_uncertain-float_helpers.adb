@@ -27,8 +27,11 @@ is
    function Native_Cosh is new With_Overflow (Math.Cosh);
 
    function Exp (X : Real) return Real
-   is (if Is_NaN (X) or else X = Infinity then X
-       elsif X = -Infinity then 0.0 else Native_Exp (X));
+   is (if Is_NaN (X) or else X = Infinity
+       then X
+       elsif X = -Infinity
+       then 0.0
+       else Native_Exp (X));
 
    function Exp2 (X : Real) return Real
    is (Exp (X * Ln_2));
@@ -157,8 +160,11 @@ is
    function Sinh (X : Real) return Real
    is (if Is_NaN (X) or else abs X = Infinity then X else Native_Sinh (X));
    function Cosh (X : Real) return Real
-   is (if Is_NaN (X) then X
-       elsif abs X = Infinity then Infinity else Native_Cosh (X));
+   is (if Is_NaN (X)
+       then X
+       elsif abs X = Infinity
+       then Infinity
+       else Native_Cosh (X));
 
    function Tanh (X : Real) return Real
    is (if Is_NaN (X)

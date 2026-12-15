@@ -96,17 +96,17 @@ package body Fixture_Reader is
       Text   : out Unbounded_String;
       Total  : out Natural)
    is
-      File    : Ada.Text_IO.File_Type;
-      Line_No : Natural := 0;
+      File      : Ada.Text_IO.File_Type;
+      Line_No   : Natural := 0;
       Body_Text : Unbounded_String;
-      Jsonl : constant Boolean := Is_Jsonl (Path);
+      Jsonl     : constant Boolean := Is_Jsonl (Path);
    begin
       Text := Null_Unbounded_String;
       Total := 0;
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File, Path);
       while not Ada.Text_IO.End_Of_File (File) loop
          declare
-            Line : constant String := Ada.Text_IO.Get_Line (File);
+            Line  : constant String := Ada.Text_IO.Get_Line (File);
             Dummy : Natural;
          begin
             Line_No := Line_No + 1;
@@ -142,7 +142,7 @@ package body Fixture_Reader is
    end Read_Line_At;
 
    function Count_Rows (Path : String) return Natural is
-      Text : Unbounded_String;
+      Text  : Unbounded_String;
       Total : Natural;
    begin
       Read_Line_At (Path, 0, Text, Total);
@@ -184,8 +184,9 @@ package body Fixture_Reader is
    end Parse;
 
    function Number (Line, Key : String) return Long_Float is
-      Pattern : constant String := """" & Key & """:";
-      Start : constant Natural := Ada.Strings.Fixed.Index (Line, Pattern);
+      Pattern     : constant String := """" & Key & """:";
+      Start       : constant Natural :=
+        Ada.Strings.Fixed.Index (Line, Pattern);
       First, Last : Positive;
    begin
       if Start = 0 then
@@ -200,7 +201,8 @@ package body Fixture_Reader is
          Last := Ada.Strings.Fixed.Index (Line, """", First);
       else
          Last := First;
-         while Last <= Line'Last and then Line (Last) not in ',' | '}' | ' ' loop
+         while Last <= Line'Last and then Line (Last) not in ',' | '}' | ' '
+         loop
             Last := Last + 1;
          end loop;
       end if;
@@ -212,14 +214,17 @@ package body Fixture_Reader is
 
    function Tolerance (Head, Function_Name : String) return Long_Float is
       Marker : constant String := """tolerance_rel_by_function"":";
-      Start : constant Natural := Ada.Strings.Fixed.Index (Head, Marker);
+      Start  : constant Natural := Ada.Strings.Fixed.Index (Head, Marker);
    begin
       if Start > 0 and then Function_Name'Length > 0 then
          declare
-            Stop : constant Natural := Ada.Strings.Fixed.Index (Head, "}", Start);
+            Stop  : constant Natural :=
+              Ada.Strings.Fixed.Index (Head, "}", Start);
             Inner : constant String := Head (Start + Marker'Length .. Stop);
          begin
-            if Ada.Strings.Fixed.Index (Inner, """" & Function_Name & """:") > 0 then
+            if Ada.Strings.Fixed.Index (Inner, """" & Function_Name & """:")
+              > 0
+            then
                return Number (Inner, Function_Name);
             end if;
          end;
