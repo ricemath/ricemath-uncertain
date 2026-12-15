@@ -291,7 +291,7 @@ is
    end Covariance_Matrix;
    function Bad (Kind : Error_Kind) return Values_Result;
    function Bad (Kind : Error_Kind) return Values_Result
-   is ((False, Kind, (Kind, 0)));
+   is ((False, Kind, (Kind => Kind, Message_Length => 0, others => <>)));
    function Cholesky (Cov : Matrix; Lower : out Matrix) return Values_Result is
       Count                      : constant Natural := Cov'Length (1);
       Scale, Tolerance, Residual : Real := 0.0;
