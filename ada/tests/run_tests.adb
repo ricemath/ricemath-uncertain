@@ -18,6 +18,9 @@ procedure Run_Tests is
             API_Tests.Version_And_Types'Access));
       Result.Add_Test
         (Caller.Create ("Rust error text", API_Tests.Error_Texts'Access));
+      Result.Add_Test
+        (Caller.Create
+           ("propagation and Monte Carlo", API_Tests.Propagation'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
