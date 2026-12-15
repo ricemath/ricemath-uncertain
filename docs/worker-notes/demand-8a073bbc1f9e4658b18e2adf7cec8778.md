@@ -10,3 +10,4 @@ The full offline gate is still running; its completed checks remain green. Conti
 The gate continues through cross-platform and SIMD validation with no failure reported. The Ada formatter correction remains the only source change.
 The full gate stopped at the existing npm-page packed-package test, before reaching its Ada stage. Investigate that focused failure without changing unrelated implementation or weakening checks.
 The npm failure is environmental: its default cache is read-only (EROFS). Retry with npm_config_cache in target/; this needs no repository code change and preserves the gate checks.
+The full gate is rerunning with a writable npm cache. Existing compiled results are reused; no checks have been removed or weakened.
