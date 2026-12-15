@@ -565,10 +565,14 @@ pub(crate) mod readme_examples {
         Ok::<(), ricemath_uncertain::UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: correlated_values
     fn ex_correlated_values() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, correlated_values, covariance};
-        let values = correlated_values(&[3.0, 2.0], &[vec![1.0, 0.5], vec![0.5, 1.0]])?;
+        let values = correlated_values(
+            &[3.0, 2.0],
+            &[vec![1.0, 0.5], vec![0.5, 1.0]],
+        )?;
         let [a, b] = values.as_slice() else {
             return Err(UncertainError::DimensionMismatch);
         };
@@ -577,21 +581,26 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: Uncertain::propagate_numeric
     fn ex_uncertain_propagate_numeric() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::Uncertain;
         let x = Uncertain::new(2.0, 0.1)?;
-        let y = Uncertain::propagate_numeric([&x], None, |[a]| Ok::<_, ()>(a * a));
+        let y = Uncertain::propagate_numeric([&x], None, |[a]| {
+            Ok::<_, ()>(a * a)
+        });
         if let Ok(y) = y {
             println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
         }
         Ok::<(), ricemath_uncertain::UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: UncertainN::input
     fn ex_uncertainn_input() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         println!("{} +/- {}", x.nominal(), x.std_dev());
         println!("{}", UncertainN::<f64, 1>::input(1, 2.0, 0.1).is_none());
         Ok::<(), UncertainError>(())
@@ -604,10 +613,14 @@ pub(crate) mod readme_examples {
         println!("{} +/- {}", c.nominal(), c.std_dev());
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: UncertainN::correlated
     fn ex_uncertainn_correlated() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN};
-        let values = UncertainN::<f64, 2>::correlated([3.0, 2.0], [[1.0, 0.5], [0.5, 1.0]]);
+        let values = UncertainN::<f64, 2>::correlated(
+            [3.0, 2.0],
+            [[1.0, 0.5], [0.5, 1.0]],
+        );
         let Some([a, b]) = values else {
             return Err(UncertainError::NotSymmetric);
         };
@@ -615,10 +628,12 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: UncertainN::propagate
     fn ex_uncertainn_propagate() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let y = UncertainN::propagate([&x], |[a]| Ok::<_, ()>(a * a));
         if let Ok(y) = y {
             println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
@@ -626,21 +641,27 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: UncertainN::propagate_many
     fn ex_uncertainn_propagate_many() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
-        let y = UncertainN::propagate_many([&x], |[a]| Ok::<_, ()>([a * a, a + a]));
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
+        let y = UncertainN::propagate_many([&x], |[a]| {
+            Ok::<_, ()>([a * a, a + a])
+        });
         if let Ok([square, double]) = y {
             println!("{:.4} {:.4}", square.nominal(), double.nominal());
         }
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: add_batch
     fn ex_add_batch() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN, add_batch};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let a = [x, UncertainN::<f64, 1>::exact(3.0)];
         let b = [
             UncertainN::<f64, 1>::exact(1.0),
@@ -653,10 +674,12 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: sub_batch
     fn ex_sub_batch() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN, sub_batch};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let a = [x, UncertainN::<f64, 1>::exact(3.0)];
         let b = [
             UncertainN::<f64, 1>::exact(1.0),
@@ -669,10 +692,12 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: mul_batch
     fn ex_mul_batch() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN, mul_batch};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let a = [x, UncertainN::<f64, 1>::exact(3.0)];
         let b = [
             UncertainN::<f64, 1>::exact(1.0),
@@ -685,10 +710,12 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: div_batch
     fn ex_div_batch() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN, div_batch};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let a = [x, UncertainN::<f64, 1>::exact(3.0)];
         let b = [
             UncertainN::<f64, 1>::exact(1.0),
@@ -701,10 +728,12 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: covariance_batch
     fn ex_covariance_batch() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN, covariance_batch};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let a = [x, UncertainN::<f64, 1>::exact(3.0)];
         let b = [
             UncertainN::<f64, 1>::exact(1.0),
@@ -716,10 +745,12 @@ pub(crate) mod readme_examples {
         Ok::<(), UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: variance_batch
     fn ex_variance_batch() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{UncertainError, UncertainN, variance_batch};
-        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1).ok_or(UncertainError::InvalidStdDev)?;
+        let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
+            .ok_or(UncertainError::InvalidStdDev)?;
         let a = [x, UncertainN::<f64, 1>::exact(3.0)];
         let mut out = [0.0; 2];
         println!("{:?}", variance_batch(&a, &mut out));
@@ -769,13 +800,18 @@ pub(crate) mod readme_examples {
         Ok::<(), ricemath_uncertain::UncertainError>(())
     }
 
+    #[rustfmt::skip] // same line breaks as the 72-column copy in README.md
     // example: quick start result
     fn ex_quick_start_result() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::Uncertain;
         let length = Uncertain::new(10.0, 0.5)?;
         let width = Uncertain::new(3.0, 0.2)?;
         let area = &length * &width;
-        println!("area = {:.2} +/- {:.2} m²", area.nominal(), area.std_dev());
+        println!(
+            "area = {:.2} +/- {:.2} m²",
+            area.nominal(),
+            area.std_dev()
+        );
         let repeated = &length - length.clone();
         println!(
             "length - length = {} +/- {}",
