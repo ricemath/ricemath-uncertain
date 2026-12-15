@@ -282,32 +282,70 @@ test('a list without LICENSE-MIT fails the package gate step', () => {
 test('a failing cargo fails the package gate step', () => {
   checkStep(runPackageStep('Cargo.toml\n', 1), 1);
 });
-test('the release workflow publishes by trusted publishing after the check job only', () => {
+function checkReleaseWorkflow(text) {
   const name = '.github/workflows/release.yml';
-  const text = readFileSync(join(repository, name), 'utf8');
   checkStep(runReleaseStep(pinStep, { [name]: text }), 0);
   assert.match(text, /^name: release$/m);
   assert.match(text, /^on:\n  push:\n    tags: \["v\*"\]\npermissions:\n  contents: read\njobs:/m);
-  assert.ok(!text.includes('secrets.'));
+  assert.equal((text.match(/secrets\./g) || []).length, 1);
+  assert.ok(!text.includes('id-token'));
+  assert.ok(!text.includes('crates-io-auth-action'));
   assert.ok(!text.includes('pull_request'));
-  assert.equal(text.match(/id-token: write/g).length, 1);
-  const publish = text.slice(text.indexOf('\n  publish-crate:'));
+  const publish = text.match(/^  publish-crate:\n(?: {4}.*\n|\n)*/m)?.[0];
+  assert.ok(publish, 'publish-crate job is required');
   const check = text.slice(text.indexOf('\n  check:'), text.indexOf('\n  publish-crate:'));
-  assert.ok(publish.includes('id-token: write') && !check.includes('id-token'));
+  assert.match(publish, /^    permissions:\n      contents: read$/m);
   assert.match(publish, /^    needs: check$/m);
   assert.match(publish, /^    environment: crates-io$/m);
   assert.match(publish, /id: exists/);
   assert.match(publish, /index\.crates\.io\/ri\/ce\/ricemath-uncertain/);
-  assert.match(publish, /crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1\.0\.6/);
-  assert.equal(publish.match(/if: steps\.exists\.outputs\.found == 'false'/g).length, 2);
-  assert.match(publish, /CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}/);
+  const publishSteps = publish.split(/^      - /m).slice(1);
+  const cargoPublish = publishSteps.filter(step => /^        run: cargo publish --locked$/m.test(step));
+  assert.equal(cargoPublish.length, 1);
+  assert.match(cargoPublish[0], /^        if: steps\.exists\.outputs\.found == 'false'$/m);
+  assert.match(cargoPublish[0], /^        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ secrets\.CARGO_REGISTRY_TOKEN \}\}$(?!\n          )/m);
   for (const command of ['bash .github/workflows/gate-setup.sh', 'nice -n 10 tools/gate.sh',
     'cargo publish --dry-run --locked', 'test "${GITHUB_REF_NAME}" = "v${v}"']) {
     assert.ok(check.includes(command), command);
   }
   const ci = readFileSync(join(repository, '.github/workflows/ci.yml'), 'utf8');
   for (const line of ci.match(/uses: \S+ # .*/g)) assert.ok(check.includes(line), line);
+}
+
+const releaseWorkflow = readFileSync(join(repository, '.github/workflows/release.yml'), 'utf8');
+// Given the release workflow, when checked, then only the conditional publish step uses the secret.
+test('the release workflow publishes with the organization token after the check job only', () => {
+  checkReleaseWorkflow(releaseWorkflow);
 });
+
+// Given a misplaced token, when the same validator runs, then job and other-step scope fail.
+const tokenEnv = '        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n';
+for (const [scope, replacement] of [
+  ['job', text => text.replace('    environment: crates-io\n',
+    '    environment: crates-io\n' + tokenEnv.replace(/^    /gm, ''))],
+  ['second step', text => text + '      - name: Other step\n        run: echo done\n' + tokenEnv],
+]) {
+  test(`the release workflow rejects the token at ${scope} level`, () => {
+    assert.ok(releaseWorkflow.includes(tokenEnv));
+    const misplaced = replacement(releaseWorkflow.replace(tokenEnv, ''));
+    assert.equal((misplaced.match(/secrets\./g) || []).length, 1);
+    assert.throws(() => checkReleaseWorkflow(misplaced), assert.AssertionError);
+  });
+}
+
+
+// Given invalid authentication or a missing guard, when checked, then publishing is rejected.
+for (const [reason, before, after] of [
+  ['OIDC permission', '      contents: read\n', '      contents: read\n      id-token: write\n'],
+  ['OIDC action', '      - name: Publish\n', '      - uses: rust-lang/crates-io-auth-action@' + 'a'.repeat(40) + ' # v1\n      - name: Publish\n'],
+  ['duplicate secret', tokenEnv, tokenEnv + '      - name: Other step\n        run: echo done\n' + tokenEnv],
+  ['unguarded publish', "        if: steps.exists.outputs.found == 'false'\n", ''],
+]) {
+  test(`the release workflow rejects ${reason}`, () => {
+    assert.ok(releaseWorkflow.includes(before));
+    assert.throws(() => checkReleaseWorkflow(releaseWorkflow.replace(before, after)), assert.AssertionError);
+  });
+}
 
 // Given the gate's prerequisites, when setup is checked, then each has a provider.
 const setupSource = readFileSync(join(repository, '.github/workflows/gate-setup.sh'), 'utf8');
