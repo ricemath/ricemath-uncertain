@@ -4,7 +4,6 @@ capi/tests/replay.rs 6
 capi/tests/threads.rs 6
 examples/validation_report.rs 8
 go/errors.go 1
-go/internal/fixture/fixture.go 2
 src/lib.rs 1
 src/math.rs 1
 src/mc.rs 2

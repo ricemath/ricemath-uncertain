@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 )
 
@@ -30,7 +31,7 @@ type Node struct {
 
 // ReadCases reads the cases array in a generator document.
 func ReadCases(path string) ([]Case, error) {
-	data, err := os.ReadFile(path) //nolint:gosec // Callers choose repository fixture paths.
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("read cases: %w", err)
 	}
@@ -45,7 +46,7 @@ func ReadCases(path string) ([]Case, error) {
 
 // ReadJSONL reads the mandatory header followed by the oracle rows.
 func ReadJSONL(path string) (header map[string]any, rows []map[string]any, err error) {
-	data, err := os.ReadFile(path) //nolint:gosec // Callers choose repository fixture paths.
+	data, err := os.ReadFile(filepath.Clean(path))
 	if err != nil {
 		return nil, nil, fmt.Errorf("read JSONL: %w", err)
 	}
