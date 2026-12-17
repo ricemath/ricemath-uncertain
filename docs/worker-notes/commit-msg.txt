@@ -1,0 +1,6 @@
+UNCERTAIN-COBOL-BINDING-IN-COBOL-DIRECTORY: provide cobc in the CI setup
+
+The gate requires cobc, so the setup audit needs gnucobol3 as its provider
+and the fake tool list of the prerequisite tests needs cobc.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
