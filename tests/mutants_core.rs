@@ -17,7 +17,7 @@ macro_rules! fixed_boundaries {
             assert!(U::correlated([0.0; 2], [[<$t>::INFINITY, 0.0], [0.0, 1.0]]).is_none());
             // One nonzero independent component: normalized covariance is exactly one.
             let x = U::input(0, 1.0, 2.0).unwrap();
-            assert_eq!(x.correlation(&x).to_bits(), (1.0 as $t).to_bits());
+            assert_eq!(x.correlation(&x).to_bits(), <$t>::to_bits(1.0));
             // Undefined derivatives must survive an infinite norm in either order.
             let infinite = U::input(0, 1.0, <$t>::INFINITY).unwrap();
             let undefined = U::input(1, 0.0, 1.0).unwrap().sqrt();
@@ -29,11 +29,11 @@ macro_rules! fixed_boundaries {
             let independent = U::input(1, 2.0, 1.0).unwrap();
             assert_eq!(
                 undefined.covariance(&independent).to_bits(),
-                (0.0 as $t).to_bits()
+                <$t>::to_bits(0.0)
             );
             assert_eq!(
                 independent.covariance(&undefined).to_bits(),
-                (0.0 as $t).to_bits()
+                <$t>::to_bits(0.0)
             );
         }
     };
