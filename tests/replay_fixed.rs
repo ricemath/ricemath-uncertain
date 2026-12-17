@@ -220,7 +220,8 @@ fn replay_f32_route_o() {
                 assert!(actual[1].is_nan(), "{context}: U4 deviation");
                 continue;
             }
-            let rounded = components_f64(&case, |v| f64::from(<f32 as num_core::Scalar>::from_f64(v)));
+            let rounded =
+                components_f64(&case, |v| f64::from(<f32 as num_core::Scalar>::from_f64(v)));
             let expected = expected(&row);
             if !expected.iter().all(normal) || !rounded.iter().all(|v| v.is_finite()) {
                 out_of_scope += 1;

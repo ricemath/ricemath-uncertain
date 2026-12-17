@@ -1,11 +1,11 @@
 //! Special-float and slice boundaries for the public propagation APIs.
 #![cfg(feature = "alloc")]
 
+use core::{fmt::Debug, panic::UnwindSafe};
 use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, correlation, covariance,
     covariance_matrix, erf, erfc, gamma,
 };
-use core::{fmt::Debug, panic::UnwindSafe};
 
 const E: [f64; 8] = [
     f64::NAN,
@@ -362,7 +362,9 @@ mod mc {
                                         let linear = Uncertain::new(n, s).unwrap();
                                         assert_eq!(
                                             r.agrees_with(&linear, tolerance),
-                                            s == 0.0 && tolerance.is_finite() && n.to_bits() == 3.0_f64.to_bits()
+                                            s == 0.0
+                                                && tolerance.is_finite()
+                                                && n.to_bits() == 3.0_f64.to_bits()
                                         );
                                     });
                                 }

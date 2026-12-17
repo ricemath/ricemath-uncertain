@@ -90,7 +90,12 @@ fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) -> Ou
     let mut out = std::io::stdout().lock();
     write!(out, "R {name} 0")?;
     for array in [a, b, result] {
-        write!(out, " {} {}", array.len(), array.first().map_or(0, Vec::len))?;
+        write!(
+            out,
+            " {} {}",
+            array.len(),
+            array.first().map_or(0, Vec::len)
+        )?;
         if array.is_empty() {
             write!(out, " -")?;
         }
@@ -306,12 +311,15 @@ fn op_records(out: &mut Vec<String>) -> Outcome<()> {
 }
 
 fn error_records(out: &mut Vec<String>) -> Outcome<()> {
-    let data: Value =
-        serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json"))?;
-    let two = data["cases"].as_array().ok_or("cases")?.iter().find_map(|case| {
-        let (n, s, _) = flat_case(case)?;
-        (n.len() == 2).then_some((n, s))
-    });
+    let data: Value = serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json"))?;
+    let two = data["cases"]
+        .as_array()
+        .ok_or("cases")?
+        .iter()
+        .find_map(|case| {
+            let (n, s, _) = flat_case(case)?;
+            (n.len() == 2).then_some((n, s))
+        });
     let Some((n, s)) = two else { return Ok(()) };
     let (&[first_nominal, ..], &[s0, s1]) = (n.as_slice(), s.as_slice()) else {
         return Err("two inputs expected".into());
