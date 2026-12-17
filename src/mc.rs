@@ -126,10 +126,12 @@ pub fn monte_carlo(
     let (mut z, mut x) = (vec![0.0; inputs.len()], vec![0.0; inputs.len()]);
     let mut ys = Vec::with_capacity(samples);
     for _ in 0..samples {
-        z.iter_mut().for_each(|zi| *zi = rng.normal());
-        for (i, xi) in x.iter_mut().enumerate() {
-            let offset: f64 = lower[i][..=i].iter().zip(&z).map(|(l, z)| l * z).sum();
-            *xi = inputs[i].nominal() + offset;
+        for zi in &mut z {
+            *zi = rng.normal();
+        }
+        for ((xi, input), lrow) in x.iter_mut().zip(inputs).zip(&lower) {
+            let offset: f64 = lrow.iter().zip(&z).map(|(l, z)| l * z).sum();
+            *xi = input.nominal() + offset;
         }
         ys.push(f(&x));
     }
