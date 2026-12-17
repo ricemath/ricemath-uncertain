@@ -6,7 +6,11 @@ sudo apt-get install -y --no-install-recommends \
   build-essential clang-tidy cppcheck gcc-aarch64-linux-gnu qemu-user \
   python3-dev python3-pip python3-venv perl libperl-critic-perl \
   libtest2-suite-perl cpanminus octave liboctave-dev \
-  gcc-mingw-w64-x86-64 wine wine64
+  gcc-mingw-w64-x86-64 wine wine64 gfortran
+# fpm (Fortran package manager) release binary; the gate finds it in $HOME/.local/rlang/bin.
+mkdir -p "$HOME/.local/rlang/bin"
+curl -fsSL -o "$HOME/.local/rlang/bin/fpm" https://github.com/fortran-lang/fpm/releases/download/v0.12.0/fpm-0.12.0-linux-x86_64
+chmod +x "$HOME/.local/rlang/bin/fpm"
 rustup target add thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown x86_64-pc-windows-gnu
 # The Excel lint config loads these modules from this shared directory.
 JS_TOOLS="$HOME/.local/share/ricemath-js-tools"

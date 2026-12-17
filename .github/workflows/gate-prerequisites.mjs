@@ -368,6 +368,7 @@ const providers = {
   mh_style: 'miss_hit==0.9.44', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44',
   octave: 'octave', mkoctfile: 'liboctave-dev',
   'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',
+  gfortran: 'gfortran', fpm: 'fortran-lang/fpm/releases/download/v0.12.0/fpm-0.12.0-linux-x86_64',
   gofumpt: 'mvdan.cc/gofumpt@v0.8.0',
   goimports: 'golang.org/x/tools/cmd/goimports@v0.31.0',
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v0.8.2',
@@ -379,7 +380,7 @@ const moduleProviders = {
   'typescript-eslint': 'typescript-eslint@8.74.0', '@types/node': '@types/node@22.20.7',
 };
 function installedArguments(commands) {
-  return new Set(commands.filter(line => /(?:apt-get install|npm install|pip install|go install|^cpanm )/.test(line))
+  return new Set(commands.filter(line => /(?:apt-get install|npm install|pip install|go install|^cpanm |fortran-lang\/fpm)/.test(line))
     .flatMap(line => line.trim().split(/\s+/)));
 }
 function checkSetup(commands, workflow = ciSource, source = gateSource) {
