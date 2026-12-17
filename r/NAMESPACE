@@ -1,0 +1,13 @@
+useDynLib(ricemathuncertain, .registration = TRUE)
+
+export(uncertain_new, uncertain_exact, nominal, std_dev, variance, derivative)
+export(covariance, correlation, covariance_matrix, correlated_values)
+export(uncertain_pow, uncertain_powi, uncertain_powf, uncertain_log)
+export(atan2_uncertain, hypot_uncertain)
+export(cbrt, exp2, erf, erfc)
+export(monte_carlo, library_version, is_uncertain)
+
+S3method(Ops, uncertain)
+S3method(Math, uncertain)
+S3method(print, uncertain)
+S3method(format, uncertain)
