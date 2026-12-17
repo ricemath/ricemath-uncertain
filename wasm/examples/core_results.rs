@@ -1,12 +1,4 @@
 //! Print host core results as hexadecimal bits for the Node WebAssembly replay.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::print_stdout,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlated_values, correlation, covariance, covariance_matrix,
     monte_carlo,
