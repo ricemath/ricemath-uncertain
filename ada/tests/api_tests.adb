@@ -1,4 +1,6 @@
 with Ada.Text_IO;
+with Propagation_Checks;
+with Edge_Checks;
 with AUnit.Assertions;
 with Ricemath_Uncertain;
 with Ricemath_Uncertain.Float_Types;
@@ -109,4 +111,16 @@ package body API_Tests is
       Check ((Function_Error, 4, "oops"), "function error: oops");
       Check ((Function_Error, 0, ""), "function error: ");
    end Error_Texts;
+   procedure Propagation (T : in out Test) is
+      pragma Unreferenced (T);
+      package Wide is new Propagation_Checks (Long_Float);
+      package Narrow is new Propagation_Checks (Float);
+      package Wide_Edges is new Edge_Checks (Long_Float);
+      package Narrow_Edges is new Edge_Checks (Float);
+   begin
+      Wide_Edges.Run;
+      Narrow_Edges.Run;
+      Wide.Run;
+      Narrow.Run;
+   end Propagation;
 end API_Tests;

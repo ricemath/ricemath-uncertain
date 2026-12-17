@@ -2,10 +2,10 @@ with "aunit";
 with "../ricemath_uncertain.gpr";
 project Tests is
    Build_Root := external ("ADA_BUILD_ROOT", "../../target/ada");
-   for Source_Dirs use (".");
+   for Source_Dirs use (".", "../examples");
    for Object_Dir use Build_Root & "/tests/obj";
    for Exec_Dir use Build_Root & "/bin";
-   for Main use ("run_tests.adb");
+   for Main use ("run_tests.adb", "scalar_probe.adb", "value_probe.adb", "basic.adb");
    for Create_Missing_Dirs use "True";
    package Compiler renames Ricemath_Uncertain.Compiler;
 end Tests;
