@@ -53,7 +53,7 @@ contains
     call rm_uncertain_free(c)
     st = rm_uncertain_exact(2.0_c_double, c)
     st = rm_uncertain_std_dev(c, v)
-    call expect(v == 0.0_c_double, "exact has no uncertainty")
+    call expect(v <= 0.0_c_double, "exact has no uncertainty")
     call rm_uncertain_free(c)
     call rm_uncertain_free(a)
     call rm_uncertain_free(b)
@@ -283,7 +283,7 @@ contains
       agrees = ieee_is_nan(a)
     else
       scale = abs(b)
-      if (scale == 0.0_c_double) scale = 1.0_c_double
+      if (scale <= 0.0_c_double) scale = 1.0_c_double
       agrees = abs(a - b) / scale <= tol
     end if
   end function agrees

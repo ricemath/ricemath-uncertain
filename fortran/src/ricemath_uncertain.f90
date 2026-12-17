@@ -384,8 +384,9 @@ module ricemath_uncertain
       real(c_double), intent(out) :: out(*)
     end function rm_uncertain_covariance_matrix
 
-    function rm_uncertain_monte_carlo(inputs, n, f, user_data, samples, seed, out) bind(C, name="rm_uncertain_monte_carlo")
-      import :: c_ptr, c_int32_t, c_double, c_size_t, c_int64_t
+    function rm_uncertain_monte_carlo(inputs, n, f, user_data, samples, seed, out) &
+      bind(C, name="rm_uncertain_monte_carlo")
+      import :: c_ptr, c_funptr, c_int32_t, c_double, c_size_t, c_int64_t, rm_mc_result
       integer(c_int32_t) :: rm_uncertain_monte_carlo
       type(c_ptr), intent(in) :: inputs(*)
       integer(c_size_t), value :: n
