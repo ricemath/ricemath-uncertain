@@ -116,8 +116,8 @@ fn allocated_functions_special_floats() {
                         assert_eq!(matrix, vec![vec![s * s, 0.0], vec![0.0, t * t]]);
                         assert_eq!(covariance(&x, &x), s * s);
                         let r = correlation(&x, &x);
-                        if s == 1.0 {
-                            assert_eq!(r.to_bits(), 1.0_f64.to_bits());
+                        if s.to_bits() == 1.0_f64.to_bits() {
+                            assert_eq!(r, 1.0);
                         } else {
                             assert!(r.is_nan());
                         }
@@ -225,7 +225,7 @@ macro_rules! fixed_tests {
                                 else { assert_eq!(r, 0.0); }
                                 assert_eq!(x.covariance(&x), s * s);
                                 let r = x.correlation(&x);
-                                if s == 1.0 { assert_eq!(r.to_bits(), <$t>::to_bits(1.0)); }
+                                if s.to_bits() == $float::to_bits(1.0) { assert_eq!(r, 1.0); }
                                 else { assert!(r.is_nan()); }
                                 assert!(exact.correlation(&exact).is_nan());
                                 assert_eq!(exact.derivatives(), &[0.0; 2]);

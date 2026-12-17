@@ -221,19 +221,20 @@ fn compare(stats: &mut Stats, case: &Value, row: &Value, x_route: bool) -> Outco
 
 fn replay(fixture: &'static str, route: &'static str, report: &mut Report) -> Outcome<()> {
     let cases = read_json(&format!("tools/oracle/cases_{fixture}.json"))?;
-    let cases = array(&cases["cases"])?;
+    let cases = array(cases.get("cases").ok_or("cases")?)?;
     let (header, rows) = read_fixture(fixture, route)?;
     assert_eq!(cases.len(), rows.len(), "{fixture} {route}: row count");
     for (case, row) in cases.iter().zip(&rows) {
         assert_eq!(case["id"], row["id"]);
         let function = case["function"]
             .as_str()
-            .or_else(|| case["expression"]["op"].as_str())
+            .or_else(|| case.get("expression").and_then(|e| e.get("op")?.as_str()))
             .ok_or("function name")?
             .to_owned();
-        let tolerance = header["tolerance_rel_by_function"][&function]
-            .as_f64()
-            .or_else(|| header["tolerance_rel"].as_f64())
+        let tolerance = header
+            .get("tolerance_rel_by_function")
+            .and_then(|t| t.get(&function)?.as_f64())
+            .or_else(|| header.get("tolerance_rel").and_then(Value::as_f64))
             .ok_or("tolerance")?;
         let stats = report
             .entry((fixture, function, route))
