@@ -4,11 +4,6 @@
 //! the exported `memory`. A Rust panic stops the call with a WebAssembly trap,
 //! so status 6 does not return to the caller.
 
-#![expect(
-    clippy::expect_used,
-    clippy::missing_panics_doc,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![cfg_attr(
     test,
     expect(
@@ -39,6 +34,8 @@ pub extern "C" fn rm_wasm_alloc(size: usize) -> *mut u8 {
 }
 
 /// Frees a buffer from `rm_wasm_alloc`. A null pointer does nothing.
+/// A non-null pointer with a size that forms no valid layout stops the process
+/// (a trap in WebAssembly).
 ///
 /// # Safety
 /// A non-null `ptr` must be a live allocation returned by `rm_wasm_alloc`,
@@ -49,7 +46,10 @@ pub unsafe extern "C" fn rm_wasm_free(ptr: *mut u8, size: usize) {
     if ptr.is_null() {
         return;
     }
-    let layout = Layout::from_size_align(size, 8).expect("original allocation layout");
+    // No allocation has an invalid layout, so this size breaks the contract.
+    let Ok(layout) = Layout::from_size_align(size, 8) else {
+        std::process::abort();
+    };
     // SAFETY: the caller supplies a live allocation and its original layout.
     unsafe { dealloc(ptr, layout) };
 }
@@ -61,13 +61,13 @@ unsafe extern "C" {
 }
 
 #[cfg(target_arch = "wasm32")]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut core::ffi::c_void) -> f64 {
+    // The address is the u32 callback id, so the conversion does not fail.
+    let Ok(callback) = u32::try_from(user_data.addr()) else {
+        return f64::NAN;
+    };
     // SAFETY: the host accepts the registered callback id and the live sample slice.
-    unsafe { rm_wasm_host_call(user_data.addr() as u32, x, n) }
+    unsafe { rm_wasm_host_call(callback, x, n) }
 }
 
 /// Runs Monte Carlo through a registered host callback, writing mean, standard
@@ -80,10 +80,6 @@ unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut core::f
 /// `callback` and copy the sample slice during each call without unwinding.
 #[cfg(target_arch = "wasm32")]
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub unsafe extern "C" fn rm_wasm_monte_carlo(
     inputs: *const *mut capi::RmUncertain,
     n: usize,
@@ -120,8 +116,10 @@ pub unsafe extern "C" fn rm_wasm_monte_carlo(
             .into_iter()
             .enumerate()
         {
-            // SAFETY: caller supplies four writable doubles; input reads have ended.
-            unsafe { out.add(i).write(value) };
+            // SAFETY: caller supplies four doubles and i is less than four.
+            let slot = unsafe { out.add(i) };
+            // SAFETY: the slot is writable; input reads have ended.
+            unsafe { slot.write(value) };
         }
     }
     status

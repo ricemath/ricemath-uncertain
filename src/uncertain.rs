@@ -1,7 +1,3 @@
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use alloc::{vec, vec::Vec};
 use core::fmt;
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
@@ -1131,30 +1127,26 @@ impl Uncertain {
         let (mut i, mut j) = (0, 0);
         while i < self.derivatives.len() || j < rhs.derivatives.len() {
             let (id, d, s);
-            if j == rhs.derivatives.len()
-                || (i < self.derivatives.len() && self.derivatives[i].0 < rhs.derivatives[j].0)
-            {
-                (id, d, s) = (
-                    self.derivatives[i].0,
-                    left * self.derivatives[i].1,
-                    self.std_devs[i],
-                );
-                i += 1;
-            } else if i == self.derivatives.len() || rhs.derivatives[j].0 < self.derivatives[i].0 {
-                (id, d, s) = (
-                    rhs.derivatives[j].0,
-                    right * rhs.derivatives[j].1,
-                    rhs.std_devs[j],
-                );
-                j += 1;
-            } else {
-                (id, d, s) = (
-                    self.derivatives[i].0,
-                    left * self.derivatives[i].1 + right * rhs.derivatives[j].1,
-                    self.std_devs[i],
-                );
-                i += 1;
-                j += 1;
+            let (sd, sv) = (self.std_devs.get(i).copied(), rhs.std_devs.get(j).copied());
+            match (self.derivatives.get(i), rhs.derivatives.get(j)) {
+                (Some(&(ia, da)), Some(&(ib, db))) if ia == ib => {
+                    (id, d, s) = (ia, left * da + right * db, sd.unwrap_or(0.0));
+                    i += 1;
+                    j += 1;
+                }
+                (Some(&(ia, da)), Some(&(ib, _))) if ia < ib => {
+                    (id, d, s) = (ia, left * da, sd.unwrap_or(0.0));
+                    i += 1;
+                }
+                (Some(&(ia, da)), None) => {
+                    (id, d, s) = (ia, left * da, sd.unwrap_or(0.0));
+                    i += 1;
+                }
+                (_, Some(&(ib, db))) => {
+                    (id, d, s) = (ib, right * db, sv.unwrap_or(0.0));
+                    j += 1;
+                }
+                (None, None) => break,
             }
             if d != 0.0 {
                 out.derivatives.push((id, d));
@@ -1196,13 +1188,13 @@ pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
 
 fn scaled_covariance(a: &Uncertain, b: &Uncertain, sa: f64, sb: f64) -> f64 {
     let (mut i, mut j, mut sum) = (0, 0, 0.0);
-    while i < a.derivatives.len() && j < b.derivatives.len() {
-        match a.derivatives[i].0.cmp(&b.derivatives[j].0) {
+    while let (Some(&(ia, da)), Some(&(ib, db))) = (a.derivatives.get(i), b.derivatives.get(j)) {
+        match ia.cmp(&ib) {
             core::cmp::Ordering::Less => i += 1,
             core::cmp::Ordering::Greater => j += 1,
             core::cmp::Ordering::Equal => {
-                sum += (a.derivatives[i].1 * a.std_devs[i] / sa)
-                    * (b.derivatives[j].1 * b.std_devs[j] / sb);
+                let (sda, sdb) = (at_vec(&a.std_devs, i), at_vec(&b.std_devs, j));
+                sum += (da * sda / sa) * (db * sdb / sb);
                 i += 1;
                 j += 1;
             }
@@ -1279,11 +1271,11 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
 #[must_use]
 pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
     let mut result = vec![vec![0.0; values.len()]; values.len()];
-    for i in 0..values.len() {
-        for j in 0..=i {
-            let value = covariance(&values[i], &values[j]);
-            result[i][j] = value;
-            result[j][i] = value;
+    for (i, vi) in values.iter().enumerate() {
+        for (j, vj) in values.iter().enumerate().take(i + 1) {
+            let value = covariance(vi, vj);
+            set(&mut result, i, j, value);
+            set(&mut result, j, i, value);
         }
     }
     result
@@ -1348,15 +1340,39 @@ pub fn correlated_values(
         .enumerate()
         .map(|(i, &nominal)| {
             let mut value = Uncertain::exact(nominal);
-            for (j, base) in bases.iter().enumerate().take(i + 1) {
-                if lower[i][j] != 0.0 {
-                    value.derivatives.push((base.derivatives[0].0, lower[i][j]));
+            for (&entry, base) in row(&lower, i).iter().zip(&bases).take(i + 1) {
+                if entry != 0.0
+                    && let Some(&(id, _)) = base.derivatives.first()
+                {
+                    value.derivatives.push((id, entry));
                     value.std_devs.push(1.0);
                 }
             }
             value
         })
         .collect())
+}
+
+/// Element `i` of a slice, or 0.0 when out of range (callers check the shape first).
+fn at_vec(v: &[f64], i: usize) -> f64 {
+    v.get(i).copied().unwrap_or(0.0)
+}
+
+/// Entry `(i, j)` of a matrix, or 0.0 when out of range (callers check the shape first).
+fn at(m: &[Vec<f64>], i: usize, j: usize) -> f64 {
+    m.get(i).map_or(0.0, |r| at_vec(r, j))
+}
+
+/// Row `i` of a matrix, or an empty row when out of range.
+fn row(m: &[Vec<f64>], i: usize) -> &[f64] {
+    m.get(i).map_or(&[], Vec::as_slice)
+}
+
+/// Sets entry `(i, j)`; a position outside the matrix is ignored.
+fn set(m: &mut [Vec<f64>], i: usize, j: usize, value: f64) {
+    if let Some(cell) = m.get_mut(i).and_then(|r| r.get_mut(j)) {
+        *cell = value;
+    }
 }
 
 /// Lower Cholesky factor of a square covariance matrix, with the checks and
@@ -1376,7 +1392,7 @@ pub(crate) fn cholesky(cov: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, UncertainError
     let tolerance = 1e-12 * scale;
     for (i, row) in cov.iter().enumerate() {
         for (j, other_row) in cov.iter().enumerate().take(i) {
-            if (row[j] - other_row[i]).abs() > tolerance {
+            if (at_vec(row, j) - at_vec(other_row, i)).abs() > tolerance {
                 return Err(UncertainError::NotSymmetric);
             }
         }
@@ -1385,11 +1401,11 @@ pub(crate) fn cholesky(cov: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, UncertainError
     for i in 0..n {
         for j in 0..=i {
             let mut residual = if i == j {
-                cov[i][i]
+                at(cov, i, i)
             } else {
-                0.5 * cov[i][j] + 0.5 * cov[j][i]
+                0.5 * at(cov, i, j) + 0.5 * at(cov, j, i)
             };
-            for (&left, &right) in lower[i].iter().zip(&lower[j]).take(j) {
+            for (&left, &right) in row(&lower, i).iter().zip(row(&lower, j)).take(j) {
                 residual -= left * right;
             }
             if !residual.is_finite() {
@@ -1399,14 +1415,15 @@ pub(crate) fn cholesky(cov: &[Vec<f64>]) -> Result<Vec<Vec<f64>>, UncertainError
                 if residual < -tolerance {
                     return Err(UncertainError::NotPositiveSemidefinite);
                 }
-                lower[i][j] = crate::math::sqrt(residual.max(0.0));
-            } else if lower[j][j] == 0.0 {
+                set(&mut lower, i, j, crate::math::sqrt(residual.max(0.0)));
+            } else if at(&lower, j, j) == 0.0 {
                 if residual.abs() > tolerance {
                     return Err(UncertainError::NotPositiveSemidefinite);
                 }
             } else {
-                lower[i][j] = residual / lower[j][j];
-                if !lower[i][j].is_finite() {
+                let entry = residual / at(&lower, j, j);
+                set(&mut lower, i, j, entry);
+                if !at(&lower, i, j).is_finite() {
                     return Err(UncertainError::NotPositiveSemidefinite);
                 }
             }
