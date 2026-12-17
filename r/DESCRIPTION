@@ -1,0 +1,15 @@
+Package: ricemathuncertain
+Type: Package
+Title: Numbers with Uncertainty and Correlation Tracking
+Version: 0.1.1
+Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@example.com")
+Description: Measured values with an uncertainty. A formula that uses such values
+    gives the uncertainty of its answer, with correlation between shared inputs. The package
+    calls the C library of the ricemath-uncertain project.
+License: MIT + file LICENSE
+URL: https://github.com/ricemath/ricemath-uncertain/tree/main/r
+BugReports: https://github.com/ricemath/ricemath-uncertain/issues
+SystemRequirements: GNU make, the ricemath-uncertain C library (static)
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
