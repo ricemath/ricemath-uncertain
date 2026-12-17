@@ -1,9 +1,35 @@
 //! Fixed-size values for `no_std` without `alloc`: `f32` and `f64`, no allocation.
-#![expect(
-    clippy::indexing_slicing,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use crate::math::{self, Float, k};
+
+/// Element `i`, or zero when out of range (callers keep `i < N`).
+fn at1<T: Float, const N: usize>(a: &[T; N], i: usize) -> T {
+    a.get(i).copied().unwrap_or_else(|| k(0.0))
+}
+
+/// Sets element `i`; an index outside the array is ignored.
+fn set1<T: Float, const N: usize>(a: &mut [T; N], i: usize, value: T) {
+    if let Some(cell) = a.get_mut(i) {
+        *cell = value;
+    }
+}
+
+/// Entry `(i, j)`, or zero when out of range (callers keep both below `N`).
+fn at2<T: Float, const N: usize>(m: &[[T; N]; N], i: usize, j: usize) -> T {
+    m.get(i).map_or_else(|| k(0.0), |r| at1(r, j))
+}
+
+/// Sets entry `(i, j)`; a position outside the matrix is ignored.
+fn set2<T: Float, const N: usize>(m: &mut [[T; N]; N], i: usize, j: usize, value: T) {
+    if let Some(r) = m.get_mut(i) {
+        set1(r, j, value);
+    }
+}
+
+/// Row `i`, or an empty row when out of range.
+fn row<T: Float, const N: usize>(m: &[[T; N]; N], i: usize) -> &[T] {
+    m.get(i).map_or(&[], |r| r.as_slice())
+}
+
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 /// A nominal value and its first derivatives with respect to `N` declared inputs.
@@ -78,8 +104,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
             return None;
         }
         let mut value = Self::exact(nominal);
-        value.derivatives[index] = k(1.0);
-        value.std_devs[index] = std_dev;
+        set1(&mut value.derivatives, index, k(1.0));
+        set1(&mut value.std_devs, index, std_dev);
         Some(value)
     }
 
@@ -150,29 +176,30 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
         let mut lower = [[k::<T>(0.0); N]; N];
         for i in 0..N {
             for j in 0..=i {
-                if T::fabs(cov[i][j] - cov[j][i]) > tolerance {
+                if T::fabs(at2(&cov, i, j) - at2(&cov, j, i)) > tolerance {
                     return None;
                 }
                 let mut residual = if i == j {
-                    cov[i][i]
+                    at2(&cov, i, i)
                 } else {
-                    k::<T>(0.5) * cov[i][j] + k::<T>(0.5) * cov[j][i]
+                    k::<T>(0.5) * at2(&cov, i, j) + k::<T>(0.5) * at2(&cov, j, i)
                 };
-                for (&left, &right) in lower[i].iter().zip(&lower[j]).take(j) {
+                for (&left, &right) in row(&lower, i).iter().zip(row(&lower, j)).take(j) {
                     residual = residual - left * right;
                 }
                 if !finite(residual) || (i == j && residual < -tolerance) {
                     return None;
                 }
                 if i == j {
-                    lower[i][i] = T::sqrt(T::fmax(residual, k(0.0)));
-                } else if lower[j][j] == k(0.0) {
+                    set2(&mut lower, i, i, T::sqrt(T::fmax(residual, k(0.0))));
+                } else if at2(&lower, j, j) == k(0.0) {
                     if T::fabs(residual) > tolerance {
                         return None;
                     }
                 } else {
-                    lower[i][j] = residual / lower[j][j];
-                    if !finite(lower[i][j]) {
+                    let entry = residual / at2(&lower, j, j);
+                    set2(&mut lower, i, j, entry);
+                    if !finite(entry) {
                         return None;
                     }
                 }
@@ -544,14 +571,15 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     fn combine(&self, rhs: &Self, nominal: T, left: T, right: T) -> Self {
         let mut out = Self::exact(nominal);
         for i in 0..N {
-            let (a, b) = (self.derivatives[i], rhs.derivatives[i]);
+            let (a, b) = (at1(&self.derivatives, i), at1(&rhs.derivatives, i));
             let part = |factor: T, d: T| if d == k(0.0) { k(0.0) } else { factor * d };
-            out.derivatives[i] = part(left, a) + part(right, b);
-            out.std_devs[i] = if a == k(0.0) {
-                rhs.std_devs[i]
+            set1(&mut out.derivatives, i, part(left, a) + part(right, b));
+            let std_dev = if a == k(0.0) {
+                at1(&rhs.std_devs, i)
             } else {
-                self.std_devs[i]
+                at1(&self.std_devs, i)
             };
+            set1(&mut out.std_devs, i, std_dev);
         }
         out
     }
