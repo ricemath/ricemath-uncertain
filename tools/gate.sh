@@ -2,7 +2,7 @@
 # The gate: every check of the repository. Run from anywhere: nice -n 10 tools/gate.sh
 # Offline on purpose: nothing here may reach the network.
 set -euo pipefail
-export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$HOME/perl5/bin"
+export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
@@ -391,6 +391,23 @@ if have_go_alone=$(command -v go); then
   )
   rm -rf "$go_alone"
 fi
+
+# Fortran: gfortran and fpm are required (fpm lives in $HOME/.local/rlang/bin or on PATH).
+step "Fortran: gfortran and fpm are installed"
+require_tool gfortran
+require_tool fpm
+step "Fortran: fpm build and fpm test (fortran/), replay of the case files, static C library"
+mkdir -p target/fortran/lib
+cp target/release/libricemath_uncertain_capi.a target/fortran/lib/
+python3 -I fortran/tools/make_replay.py . "$PWD/target/fortran/replay.txt"
+fortran_before=$(git status --porcelain --untracked-files=all -- fortran)
+(
+  cd fortran
+  export RM_REPLAY="$PWD/../target/fortran/replay.txt"
+  nice -n 10 fpm build --flag "-std=f2018 -Wall -Wextra -Werror" --link-flag "-L$PWD/../target/fortran/lib"
+  nice -n 10 fpm test --flag "-std=f2018 -Wall -Wextra -Werror" --link-flag "-L$PWD/../target/fortran/lib"
+)
+[ "$fortran_before" = "$(git status --porcelain --untracked-files=all -- fortran)" ] || fail "Fortran build changed the source tree"
 
 # Ada tools are optional. All generated files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"

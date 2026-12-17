@@ -1,0 +1,11 @@
+name = "ricemath-uncertain"
+version = "0.1.1"
+license = "MIT OR Apache-2.0"
+author = "Kevin J. Rice"
+description = "Fortran binding to numbers with uncertainty and correlation tracking (iso_c_binding over the C library)."
+
+[build]
+auto-executables = false
+auto-tests = true
+auto-examples = false
+link = ["ricemath_uncertain_capi", "dl", "pthread", "m"]
