@@ -22,7 +22,6 @@
   structure(.unc_check(result, what), class = "uncertain")
 }
 
-#' @noRd
 .as_unc <- function(x, what = "value") {
   if (inherits(x, "uncertain")) {
     return(x)
@@ -96,7 +95,7 @@ uncertain_log <- function(x, base) {
 
 correlated_values <- function(nominals, covariance) {
   nominals <- as.double(nominals)
-  covariance <- matrix(as.double(covariance), nrow = length(nominals))
+  covariance <- as.double(covariance)
   values <- .unc_check(.Call(C_correlated_values, nominals, covariance), "correlated_values")
   lapply(values, function(v) structure(v, class = "uncertain"))
 }
@@ -105,17 +104,15 @@ covariance_matrix <- function(values) {
   if (!is.list(values) || !all(vapply(values, is_uncertain, logical(1)))) {
     stop("values must be a list of uncertain numbers", call. = FALSE)
   }
-  .unc_check(.Call(C_covariance_matrix, unclass_list(values)), "covariance_matrix")
+  .unc_check(.Call(C_covariance_matrix, values), "covariance_matrix")
 }
-
-unclass_list <- function(values) lapply(values, unclass)
 
 monte_carlo <- function(inputs, f, samples, seed) {
   if (!is.list(inputs) || !all(vapply(inputs, is_uncertain, logical(1)))) {
     stop("inputs must be a list of uncertain numbers", call. = FALSE)
   }
   f <- match.fun(f)
-  result <- .Call(C_monte_carlo, unclass_list(inputs), f, samples, seed, environment())
+  result <- .Call(C_monte_carlo, inputs, f, samples, seed, environment())
   if (identical(result, "callback")) {
     stop("the function f failed or did not return one number", call. = FALSE)
   }
