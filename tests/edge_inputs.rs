@@ -225,7 +225,7 @@ macro_rules! fixed_tests {
                                 else { assert_eq!(r, 0.0); }
                                 assert_eq!(x.covariance(&x), s * s);
                                 let r = x.correlation(&x);
-                                if s == 1.0 { assert_eq!(r.to_bits(), 1.0_f64.to_bits()); }
+                                if s == 1.0 { assert_eq!(r.to_bits(), <$t>::to_bits(1.0)); }
                                 else { assert!(r.is_nan()); }
                                 assert!(exact.correlation(&exact).is_nan());
                                 assert_eq!(exact.derivatives(), &[0.0; 2]);

@@ -199,7 +199,7 @@ fn compare(stats: &mut Stats, case: &Value, row: &Value, x_route: bool) -> Outco
     }
     let independent: Vec<_> = nominals
         .iter()
-        .map(|&v| Uncertain::new(v, 1.0).ok_or("unit input"))
+        .map(|&v| Uncertain::new(v, 1.0).map_err(|e| format!("unit input: {e:?}")))
         .collect::<Result<_, _>>()?;
     let partials = evaluate(&case["expression"], &independent)?;
     let derivatives: Vec<_> = partials.derivatives().collect();

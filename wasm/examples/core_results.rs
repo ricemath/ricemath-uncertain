@@ -232,7 +232,7 @@ fn flat_case(case: &Value) -> Option<Case> {
         .iter()
         .enumerate()
         .all(|(i, row)| row.iter().enumerate().all(|(j, v)| i == j || *v == 0.0));
-    let args = case["expression"]["args"].as_array()?;
+    let args = case.get("expression")?.get("args")?.as_array()?;
     let mut spec = Vec::new();
     for arg in args {
         if let Some(i) = arg["input"].as_u64() {
@@ -279,8 +279,12 @@ fn op_records(out: &mut Vec<String>) -> Outcome<()> {
         include_str!("../../tools/oracle/cases_math.json"),
     ] {
         let data: Value = serde_json::from_str(source)?;
-        for case in data["cases"].as_array().ok_or("cases")? {
-            let op = case["expression"]["op"].as_str().unwrap_or("").to_string();
+        for case in data.get("cases").and_then(Value::as_array).ok_or("cases")? {
+            let op = case
+                .get("expression")
+                .and_then(|e| e.get("op")?.as_str())
+                .unwrap_or("")
+                .to_string();
             let Some((nominals, stds, spec)) = flat_case(case) else {
                 continue;
             };
@@ -312,8 +316,9 @@ fn op_records(out: &mut Vec<String>) -> Outcome<()> {
 
 fn error_records(out: &mut Vec<String>) -> Outcome<()> {
     let data: Value = serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json"))?;
-    let two = data["cases"]
-        .as_array()
+    let two = data
+        .get("cases")
+        .and_then(Value::as_array)
         .ok_or("cases")?
         .iter()
         .find_map(|case| {
@@ -390,7 +395,7 @@ fn main() -> Outcome<()> {
         ),
     ] {
         let data: Value = serde_json::from_str(source)?;
-        for case in data["cases"].as_array().ok_or("cases")? {
+        for case in data.get("cases").and_then(Value::as_array).ok_or("cases")? {
             let nominals: Vec<f64> = serde_json::from_value(case["nominals"].clone())?;
             let covariance: Vec<Vec<f64>> = serde_json::from_value(case["covariance"].clone())?;
             let inputs = correlated_values(&nominals, &covariance)

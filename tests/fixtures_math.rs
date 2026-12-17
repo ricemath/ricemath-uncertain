@@ -68,7 +68,6 @@ fn check_endpoint_cases(cases: &[Value]) {
 }
 
 fn check_header(header: &Value, route: &str) {
-    let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
     assert_eq!(header["generator"], format!("gen_route_{route}_math.py"));
     assert_eq!(header["version"], "3");
     let (backend, precision) = if route == "x" {
