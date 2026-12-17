@@ -69,6 +69,8 @@ def main() -> None:
     expected = {}
     for line in Path(sys.argv[1]).read_text().splitlines():
         record = json.loads(line)
+        if "file" not in record or "matrix" not in record:
+            continue
         expected[(record["file"], record["id"])] = record
     lines = []
     for name in CASE_FILES:

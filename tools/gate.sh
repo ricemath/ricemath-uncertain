@@ -21,7 +21,7 @@ for tool in rustup rustc cargo grep; do require_tool "$tool"; done
 for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown; do
   require_target "$target"
 done
-for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove; do
+for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove cobc; do
   require_tool "$tool"
 done
 QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || fail "required tool qemu-aarch64-static or qemu-aarch64 is not installed"
@@ -30,6 +30,8 @@ PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 [ -f "$PY_INC/Python.h" ] || fail "required Python header $PY_INC/Python.h is missing"
 python3 -c 'import pytest' || fail "required Python module pytest is not installed"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || fail "required Perl module Test2::V0 is not installed"
+cobc_major=$(cobc --version | sed -n '1s/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p')
+[ "${cobc_major:-0}" -ge 3 ] || fail "required cobc is GnuCOBOL 3 or later"
 cargo fmt --version >/dev/null || fail "required Rust component rustfmt is not installed"
 cargo clippy --version >/dev/null || fail "required Rust component clippy is not installed"
 printf '%s; %s\n' "$(rustc --version)" "$(cargo clippy --version)"
@@ -504,6 +506,12 @@ cp -R "$perl_src/." "$perl_work/"
 (cd "$perl_work" && perl Makefile.PL && make distcheck && make dist)
 tar -xzf "$perl_work/Math-RiceMath-Uncertain-v0.1.1.tar.gz" -C "$perl_unpack"
 (cd "$perl_unpack/Math-RiceMath-Uncertain-v0.1.1" && perl Makefile.PL && make test)
+
+step "COBOL: GnuCOBOL tests over the C library (cobol/), static and shared, replay of the oracle cases"
+cargo build --offline --locked $J --release -p ricemath-uncertain-capi
+mkdir -p target/cobol
+cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/cobol/core_results.jsonl
+bash cobol/tests/run.sh
 
 # Isolated tail checks use stdin and provide only the earlier step's setup.
 # Run MATLAB checks for script invocations, as with the completion marker below.
