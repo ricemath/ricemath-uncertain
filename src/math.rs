@@ -641,7 +641,7 @@ mod mutants_math {
         {
             let row: serde_json::Value = serde_json::from_str(line).unwrap();
             let id = row["id"].as_u64().unwrap();
-            let case = &cases["cases"][id as usize];
+            let case = &cases["cases"][usize::try_from(id).unwrap()];
             if case["function"] != "gamma" || case["composed"] == true {
                 continue;
             }

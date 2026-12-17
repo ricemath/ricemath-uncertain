@@ -561,6 +561,10 @@ mod tests {
         assert!(r.std_dev.is_nan());
     }
 
+    fn exact(x: usize) -> f64 {
+        u64_to_f64(u64::try_from(x).unwrap())
+    }
+
     #[test]
     fn nearest_rank_boundaries_and_sorted_output() {
         // Hand-counted nearest ranks for 2.5% and 97.5%, including exact
@@ -584,13 +588,13 @@ mod tests {
                 |_| {
                     let i = calls.get();
                     calls.set(i + 1);
-                    (n - i - 1) as f64
+                    exact(n - i - 1)
                 },
                 n,
                 0,
             );
             assert_eq!(calls.get(), n);
-            assert_eq!((r.low, r.high), (lo as f64, hi as f64));
+            assert_eq!((r.low, r.high), (exact(lo), exact(hi)));
         }
     }
 

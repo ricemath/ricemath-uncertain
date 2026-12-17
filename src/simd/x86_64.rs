@@ -173,7 +173,7 @@ mod tests {
     fn detected() -> bool {
         let ok = std::is_x86_feature_detected!("avx2");
         if !ok {
-            std::println!("SKIPPED: no avx2");
+            let _ = std::io::Write::write_all(&mut std::io::stderr(), b"SKIPPED: no avx2\n");
         }
         ok
     }
@@ -294,7 +294,7 @@ mod tests {
                     let draw = |r: &mut Rng| {
                         let x = r.next();
                         if x % 5 == 0 {
-                            specials[(x >> 8) as usize % specials.len()]
+                            specials.get((x >> 8) as usize % specials.len()).copied().unwrap_or(0.0)
                         } else {
                             from(r.next())
                         }
@@ -303,7 +303,7 @@ mod tests {
                 }
 
                 fn col(v: &[[T; 6]], i: usize) -> std::vec::Vec<T> {
-                    v.iter().map(|l| l[i]).collect()
+                    v.iter().map(|l| l.get(i).copied().unwrap_or_default()).collect()
                 }
 
                 fn bits(v: &[T]) -> std::vec::Vec<u64> {
@@ -312,32 +312,33 @@ mod tests {
 
                 fn check(v: &[[T; 6]]) {
                     let n = v.len();
-                    let c: std::vec::Vec<_> = (0..6).map(|i| col(v, i)).collect();
+                    let [c0, c1, c2, c3, c4, c5]: [std::vec::Vec<T>; 6] =
+                        core::array::from_fn(|i| col(v, i));
                     for op in [Op::Add, Op::Sub, Op::Mul, Op::Div] {
                         let mut p = std::vec![std::vec![0.0; n]; 3];
                         let mut q = p.clone();
                         if let [a, b, z] = &mut p[..] {
                             // SAFETY: the caller checked AVX2 with `detected`.
-                            unsafe { $nf(op, &c[0], &c[1], a, b, z) };
+                            unsafe { $nf(op, &c0, &c1, a, b, z) };
                         }
                         if let [a, b, z] = &mut q[..] {
-                            kernel::nominal_and_factors(op, &c[0], &c[1], a, b, z);
+                            kernel::nominal_and_factors(op, &c0, &c1, a, b, z);
                         }
-                        for i in 0..3 {
-                            assert_eq!(bits(&p[i]), bits(&q[i]), "factors {op:?} lanes {n}");
+                        for (x, y) in p.iter().zip(&q) {
+                            assert_eq!(bits(x), bits(y), "factors {op:?} lanes {n}");
                         }
                     }
-                    let lane = Lane { left: &c[0], right: &c[1], a_d: &c[2], b_d: &c[3], a_s: &c[4], b_s: &c[5] };
+                    let lane = Lane { left: &c0, right: &c1, a_d: &c2, b_d: &c3, a_s: &c4, b_s: &c5 };
                     let (mut d1, mut s1) = (std::vec![0.0; n], std::vec![0.0; n]);
                     let (mut d2, mut s2) = (d1.clone(), s1.clone());
                     // SAFETY: the caller checked AVX2 with `detected`.
                     unsafe { $cb(&lane, &mut d1, &mut s1) };
                     kernel::combine(&lane, &mut d2, &mut s2);
                     assert_eq!((bits(&d1), bits(&s1)), (bits(&d2), bits(&s2)), "combine {n}");
-                    let (mut m1, mut m2) = (c[4].clone(), c[4].clone());
+                    let (mut m1, mut m2) = (c4.clone(), c4.clone());
                     // SAFETY: the caller checked AVX2 with `detected`.
-                    unsafe { $cs(&c[0], &c[1], &c[2], &c[3], &mut m1) };
-                    kernel::covariance_step(&c[0], &c[1], &c[2], &c[3], &mut m2);
+                    unsafe { $cs(&c0, &c1, &c2, &c3, &mut m1) };
+                    kernel::covariance_step(&c0, &c1, &c2, &c3, &mut m2);
                     assert_eq!(bits(&m1), bits(&m2), "covariance_step {n}");
                 }
 
