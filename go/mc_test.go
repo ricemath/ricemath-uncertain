@@ -101,3 +101,10 @@ func TestMonteCarloAgreement(t *testing.T) {
 	check(t, first == repeated && first != different, "seed reproducibility")
 	check(t, MonteCarlo(nil, func([]float64) float64 { return 4 }, 100, 1) == (McResult{100, 4, 0, 4, 4}), "degenerate")
 }
+
+func TestAgreesWithMeans(t *testing.T) {
+	r := McResult{Samples: 3, Mean: 0, StdDev: 2}
+	check(t, r.AgreesWith(mustNew(t, 0, 2), .5), r)
+	check(t, !r.AgreesWith(mustNew(t, 1.5, 2), .5), r)
+	check(t, !McResult{Mean: math.NaN(), StdDev: 2}.AgreesWith(mustNew(t, 0, 2), .5), r)
+}

@@ -127,3 +127,35 @@ fn signatures_are_highlighted_without_running_as_programs() {
         assert!(signature.starts_with("pub "));
     }
 }
+
+#[test]
+fn tables_have_at_most_three_columns() {
+    for line in README.lines().filter(|line| line.starts_with('|')) {
+        let columns = line.replace("\\|", "").matches('|').count() - 1;
+        assert!(columns <= 3, "{columns} columns: {line:?}");
+    }
+}
+
+#[test]
+fn rust_code_lines_fit_72_characters() {
+    let mut rust = false;
+    for line in README.lines() {
+        if line.starts_with("```") {
+            rust = !rust && line.starts_with("```rust");
+        } else if rust {
+            assert!(line.chars().count() <= 72, "long line: {line:?}");
+        }
+    }
+}
+
+#[test]
+fn each_input_is_a_list_item_with_all_its_facts() {
+    for part in README.split("**Inputs:**\n\n").skip(1) {
+        for item in part.lines().take_while(|line| line.starts_with("- ")) {
+            for label in [": type ", "; unit ", " Limits: "] {
+                assert!(item.contains(label), "{item:?} has no {label:?}");
+            }
+            assert!(!item.contains(".."), "doubled full stop: {item:?}");
+        }
+    }
+}

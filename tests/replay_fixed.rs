@@ -10,11 +10,6 @@
 //! component c32 with route O value e and rounded-input f64 value c64 must satisfy
 //! |c32 - e| / s <= |c64 - e| / s + F * `f32::EPSILON`, with s = |e| (1 when e = 0) and
 //! F the "f32 rule factor" of docs/f32.md. U4 endpoints must give a NaN deviation.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::float_cmp,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_uncertain::UncertainN;
 use serde_json::Value;
 
@@ -64,7 +59,8 @@ macro_rules! replay_type {
             conv: fn(f64) -> $t,
         ) -> UncertainN<$t, 4> {
             if let Some(index) = node["input"].as_u64() {
-                return inputs[index as usize];
+                let index = usize::try_from(index).expect("input index");
+                return inputs[index];
             }
             if let Some(constant) = node["constant"].as_f64() {
                 return UncertainN::exact(conv(constant));
@@ -153,7 +149,7 @@ fn replay_f64_routes_x_and_o() {
                 let e: f64 = e.as_str().unwrap().parse().unwrap();
                 if !e.is_finite() {
                     assert!(
-                        (a.is_nan() && e.is_nan()) || a == e,
+                        (a.is_nan() && e.is_nan()) || a.to_bits() == e.to_bits(),
                         "{context}: {a} != {e}"
                     );
                     return;
@@ -217,14 +213,15 @@ fn replay_f32_route_o() {
                 out_of_scope += 1;
                 continue;
             }
-            let actual = components_f32(&case, |v| v as f32);
+            let actual = components_f32(&case, <f32 as num_core::Scalar>::from_f64);
             let context = format!("f32 {kind} case {}", case["id"]);
             if case["undefined_derivative"] == true {
                 endpoints += 1;
                 assert!(actual[1].is_nan(), "{context}: U4 deviation");
                 continue;
             }
-            let rounded = components_f64(&case, |v| f64::from(v as f32));
+            let rounded =
+                components_f64(&case, |v| f64::from(<f32 as num_core::Scalar>::from_f64(v)));
             let expected = expected(&row);
             if !expected.iter().all(normal) || !rounded.iter().all(|v| v.is_finite()) {
                 out_of_scope += 1;
