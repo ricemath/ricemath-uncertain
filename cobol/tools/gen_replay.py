@@ -80,8 +80,10 @@ def main() -> None:
             count = len(case["nominals"])
             program: list[str] = []
             depth = flatten(case["expression"], program)
-            assert count <= MAX_INPUTS and count * count <= MAX_COVARIANCE, name
-            assert len(program) <= MAX_PROGRAM and depth <= MAX_STACK, name
+            assert count <= MAX_INPUTS, name
+            assert count * count <= MAX_COVARIANCE, name
+            assert len(program) <= MAX_PROGRAM, name
+            assert depth <= MAX_STACK, name
             assert len(record["matrix"]) == (count + 1) ** 2, name
             lines.append(f"CASE {case['id']} {count} {name.split('_')[1].split('.')[0]}")
             lines += [f"N {halves(value)}" for value in case["nominals"]]
