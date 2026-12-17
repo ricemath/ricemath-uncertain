@@ -1,6 +1,7 @@
-UNCERTAIN-COBOL-BINDING-IN-COBOL-DIRECTORY: provide cobc in the CI setup
+UNCERTAIN-COBOL-BINDING-IN-COBOL-DIRECTORY: link calls in the shared test build (unverified)
 
-The gate requires cobc, so the setup audit needs gnucobol3 as its provider
-and the fake tool list of the prerequisite tests needs cobc.
+The gate's COBOL step exits 2 after the first test program. The likely cause
+is that the shared build leaves CALL to run-time lookup. This is not yet run.
+Open: cobol/README.md does not exist.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
