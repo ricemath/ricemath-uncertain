@@ -152,7 +152,7 @@ contains
   end subroutine unary
 
   subroutine test_errors()
-    type(c_ptr) :: x, r
+    type(c_ptr) :: x, r, y
     real(c_double) :: v
     integer(c_int32_t) :: st
     ! A negative standard deviation is refused; the process goes on.
@@ -168,9 +168,11 @@ contains
     call expect(st == RM_NULL_POINTER, "null nominal status")
     ! Derivative with respect to a value that is not an input gives status 10.
     st = rm_uncertain_new(1.0_c_double, 0.1_c_double, x)
-    st = rm_uncertain_add(x, x, r)
+    st = rm_uncertain_new(2.0_c_double, 0.2_c_double, y)
+    st = rm_uncertain_add(x, y, r)
     st = rm_uncertain_derivative(x, r, v)
     call expect(st == RM_NOT_AN_INPUT, "not an input status")
+    call rm_uncertain_free(y)
     call rm_uncertain_free(r)
     call rm_uncertain_free(x)
     call expect(rm_status_name(99_c_int32_t) == "unknown", "unknown status text")
