@@ -4,11 +4,6 @@
 //! the exported `memory`. A Rust panic stops the call with a WebAssembly trap,
 //! so status 6 does not return to the caller.
 
-#![expect(
-    clippy::expect_used,
-    clippy::missing_panics_doc,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![cfg_attr(
     test,
     expect(
@@ -61,10 +56,6 @@ unsafe extern "C" {
 }
 
 #[cfg(target_arch = "wasm32")]
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut core::ffi::c_void) -> f64 {
     // SAFETY: the host accepts the registered callback id and the live sample slice.
     unsafe { rm_wasm_host_call(user_data.addr() as u32, x, n) }
@@ -80,10 +71,6 @@ unsafe extern "C" fn trampoline(x: *const f64, n: usize, user_data: *mut core::f
 /// `callback` and copy the sample slice during each call without unwinding.
 #[cfg(target_arch = "wasm32")]
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 pub unsafe extern "C" fn rm_wasm_monte_carlo(
     inputs: *const *mut capi::RmUncertain,
     n: usize,
