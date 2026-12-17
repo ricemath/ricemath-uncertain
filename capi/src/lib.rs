@@ -121,8 +121,11 @@ pub unsafe extern "C" fn rm_uncertain_derivative(
         return RM_UNCERTAIN_NULL_POINTER;
     }
     // SAFETY: handles are live for the call; output write happens after borrows end.
-    let result = guarded(|| unsafe {
-        let (value, input) = (&(*value).0, &(*input).0);
+    let result = guarded(|| {
+        // SAFETY: the caller keeps the non-null value handle live.
+        let value = unsafe { &(*value).0 };
+        // SAFETY: the caller keeps the non-null input handle live.
+        let input = unsafe { &(*input).0 };
         let mut pairs = input.derivatives();
         let (Some((id, d)), 1) = (pairs.next(), pairs.len() + 1) else {
             return Err(RM_UNCERTAIN_NOT_AN_INPUT);
@@ -311,14 +314,12 @@ pub unsafe extern "C" fn rm_uncertain_correlated_values(
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     }
     let result = guarded(|| {
-        // SAFETY: caller supplies readable arrays; lengths and byte sizes were checked.
-        let (nominals, cov) = unsafe {
-            (
-                core::slice::from_raw_parts(nominals, n),
-                core::slice::from_raw_parts(cov, entries),
-            )
-        };
-        let matrix: Vec<Vec<f64>> = (0..n).map(|i| cov[i * n..(i + 1) * n].to_vec()).collect();
+        // SAFETY: caller supplies `n` readable nominals; the byte size was checked.
+        let nominals = unsafe { core::slice::from_raw_parts(nominals, n) };
+        // SAFETY: caller supplies `n * n` readable entries; the byte size was checked.
+        let cov = unsafe { core::slice::from_raw_parts(cov, entries) };
+        // For n == 0, cov is empty; max(1) avoids a zero chunk size.
+        let matrix: Vec<Vec<f64>> = cov.chunks_exact(n.max(1)).map(<[f64]>::to_vec).collect();
         ricemath_uncertain::correlated_values(nominals, &matrix).map(|values| {
             values
                 .into_iter()
@@ -329,8 +330,10 @@ pub unsafe extern "C" fn rm_uncertain_correlated_values(
     match result {
         Ok(Ok(handles)) => {
             for (i, value) in handles.into_iter().enumerate() {
-                // SAFETY: out has n writable slots; input reads and allocations have ended.
-                unsafe { out.add(i).write(Box::into_raw(value)) };
+                // SAFETY: out has n slots and i is less than n.
+                let slot = unsafe { out.add(i) };
+                // SAFETY: the slot is writable; input reads and allocations have ended.
+                unsafe { slot.write(Box::into_raw(value)) };
             }
             RM_UNCERTAIN_OK
         }
@@ -382,8 +385,10 @@ pub unsafe extern "C" fn rm_uncertain_covariance_matrix(
     match result {
         Ok(Ok(matrix)) => {
             for (i, value) in matrix.into_iter().flatten().enumerate() {
-                // SAFETY: out has n*n writable entries; input reads and core calls ended.
-                unsafe { out.add(i).write(value) };
+                // SAFETY: out has n*n entries and i is less than n*n.
+                let slot = unsafe { out.add(i) };
+                // SAFETY: the slot is writable; input reads and core calls ended.
+                unsafe { slot.write(value) };
             }
             RM_UNCERTAIN_OK
         }
@@ -415,9 +420,12 @@ pub unsafe extern "C" fn rm_uncertain_monte_carlo(
     seed: u64,
     out: *mut RmUncertainMcResult,
 ) -> i32 {
-    if inputs.is_null() || f.is_none() || out.is_null() {
+    if inputs.is_null() || out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
+    let Some(f) = f else {
+        return RM_UNCERTAIN_NULL_POINTER;
+    };
     if n > isize::MAX as usize / size_of::<*mut RmUncertain>() {
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     }
@@ -434,7 +442,6 @@ pub unsafe extern "C" fn rm_uncertain_monte_carlo(
                 unsafe { (*value).0.clone() }
             })
             .collect();
-        let f = f.unwrap();
         let result = monte_carlo(
             &values,
             |x| {
