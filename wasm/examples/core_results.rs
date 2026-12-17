@@ -1,63 +1,80 @@
 //! Print host core results as hexadecimal bits for the Node WebAssembly replay.
+use core::error::Error;
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlated_values, correlation, covariance, covariance_matrix,
     monte_carlo,
 };
 use serde_json::{Value, json};
+use std::io::Write as _;
 
-fn evaluate_core(node: &Value, inputs: &[Uncertain]) -> Uncertain {
+type Outcome<T> = Result<T, Box<dyn Error>>;
+
+fn evaluate_core(node: &Value, inputs: &[Uncertain]) -> Outcome<Uncertain> {
     if let Some(i) = node["input"].as_u64() {
-        return inputs[i as usize].clone();
+        let input = inputs.get(usize::try_from(i)?);
+        return Ok(input.ok_or("input index")?.clone());
     }
     if let Some(value) = node["constant"].as_f64() {
-        return Uncertain::exact(value);
+        return Ok(Uncertain::exact(value));
     }
-    let args = node["args"].as_array().unwrap();
-    let left = evaluate_core(&args[0], inputs);
-    let op = node["op"].as_str().unwrap();
-    match op {
-        "neg" => return -left,
-        "exp" => return left.exp(),
-        "exp2" => return left.exp2(),
-        "exp_m1" => return left.exp_m1(),
-        "ln" => return left.ln(),
-        "ln_1p" => return left.ln_1p(),
-        "log10" => return left.log10(),
-        "log2" => return left.log2(),
-        "sqrt" => return left.sqrt(),
-        "cbrt" => return left.cbrt(),
-        "sin" => return left.sin(),
-        "cos" => return left.cos(),
-        "tan" => return left.tan(),
-        "asin" => return left.asin(),
-        "acos" => return left.acos(),
-        "atan" => return left.atan(),
-        "sinh" => return left.sinh(),
-        "cosh" => return left.cosh(),
-        "tanh" => return left.tanh(),
-        "asinh" => return left.asinh(),
-        "acosh" => return left.acosh(),
-        "atanh" => return left.atanh(),
-        "abs" => return left.abs(),
-        "erf" => return ricemath_uncertain::erf(&left),
-        "erfc" => return ricemath_uncertain::erfc(&left),
-        "gamma" => return ricemath_uncertain::gamma(&left),
-        _ => {}
+    let args = node["args"].as_array().ok_or("arguments")?;
+    let left = evaluate_core(args.first().ok_or("first argument")?, inputs)?;
+    let op = node["op"].as_str().ok_or("operation name")?;
+    if let Some(value) = unary_core(op, &left) {
+        return Ok(value);
     }
-    let right = evaluate_core(&args[1], inputs);
-    match op {
+    let second = args.get(1).ok_or("second argument")?;
+    let right = evaluate_core(second, inputs)?;
+    Ok(match op {
         "add" => left + right,
         "sub" => left - right,
         "mul" => left * right,
         "div" => left / right,
         "log" => left.log(right.nominal()),
-        "powi" => left.powi(args[1]["constant"].as_i64().unwrap().try_into().unwrap()),
+        "powi" => left.powi(
+            second["constant"]
+                .as_i64()
+                .ok_or("integer exponent")?
+                .try_into()?,
+        ),
         "powf" => left.powf(right.nominal()),
         "pow" => left.pow(&right),
         "atan2" => left.atan2(&right),
         "hypot" => left.hypot(&right),
-        _ => panic!("unknown operation {op}"),
-    }
+        _ => return Err(format!("unknown operation {op}").into()),
+    })
+}
+
+fn unary_core(op: &str, left: &Uncertain) -> Option<Uncertain> {
+    Some(match op {
+        "neg" => -left.clone(),
+        "exp" => left.exp(),
+        "exp2" => left.exp2(),
+        "exp_m1" => left.exp_m1(),
+        "ln" => left.ln(),
+        "ln_1p" => left.ln_1p(),
+        "log10" => left.log10(),
+        "log2" => left.log2(),
+        "sqrt" => left.sqrt(),
+        "cbrt" => left.cbrt(),
+        "sin" => left.sin(),
+        "cos" => left.cos(),
+        "tan" => left.tan(),
+        "asin" => left.asin(),
+        "acos" => left.acos(),
+        "atan" => left.atan(),
+        "sinh" => left.sinh(),
+        "cosh" => left.cosh(),
+        "tanh" => left.tanh(),
+        "asinh" => left.asinh(),
+        "acosh" => left.acosh(),
+        "atanh" => left.atanh(),
+        "abs" => left.abs(),
+        "erf" => ricemath_uncertain::erf(left),
+        "erfc" => ricemath_uncertain::erfc(left),
+        "gamma" => ricemath_uncertain::gamma(left),
+        _ => return None,
+    })
 }
 
 fn bits(value: f64) -> String {
@@ -69,21 +86,23 @@ fn bits(value: f64) -> String {
 }
 
 // R name status, three arrays (rows columns binary64 cells; absent: `0 0 -`), END count.
-fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) {
-    print!("R {name} 0");
+fn record(name: &str, a: &[Vec<f64>], b: &[Vec<f64>], result: &[Vec<f64>]) -> Outcome<()> {
+    let mut out = std::io::stdout().lock();
+    write!(out, "R {name} 0")?;
     for array in [a, b, result] {
-        print!(" {} {}", array.len(), array.first().map_or(0, Vec::len));
+        write!(out, " {} {}", array.len(), array.first().map_or(0, Vec::len))?;
         if array.is_empty() {
-            print!(" -");
+            write!(out, " -")?;
         }
         for value in array.iter().flatten() {
-            print!(" {:016x}", value.to_bits());
+            write!(out, " {:016x}", value.to_bits())?;
         }
     }
-    println!();
+    writeln!(out)?;
+    Ok(())
 }
 
-fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Vec<Vec<f64>> {
+fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Outcome<Vec<Vec<f64>>> {
     let ids: Vec<_> = bases
         .iter()
         .flat_map(Uncertain::derivatives)
@@ -99,7 +118,7 @@ fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Vec<Vec<f64>> {
         .map(|value| {
             let mut row = vec![value.nominal(), 0.0];
             for (index, id) in ids.iter().enumerate() {
-                row.push(f64::from(u32::try_from(index + 1).unwrap()));
+                row.push(f64::from(u32::try_from(index + 1)?));
                 row.push(
                     value
                         .derivatives()
@@ -107,7 +126,7 @@ fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Vec<Vec<f64>> {
                         .map_or(0.0, |(_, d)| d),
                 );
             }
-            row
+            Ok(row)
         })
         .collect()
 }
@@ -119,56 +138,59 @@ fn case_records(
     inputs: &[Uncertain],
     result: &Uncertain,
     identity: &mut u64,
-) {
+) -> Outcome<()> {
     let expression = &case["expression"];
-    let op = expression["op"].as_str().unwrap();
-    let argument = evaluate_core(&expression["args"][0], inputs);
+    let op = expression["op"].as_str().ok_or("operation name")?;
+    let first = expression["args"].get(0).ok_or("first argument")?;
+    let argument = evaluate_core(first, inputs)?;
     if ["erf", "erfc", "gamma"].contains(&op) {
         record(
             op,
-            &affine(core::slice::from_ref(&argument), inputs),
+            &affine(core::slice::from_ref(&argument), inputs)?,
             &[],
-            &affine(core::slice::from_ref(result), inputs),
-        );
+            &affine(core::slice::from_ref(result), inputs)?,
+        )?;
     } else {
-        record(op, &[], &[], &[]);
+        record(op, &[], &[], &[])?;
     }
-    let mut constructed = affine(inputs, inputs);
+    let mut constructed = affine(inputs, inputs)?;
     for row in &mut constructed {
-        for column in (2..row.len()).step_by(2) {
-            row[column] += f64::from(u32::try_from(*identity - 4_503_599_627_370_496).unwrap())
+        for cell in row.iter_mut().skip(2).step_by(2) {
+            *cell += f64::from(u32::try_from(*identity - 4_503_599_627_370_496)?)
                 + 4_503_599_627_370_495.0;
         }
     }
-    *identity += u64::try_from(inputs.len()).unwrap();
+    *identity += u64::try_from(inputs.len())?;
     record(
         "correlated_values",
         &[nominals.to_vec()],
         covariance,
         &constructed,
-    );
+    )?;
     let values: Vec<_> = core::iter::once(result.clone())
         .chain(inputs.iter().cloned())
         .collect();
     record(
         "covariance_matrix",
-        &affine(&values, inputs),
+        &affine(&values, inputs)?,
         &[],
         &covariance_matrix(&values),
-    );
+    )?;
+    let first = inputs.first().ok_or("first input")?;
     for name in ["covariance", "correlation"] {
         let number = if name == "covariance" {
-            ricemath_uncertain::covariance(result, &inputs[0])
+            ricemath_uncertain::covariance(result, first)
         } else {
-            correlation(result, &inputs[0])
+            correlation(result, first)
         };
         record(
             name,
-            &affine(core::slice::from_ref(result), inputs),
-            &affine(&[inputs[0].clone()], inputs),
+            &affine(core::slice::from_ref(result), inputs)?,
+            &affine(core::slice::from_ref(first), inputs)?,
             &[vec![number]],
-        );
+        )?;
     }
+    Ok(())
 }
 
 fn raw(value: f64) -> String {
@@ -217,8 +239,8 @@ fn flat_case(case: &Value) -> Option<Case> {
     let stds = covariance
         .iter()
         .enumerate()
-        .map(|(i, row)| row[i].sqrt())
-        .collect();
+        .map(|(i, row)| row.get(i).map(|v| v.sqrt()))
+        .collect::<Option<_>>()?;
     diagonal.then_some((nominals, stds, spec))
 }
 
@@ -229,7 +251,7 @@ fn head(function: &str, (nominals, stds): &Inputs, args: &str) -> String {
 }
 
 fn accessor_records(given: &Inputs, inputs: &[Uncertain], out: &mut Vec<String>) {
-    let (x, y) = (&inputs[0], &inputs[1]);
+    let [x, y, ..] = inputs else { return };
     let rows = [
         ("nominal", "i0", bits(x.nominal())),
         ("std_dev", "i0", bits(x.std_dev())),
@@ -244,15 +266,15 @@ fn accessor_records(given: &Inputs, inputs: &[Uncertain], out: &mut Vec<String>)
     }
 }
 
-fn op_records(out: &mut Vec<String>) {
+fn op_records(out: &mut Vec<String>) -> Outcome<()> {
     let mut per_op = std::collections::BTreeMap::<String, usize>::new();
     let mut accessors = 0;
     for source in [
         include_str!("../../tools/oracle/cases_arith.json"),
         include_str!("../../tools/oracle/cases_math.json"),
     ] {
-        let data: Value = serde_json::from_str(source).unwrap();
-        for case in data["cases"].as_array().unwrap() {
+        let data: Value = serde_json::from_str(source)?;
+        for case in data["cases"].as_array().ok_or("cases")? {
             let op = case["expression"]["op"].as_str().unwrap_or("").to_string();
             let Some((nominals, stds, spec)) = flat_case(case) else {
                 continue;
@@ -267,7 +289,7 @@ fn op_records(out: &mut Vec<String>) {
                 continue;
             };
             *taken += 1;
-            let result = evaluate_core(&case["expression"], &inputs);
+            let result = evaluate_core(&case["expression"], &inputs)?;
             let given = (nominals, stds);
             out.push(format!(
                 "{}\t0\t{}\t-",
@@ -280,20 +302,24 @@ fn op_records(out: &mut Vec<String>) {
             }
         }
     }
+    Ok(())
 }
 
-fn error_records(out: &mut Vec<String>) {
+fn error_records(out: &mut Vec<String>) -> Outcome<()> {
     let data: Value =
-        serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json")).unwrap();
-    let two = data["cases"].as_array().unwrap().iter().find_map(|case| {
+        serde_json::from_str(include_str!("../../tools/oracle/cases_arith.json"))?;
+    let two = data["cases"].as_array().ok_or("cases")?.iter().find_map(|case| {
         let (n, s, _) = flat_case(case)?;
         (n.len() == 2).then_some((n, s))
     });
-    let Some((n, s)) = two else { return };
-    let (p, q) = (s[0] * s[0], s[1] * s[1]);
+    let Some((n, s)) = two else { return Ok(()) };
+    let (&[first_nominal, ..], &[s0, s1]) = (n.as_slice(), s.as_slice()) else {
+        return Err("two inputs expected".into());
+    };
+    let (p, q) = (s0 * s0, s1 * s1);
     let off = p + q + 1.0;
-    if let Err(error) = Uncertain::new(n[0], -s[0]) {
-        let given = (n[..1].to_vec(), vec![-s[0]]);
+    if let Err(error) = Uncertain::new(first_nominal, -s0) {
+        let given = (vec![first_nominal], vec![-s0]);
         out.push(format!(
             "{}\t{}\t-\t-",
             head("new", &given, "-"),
@@ -321,24 +347,26 @@ fn error_records(out: &mut Vec<String>) {
             ));
         }
     }
+    Ok(())
 }
 
 /// Opt-in line format: `R`, function, nominals, deviations, arguments, status, result, detail.
 /// A `-` field is none. `END` closes the list with the line count.
-fn records() {
+fn records() -> Outcome<()> {
     let mut out = Vec::new();
-    op_records(&mut out);
-    error_records(&mut out);
+    op_records(&mut out)?;
+    error_records(&mut out)?;
+    let mut stdout = std::io::stdout().lock();
     for line in &out {
-        println!("{line}");
+        writeln!(stdout, "{line}")?;
     }
-    println!("END\t{}", out.len());
+    writeln!(stdout, "END\t{}", out.len())?;
+    Ok(())
 }
 
-fn main() {
+fn main() -> Outcome<()> {
     if std::env::args().any(|arg| arg == "--records") {
-        records();
-        return;
+        return records();
     }
     let records = std::env::args().any(|arg| arg == "--xll-records");
     let mut count = 0;
@@ -353,13 +381,13 @@ fn main() {
             include_str!("../../tools/oracle/cases_math.json"),
         ),
     ] {
-        let data: Value = serde_json::from_str(source).unwrap();
-        for case in data["cases"].as_array().unwrap() {
-            let nominals: Vec<f64> = serde_json::from_value(case["nominals"].clone()).unwrap();
-            let covariance: Vec<Vec<f64>> =
-                serde_json::from_value(case["covariance"].clone()).unwrap();
-            let inputs = correlated_values(&nominals, &covariance).unwrap();
-            let result = evaluate_core(&case["expression"], &inputs);
+        let data: Value = serde_json::from_str(source)?;
+        for case in data["cases"].as_array().ok_or("cases")? {
+            let nominals: Vec<f64> = serde_json::from_value(case["nominals"].clone())?;
+            let covariance: Vec<Vec<f64>> = serde_json::from_value(case["covariance"].clone())?;
+            let inputs = correlated_values(&nominals, &covariance)
+                .map_err(|error| format!("correlated inputs: {error:?}"))?;
+            let result = evaluate_core(&case["expression"], &inputs)?;
             if records {
                 case_records(
                     case,
@@ -368,7 +396,7 @@ fn main() {
                     &inputs,
                     &result,
                     &mut identity,
-                );
+                )?;
                 count += 5;
                 continue;
             }
@@ -378,49 +406,60 @@ fn main() {
                 .flatten()
                 .map(bits)
                 .collect();
-            println!(
+            writeln!(
+                std::io::stdout(),
                 "{}",
                 json!({
                     "file": file, "id": case["id"], "nominal": bits(result.nominal()),
                     "std_dev": bits(result.std_dev()), "matrix": matrix,
                 })
-            );
+            )?;
         }
     }
     if records {
-        println!("END {count}");
-        return;
+        writeln!(std::io::stdout(), "END {count}")?;
+        return Ok(());
     }
-    monte_carlo_results();
+    monte_carlo_results()
 }
 
-fn monte_carlo_results() {
-    let mut linear = vec![Uncertain::new(2.0, 0.3).unwrap()];
-    linear
-        .extend(correlated_values(&[1.0, -0.5], &[vec![0.04, 0.012], vec![0.012, 0.09]]).unwrap());
-    let linear_fn = |v: &[f64]| 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0;
-    let exp = [Uncertain::new(1.0, 0.5).unwrap()];
-    let sin_times = [
-        Uncertain::new(1.0, 0.2).unwrap(),
-        Uncertain::new(-3.0, 1.5).unwrap(),
-    ];
+fn input(nominal: f64, std_dev: f64) -> Outcome<Uncertain> {
+    Uncertain::new(nominal, std_dev).map_err(|error| format!("input: {error:?}").into())
+}
+
+fn monte_carlo_results() -> Outcome<()> {
+    let mut linear = vec![input(2.0, 0.3)?];
+    linear.extend(
+        correlated_values(&[1.0, -0.5], &[vec![0.04, 0.012], vec![0.012, 0.09]])
+            .map_err(|error| format!("correlated inputs: {error:?}"))?,
+    );
+    let linear_fn = |v: &[f64]| match v {
+        &[a, b, c] => 3.0 * a - 2.0 * b + 0.5 * c + 1.0,
+        _ => f64::NAN,
+    };
+    let exp = [input(1.0, 0.5)?];
+    let sin_times = [input(1.0, 0.2)?, input(-3.0, 1.5)?];
+    let exp_fn = |v: &[f64]| v.first().map_or(f64::NAN, |x| libm::exp(*x));
+    let sin_fn = |v: &[f64]| match v {
+        &[a, b] => libm::sin(a) * b,
+        _ => f64::NAN,
+    };
     let seed = 20_261_129;
     for (name, result) in [
         ("linear", monte_carlo(&linear, linear_fn, 20_000, seed)),
-        ("exp", monte_carlo(&exp, |v| libm::exp(v[0]), 20_000, seed)),
-        (
-            "sin_times",
-            monte_carlo(&sin_times, |v| libm::sin(v[0]) * v[1], 20_000, seed),
-        ),
+        ("exp", monte_carlo(&exp, exp_fn, 20_000, seed)),
+        ("sin_times", monte_carlo(&sin_times, sin_fn, 20_000, seed)),
         ("no_samples", monte_carlo(&linear, linear_fn, 0, seed)),
     ] {
-        println!(
+        writeln!(
+            std::io::stdout(),
             "{}",
             json!({
                 "mc": name, "samples": result.samples, "seed": seed.to_string(),
                 "mean": bits(result.mean), "std_dev": bits(result.std_dev),
                 "low": bits(result.low), "high": bits(result.high),
             })
-        );
+        )?;
     }
+    Ok(())
 }

@@ -267,8 +267,14 @@ fn render(report: &Report) -> Outcome<String> {
     let version = ricemath_uncertain::VERSION;
     writeln!(w, "  \"crate_version\": \"{version}\",")?;
     writeln!(w, "  \"type\": \"Uncertain (f64, feature alloc)\",")?;
-    writeln!(w, "  \"routes\": {{\"x\": \"uncertainties 3.2.4, binary64\", \"o\": \"mpmath 1.3.0, 50 decimal digits\"}},")?;
-    writeln!(w, "  \"error\": \"abs(actual - expected) / abs(expected); abs(actual - expected) when expected is 0; largest over nominal, std_dev and derivatives\",")?;
+    writeln!(
+        w,
+        "  \"routes\": {{\"x\": \"uncertainties 3.2.4, binary64\", \"o\": \"mpmath 1.3.0, 50 decimal digits\"}},"
+    )?;
+    writeln!(
+        w,
+        "  \"error\": \"abs(actual - expected) / abs(expected); abs(actual - expected) when expected is 0; largest over nominal, std_dev and derivatives\","
+    )?;
     writeln!(w, "  \"summary\": [")?;
     let mut lines = Vec::new();
     for fixture in FIXTURES {

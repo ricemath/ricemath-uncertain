@@ -56,8 +56,8 @@ macro_rules! fixed_singular {
             {
                 assert_eq!(value.derivatives(), &expected);
             }
-            for i in 0..3 {
-                assert_eq!(values[i].nominal(), (i + 1) as $t);
+            for (value, nominal) in values.iter().zip([1.0, 2.0, 3.0]) {
+                assert_eq!(value.nominal(), nominal);
                 for j in 0..3 {
                     assert_eq!(
                         values[i].covariance(&values[j]).to_bits(),

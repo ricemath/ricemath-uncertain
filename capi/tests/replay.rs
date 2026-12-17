@@ -116,7 +116,11 @@ fn evaluate_c(node: &Value, inputs: &[Handle]) -> Outcome<Handle> {
     }))
 }
 
-fn evaluate_core(node: &Value, inputs: &[Uncertain], seen: &mut BTreeSet<String>) -> Outcome<Uncertain> {
+fn evaluate_core(
+    node: &Value,
+    inputs: &[Uncertain],
+    seen: &mut BTreeSet<String>,
+) -> Outcome<Uncertain> {
     if let Some(i) = node["input"].as_u64() {
         seen.insert("input".into());
         let input = inputs.get(usize::try_from(i)?);

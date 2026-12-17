@@ -160,9 +160,9 @@ fn fixed_size_propagation_matches_the_oracle() {
     let c = case("product_quotient_f32");
     let n = nominals(&c);
     let m = cov_matrix(&c);
-    let cv = |i: usize, j: usize| m[i][j] as f32;
+    let cv = |i: usize, j: usize| f32::from_f64(m[i][j]);
     let v = UncertainN::<f32, 2>::correlated(
-        [n[0] as f32, n[1] as f32],
+        [f32::from_f64(n[0]), f32::from_f64(n[1])],
         [[cv(0, 0), cv(0, 1)], [cv(1, 0), cv(1, 1)]],
     )
     .unwrap();

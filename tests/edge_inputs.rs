@@ -5,7 +5,7 @@ use ricemath_uncertain::{
     Uncertain, UncertainError, UncertainN, correlated_values, correlation, covariance,
     covariance_matrix, erf, erfc, gamma,
 };
-use std::{fmt::Debug, panic::UnwindSafe};
+use core::{fmt::Debug, panic::UnwindSafe};
 
 const E: [f64; 8] = [
     f64::NAN,
@@ -117,7 +117,7 @@ fn allocated_functions_special_floats() {
                         assert_eq!(covariance(&x, &x), s * s);
                         let r = correlation(&x, &x);
                         if s == 1.0 {
-                            assert_eq!(r, 1.0);
+                            assert_eq!(r.to_bits(), 1.0_f64.to_bits());
                         } else {
                             assert!(r.is_nan());
                         }
@@ -132,10 +132,10 @@ fn allocated_functions_special_floats() {
 #[test]
 fn covariance_slice_boundaries() {
     checked("covariance_matrix", "empty", || {
-        assert!(covariance_matrix(&[]).is_empty())
+        assert_eq!(covariance_matrix(&[]).len(), 0);
     });
     checked("correlated_values", "empty", || {
-        assert!(correlated_values(&[], &[]).unwrap().is_empty())
+        assert_eq!(correlated_values(&[], &[]).unwrap().len(), 0);
     });
     for (cov, error) in [
         (vec![vec![1.0]], UncertainError::DimensionMismatch),
@@ -153,7 +153,7 @@ fn covariance_slice_boundaries() {
         ),
     ] {
         checked("correlated_values", &cov, || {
-            assert_eq!(correlated_values(&[1.0, 2.0], &cov).unwrap_err(), error)
+            assert_eq!(correlated_values(&[1.0, 2.0], &cov).unwrap_err(), error);
         });
     }
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
@@ -165,7 +165,7 @@ fn covariance_slice_boundaries() {
                     assert_eq!(
                         correlated_values(&[1.0, 2.0], &cov).unwrap_err(),
                         UncertainError::NonFiniteCovariance
-                    )
+                    );
                 });
             }
         }
@@ -225,7 +225,7 @@ macro_rules! fixed_tests {
                                 else { assert_eq!(r, 0.0); }
                                 assert_eq!(x.covariance(&x), s * s);
                                 let r = x.correlation(&x);
-                                if s == 1.0 { assert_eq!(r, 1.0); }
+                                if s == 1.0 { assert_eq!(r.to_bits(), 1.0_f64.to_bits()); }
                                 else { assert!(r.is_nan()); }
                                 assert!(exact.correlation(&exact).is_nan());
                                 assert_eq!(exact.derivatives(), &[0.0; 2]);
@@ -260,13 +260,9 @@ fn documented_endpoints() {
         let zero = Uncertain::new(0.0, s).unwrap();
         let one = Uncertain::new(1.0, s).unwrap();
         let minus_one = Uncertain::new(-1.0, s).unwrap();
+        let sqrt: fn(&Uncertain) -> Uncertain = Uncertain::sqrt;
         for (name, x, f, nominal) in [
-            (
-                "sqrt",
-                &zero,
-                Uncertain::sqrt as fn(&Uncertain) -> Uncertain,
-                0.0,
-            ),
+            ("sqrt", &zero, sqrt, 0.0),
             ("cbrt", &zero, Uncertain::cbrt, 0.0),
             ("ln", &zero, Uncertain::ln, f64::NEG_INFINITY),
             ("ln_1p", &minus_one, Uncertain::ln_1p, f64::NEG_INFINITY),
@@ -340,7 +336,7 @@ mod mc {
                 let r = monte_carlo(
                     &[],
                     |xs| {
-                        assert!(xs.is_empty());
+                        assert_eq!(xs.len(), 0);
                         3.0
                     },
                     samples,
@@ -366,7 +362,7 @@ mod mc {
                                         let linear = Uncertain::new(n, s).unwrap();
                                         assert_eq!(
                                             r.agrees_with(&linear, tolerance),
-                                            s == 0.0 && tolerance.is_finite() && n == 3.0
+                                            s == 0.0 && tolerance.is_finite() && n.to_bits() == 3.0_f64.to_bits()
                                         );
                                     });
                                 }

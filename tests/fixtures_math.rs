@@ -22,14 +22,7 @@ fn tolerance(value: &Value) {
     assert!(value.is_finite() && value > 0.0);
 }
 
-#[test]
-fn math_fixture_headers_and_counts() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let source: Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join("tools/oracle/cases_math.json")).unwrap(),
-    )
-    .unwrap();
-    let cases = source["cases"].as_array().unwrap();
+fn check_case_counts(cases: &[Value]) {
     let mut counts = BTreeMap::new();
     let mut compositions = BTreeMap::new();
     for (id, case) in cases.iter().enumerate() {
@@ -49,6 +42,9 @@ fn math_fixture_headers_and_counts() {
         assert!(counts[function] >= 60, "{function}");
         assert!(compositions[function] >= 10, "{function}");
     }
+}
+
+fn check_endpoint_cases(cases: &[Value]) {
     // Revision 2 preserves raw oracle behavior; U4 belongs to later crate tests.
     for (function, points) in [
         ("sqrt", vec![0.0]),
@@ -69,116 +65,153 @@ fn math_fixture_headers_and_counts() {
                 && case["undefined_derivative"] == true));
         }
     }
-    for route in ["x", "o"] {
-        let bytes = std::fs::read(root.join(format!("tests/fixtures/math_{route}.jsonl"))).unwrap();
-        assert!(bytes.len() < 4 * 1024 * 1024);
-        let text = String::from_utf8(bytes).unwrap();
-        let mut lines = text.lines();
-        let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
-        assert_eq!(header["generator"], format!("gen_route_{route}_math.py"));
-        assert_eq!(header["version"], "3");
-        let (backend, precision) = if route == "x" {
-            ("uncertainties 3.2.4", "binary64")
-        } else {
-            ("mpmath 1.3.0", "50 decimal digits")
-        };
-        assert_eq!(header["backend"], backend);
-        assert_eq!(header["precision"], precision);
-        let date = header["date"].as_str().unwrap();
-        let date: Vec<_> = date.split('-').map(|x| x.parse::<u32>().unwrap()).collect();
-        assert_eq!(date.len(), 3);
-        assert!(date[0] > 0 && (1..=12).contains(&date[1]) && (1..=31).contains(&date[2]));
-        tolerance(&header["tolerance_rel"]);
-        for (function, value) in header["tolerance_rel_by_function"].as_object().unwrap() {
-            assert!(FUNCTIONS.contains(&function.as_str()));
-            tolerance(value);
-            if route == "x" {
-                assert!(value.as_f64().unwrap() <= 1e-9);
-            }
-            assert!(value.as_f64().unwrap() > header["tolerance_rel"].as_f64().unwrap());
-        }
+}
+
+fn check_header(header: &Value, route: &str) {
+    let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
+    assert_eq!(header["generator"], format!("gen_route_{route}_math.py"));
+    assert_eq!(header["version"], "3");
+    let (backend, precision) = if route == "x" {
+        ("uncertainties 3.2.4", "binary64")
+    } else {
+        ("mpmath 1.3.0", "50 decimal digits")
+    };
+    assert_eq!(header["backend"], backend);
+    assert_eq!(header["precision"], precision);
+    let date = header["date"].as_str().unwrap();
+    let date: Vec<_> = date.split('-').map(|x| x.parse::<u32>().unwrap()).collect();
+    assert_eq!(date.len(), 3);
+    assert!(date[0] > 0 && (1..=12).contains(&date[1]) && (1..=31).contains(&date[2]));
+    tolerance(&header["tolerance_rel"]);
+    for (function, value) in header["tolerance_rel_by_function"].as_object().unwrap() {
+        assert!(FUNCTIONS.contains(&function.as_str()));
+        tolerance(value);
         if route == "x" {
+            assert!(value.as_f64().unwrap() <= 1e-9);
+        }
+        assert!(value.as_f64().unwrap() > header["tolerance_rel"].as_f64().unwrap());
+    }
+    if route == "x" {
+        assert_eq!(
+            header["comparison"],
+            "abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0"
+        );
+    }
+}
+
+type Counts<'a> = BTreeMap<&'a str, usize>;
+
+/// Route X: validates the skip map and counts the regular and the limited cases.
+fn check_skips<'a>(
+    case: &'a Value,
+    row: &Value,
+    regular: &mut Counts<'a>,
+    limited: &mut Counts<'a>,
+) {
+    let skips = row["x_skip"].as_object().expect("component skip map");
+    for (component, reason) in skips {
+        assert!(["std_dev", "d0", "d1"].contains(&component.as_str()));
+        assert!(
+            [
+                "tiny_value",
+                "saturated_zero",
+                "overflow_inf",
+                "numerical_derivative_near_pole",
+                "numerical_derivative",
+                "derivative_cancellation"
+            ]
+            .contains(&reason.as_str().unwrap())
+        );
+    }
+    if case["undefined_derivative"] == true {
+        assert!(skips.is_empty());
+    } else {
+        let function = case["function"].as_str().unwrap();
+        *regular.entry(function).or_insert(0) += 1;
+        if skips.values().any(|reason| {
+            [
+                "tiny_value",
+                "saturated_zero",
+                "overflow_inf",
+                "numerical_derivative_near_pole",
+            ]
+            .contains(&reason.as_str().unwrap())
+        }) {
+            *limited.entry(function).or_insert(0) += 1;
+        }
+    }
+}
+
+fn check_outcome(case: &Value, row: &Value, route: &str) {
+    let outcome = row[format!("{route}_outcome")].as_str().unwrap();
+    match outcome {
+        "values" => {
+            number(&row["nominal"]);
+            let std_dev = number(&row["std_dev"]);
+            assert!(std_dev.is_nan() || std_dev >= 0.0);
+            let derivatives = row["derivatives"].as_array().unwrap();
             assert_eq!(
-                header["comparison"],
-                "abs(O - X) / abs(X) when X != 0; abs(O - X) when X == 0"
+                derivatives.len(),
+                case["nominals"].as_array().unwrap().len()
+            );
+            for derivative in derivatives {
+                number(derivative);
+            }
+        }
+        "raises" => {
+            assert!(
+                ["ValueError", "ZeroDivisionError", "OverflowError"]
+                    .contains(&row["exception"].as_str().unwrap())
             );
         }
-        let mut regular = BTreeMap::new();
-        let mut limited = BTreeMap::new();
-        let rows: Vec<Value> = lines
-            .map(|line| serde_json::from_str(line).unwrap())
-            .collect();
-        assert_eq!(rows.len(), cases.len());
-        for (case, row) in cases.iter().zip(rows) {
-            assert_eq!(row["id"], case["id"]);
-            assert_eq!(row["function"], case["function"]);
-            if route == "x" {
-                let skips = row["x_skip"].as_object().expect("component skip map");
-                for (component, reason) in skips {
-                    assert!(["std_dev", "d0", "d1"].contains(&component.as_str()));
-                    assert!(
-                        [
-                            "tiny_value",
-                            "saturated_zero",
-                            "overflow_inf",
-                            "numerical_derivative_near_pole",
-                            "numerical_derivative",
-                            "derivative_cancellation"
-                        ]
-                        .contains(&reason.as_str().unwrap())
-                    );
-                }
-                if case["undefined_derivative"] == true {
-                    assert!(skips.is_empty());
-                } else {
-                    let function = case["function"].as_str().unwrap();
-                    *regular.entry(function).or_insert(0) += 1;
-                    if skips.values().any(|reason| {
-                        [
-                            "tiny_value",
-                            "saturated_zero",
-                            "overflow_inf",
-                            "numerical_derivative_near_pole",
-                        ]
-                        .contains(&reason.as_str().unwrap())
-                    }) {
-                        *limited.entry(function).or_insert(0) += 1;
-                    }
-                }
-            }
-            let outcome = row[format!("{route}_outcome")].as_str().unwrap();
-            match outcome {
-                "values" => {
-                    number(&row["nominal"]);
-                    let std_dev = number(&row["std_dev"]);
-                    assert!(std_dev.is_nan() || std_dev >= 0.0);
-                    let derivatives = row["derivatives"].as_array().unwrap();
-                    assert_eq!(
-                        derivatives.len(),
-                        case["nominals"].as_array().unwrap().len()
-                    );
-                    for derivative in derivatives {
-                        number(derivative);
-                    }
-                }
-                "raises" => {
-                    assert!(
-                        ["ValueError", "ZeroDivisionError", "OverflowError"]
-                            .contains(&row["exception"].as_str().unwrap())
-                    );
-                }
-                "undefined_derivative" | "nonfinite_nominal" => {
-                    assert_eq!(route, "o");
-                    assert_eq!(case["undefined_derivative"], true);
-                    let nominal = number(&row["nominal"]);
-                    assert_eq!(nominal.is_finite(), outcome == "undefined_derivative");
-                }
-                _ => panic!("unexpected outcome {outcome}"),
-            }
+        "undefined_derivative" | "nonfinite_nominal" => {
+            assert_eq!(route, "o");
+            assert_eq!(case["undefined_derivative"], true);
+            let nominal = number(&row["nominal"]);
+            assert_eq!(nominal.is_finite(), outcome == "undefined_derivative");
         }
-        for (function, count) in limited {
-            assert!(count * 10 <= regular[function], "{function}");
+        _ => panic!("unexpected outcome {outcome}"),
+    }
+}
+
+fn check_route(root: &std::path::Path, cases: &[Value], route: &str) {
+    let bytes = std::fs::read(root.join(format!("tests/fixtures/math_{route}.jsonl"))).unwrap();
+    assert!(bytes.len() < 4 * 1024 * 1024);
+    let text = String::from_utf8(bytes).unwrap();
+    let mut lines = text.lines();
+    let header: Value = serde_json::from_str(lines.next().unwrap()).unwrap();
+    check_header(&header, route);
+    let mut regular = BTreeMap::new();
+    let mut limited = BTreeMap::new();
+    let rows: Vec<Value> = lines
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(rows.len(), cases.len());
+    for (case, row) in cases.iter().zip(rows) {
+        assert_eq!(row["id"], case["id"]);
+        assert_eq!(row["function"], case["function"]);
+        if route == "x" {
+            check_skips(case, &row, &mut regular, &mut limited);
         }
+        check_outcome(case, &row, route);
+    }
+    for (function, count) in limited {
+        assert!(count * 10 <= regular[function], "{function}");
+    }
+}
+
+#[test]
+fn math_fixture_headers_and_counts() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let source: Value = serde_json::from_str(
+        &std::fs::read_to_string(root.join("tools/oracle/cases_math.json")).unwrap(),
+    )
+    .unwrap();
+    let cases = source["cases"].as_array().unwrap();
+    check_case_counts(cases);
+    check_endpoint_cases(cases);
+    for route in ["x", "o"] {
+        check_route(root, cases, route);
     }
 }
 
