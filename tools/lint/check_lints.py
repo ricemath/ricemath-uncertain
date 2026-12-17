@@ -315,17 +315,22 @@ class Checker:
                 )
                 continue
             pairs.update((name, code) for code in codes)
-        executable = shutil.which("ruff")
-        if executable and self.python_files:
+        if shutil.which("ruff") and self.python_files:
+            # A literal command: ruff walks the same two trees that sources() collects from.
             result = subprocess.run(
                 [
-                    executable,
+                    "/usr/bin/env",
+                    "ruff",
                     "check",
                     "--config",
                     "tools/lint/ruff.toml",
                     "--output-format",
                     "json",
-                    *sorted(self.python_files),
+                    "--no-respect-gitignore",
+                    "--extend-exclude",
+                    "**/vendor/generated",
+                    "tools",
+                    "tests",
                 ],
                 cwd=self.root,
                 capture_output=True,
