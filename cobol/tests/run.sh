@@ -13,7 +13,7 @@ for test in direct replay; do
   cobc -x -free -static -I cobol/copybooks -o "$out/$test-static" "cobol/tests/$test.cob" \
     target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm
   # Shared library: calls are resolved when the program runs.
-  cobc -x -free -I cobol/copybooks -o "$out/$test-shared" "cobol/tests/$test.cob" \
+  cobc -x -free -fstatic-call -I cobol/copybooks -o "$out/$test-shared" "cobol/tests/$test.cob" \
     -L target/release -lricemath_uncertain_capi
 done
 "$out/direct-static"
