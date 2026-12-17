@@ -129,13 +129,13 @@ pub fn monte_carlo(
         for zi in &mut z {
             *zi = rng.normal();
         }
-        for ((xi, input), lrow) in x.iter_mut().zip(inputs).zip(&lower) {
-            let offset: f64 = lrow.iter().zip(&z).map(|(l, z)| l * z).sum();
+        for (i, ((xi, input), lrow)) in x.iter_mut().zip(inputs).zip(&lower).enumerate() {
+            let offset: f64 = lrow.iter().take(i + 1).zip(&z).map(|(l, z)| l * z).sum();
             *xi = input.nominal() + offset;
         }
         ys.push(f(&x));
     }
-    let m = samples as f64;
+    let m = u64_to_f64(u64::try_from(samples).unwrap_or(u64::MAX));
     result.mean = ys.iter().sum::<f64>() / m;
     let squares: f64 = ys
         .iter()
@@ -143,9 +143,17 @@ pub fn monte_carlo(
         .sum();
     result.std_dev = crate::math::sqrt(squares / (m - 1.0));
     ys.sort_unstable_by(f64::total_cmp);
-    result.low = ys[rank(samples, 25)];
-    result.high = ys[rank(samples, 975)];
+    result.low = ys.get(rank(samples, 25)).copied().unwrap_or(f64::NAN);
+    result.high = ys.get(rank(samples, 975)).copied().unwrap_or(f64::NAN);
     result
+}
+
+/// Correctly rounded `u64` to `f64`, the same bits as an `as` cast: the high half is exact
+/// and the final addition is the only rounding.
+fn u64_to_f64(value: u64) -> f64 {
+    let high = u32::try_from(value >> 32).unwrap_or(u32::MAX);
+    let low = u32::try_from(value & 0xFFFF_FFFF).unwrap_or(u32::MAX);
+    f64::from(high) * 4_294_967_296.0 + f64::from(low)
 }
 
 /// Zero-based index of the sample of rank `ceil(per_mille / 1000 * samples)`.
@@ -191,7 +199,7 @@ impl Rng {
 
     /// Uniform in (0, 1], so the logarithm of Box-Muller is finite.
     fn uniform(&mut self) -> f64 {
-        ((self.next_u64() >> 11) + 1) as f64 / (1u64 << 53) as f64
+        u64_to_f64((self.next_u64() >> 11) + 1) / u64_to_f64(1u64 << 53)
     }
 
     fn normal(&mut self) -> f64 {
