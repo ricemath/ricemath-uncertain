@@ -13,7 +13,7 @@ const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'cla
   'cppcheck', 'node', 'tsc', 'ruff', 'cc', 'c++', 'go', 'gofumpt', 'goimports',
   'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort',
   'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname',
-  'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove'];
+  'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove', 'cobc'];
 const grep = '/usr/bin/grep';
 
 function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false }) {
@@ -364,7 +364,7 @@ const providers = {
   perl: 'perl', podchecker: 'perl', prove: 'perl', perlcritic: 'libperl-critic-perl',
   perltidy: 'Perl::Tidy@20260826', cpanm: 'cpanminus',
   tsc: 'typescript@5.9.3', eslint: 'eslint@9.39.5', prettier: 'prettier@3.10.1',
-  ruff: 'ruff==0.17.6', maturin: 'maturin==1.16.0',
+  ruff: 'ruff==0.17.6', maturin: 'maturin==1.16.0', cobc: 'gnucobol3',
   mh_style: 'miss_hit==0.9.44', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44',
   octave: 'octave', mkoctfile: 'liboctave-dev',
   'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',

@@ -6,7 +6,7 @@ sudo apt-get install -y --no-install-recommends \
   build-essential clang-tidy cppcheck gcc-aarch64-linux-gnu qemu-user \
   python3-dev python3-pip python3-venv perl libperl-critic-perl \
   libtest2-suite-perl cpanminus octave liboctave-dev \
-  gcc-mingw-w64-x86-64 wine wine64 gfortran
+  gcc-mingw-w64-x86-64 wine wine64 gnucobol3 gfortran
 # fpm (Fortran package manager) release binary; the gate finds it in $HOME/.local/rlang/bin.
 mkdir -p "$HOME/.local/rlang/bin"
 curl -fsSL -o "$HOME/.local/rlang/bin/fpm" https://github.com/fortran-lang/fpm/releases/download/v0.12.0/fpm-0.12.0-linux-x86_64

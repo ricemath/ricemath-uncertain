@@ -25,6 +25,7 @@ _LANGS = (
     ("PHP (under construction)", UC + "#php"),
     ("Swift (under construction)", UC + "#swift"),
     ("Visual Basic (under construction)", UC + "#vb"),
+    ("COBOL", "cobol/README.md"),
 )
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in _LANGS)
 FOOTER = (
@@ -49,7 +50,8 @@ BANNED = (
     "not yet published",
     "names no overlap",
 )
-PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md")
+PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md",
+         "cobol/README.md")
 PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULTILINE)
 
 
