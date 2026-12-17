@@ -1,17 +1,11 @@
 //! Replay all oracle cases through the exported C boundary and the core.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::indexing_slicing,
-    clippy::items_after_statements,
-    clippy::panic,
-    clippy::undocumented_unsafe_blocks,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_uncertain::{Uncertain, correlated_values, covariance_matrix};
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 use std::collections::BTreeSet;
+
+type Outcome<T> = Result<T, Box<dyn core::error::Error + Send + Sync>>;
+type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
 
 struct Handle(*mut RmUncertain);
 impl Drop for Handle {
@@ -28,18 +22,18 @@ macro_rules! call {
         out
     }};
 }
-fn parameters(case: &Value) -> (Vec<f64>, Vec<Vec<f64>>) {
-    (
-        serde_json::from_value(case["nominals"].clone()).unwrap(),
-        serde_json::from_value(case["covariance"].clone()).unwrap(),
-    )
+fn parameters(case: &Value) -> Outcome<(Vec<f64>, Vec<Vec<f64>>)> {
+    Ok((
+        serde_json::from_value(case["nominals"].clone())?,
+        serde_json::from_value(case["covariance"].clone())?,
+    ))
 }
 
 fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
     let matrix: Vec<_> = covariance.iter().flatten().copied().collect();
     let mut out = vec![core::ptr::null_mut(); nominals.len()];
-    // SAFETY: input arrays have n and n*n entries; out has n writable slots.
     assert_eq!(
+        // SAFETY: input arrays have n and n*n entries; out has n writable slots.
         unsafe {
             rm_uncertain_correlated_values(
                 nominals.as_ptr(),
@@ -55,17 +49,17 @@ fn c_inputs(nominals: &[f64], covariance: &[Vec<f64>]) -> Vec<Handle> {
 fn same_bits(a: f64, b: f64) -> bool {
     a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
 }
-fn evaluate_c(node: &Value, inputs: &[Handle]) -> Handle {
+fn evaluate_c(node: &Value, inputs: &[Handle]) -> Outcome<Handle> {
     if let Some(i) = node["input"].as_u64() {
-        return Handle(call!(rm_uncertain_clone(inputs[i as usize].0)));
+        let input = inputs.get(usize::try_from(i)?).ok_or("input index")?;
+        return Ok(Handle(call!(rm_uncertain_clone(input.0))));
     }
     if let Some(value) = node["constant"].as_f64() {
-        return Handle(call!(rm_uncertain_exact(value)));
+        return Ok(Handle(call!(rm_uncertain_exact(value))));
     }
-    let args = node["args"].as_array().unwrap();
-    let left = evaluate_c(&args[0], inputs);
-    let op = node["op"].as_str().unwrap();
-    type Unary = unsafe extern "C" fn(*const RmUncertain, *mut *mut RmUncertain) -> i32;
+    let args = node["args"].as_array().ok_or("arguments")?;
+    let left = evaluate_c(args.first().ok_or("first argument")?, inputs)?;
+    let op = node["op"].as_str().ok_or("operation name")?;
     let unary: Option<Unary> = match op {
         "neg" => Some(rm_uncertain_neg),
         "exp" => Some(rm_uncertain_exp),
@@ -96,11 +90,12 @@ fn evaluate_c(node: &Value, inputs: &[Handle]) -> Handle {
         _ => None,
     };
     if let Some(function) = unary {
-        return Handle(call!(function(left.0)));
+        return Ok(Handle(call!(function(left.0))));
     }
-    let right = evaluate_c(&args[1], inputs);
+    let second = args.get(1).ok_or("second argument")?;
+    let right = evaluate_c(second, inputs)?;
     let scalar = call!(rm_uncertain_nominal(right.0));
-    Handle(match op {
+    Ok(Handle(match op {
         "add" => call!(rm_uncertain_add(left.0, right.0)),
         "sub" => call!(rm_uncertain_sub(left.0, right.0)),
         "mul" => call!(rm_uncertain_mul(left.0, right.0)),
@@ -109,74 +104,94 @@ fn evaluate_c(node: &Value, inputs: &[Handle]) -> Handle {
         "powf" => call!(rm_uncertain_powf(left.0, scalar)),
         "powi" => call!(rm_uncertain_powi(
             left.0,
-            args[1]["constant"].as_i64().unwrap().try_into().unwrap()
+            second["constant"]
+                .as_i64()
+                .ok_or("integer exponent")?
+                .try_into()?
         )),
         "pow" => call!(rm_uncertain_pow(left.0, right.0)),
         "atan2" => call!(rm_uncertain_atan2(left.0, right.0)),
         "hypot" => call!(rm_uncertain_hypot(left.0, right.0)),
-        _ => panic!("unknown operation {op}"),
-    })
+        _ => return Err(format!("unknown operation {op}").into()),
+    }))
 }
 
-fn evaluate_core(node: &Value, inputs: &[Uncertain], seen: &mut BTreeSet<String>) -> Uncertain {
+fn evaluate_core(
+    node: &Value,
+    inputs: &[Uncertain],
+    seen: &mut BTreeSet<String>,
+) -> Outcome<Uncertain> {
     if let Some(i) = node["input"].as_u64() {
         seen.insert("input".into());
-        return inputs[i as usize].clone();
+        let input = inputs.get(usize::try_from(i)?);
+        return Ok(input.ok_or("input index")?.clone());
     }
     if let Some(value) = node["constant"].as_f64() {
         seen.insert("constant".into());
-        return Uncertain::exact(value);
+        return Ok(Uncertain::exact(value));
     }
-    let args = node["args"].as_array().unwrap();
-    let left = evaluate_core(&args[0], inputs, seen);
-    let op = node["op"].as_str().unwrap();
+    let args = node["args"].as_array().ok_or("arguments")?;
+    let left = evaluate_core(args.first().ok_or("first argument")?, inputs, seen)?;
+    let op = node["op"].as_str().ok_or("operation name")?;
     seen.insert(op.into());
-    match op {
-        "neg" => return -left,
-        "exp" => return left.exp(),
-        "exp2" => return left.exp2(),
-        "exp_m1" => return left.exp_m1(),
-        "ln" => return left.ln(),
-        "ln_1p" => return left.ln_1p(),
-        "log10" => return left.log10(),
-        "log2" => return left.log2(),
-        "sqrt" => return left.sqrt(),
-        "cbrt" => return left.cbrt(),
-        "sin" => return left.sin(),
-        "cos" => return left.cos(),
-        "tan" => return left.tan(),
-        "asin" => return left.asin(),
-        "acos" => return left.acos(),
-        "atan" => return left.atan(),
-        "sinh" => return left.sinh(),
-        "cosh" => return left.cosh(),
-        "tanh" => return left.tanh(),
-        "asinh" => return left.asinh(),
-        "acosh" => return left.acosh(),
-        "atanh" => return left.atanh(),
-        "abs" => return left.abs(),
-        "erf" => return ricemath_uncertain::erf(&left),
-        "erfc" => return ricemath_uncertain::erfc(&left),
-        "gamma" => return ricemath_uncertain::gamma(&left),
-        _ => {}
+    if let Some(value) = unary_core(op, &left) {
+        return Ok(value);
     }
-    let right = evaluate_core(&args[1], inputs, seen);
-    match op {
+    let second = args.get(1).ok_or("second argument")?;
+    let right = evaluate_core(second, inputs, seen)?;
+    Ok(match op {
         "add" => left + right,
         "sub" => left - right,
         "mul" => left * right,
         "div" => left / right,
         "log" => left.log(right.nominal()),
-        "powi" => left.powi(args[1]["constant"].as_i64().unwrap().try_into().unwrap()),
+        "powi" => left.powi(
+            second["constant"]
+                .as_i64()
+                .ok_or("integer exponent")?
+                .try_into()?,
+        ),
         "powf" => left.powf(right.nominal()),
         "pow" => left.pow(&right),
         "atan2" => left.atan2(&right),
         "hypot" => left.hypot(&right),
-        _ => panic!("unknown operation {op}"),
-    }
+        _ => return Err(format!("unknown operation {op}").into()),
+    })
+}
+
+fn unary_core(op: &str, left: &Uncertain) -> Option<Uncertain> {
+    Some(match op {
+        "neg" => -left.clone(),
+        "exp" => left.exp(),
+        "exp2" => left.exp2(),
+        "exp_m1" => left.exp_m1(),
+        "ln" => left.ln(),
+        "ln_1p" => left.ln_1p(),
+        "log10" => left.log10(),
+        "log2" => left.log2(),
+        "sqrt" => left.sqrt(),
+        "cbrt" => left.cbrt(),
+        "sin" => left.sin(),
+        "cos" => left.cos(),
+        "tan" => left.tan(),
+        "asin" => left.asin(),
+        "acos" => left.acos(),
+        "atan" => left.atan(),
+        "sinh" => left.sinh(),
+        "cosh" => left.cosh(),
+        "tanh" => left.tanh(),
+        "asinh" => left.asinh(),
+        "acosh" => left.acosh(),
+        "atanh" => left.atanh(),
+        "abs" => left.abs(),
+        "erf" => ricemath_uncertain::erf(left),
+        "erfc" => ricemath_uncertain::erfc(left),
+        "gamma" => ricemath_uncertain::gamma(left),
+        _ => return None,
+    })
 }
 #[test]
-fn replay_all_cases_matches_core_bits() {
+fn replay_all_cases_matches_core_bits() -> Outcome<()> {
     let mut differences = Vec::new();
     let mut seen = BTreeSet::new();
     for (file, source) in [
@@ -193,11 +208,11 @@ fn replay_all_cases_matches_core_bits() {
         let cases = data["cases"].as_array().unwrap();
         assert!(!cases.is_empty(), "{file}");
         for case in cases {
-            let (nominals, covariance) = parameters(case);
+            let (nominals, covariance) = parameters(case)?;
             let inputs = correlated_values(&nominals, &covariance).unwrap();
             let c_inputs = c_inputs(&nominals, &covariance);
-            let expected = evaluate_core(&case["expression"], &inputs, &mut seen);
-            let actual = evaluate_c(&case["expression"], &c_inputs);
+            let expected = evaluate_core(&case["expression"], &inputs, &mut seen)?;
+            let actual = evaluate_c(&case["expression"], &c_inputs)?;
             let mut check = |quantity: String, actual, expected| {
                 if !same_bits(actual, expected) {
                     differences.push(format!(
@@ -224,14 +239,15 @@ fn replay_all_cases_matches_core_bits() {
                 .collect();
             let n = handles.len();
             let mut matrix = vec![0.0; n * n];
-            // SAFETY: handles are live; matrix contains n*n writable entries.
             assert_eq!(
+                // SAFETY: handles are live; matrix contains n*n writable entries.
                 unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), n, matrix.as_mut_ptr()) },
                 RM_UNCERTAIN_OK
             );
             for (i, row) in covariance_matrix(&core_values).iter().enumerate() {
                 for (j, &entry) in row.iter().enumerate() {
-                    check(format!("matrix[{i}][{j}]"), matrix[i * n + j], entry);
+                    let actual = *matrix.get(i * n + j).ok_or("matrix index")?;
+                    check(format!("matrix[{i}][{j}]"), actual, entry);
                 }
             }
             for (i, (c_input, input)) in c_inputs.iter().zip(&inputs).enumerate() {
@@ -248,4 +264,5 @@ fn replay_all_cases_matches_core_bits() {
         assert!(seen.contains(op), "operation has no replay case: {op}");
     }
     assert!(differences.is_empty(), "{}", differences.join("\n"));
+    Ok(())
 }

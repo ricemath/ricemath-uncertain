@@ -13,19 +13,10 @@
 //! |actual - expected| / |expected|, or |actual - expected| when expected is 0. Route X
 //! components named in `x_skip` are excluded and counted. U4 endpoints must give a NaN
 //! deviation; route O compares their nominal value.
-#![expect(
-    clippy::cast_possible_truncation,
-    clippy::expect_used,
-    clippy::float_cmp,
-    clippy::indexing_slicing,
-    clippy::panic,
-    clippy::print_stderr,
-    clippy::print_stdout,
-    clippy::unwrap_used,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
+use core::error::Error;
 use core::fmt::Write as _;
 use std::collections::BTreeMap;
+use std::io::Write as _;
 
 use ricemath_uncertain::{Uncertain, correlated_values, erf, erfc, gamma};
 use serde_json::Value;
@@ -33,6 +24,8 @@ use serde_json::Value;
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const FIXTURES: [&str; 2] = ["arith", "math"];
 const ROUTES: [&str; 2] = ["x", "o"];
+
+type Outcome<T> = Result<T, Box<dyn Error>>;
 
 /// Measurements of one function on one route.
 struct Stats {
@@ -58,18 +51,19 @@ impl Stats {
         }
     }
 
-    fn check(&mut self, actual: f64, expected: &Value, case: u64) {
-        let expected: f64 = expected.as_str().unwrap().parse().unwrap();
+    fn check(&mut self, actual: f64, expected: &Value, case: u64) -> Outcome<()> {
+        let expected: f64 = expected.as_str().ok_or("expected string")?.parse()?;
         if !expected.is_finite() {
             let same = if expected.is_nan() {
                 actual.is_nan()
             } else {
-                actual == expected
+                // Only infinities reach here, where equal values have equal bits.
+                actual.to_bits() == expected.to_bits()
             };
             if !same {
                 self.failures += 1;
             }
-            return;
+            return Ok(());
         }
         let scale = if expected == 0.0 { 1.0 } else { expected.abs() };
         let error = (actual - expected).abs() / scale;
@@ -80,27 +74,37 @@ impl Stats {
             self.max = error;
             self.worst = Some(case);
         }
+        Ok(())
     }
 }
 
 type Report = BTreeMap<(&'static str, String, &'static str), Stats>;
 
-fn read_json(path: &str) -> Value {
-    let text = std::fs::read_to_string(format!("{ROOT}/{path}")).expect("committed file");
-    serde_json::from_str(&text).unwrap()
+fn read_json(path: &str) -> Outcome<Value> {
+    let text = std::fs::read_to_string(format!("{ROOT}/{path}"))?;
+    Ok(serde_json::from_str(&text)?)
 }
 
-fn read_fixture(fixture: &str, route: &str) -> (Value, Vec<Value>) {
+fn read_fixture(fixture: &str, route: &str) -> Outcome<(Value, Vec<Value>)> {
     let path = format!("{ROOT}/tests/fixtures/{fixture}_{route}.jsonl");
-    let text = std::fs::read_to_string(path).expect("committed oracle fixture");
-    let mut lines = text.lines().map(|line| serde_json::from_str(line).unwrap());
-    let header = lines.next().expect("fixture header");
-    (header, lines.collect())
+    let text = std::fs::read_to_string(path)?;
+    let mut lines = text.lines().map(serde_json::from_str::<Value>);
+    let header = lines.next().ok_or("fixture header")??;
+    Ok((header, lines.collect::<Result<_, _>>()?))
 }
 
-fn floats(value: &Value) -> Vec<f64> {
-    let values = value.as_array().unwrap().iter();
-    values.map(|v| v.as_f64().unwrap()).collect()
+fn array(value: &Value) -> Outcome<&[Value]> {
+    Ok(value.as_array().ok_or("expected array")?)
+}
+
+fn integer(value: &Value) -> Outcome<u64> {
+    Ok(value.as_u64().ok_or("expected unsigned integer")?)
+}
+
+fn floats(value: &Value) -> Outcome<Vec<f64>> {
+    let values = array(value)?.iter();
+    let floats = values.map(|v| v.as_f64().ok_or("expected number"));
+    Ok(floats.collect::<Result<_, _>>()?)
 }
 
 fn unary(op: &str, a: &Uncertain) -> Option<Uncertain> {
@@ -135,130 +139,144 @@ fn unary(op: &str, a: &Uncertain) -> Option<Uncertain> {
     })
 }
 
-fn evaluate(node: &Value, inputs: &[Uncertain]) -> Uncertain {
+fn evaluate(node: &Value, inputs: &[Uncertain]) -> Outcome<Uncertain> {
     if let Some(index) = node["input"].as_u64() {
-        return inputs[index as usize].clone();
+        let input = inputs.get(usize::try_from(index)?);
+        return Ok(input.ok_or("input index out of range")?.clone());
     }
     if let Some(constant) = node["constant"].as_f64() {
-        return Uncertain::exact(constant);
+        return Ok(Uncertain::exact(constant));
     }
-    let args = node["args"].as_array().unwrap();
-    let op = node["op"].as_str().unwrap();
-    let a = evaluate(&args[0], inputs);
+    let args = array(&node["args"])?;
+    let op = node["op"].as_str().ok_or("operation name")?;
+    let a = evaluate(args.first().ok_or("first argument")?, inputs)?;
     if let Some(value) = unary(op, &a) {
-        return value;
+        return Ok(value);
     }
-    let b = evaluate(&args[1], inputs);
-    match op {
+    let second = args.get(1).ok_or("second argument")?;
+    let b = evaluate(second, inputs)?;
+    Ok(match op {
         "add" => a + b,
         "sub" => a - b,
         "mul" => a * b,
         "div" => a / b,
         "log" => a.log(b.nominal()),
-        "powi" => a.powi(args[1]["constant"].as_i64().unwrap().try_into().unwrap()),
+        "powi" => a.powi(
+            second["constant"]
+                .as_i64()
+                .ok_or("integer exponent")?
+                .try_into()?,
+        ),
         "powf" => a.powf(b.nominal()),
         "pow" => a.pow(&b),
         "atan2" => a.atan2(&b),
         "hypot" => a.hypot(&b),
-        op => panic!("unknown operation {op}"),
-    }
+        op => return Err(format!("unknown operation {op}").into()),
+    })
 }
 
 /// The nominal inputs of a case and its result for inputs with the case covariance.
-fn correlated_result(case: &Value) -> (Vec<f64>, Uncertain) {
-    let nominals = floats(&case["nominals"]);
-    let rows = case["covariance"].as_array().unwrap().iter();
-    let covariance: Vec<_> = rows.map(floats).collect();
-    let inputs = correlated_values(&nominals, &covariance).unwrap();
-    let value = evaluate(&case["expression"], &inputs);
-    (nominals, value)
+fn correlated_result(case: &Value) -> Outcome<(Vec<f64>, Uncertain)> {
+    let nominals = floats(&case["nominals"])?;
+    let rows = array(&case["covariance"])?.iter();
+    let covariance = rows.map(floats).collect::<Outcome<Vec<_>>>()?;
+    let inputs = correlated_values(&nominals, &covariance)
+        .map_err(|error| format!("correlated inputs: {error:?}"))?;
+    let value = evaluate(&case["expression"], &inputs)?;
+    Ok((nominals, value))
 }
 
 /// Compares one regular case (not a U4 endpoint) on all its components.
-fn compare(stats: &mut Stats, case: &Value, row: &Value, x_route: bool) {
-    let id = case["id"].as_u64().unwrap();
+fn compare(stats: &mut Stats, case: &Value, row: &Value, x_route: bool) -> Outcome<()> {
+    let id = integer(&case["id"])?;
     let skip = |name: &str| x_route && row["x_skip"].get(name).is_some();
-    let (nominals, value) = correlated_result(case);
-    stats.check(value.nominal(), &row["nominal"], id);
+    let (nominals, value) = correlated_result(case)?;
+    stats.check(value.nominal(), &row["nominal"], id)?;
     if skip("std_dev") {
         stats.skipped += 1;
     } else {
-        stats.check(value.std_dev(), &row["std_dev"], id);
+        stats.check(value.std_dev(), &row["std_dev"], id)?;
     }
     let independent: Vec<_> = nominals
         .iter()
-        .map(|&v| Uncertain::new(v, 1.0).unwrap())
-        .collect();
-    let partials = evaluate(&case["expression"], &independent);
+        .map(|&v| Uncertain::new(v, 1.0).map_err(|e| format!("unit input: {e:?}")))
+        .collect::<Result<_, _>>()?;
+    let partials = evaluate(&case["expression"], &independent)?;
     let derivatives: Vec<_> = partials.derivatives().collect();
-    let expected = row["derivatives"].as_array().unwrap();
+    let expected = array(&row["derivatives"])?;
     for (index, (input, expected)) in independent.iter().zip(expected).enumerate() {
         if skip(&format!("d{index}")) {
             stats.skipped += 1;
             continue;
         }
-        let key = input.derivatives().next().unwrap().0;
+        let key = input.derivatives().next().ok_or("input derivative")?.0;
         let actual = derivatives
             .iter()
             .find(|(k, _)| *k == key)
             .map_or(0.0, |(_, d)| *d);
-        stats.check(actual, expected, id);
+        stats.check(actual, expected, id)?;
     }
+    Ok(())
 }
 
-fn replay(fixture: &'static str, route: &'static str, report: &mut Report) {
-    let cases = read_json(&format!("tools/oracle/cases_{fixture}.json"));
-    let cases = cases["cases"].as_array().unwrap();
-    let (header, rows) = read_fixture(fixture, route);
+fn replay(fixture: &'static str, route: &'static str, report: &mut Report) -> Outcome<()> {
+    let cases = read_json(&format!("tools/oracle/cases_{fixture}.json"))?;
+    let cases = array(cases.get("cases").ok_or("cases")?)?;
+    let (header, rows) = read_fixture(fixture, route)?;
     assert_eq!(cases.len(), rows.len(), "{fixture} {route}: row count");
     for (case, row) in cases.iter().zip(&rows) {
         assert_eq!(case["id"], row["id"]);
         let function = case["function"]
             .as_str()
-            .or_else(|| case["expression"]["op"].as_str())
-            .unwrap()
+            .or_else(|| case.get("expression").and_then(|e| e.get("op")?.as_str()))
+            .ok_or("function name")?
             .to_owned();
-        let tolerance = header["tolerance_rel_by_function"][&function]
-            .as_f64()
-            .unwrap_or_else(|| header["tolerance_rel"].as_f64().unwrap());
+        let tolerance = header
+            .get("tolerance_rel_by_function")
+            .and_then(|t| t.get(&function)?.as_f64())
+            .or_else(|| header.get("tolerance_rel").and_then(Value::as_f64))
+            .ok_or("tolerance")?;
         let stats = report
             .entry((fixture, function, route))
             .or_insert_with(|| Stats::new(tolerance));
         stats.cases += 1;
         if case["undefined_derivative"] != true {
-            compare(stats, case, row, route == "x");
+            compare(stats, case, row, route == "x")?;
             continue;
         }
         stats.endpoints += 1;
-        let (_, value) = correlated_result(case);
+        let (_, value) = correlated_result(case)?;
         if !value.std_dev().is_nan() {
             stats.failures += 1;
         }
         if route == "o" {
-            stats.check(
-                value.nominal(),
-                &row["nominal"],
-                case["id"].as_u64().unwrap(),
-            );
+            stats.check(value.nominal(), &row["nominal"], integer(&case["id"])?)?;
         }
     }
+    Ok(())
 }
 
 fn worst(case: Option<u64>) -> String {
     case.map_or_else(|| "null".to_owned(), |id| id.to_string())
 }
 
-fn render(report: &Report) -> String {
+fn render(report: &Report) -> Outcome<String> {
     let mut out = String::new();
     let w = &mut out;
-    writeln!(w, "{{").unwrap();
-    writeln!(w, "  \"generator\": \"examples/validation_report.rs\",").unwrap();
+    writeln!(w, "{{")?;
+    writeln!(w, "  \"generator\": \"examples/validation_report.rs\",")?;
     let version = ricemath_uncertain::VERSION;
-    writeln!(w, "  \"crate_version\": \"{version}\",").unwrap();
-    writeln!(w, "  \"type\": \"Uncertain (f64, feature alloc)\",").unwrap();
-    writeln!(w, "  \"routes\": {{\"x\": \"uncertainties 3.2.4, binary64\", \"o\": \"mpmath 1.3.0, 50 decimal digits\"}},").unwrap();
-    writeln!(w, "  \"error\": \"abs(actual - expected) / abs(expected); abs(actual - expected) when expected is 0; largest over nominal, std_dev and derivatives\",").unwrap();
-    writeln!(w, "  \"summary\": [").unwrap();
+    writeln!(w, "  \"crate_version\": \"{version}\",")?;
+    writeln!(w, "  \"type\": \"Uncertain (f64, feature alloc)\",")?;
+    writeln!(
+        w,
+        "  \"routes\": {{\"x\": \"uncertainties 3.2.4, binary64\", \"o\": \"mpmath 1.3.0, 50 decimal digits\"}},"
+    )?;
+    writeln!(
+        w,
+        "  \"error\": \"abs(actual - expected) / abs(expected); abs(actual - expected) when expected is 0; largest over nominal, std_dev and derivatives\","
+    )?;
+    writeln!(w, "  \"summary\": [")?;
     let mut lines = Vec::new();
     for fixture in FIXTURES {
         for route in ROUTES {
@@ -282,9 +300,9 @@ fn render(report: &Report) -> String {
             ));
         }
     }
-    writeln!(w, "{}", lines.join(",\n")).unwrap();
-    writeln!(w, "  ],").unwrap();
-    writeln!(w, "  \"functions\": [").unwrap();
+    writeln!(w, "{}", lines.join(",\n"))?;
+    writeln!(w, "  ],")?;
+    writeln!(w, "  \"functions\": [")?;
     let lines: Vec<_> = report
         .iter()
         .map(|((fixture, function, route), s)| {
@@ -299,34 +317,36 @@ fn render(report: &Report) -> String {
             )
         })
         .collect();
-    writeln!(w, "{}", lines.join(",\n")).unwrap();
-    writeln!(w, "  ]").unwrap();
-    writeln!(w, "}}").unwrap();
-    out
+    writeln!(w, "{}", lines.join(",\n"))?;
+    writeln!(w, "  ]")?;
+    writeln!(w, "}}")?;
+    Ok(out)
 }
 
-fn main() {
+fn main() -> Outcome<()> {
     let mut report = Report::new();
     for fixture in FIXTURES {
         for route in ROUTES {
-            replay(fixture, route, &mut report);
+            replay(fixture, route, &mut report)?;
         }
     }
-    let text = render(&report);
+    let text = render(&report)?;
     match std::env::args().nth(1) {
-        Some(path) => std::fs::write(&path, &text).expect("write the report"),
-        None => print!("{text}"),
+        Some(path) => std::fs::write(&path, &text)?,
+        None => std::io::stdout().write_all(text.as_bytes())?,
     }
     let failures: usize = report.values().map(|s| s.failures).sum();
     if failures > 0 {
         for ((fixture, function, route), s) in &report {
             if s.failures > 0 {
-                eprintln!(
+                writeln!(
+                    std::io::stderr(),
                     "{fixture} {function} route {route}: {} failures",
                     s.failures
-                );
+                )?;
             }
         }
         std::process::exit(1);
     }
+    Ok(())
 }

@@ -1,9 +1,4 @@
 //! Exact boundary regressions for fixed-size and allocated uncertainty values.
-#![expect(
-    clippy::cast_precision_loss,
-    trivial_numeric_casts,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 use ricemath_uncertain::UncertainN;
 
 macro_rules! fixed_boundaries {
@@ -22,7 +17,7 @@ macro_rules! fixed_boundaries {
             assert!(U::correlated([0.0; 2], [[<$t>::INFINITY, 0.0], [0.0, 1.0]]).is_none());
             // One nonzero independent component: normalized covariance is exactly one.
             let x = U::input(0, 1.0, 2.0).unwrap();
-            assert_eq!(x.correlation(&x).to_bits(), (1.0 as $t).to_bits());
+            assert_eq!(x.correlation(&x).to_bits(), <$t>::to_bits(1.0));
             // Undefined derivatives must survive an infinite norm in either order.
             let infinite = U::input(0, 1.0, <$t>::INFINITY).unwrap();
             let undefined = U::input(1, 0.0, 1.0).unwrap().sqrt();
@@ -34,11 +29,11 @@ macro_rules! fixed_boundaries {
             let independent = U::input(1, 2.0, 1.0).unwrap();
             assert_eq!(
                 undefined.covariance(&independent).to_bits(),
-                (0.0 as $t).to_bits()
+                <$t>::to_bits(0.0)
             );
             assert_eq!(
                 independent.covariance(&undefined).to_bits(),
-                (0.0 as $t).to_bits()
+                <$t>::to_bits(0.0)
             );
         }
     };
@@ -61,8 +56,8 @@ macro_rules! fixed_singular {
             {
                 assert_eq!(value.derivatives(), &expected);
             }
-            for i in 0..3 {
-                assert_eq!(values[i].nominal(), (i + 1) as $t);
+            for (i, (value, nominal)) in values.iter().zip([1.0, 2.0, 3.0]).enumerate() {
+                assert_eq!(value.nominal(), nominal);
                 for j in 0..3 {
                     assert_eq!(
                         values[i].covariance(&values[j]).to_bits(),
