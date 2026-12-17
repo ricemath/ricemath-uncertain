@@ -1,0 +1,5 @@
+# RM_ROOT is the repository root. The gate sets it. Build the C library first:
+#   cargo build --release --manifest-path capi/Cargo.toml
+RM_ROOT ?= $(abspath ../..)
+PKG_CPPFLAGS = -I$(RM_ROOT)/capi/include
+PKG_LIBS = $(RM_ROOT)/target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm
