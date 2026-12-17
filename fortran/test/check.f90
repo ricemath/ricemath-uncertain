@@ -1,9 +1,29 @@
+! Callback of the Monte Carlo test, outside the program so it needs no trampoline.
+module check_callbacks
+  use, intrinsic :: iso_c_binding
+  implicit none
+contains
+
+  function sum_fn(x, n, user_data) bind(C) result(r)
+  type(c_ptr), value :: x
+  integer(c_size_t), value :: n
+  type(c_ptr), value :: user_data
+  real(c_double) :: r
+  real(c_double), pointer :: xs(:)
+  call c_f_pointer(x, xs, [int(n)])
+  r = sum(xs)
+  if (c_associated(user_data)) r = r + 0.0_c_double
+end function sum_fn
+
+end module check_callbacks
+
 ! Tests of the Fortran binding: direct checks, error status, and a replay of the
 ! cases of the repository (file named by the environment variable RM_REPLAY).
 program check
   use, intrinsic :: iso_c_binding
   use, intrinsic :: ieee_arithmetic, only: ieee_is_nan
   use ricemath_uncertain
+  use check_callbacks, only: sum_fn
   implicit none
   integer :: failures = 0, checks = 0
 
@@ -184,16 +204,6 @@ contains
     st = rm_uncertain_correlated_values(nom, cov, 2_c_size_t, h)
     call expect(st == RM_NOT_POSITIVE_SEMIDEFINITE, "not positive semidefinite status")
   end subroutine test_correlated
-
-  function sum_fn(x, n, user_data) bind(C) result(r)
-    type(c_ptr), value :: x
-    integer(c_size_t), value :: n
-    type(c_ptr), value :: user_data
-    real(c_double) :: r
-    real(c_double), pointer :: xs(:)
-    call c_f_pointer(x, xs, [int(n)])
-    r = sum(xs)
-  end function sum_fn
 
   subroutine test_monte_carlo()
     type(c_ptr) :: h(2)
