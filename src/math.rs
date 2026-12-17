@@ -1,8 +1,4 @@
 //! Scalar libm boundary and analytic first derivatives, for `f32` and `f64`.
-#![expect(
-    clippy::cast_possible_truncation,
-    reason = "lint standard v1 baseline: refactory clears it"
-)]
 #![cfg_attr(
     test,
     expect(
