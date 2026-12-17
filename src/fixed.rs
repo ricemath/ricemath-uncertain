@@ -176,13 +176,13 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
         let mut lower = [[k::<T>(0.0); N]; N];
         for i in 0..N {
             for j in 0..=i {
-                if T::fabs(at2(cov, i, j) - at2(cov, j, i)) > tolerance {
+                if T::fabs(at2(&cov, i, j) - at2(&cov, j, i)) > tolerance {
                     return None;
                 }
                 let mut residual = if i == j {
-                    at2(cov, i, i)
+                    at2(&cov, i, i)
                 } else {
-                    k::<T>(0.5) * at2(cov, i, j) + k::<T>(0.5) * at2(cov, j, i)
+                    k::<T>(0.5) * at2(&cov, i, j) + k::<T>(0.5) * at2(&cov, j, i)
                 };
                 for (&left, &right) in row(&lower, i).iter().zip(row(&lower, j)).take(j) {
                     residual = residual - left * right;
