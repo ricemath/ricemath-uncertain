@@ -126,7 +126,7 @@ compare_row <- function(got, row, case, header, label) {
   if (is.null(tol)) {
     tol <- header[["tolerance_rel"]]
   }
-  names <- c("nominal", "std_dev", paste0("d", seq_len(length(got) - 2L) - 1L))
+  labels <- c("nominal", "std_dev", paste0("d", seq_len(length(got) - 2L) - 1L))
   want <- c(
     oracle_number(row$nominal), oracle_number(row$std_dev),
     vapply(row$derivatives, oracle_number, numeric(1))
@@ -136,17 +136,17 @@ compare_row <- function(got, row, case, header, label) {
     if (!is.nan(got[[2L]])) {
       failures <- c(failures, paste(label, "std_dev should be NaN"))
     }
-    if (grepl("o", label) && !is.na(want[[1L]]) &&
+    if (grepl(" o ", label, fixed = TRUE) && !is.na(want[[1L]]) &&
       !close_enough(got[[1L]], want[[1L]], tol)) {
       failures <- c(failures, paste(label, "endpoint nominal"))
     }
     return(failures)
   }
   for (i in seq_along(want)) {
-    if (names[[i]] %in% names(row$x_skip)) next
+    if (labels[[i]] %in% names(row$x_skip)) next
     if (is.na(want[[i]]) && !is.nan(want[[i]])) next
     if (!close_enough(got[[i]], want[[i]], tol)) {
-      failures <- c(failures, sprintf("%s %s: got %.17g, want %.17g", label, names[[i]], got[[i]], want[[i]]))
+      failures <- c(failures, sprintf("%s %s: got %.17g, want %.17g", label, labels[[i]], got[[i]], want[[i]]))
     }
   }
   failures
