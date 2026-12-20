@@ -1,8 +1,4 @@
 //! Exact propagation with core dual numbers, checked against `tests/fixtures/propagation.json`.
-#![cfg_attr(
-    feature = "alloc",
-    expect(clippy::float_cmp, reason = "exact results are compared exactly")
-)]
 use core::cell::Cell;
 use num_core::{Dual, Scalar};
 use ricemath_uncertain::UncertainN;
