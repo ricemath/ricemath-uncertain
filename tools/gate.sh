@@ -464,9 +464,9 @@ step "Python: wheel install and replay through the pyo3 module"
   (
     python3 -c 'import shutil; [shutil.rmtree(p, ignore_errors=True) for p in ("target/wheel-venv", "target/wheel-run")]'
     shopt -s nullglob
-    wheels=(target/pyo3/wheels/pyrmathuncertain-0.1.1-cp311-abi3-*.whl)
+    wheels=(target/pyo3/wheels/pyrmathuncertain-0.1.2-cp311-abi3-*.whl)
     all=(target/pyo3/wheels/*.whl)
-    [ "${#wheels[@]}" -eq 1 ] && [ "${#all[@]}" -eq 1 ] || fail "want exactly one pyrmathuncertain-0.1.1-cp311-abi3-*.whl, found: ${all[*]}"
+    [ "${#wheels[@]}" -eq 1 ] && [ "${#all[@]}" -eq 1 ] || fail "want exactly one pyrmathuncertain-0.1.2-cp311-abi3-*.whl, found: ${all[*]}"
     listing=$(python3 -I -m zipfile -l "${wheels[0]}")
     grep -Eq '^pyrmathuncertain/_native_pyo3\.[^ ]*(so|pyd) ' <<<"$listing" || fail "wheel holds no pyrmathuncertain/_native_pyo3 module: ${wheels[0]}"
     grep -q '^pyrmathuncertain/_ctypes\.py ' <<<"$listing" || fail "wheel holds no ctypes layer: ${wheels[0]}"

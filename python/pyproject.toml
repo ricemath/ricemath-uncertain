@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "pyrmathuncertain"
-version = "0.1.1"
+version = "0.1.2"
 description = "Calculate how measurement errors affect the results of your formulas."
 keywords = ["measurement", "uncertainty", "error propagation", "correlation", "Monte Carlo"]
 readme = "README.md"

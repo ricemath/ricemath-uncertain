@@ -37,7 +37,7 @@ ricemath-uncertain = "0.1"
 
 - **Supported Rust versions:** Rust 1.85 or newer (edition 2024).
 - **Supported platforms:** all platforms that Rust supports, also `no_std`. For `no_std`, set `default-features = false`.
-- **Releases:** 0.1.0 and 0.1.1, both on crates.io on 2026-12-08.
+- **Releases:** 0.1.0 and 0.1.1 on 2026-12-08, 0.1.2 on 2026-12-14. All are on crates.io.
 
 Import what you need at the top of your file:
 
@@ -2684,6 +2684,12 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 **Unreleased**
 
 - SIMD kernels need the opt-in feature `simd`. The default scalar build forbids unsafe code.
+
+**0.1.2 (2026-12-14)**
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- `McResult::agrees_with` now also compares the means. The nominal value must be within `rel_tol` times the Monte Carlo standard deviation of the Monte Carlo mean. Before, it compared only the standard deviations.
+- `correlation` now gives exactly 1 for two values that depend on the same inputs in the same way, for example a value and itself. Its result is always between -1 and 1.
 
 **0.1.1 (2026-12-08)**
 

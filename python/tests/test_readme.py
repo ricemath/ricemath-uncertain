@@ -124,6 +124,7 @@ def test_readme_shared_page_rules() -> None:
         plain = re.search(r"^\*\*In plain words:\*\* (.+)$", original, re.MULTILINE)
         assert plain is not None
         assert "**In plain words:** " + plain[1] in body, name
+    assert "### 0.1.2 (2026-12-14)" in README
     assert "### 0.1.1 (2026-12-11)" in README
     assert "CHANGELOG.md)" in README
 

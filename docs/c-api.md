@@ -2567,7 +2567,7 @@ const char *rm_uncertain_version(void);
 |---|---|---|---|---|
 | (none) | - | - | - | - |
 
-**Result:** A `const char *` such as `0.1.1`. It is static and ends with NUL. Do not free it.
+**Result:** A `const char *` such as `0.1.2`. It is static and ends with NUL. Do not free it.
 
 **Errors:**
 
@@ -2583,7 +2583,7 @@ printf("%s\n", rm_uncertain_version());
 Printed result:
 
 ```text
-0.1.1
+0.1.2
 ```
 
 **Method:** It returns the version text of the Rust core.
