@@ -1,5 +1,0 @@
-UNCERTAIN-RELEASE-STATE-OF-MAIN-IS-ON-THE-BASE: move stray root file into docs/worker-notes
-
-Fixes the new-root-file post-check finding.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
