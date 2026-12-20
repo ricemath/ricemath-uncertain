@@ -15,6 +15,12 @@ const TINY: f64 = 1e-12;
 // Source: docs/core-spec.md, covariance round-trip matrix-relative bound; read = direct.
 const MATRIX_TOL: f64 = 1e-12;
 
+/// Exact conversion of an integer below 2^53 to `f64`, so the value is the same as an `as` cast.
+fn exact_f64(x: u64) -> f64 {
+    f64::from(u32::try_from(x >> 32).unwrap()) * 4_294_967_296.0
+        + f64::from(u32::try_from(x & 0xffff_ffff).unwrap())
+}
+
 struct Rng(u64);
 impl Rng {
     fn uniform(&mut self, lo: f64, hi: f64) -> f64 {
@@ -22,7 +28,7 @@ impl Rng {
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
         let bits = self.0.wrapping_mul(0x2545_f491_4f6c_dd1d);
-        lo + (hi - lo) * ((bits >> 11) as f64 / (1_u64 << 53) as f64)
+        lo + (hi - lo) * (exact_f64(bits >> 11) / 9_007_199_254_740_992.0)
     }
     fn deviation(&mut self, case: usize) -> f64 {
         match case % 31 {

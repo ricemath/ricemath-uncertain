@@ -1,13 +1,5 @@
 //! Monte Carlo propagation of distributions (JCGM 101) to check the linear result.
 //! See `docs/monte-carlo.md`.
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use alloc::{vec, vec::Vec};
 
 use crate::uncertain::{Uncertain, cholesky, covariance_matrix};

@@ -7,16 +7,6 @@
 //! invalid deviations and identity exhaustion return errors. Floating-point
 //! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        clippy::needless_pass_by_value,
-        clippy::undocumented_unsafe_blocks,
-        trivial_casts,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
 use ricemath_uncertain::{
