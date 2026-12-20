@@ -13,3 +13,4 @@ Gate passed alloc/no_std and host SIMD checks, including forced-scalar bit compa
 Aarch64 SIMD tests passed under qemu; gate continues through Monte Carlo and remaining language checks. The cached version is usable, while full validation still needs compatible Go analyzers.
 First gate stopped at wasm README npm pack: default npm cache is read-only. Will rerun with npm_config_cache in /tmp; this changes no repository configuration or product files.
 Rerun uses a writable npm cache and the same cached Go 1.27.5. Waiting for gate completion; focused gofmt, vet, and tests already pass, with no additional edits required.
+Rerun continues through cached Rust feature checks. Final report will distinguish passed checks from unavailable govulncheck and incompatible golangci-lint; no vulnerability-clean or GATE GREEN claim without successful output.
