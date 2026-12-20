@@ -153,9 +153,15 @@ fn numerical_route() {
     }
 }
 
-fn round_trip(cov: Vec<Vec<f64>>) {
-    let nominal: Vec<_> = (0..cov.len()).map(|i| i as f64).collect();
-    let values = correlated_values(&nominal, &cov).unwrap();
+/// Exact conversion of an integer below 2^53 to `f64`, so the value is the same as an `as` cast.
+fn exact_f64(x: u64) -> f64 {
+    f64::from(u32::try_from(x >> 32).unwrap()) * 4_294_967_296.0
+        + f64::from(u32::try_from(x & 0xffff_ffff).unwrap())
+}
+
+fn round_trip(cov: &[Vec<f64>]) {
+    let nominal: Vec<_> = (0..cov.len()).map(|i| exact_f64(i as u64)).collect();
+    let values = correlated_values(&nominal, cov).unwrap();
     let actual = covariance_matrix(&values);
     let scale = cov
         .iter()

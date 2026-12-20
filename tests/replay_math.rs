@@ -23,7 +23,7 @@ mod replay {
 
     fn evaluate(node: &Value, inputs: &[Uncertain]) -> Uncertain {
         if let Some(index) = node["input"].as_u64() {
-            return inputs[index as usize].clone();
+            return inputs[usize::try_from(index).unwrap()].clone();
         }
         if let Some(constant) = node["constant"].as_f64() {
             return Uncertain::exact(constant);
@@ -85,7 +85,7 @@ mod replay {
                 if expected.is_nan() {
                     actual.is_nan()
                 } else {
-                    actual == expected
+                    actual.partial_cmp(&expected) == Some(core::cmp::Ordering::Equal)
                 },
                 "{context}: {actual} != {expected}"
             );
