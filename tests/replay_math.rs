@@ -2,10 +2,8 @@
 #![cfg_attr(
     feature = "alloc",
     expect(
-        clippy::cast_possible_truncation,
-        clippy::float_cmp,
         clippy::too_many_lines,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "stays: one replay function walks the fixture route in order; a split would add shared state"
     )
 )]
 #![cfg(feature = "alloc")]
@@ -32,7 +30,7 @@ mod replay {
 
     fn evaluate(node: &Value, inputs: &[Uncertain]) -> Uncertain {
         if let Some(index) = node["input"].as_u64() {
-            return inputs[index as usize].clone();
+            return inputs[usize::try_from(index).unwrap()].clone();
         }
         if let Some(constant) = node["constant"].as_f64() {
             return Uncertain::exact(constant);
@@ -94,7 +92,7 @@ mod replay {
                 if expected.is_nan() {
                     actual.is_nan()
                 } else {
-                    actual == expected
+                    actual.partial_cmp(&expected) == Some(core::cmp::Ordering::Equal)
                 },
                 "{context}: {actual} != {expected}"
             );

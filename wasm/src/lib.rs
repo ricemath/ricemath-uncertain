@@ -9,7 +9,7 @@
     expect(
         clippy::cast_ptr_alignment,
         clippy::multiple_unsafe_ops_per_block,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "stays: the test reads the unsafe SIMD memory layout through byte pointers; splitting the blocks would change that layout test"
     )
 )]
 // The re-export links capi, so this cdylib exports its C functions.

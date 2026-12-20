@@ -3,9 +3,8 @@
     feature = "alloc",
     expect(
         clippy::cast_possible_truncation,
-        clippy::cast_precision_loss,
         trivial_numeric_casts,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "stays: one macro runs for f32 and f64, so `as $ty` is a narrowing cast for f32 and a trivial one for f64"
     )
 )]
 #![cfg(feature = "alloc")]
@@ -24,6 +23,12 @@ const TINY: f64 = 1e-12;
 // Source: docs/core-spec.md, covariance round-trip matrix-relative bound; read = direct.
 const MATRIX_TOL: f64 = 1e-12;
 
+/// Exact conversion of an integer below 2^53 to `f64`, so the value is the same as an `as` cast.
+fn exact_f64(x: u64) -> f64 {
+    f64::from(u32::try_from(x >> 32).unwrap()) * 4_294_967_296.0
+        + f64::from(u32::try_from(x & 0xffff_ffff).unwrap())
+}
+
 struct Rng(u64);
 impl Rng {
     fn uniform(&mut self, lo: f64, hi: f64) -> f64 {
@@ -31,7 +36,7 @@ impl Rng {
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
         let bits = self.0.wrapping_mul(0x2545_f491_4f6c_dd1d);
-        lo + (hi - lo) * ((bits >> 11) as f64 / (1_u64 << 53) as f64)
+        lo + (hi - lo) * (exact_f64(bits >> 11) / 9_007_199_254_740_992.0)
     }
     fn deviation(&mut self, case: usize) -> f64 {
         match case % 31 {

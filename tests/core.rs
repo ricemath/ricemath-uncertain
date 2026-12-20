@@ -2,11 +2,8 @@
 #![cfg_attr(
     feature = "alloc",
     expect(
-        clippy::cast_precision_loss,
         clippy::cognitive_complexity,
-        clippy::items_after_statements,
-        clippy::needless_pass_by_value,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "stays: operator_forms expands one macro four times, so its score is the sum of four copies"
     )
 )]
 #![cfg(feature = "alloc")]
@@ -123,9 +120,9 @@ fn operator_forms() {
 // Independent numerical route uses only plain f64 expressions, never propagated derivatives.
 #[test]
 fn numerical_route() {
+    type Case = (fn(f64, f64) -> f64, fn(&Uncertain, &Uncertain) -> Uncertain);
     let step = spec_number("use a step of ");
     let tolerance = spec_number("and relative tolerance ");
-    type Case = (fn(f64, f64) -> f64, fn(&Uncertain, &Uncertain) -> Uncertain);
     let cases: [Case; 9] = [
         (|a, b| a + b, |a, b| a + b),
         (|a, b| a - b, |a, b| a - b),
@@ -163,9 +160,15 @@ fn numerical_route() {
     }
 }
 
-fn round_trip(cov: Vec<Vec<f64>>) {
-    let nominal: Vec<_> = (0..cov.len()).map(|i| i as f64).collect();
-    let values = correlated_values(&nominal, &cov).unwrap();
+/// Exact conversion of an integer below 2^53 to `f64`, so the value is the same as an `as` cast.
+fn exact_f64(x: u64) -> f64 {
+    f64::from(u32::try_from(x >> 32).unwrap()) * 4_294_967_296.0
+        + f64::from(u32::try_from(x & 0xffff_ffff).unwrap())
+}
+
+fn round_trip(cov: &[Vec<f64>]) {
+    let nominal: Vec<_> = (0..cov.len()).map(|i| exact_f64(i as u64)).collect();
+    let values = correlated_values(&nominal, cov).unwrap();
     let actual = covariance_matrix(&values);
     let scale = cov
         .iter()
@@ -189,19 +192,16 @@ fn round_trip(cov: Vec<Vec<f64>>) {
 
 #[test]
 fn matrix_cases() {
-    round_trip(vec![]);
-    round_trip(vec![vec![0.0]]);
-    round_trip(vec![vec![4.0]]);
+    round_trip(&[]);
+    round_trip(&[vec![0.0]]);
+    round_trip(&[vec![4.0]]);
     for scale in [1.0, 1e-200, 1e200] {
-        round_trip(vec![
+        round_trip(&[
             vec![4.0 * scale, 2.0 * scale],
             vec![2.0 * scale, 9.0 * scale],
         ]);
-        round_trip(vec![
-            vec![4.0 * scale, -2.0 * scale],
-            vec![-2.0 * scale, scale],
-        ]);
-        round_trip(vec![vec![0.0, 0.0], vec![0.0, scale]]);
+        round_trip(&[vec![4.0 * scale, -2.0 * scale], vec![-2.0 * scale, scale]]);
+        round_trip(&[vec![0.0, 0.0], vec![0.0, scale]]);
     }
     // Independent route: a Gram matrix of manually declared vector coordinates.
     let rows = [[2.0, 0.0, 0.0], [1.0, 3.0, 0.0], [-1.0, 2.0, 4.0]];
@@ -213,7 +213,7 @@ fn matrix_cases() {
                 .collect()
         })
         .collect();
-    round_trip(gram);
+    round_trip(&gram);
     let x = input(2.0, 0.3);
     let values = [x.clone(), 2.0 * &x, -&x];
     let m = covariance_matrix(&values);
@@ -295,7 +295,7 @@ fn deterministic_quadratic_forms() {
         seed ^= seed << 13;
         seed ^= seed >> 7;
         seed ^= seed << 17;
-        (seed >> 11) as f64 / ((1_u64 << 53) as f64) * 2.0 - 1.0
+        exact_f64(seed >> 11) / 9_007_199_254_740_992.0 * 2.0 - 1.0
     };
     for _ in 0..1_000 {
         let c = [random(), random(), random()];

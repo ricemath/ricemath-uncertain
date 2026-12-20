@@ -1,11 +1,4 @@
 //! Replays independently generated arithmetic answers; metadata checks need no alloc feature.
-#![cfg_attr(
-    feature = "alloc",
-    expect(
-        clippy::cast_possible_truncation,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 use serde_json::Value;
 
 const CASES: &str = include_str!("../tools/oracle/cases_arith.json");
@@ -87,7 +80,7 @@ mod replay {
 
     fn evaluate(node: &Value, inputs: &[Uncertain]) -> Uncertain {
         if let Some(index) = node["input"].as_u64() {
-            return inputs[index as usize].clone();
+            return inputs[usize::try_from(index).unwrap()].clone();
         }
         if let Some(constant) = node["constant"].as_f64() {
             return Uncertain::exact(constant);

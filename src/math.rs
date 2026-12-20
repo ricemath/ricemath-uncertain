@@ -1,11 +1,4 @@
 //! Scalar libm boundary and analytic first derivatives, for `f32` and `f64`.
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cast_precision_loss,
-        reason = "lint standard v1 baseline: refactory clears it"
-    )
-)]
 #[cfg(not(feature = "simd"))]
 use crate::batch::kernel::{self, Lane, Op};
 #[cfg(feature = "simd")]
@@ -558,7 +551,10 @@ mod mutants_math {
             sum = add_wide(sum, (high, low));
             if k + 1 == next {
                 table[index] = add_wide(
-                    scale_wide(ln_two, (index + first_power) as f64),
+                    scale_wide(
+                        ln_two,
+                        f64::from(u32::try_from(index + first_power).unwrap()),
+                    ),
                     (-sum.0, -sum.1),
                 );
                 next *= 2;
