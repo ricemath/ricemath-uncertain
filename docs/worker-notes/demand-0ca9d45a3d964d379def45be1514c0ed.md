@@ -5,3 +5,5 @@ Project rules exclude Python/pytest additions for this task.
 Cached go1.27.5 starts directly; automatic selection with GOSUMDB=off failed checksum verification. Changed only go/go.mod toolchain and will use the cached binary explicitly.
 Focused Go checks and gate are running with cached Go 1.27.5; govulncheck is not on PATH. Verified module differs only in the toolchain directive and fixture, lint baseline, APIs, and arithmetic match HEAD.
 Go formatting and vet passed; golangci-lint failed because its Go 1.26 build cannot analyze Go 1.27.5. Separate go test is running; gate passed Rust clippy and lint checks and reached workspace tests.
+Go test ./... passed (ricemath.com/uncertain, 7.527s). govulncheck could not run: executable is absent, so no clean vulnerability result is claimed. Gate continues through Rust fixture and workspace tests.
+Starting base is 4897a361 (launcher snapshots advance HEAD). Compared against that base explicitly: only go/go.mod toolchain and required worker notes changed. No Python tests added under the project-specific exemption.
