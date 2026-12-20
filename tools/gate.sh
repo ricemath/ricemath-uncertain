@@ -521,8 +521,8 @@ perl_work=$(mktemp -d "${TMPDIR:-/tmp}/ricemath-perl-dist-XXXXXX")
 perl_unpack=$(mktemp -d "${TMPDIR:-/tmp}/ricemath-perl-unpack-XXXXXX")
 cp -R "$perl_src/." "$perl_work/"
 (cd "$perl_work" && perl Makefile.PL && make distcheck && make dist)
-tar -xzf "$perl_work/Math-RiceMath-Uncertain-v0.1.1.tar.gz" -C "$perl_unpack"
-(cd "$perl_unpack/Math-RiceMath-Uncertain-v0.1.1" && perl Makefile.PL && make test)
+tar -xzf "$perl_work/Math-RiceMath-Uncertain-v0.1.2.tar.gz" -C "$perl_unpack"
+(cd "$perl_unpack/Math-RiceMath-Uncertain-v0.1.2"&& perl Makefile.PL && make test)
 
 step "COBOL: GnuCOBOL tests over the C library (cobol/), static and shared, replay of the oracle cases"
 cargo build --offline --locked $J --release -p ricemath-uncertain-capi
