@@ -8,3 +8,4 @@ Go formatting and vet passed; golangci-lint failed because its Go 1.26 build can
 Go test ./... passed (ricemath.com/uncertain, 7.527s). govulncheck could not run: executable is absent, so no clean vulnerability result is claimed. Gate continues through Rust fixture and workspace tests.
 Starting base is 4897a361 (launcher snapshots advance HEAD). Compared against that base explicitly: only go/go.mod toolchain and required worker notes changed. No Python tests added under the project-specific exemption.
 Workspace Rust tests and doc tests passed; regenerated validation report matched the committed report. Gate now checks no_std and alloc configurations. No further product edits are needed.
+Gate continues across feature combinations; no_std host tests and associated clippy checks passed. Waiting for the full gate result; installed analyzer incompatibility and missing vulnerability tool remain validation limits.
