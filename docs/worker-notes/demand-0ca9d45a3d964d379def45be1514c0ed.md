@@ -10,3 +10,4 @@ Starting base is 4897a361 (launcher snapshots advance HEAD). Compared against th
 Workspace Rust tests and doc tests passed; regenerated validation report matched the committed report. Gate now checks no_std and alloc configurations. No further product edits are needed.
 Gate continues across feature combinations; no_std host tests and associated clippy checks passed. Waiting for the full gate result; installed analyzer incompatibility and missing vulnerability tool remain validation limits.
 Gate passed alloc/no_std and host SIMD checks, including forced-scalar bit comparisons. It is checking aarch64 SIMD; continuing without changes outside the requested toolchain update.
+Aarch64 SIMD tests passed under qemu; gate continues through Monte Carlo and remaining language checks. The cached version is usable, while full validation still needs compatible Go analyzers.
