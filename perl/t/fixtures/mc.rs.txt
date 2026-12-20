@@ -5,7 +5,7 @@
     expect(
         clippy::cognitive_complexity,
         clippy::too_many_lines,
-        reason = "lint standard v1 baseline: refactory clears it"
+        reason = "stays: the pinned-stream test is one 180-line table of captured bits; splitting it would change which seeds run together"
     )
 )]
 use alloc::{vec, vec::Vec};
