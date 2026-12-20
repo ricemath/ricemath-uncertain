@@ -1,0 +1,19 @@
+UNCERTAIN-REFACTORY-19: remove 9 of 22 lint exceptions, keep 13 with reasons
+
+Removed: src/math.rs cast_precision_loss; tests/propagate.rs float_cmp;
+tests/replay_arith.rs cast_possible_truncation; tests/core.rs
+cast_precision_loss, items_after_statements, needless_pass_by_value;
+tests/properties.rs cast_precision_loss; tests/replay_math.rs
+cast_possible_truncation, float_cmp; capi needless_pass_by_value.
+Every result keeps the same bits (exact integer to f64 helper, same operations).
+
+Kept, with a reason that says why (named here): capi/src/lib.rs
+cognitive_complexity, undocumented_unsafe_blocks, trivial_casts;
+src/mc.rs cognitive_complexity, too_many_lines; tests/core.rs
+cognitive_complexity; tests/properties.rs cast_possible_truncation,
+trivial_numeric_casts; tests/replay_math.rs too_many_lines; wasm/src/lib.rs
+cast_ptr_alignment, multiple_unsafe_ops_per_block; go/errors.go revive
+(a rename changes the public API).
+perl/t/fixtures/mc.rs.txt follows src/mc.rs (copy checked by the gate).
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
