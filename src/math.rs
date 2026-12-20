@@ -551,7 +551,10 @@ mod mutants_math {
             sum = add_wide(sum, (high, low));
             if k + 1 == next {
                 table[index] = add_wide(
-                    scale_wide(ln_two, f64::from(u32::try_from(index + first_power).unwrap())),
+                    scale_wide(
+                        ln_two,
+                        f64::from(u32::try_from(index + first_power).unwrap()),
+                    ),
                     (-sum.0, -sum.1),
                 );
                 next *= 2;

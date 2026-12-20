@@ -230,7 +230,10 @@ fn inactive_gradients_do_not_create_or_hide_nan() {
         assert!(r.nominal().is_nan());
         let nan_count = r.derivatives().filter(|(_, d)| d.is_nan()).count();
         assert_eq!(nan_count, 1, "only the undefined argument's input is NaN");
-        assert!(r.derivatives().any(|(_, d)| d.partial_cmp(&1.0) == Some(core::cmp::Ordering::Equal)));
+        assert!(
+            r.derivatives()
+                .any(|(_, d)| d.partial_cmp(&1.0) == Some(core::cmp::Ordering::Equal))
+        );
     }
 
     let fz = UncertainN::<f64, 2>::input(0, 1.5, 0.1).unwrap();

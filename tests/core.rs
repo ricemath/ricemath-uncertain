@@ -200,10 +200,7 @@ fn matrix_cases() {
             vec![4.0 * scale, 2.0 * scale],
             vec![2.0 * scale, 9.0 * scale],
         ]);
-        round_trip(&[
-            vec![4.0 * scale, -2.0 * scale],
-            vec![-2.0 * scale, scale],
-        ]);
+        round_trip(&[vec![4.0 * scale, -2.0 * scale], vec![-2.0 * scale, scale]]);
         round_trip(&[vec![0.0, 0.0], vec![0.0, scale]]);
     }
     // Independent route: a Gram matrix of manually declared vector coordinates.

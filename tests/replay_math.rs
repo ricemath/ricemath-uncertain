@@ -1,4 +1,11 @@
 //! Replay both committed math routes, including singular endpoint contracts.
+#![cfg_attr(
+    feature = "alloc",
+    expect(
+        clippy::too_many_lines,
+        reason = "stays: one replay function walks the fixture route in order; a split would add shared state"
+    )
+)]
 #![cfg(feature = "alloc")]
 use serde_json::Value;
 const CASES: &str = include_str!("../tools/oracle/cases_math.json");
