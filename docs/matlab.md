@@ -1763,7 +1763,7 @@ fprintf('%s\n', ricemath.uncertain.version());
 ```
 
 ```text
-0.1.1
+0.1.2
 ```
 
 **Method:** It reads the version string of the C library.

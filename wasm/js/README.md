@@ -1632,7 +1632,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
   |---|---|---|---|---|
   | (none) |  |  |  |  |
 
-- **Result:** A `string`, for example `0.1.1`.
+- **Result:** A `string`, for example `0.1.2`.
 - **Errors:** No status error.
 - **Example:**
 
@@ -1641,7 +1641,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
   ```
 
   ```text
-  0.1.1
+  0.1.2
   ```
 
 - **Method:** It asks the module for its version string.

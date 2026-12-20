@@ -2228,7 +2228,7 @@ Arithmetic and covariance use the same operation order as the Rust crate of this
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/go/CHANGELOG.md).
 
-- **0.1.1:** the first Go version. It has `New`, `Exact`, the arithmetic methods, `Covariance`, `Correlation`, `CovarianceMatrix`, `CorrelatedValues`, the math methods, `Erf`, `Erfc`, `Gamma`, the fixed-size values (`Fixed`, `InputN`, `ExactN`, `CorrelatedN`) and `MonteCarlo`. It is not tagged yet, so `go get` does not work yet. Build it from a checkout as the Install section shows.
+- **0.1.2:** the first Go version. It has `New`, `Exact`, the arithmetic methods, `Covariance`, `Correlation`, `CovarianceMatrix`, `CorrelatedValues`, the math methods, `Erf`, `Erfc`, `Gamma`, the fixed-size values (`Fixed`, `InputN`, `ExactN`, `CorrelatedN`) and `MonteCarlo`. It is not tagged yet, so `go get` does not work yet. Build it from a checkout as the Install section shows.
 
 ## Help
 

@@ -1637,6 +1637,12 @@ The package tests compare these test cases with the Rust core bit for bit.
 
 ## Release notes
 
+### 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- `McResult.agrees_with` now also compares the means. The nominal value must be within `rel_tol` times the Monte Carlo standard deviation of the Monte Carlo mean. Before, it compared only the standard deviations.
+- `correlation` now gives exactly 1 for two values that depend on the same inputs in the same way, for example a value and itself. Its result is always between -1 and 1.
+
 ### 0.1.1 (2026-12-11)
 
 - First PyPI release of `pyrmathuncertain`.

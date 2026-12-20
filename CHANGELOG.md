@@ -10,6 +10,13 @@
 - C library in `capi/`: a static and a shared library, with the header `capi/include/ricemath_uncertain.h`.
 - WebAssembly module and JavaScript wrapper with TypeScript declarations (`wasm/`, `wasm/js/`).
 
+## 0.1.2 (2026-12-14)
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- `McResult::agrees_with` now also compares the means. The nominal value must be within `rel_tol` times the Monte Carlo standard deviation of the Monte Carlo mean. Before, it compared only the standard deviations.
+- `correlation` now gives exactly 1 for two values that depend on the same inputs in the same way, for example a value and itself. Its result is always between -1 and 1.
+- Python package `pyrmathuncertain` 0.1.2: the same changes.
+
 ## 0.1.1 (2026-12-08)
 
 - Rust crate `ricemath-uncertain` on crates.io. Python package `pyrmathuncertain` and npm package `@ricemath/uncertain` follow in version 0.1.1 on 2026-12-11.

@@ -1,7 +1,7 @@
 package Ricemath_Uncertain
   with SPARK_Mode => On
 is
-   Version     : constant String := "0.1.1";
+   Version     : constant String := "0.1.2";
    Batch_Chunk : constant Positive := 64;
 
    type Error_Kind is

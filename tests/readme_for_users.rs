@@ -69,6 +69,7 @@ fn release_notes_have_dates_and_the_footer_is_present() {
     let notes = README
         .split_once("\n## Release notes\n")
         .map_or("", |(_, rest)| rest);
+    assert!(notes.contains("0.1.2 (2026-12-14)"));
     assert!(notes.contains("0.1.1 (2026-12-08)"));
     assert!(notes.contains("0.1.0 (2026-12-08)"));
     assert!(

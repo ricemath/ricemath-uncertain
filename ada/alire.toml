@@ -1,5 +1,5 @@
 name = "ricemath_uncertain"
-version = "0.1.1"
+version = "0.1.2"
 description = "Measurement uncertainty and first-order propagation"
 long-description = """Ricemath_uncertain works with measured values in Ada. Each value has a best guess and an uncertainty. The library carries the uncertainty through your formula and tells you how big the error of the answer is. It tracks values that depend on the same input, so shared errors are not counted twice.
 
