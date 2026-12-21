@@ -244,11 +244,21 @@ fn erf_erfc_sum() {
     });
 }
 
+// Preserve the original IEEE rounding of every seeded f32 input.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "stays: f64-to-f32 rounding defines the seeded f32 inputs; a checked exact conversion would reject them and change the tested values"
+)]
+fn narrow(value: f64) -> f32 {
+    value as f32
+}
+
 macro_rules! fixed_properties {
-    ($module:ident, $ty:ty, $tol:expr, $tiny:expr, $seeds:expr) => {
+    ($module:ident, $ty:ty, $convert:expr, $tol:expr, $tiny:expr, $seeds:expr) => {
         mod $module {
             use super::*;
             type Fixed = UncertainN<$ty, 2>;
+            fn convert(value: f64) -> $ty { ($convert)(value) }
             const SEEDS: [u64; 3] = $seeds;
 
             // self_difference_is_exact: identical dense derivative arrays cancel exactly.
@@ -316,6 +326,7 @@ macro_rules! fixed_properties {
 fixed_properties!(
     fixed_f64,
     f64,
+    core::convert::identity,
     TOL64,
     TINY,
     [
@@ -327,6 +338,7 @@ fixed_properties!(
 fixed_properties!(
     fixed_f32,
     f32,
+    narrow,
     TOL32,
     TOL32,
     [
