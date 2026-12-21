@@ -1,12 +1,4 @@
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
-#![cfg_attr(
-    feature = "alloc",
-    expect(
-        clippy::cast_possible_truncation,
-        trivial_numeric_casts,
-        reason = "stays: one macro runs for f32 and f64, so `as $ty` is a narrowing cast for f32 and a trivial one for f64"
-    )
-)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{

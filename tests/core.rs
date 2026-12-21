@@ -1,11 +1,4 @@
 //! Analytic, numerical, and structural validation of the allocated core.
-#![cfg_attr(
-    feature = "alloc",
-    expect(
-        clippy::cognitive_complexity,
-        reason = "stays: operator_forms expands one macro four times, so its score is the sum of four copies"
-    )
-)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{

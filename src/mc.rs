@@ -1,13 +1,5 @@
 //! Monte Carlo propagation of distributions (JCGM 101) to check the linear result.
 //! See `docs/monte-carlo.md`.
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "stays: the pinned-stream test is one 180-line table of captured bits; splitting it would change which seeds run together"
-    )
-)]
 use alloc::{vec, vec::Vec};
 
 use crate::uncertain::{Uncertain, cholesky, covariance_matrix};

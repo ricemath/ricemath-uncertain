@@ -4,14 +4,6 @@
 //! the exported `memory`. A Rust panic stops the call with a WebAssembly trap,
 //! so status 6 does not return to the caller.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cast_ptr_alignment,
-        clippy::multiple_unsafe_ops_per_block,
-        reason = "stays: the test reads the unsafe SIMD memory layout through byte pointers; splitting the blocks would change that layout test"
-    )
-)]
 // The re-export links capi, so this cdylib exports its C functions.
 pub use ricemath_uncertain_capi as capi;
 
