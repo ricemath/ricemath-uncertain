@@ -10,3 +10,4 @@ Both clippy configurations and baseline checker pass. Compared Ada, fixture and 
 Verified each task-file count decreases (3→0, 2→0, 1→0, 2→1, 1→0, 2→0). Gate has passed Clippy, baseline, C lint and the default Rust tests; continuing the required platform/replay checks.
 Gate default, no_std and alloc-only Rust suites passed. Public headers/types and all Ada paths remain unchanged; continuing SIMD and foreign-language replay checks.
 - 2026-12-21T08:06:40Z launcher: no commit for 60 s; 364 s elapsed. Files changed so far: capi/src/lib.rs, docs/worker-notes/demand-ef34e47784ca4ed7a9de643edcb8b3f4.md, src/mc.rs, tests/properties.rs, tests/replay_math.rs, tools/lint/baseline.txt, wasm/src/lib.rs.
+SIMD host/scalar and AArch64 emulation passed. MC debug tests pass; gate continues with release and language wrappers.
