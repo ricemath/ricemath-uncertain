@@ -267,6 +267,13 @@ mod tests {
 
     // Pins of the present stream, captured once from the real code, not reference
     // values or an independent validation route. Exact cases below are separate.
+    fn check_integer_stream(seed: u64, expected: [u64; 16]) {
+        let mut rng = Rng::new(seed);
+        for bits in expected {
+            assert_eq!(rng.next_u64(), bits);
+        }
+    }
+
     fn check_stream_summary(seed: u64, expected: [u64; 4]) {
         let r = monte_carlo(
             &[Uncertain::new(3.0, 2.0).unwrap()],
@@ -303,10 +310,7 @@ mod tests {
                 9_150_657_576_430_337_180,
                 5_466_973_851_375_020_728,
             ];
-            let mut rng = Rng::new(seed);
-            for bits in expected {
-                assert_eq!(rng.next_u64(), bits);
-            }
+            check_integer_stream(seed, expected);
             let expected = [
                 4_603_590_915_185_536_703,
                 4_604_910_569_794_382_537,
@@ -391,10 +395,7 @@ mod tests {
                 3_525_529_801_700_352_095,
                 14_324_370_401_275_619_504,
             ];
-            let mut rng = Rng::new(seed);
-            for bits in expected {
-                assert_eq!(rng.next_u64(), bits);
-            }
+            check_integer_stream(seed, expected);
             let expected = [
                 4_603_218_284_691_935_190,
                 4_605_087_660_222_534_705,

@@ -4,3 +4,4 @@ I will verify exception counts, unchanged fixtures and public API, then run the 
 Ada matches b02251f8 already. Removed broad test exceptions; split MC seed tests, extracted replay checks, and isolated the necessary f32 rounding cast. Clippy is guiding the remaining fixes.
 Clippy identified the 80-line limit and an unstable pointer helper; extracted summary checks and changed the allocation test to checked aligned slices. Only the value-preserving f32 narrowing exception will remain.
 C tests now use typed function-pointer coercions and per-call safety comments; the complex null-contract test is split. Baseline reduced to one exception across the six task files.
+Focused workspace tests launched; checking both clippy configurations before the full gate.
