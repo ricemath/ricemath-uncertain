@@ -4,14 +4,6 @@
 //! the exported `memory`. A Rust panic stops the call with a WebAssembly trap,
 //! so status 6 does not return to the caller.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cast_ptr_alignment,
-        clippy::multiple_unsafe_ops_per_block,
-        reason = "stays: the test reads the unsafe SIMD memory layout through byte pointers; splitting the blocks would change that layout test"
-    )
-)]
 // The re-export links capi, so this cdylib exports its C functions.
 pub use ricemath_uncertain_capi as capi;
 
@@ -168,15 +160,17 @@ mod tests {
         let ptr = rm_wasm_alloc(24);
         assert!(!ptr.is_null());
         assert_eq!(ptr as usize % 8, 0);
-        // SAFETY: ptr owns 24 writable bytes aligned for three f64 values.
-        unsafe {
-            let values = ptr.cast::<f64>();
-            for (index, value) in [3.0, 0.4, -2.0].into_iter().enumerate() {
-                values.add(index).write(value);
-                assert_eq!(values.add(index).read(), value);
-            }
-            rm_wasm_free(ptr, 24);
+        let values = ptr.try_cast_aligned::<f64>().unwrap();
+        for (index, value) in [3.0, 0.4, -2.0].into_iter().enumerate() {
+            // SAFETY: the allocation is aligned to 8 and index is below three.
+            let slot = unsafe { values.add(index) };
+            // SAFETY: slot points to one writable f64 in the live allocation.
+            unsafe { slot.write(value) };
+            // SAFETY: slot was initialized above and the allocation is still live.
+            assert_eq!(unsafe { slot.read() }, value);
         }
+        // SAFETY: ptr is the live allocation returned with size 24, freed once.
+        unsafe { rm_wasm_free(ptr, 24) };
     }
 
     #[test]

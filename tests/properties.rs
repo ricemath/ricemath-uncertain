@@ -1,12 +1,4 @@
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
-#![cfg_attr(
-    feature = "alloc",
-    expect(
-        clippy::cast_possible_truncation,
-        trivial_numeric_casts,
-        reason = "stays: one macro runs for f32 and f64, so `as $ty` is a narrowing cast for f32 and a trivial one for f64"
-    )
-)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
@@ -265,8 +257,8 @@ macro_rules! fixed_properties {
                 cases(SEEDS[0], |rng, case| {
                     let x = Fixed::input(
                         case % 2,
-                        rng.uniform(-10.0, 10.0) as $ty,
-                        rng.deviation(case) as $ty,
+                        convert(rng.uniform(-10.0, 10.0)),
+                        convert(rng.deviation(case)),
                     )
                     .unwrap();
                     let zero = x - x;
@@ -281,14 +273,14 @@ macro_rules! fixed_properties {
                 cases(SEEDS[1], |rng, case| {
                     let x = Fixed::input(
                         case % 2,
-                        rng.uniform(-10.0, 10.0) as $ty,
-                        rng.deviation(case) as $ty,
+                        convert(rng.uniform(-10.0, 10.0)),
+                        convert(rng.deviation(case)),
                     )
                     .unwrap();
                     let c = if case % 31 == 0 {
                         0.0
                     } else {
-                        rng.uniform(-10.0, 10.0) as $ty
+                        convert(rng.uniform(-10.0, 10.0))
                     };
                     close(
                         f64::from((x * Fixed::exact(c)).std_dev()),
@@ -312,7 +304,7 @@ macro_rules! fixed_properties {
                     inverse_checks!(
                         rng,
                         case,
-                        |n, s| Fixed::input(case % 2, n as $ty, s as $ty).unwrap(),
+                        |n, s| Fixed::input(case % 2, convert(n), convert(s)).unwrap(),
                         $tol,
                         $tiny
                     );

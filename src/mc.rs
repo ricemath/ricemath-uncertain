@@ -1,13 +1,5 @@
 //! Monte Carlo propagation of distributions (JCGM 101) to check the linear result.
 //! See `docs/monte-carlo.md`.
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "stays: the pinned-stream test is one 180-line table of captured bits; splitting it would change which seeds run together"
-    )
-)]
 use alloc::{vec, vec::Vec};
 
 use crate::uncertain::{Uncertain, cholesky, covariance_matrix};
@@ -276,7 +268,7 @@ mod tests {
     // Pins of the present stream, captured once from the real code, not reference
     // values or an independent validation route. Exact cases below are separate.
     #[test]
-    fn present_stream_bits() {
+    fn present_stream_bits_zero_seed() {
         {
             let seed = 0u64;
             let expected = [
@@ -368,6 +360,10 @@ mod tests {
                 ],
             );
         }
+    }
+
+    #[test]
+    fn present_stream_bits_max_seed() {
         {
             let seed = 18_446_744_073_709_551_615_u64;
             let expected = [
