@@ -7,3 +7,4 @@ C tests now use typed function-pointer coercions and per-call safety comments; t
 Focused workspace tests launched; checking both clippy configurations before the full gate.
 Workspace all-feature tests passed, including exact MC pins and both replay routes. The first gate stopped at two local type aliases after statements; moved those aliases to module scope and rerunning.
 Both clippy configurations and baseline checker pass. Compared Ada, fixture and generator trees and public API files with b02251f8: unchanged. Full gate is running.
+Verified each task-file count decreases (3→0, 2→0, 1→0, 2→1, 1→0, 2→0). Gate has passed Clippy, baseline, C lint and the default Rust tests; continuing the required platform/replay checks.
