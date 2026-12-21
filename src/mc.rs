@@ -361,6 +361,7 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
+            // Summary pins [r.mean, r.std_dev, r.low, r.high] as f64 bits.
             check_stream_summary(
                 seed,
                 [
@@ -446,6 +447,7 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
+            // Summary pins [r.mean, r.std_dev, r.low, r.high] as f64 bits.
             check_stream_summary(
                 seed,
                 [
