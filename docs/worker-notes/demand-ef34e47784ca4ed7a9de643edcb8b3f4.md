@@ -17,3 +17,4 @@ The npm README test uses a temporary cache for this run. Final safety review ini
 Temporary-cache npm README replay passes all four checks. Required gate rerun is progressing; aligned allocation test now initializes bytes and uses safe checked slots.
 Gate rerun passed host/no_std/alloc/SIMD stages again and is continuing through MC and wrapper checks. No additional source changes needed.
 Wasm replay passed: 2048 arithmetic cases, 2494 math cases, 4 MC cases, 67254 compared values, zero differences. C smoke/header/example and npm package example passed; Go checks are running.
+Go race tests passed and gate reached cross builds for arm64, Windows, wasm and big-endian s390x. Waiting for the remaining declared gate steps.
