@@ -69,12 +69,12 @@ fn identities_and_input_derivatives() {
     assert_eq!(Uncertain::exact(1.0).derivatives().len(), 0);
 }
 
-#[test]
-fn operator_forms() {
-    let x = input(6.0, 0.2);
-    let y = input(2.0, 0.3);
-    macro_rules! check {
-        ($op:tt, $assign:tt, $nominal:expr) => {{
+macro_rules! operator_form_test {
+    ($name:ident, $op:tt, $assign:tt, $nominal:expr) => {
+        #[test]
+        fn $name() {
+            let x = input(6.0, 0.2);
+            let y = input(2.0, 0.3);
             let expected = &x $op &y;
             let variants = [x.clone() $op y.clone(), x.clone() $op &y, &x $op y.clone()];
             for v in variants { close(v.nominal(), $nominal); assert_eq!((&v - &expected).variance(), 0.0); }
@@ -96,12 +96,18 @@ fn operator_forms() {
             let mut b = x.clone(); b $assign &2.0;
             assert_eq!((&a - &scalar_expected).variance(), 0.0);
             assert_eq!((&b - &scalar_expected).variance(), 0.0);
-        }};
-    }
-    check!(+, +=, 8.0);
-    check!(-, -=, 4.0);
-    check!(*, *=, 12.0);
-    check!(/, /=, 3.0);
+        }
+    };
+}
+operator_form_test!(operator_forms_add, +, +=, 8.0);
+operator_form_test!(operator_forms_sub, -, -=, 4.0);
+operator_form_test!(operator_forms_mul, *, *=, 12.0);
+operator_form_test!(operator_forms_div, /, /=, 3.0);
+
+#[test]
+fn operator_forms() {
+    let x = input(6.0, 0.2);
+    let y = input(2.0, 0.3);
     assert_eq!((-x.clone()).nominal(), -6.0);
     assert_eq!((-&x).std_dev(), x.std_dev());
     close(

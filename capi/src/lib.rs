@@ -7,6 +7,15 @@
 //! invalid deviations and identity exhaustion return errors. Floating-point
 //! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
+#![cfg_attr(
+    test,
+    expect(
+        clippy::cognitive_complexity,
+        clippy::undocumented_unsafe_blocks,
+        trivial_casts,
+        reason = "stays: the test module has 40 unsafe test calls and casts that match the C function types; a safety comment on each would only repeat the module contract"
+    )
+)]
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
 use ricemath_uncertain::{
