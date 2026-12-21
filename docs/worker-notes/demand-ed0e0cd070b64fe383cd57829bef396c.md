@@ -8,3 +8,4 @@ removed core.rs (split into 4 tests) and replay_math.rs exceptions; others stay 
 - 2026-12-21T07:53:43Z launcher: no commit for 60 s; 392 s elapsed. Files changed so far: docs/worker-notes/demand-ed0e0cd070b64fe383cd57829bef396c.md, tests/core.rs, tools/lint/baseline.txt.
 - 2026-12-21T07:54:44Z launcher: no commit for 60 s; 452 s elapsed. Files changed so far: docs/worker-notes/demand-ed0e0cd070b64fe383cd57829bef396c.md, tests/core.rs, tools/lint/baseline.txt.
 - 2026-12-21T07:55:44Z launcher: no commit for 60 s; 513 s elapsed. Files changed so far: docs/worker-notes/demand-ed0e0cd070b64fe383cd57829bef396c.md, tests/core.rs, tools/lint/baseline.txt.
+- 2026-12-21T07:56:44Z launcher: no commit for 60 s; 573 s elapsed. Files changed so far: docs/worker-notes/demand-ed0e0cd070b64fe383cd57829bef396c.md, tests/core.rs, tools/lint/baseline.txt.
