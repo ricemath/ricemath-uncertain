@@ -6,3 +6,4 @@ Clippy identified the 80-line limit and an unstable pointer helper; extracted su
 C tests now use typed function-pointer coercions and per-call safety comments; the complex null-contract test is split. Baseline reduced to one exception across the six task files.
 Focused workspace tests launched; checking both clippy configurations before the full gate.
 Workspace all-feature tests passed, including exact MC pins and both replay routes. The first gate stopped at two local type aliases after statements; moved those aliases to module scope and rerunning.
+Both clippy configurations and baseline checker pass. Compared Ada, fixture and generator trees and public API files with b02251f8: unchanged. Full gate is running.
