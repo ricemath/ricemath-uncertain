@@ -14,3 +14,4 @@ SIMD host/scalar and AArch64 emulation passed. MC debug tests pass; gate continu
 Gate reached wasm/npm documentation tests, then npm failed with EROFS in its default cache. Using npm_config_cache under /tmp (no repository configuration change) and rerunning the gate.
 The npm README test uses a temporary cache for this run. Final safety review initializes allocation bytes before aligned slice creation, and uses checked slice access for value writes/reads.
 - 2026-12-21T08:08:42Z launcher: no commit for 60 s; 485 s elapsed. Files changed so far: capi/src/lib.rs, docs/worker-notes/demand-ef34e47784ca4ed7a9de643edcb8b3f4.md, src/mc.rs, tests/properties.rs, tests/replay_math.rs, tools/lint/baseline.txt, wasm/src/lib.rs.
+Temporary-cache npm README replay passes all four checks. Required gate rerun is progressing; aligned allocation test now initializes bytes and uses safe checked slots.
