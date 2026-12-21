@@ -674,6 +674,8 @@ mod tests {
         assert_eq!(count, 0);
     }
 
+    type Scalar = unsafe extern "C" fn(*const RmUncertain, f64, *mut *mut RmUncertain) -> i32;
+    type CoreBinary = fn(&Uncertain, &Uncertain) -> Uncertain;
     type Binary =
         unsafe extern "C" fn(*const RmUncertain, *const RmUncertain, *mut *mut RmUncertain) -> i32;
     const BINARY: [Binary; 4] = [
@@ -747,7 +749,6 @@ mod tests {
     fn scalar_math_matches_core_identities_and_null_contract() {
         let x = new(0.5, 0.1);
         let core = Uncertain::new(0.5, 0.1).unwrap();
-        type Scalar = unsafe extern "C" fn(*const RmUncertain, f64, *mut *mut RmUncertain) -> i32;
         let operations: [(Scalar, Uncertain, f64); 2] = [
             (rm_uncertain_log, core.log(2.0), 0.0),
             (rm_uncertain_powf, core.powf(2.0), 1.0),
@@ -783,7 +784,6 @@ mod tests {
             Uncertain::new(0.5, 0.1).unwrap(),
             Uncertain::new(2.0, 0.2).unwrap(),
         );
-        type CoreBinary = fn(&Uncertain, &Uncertain) -> Uncertain;
         let operations: [(Binary, CoreBinary, f64, f64); 3] = [
             (rm_uncertain_pow, Uncertain::pow, 1.0, 1.0),
             (rm_uncertain_atan2, Uncertain::atan2, 0.0, 0.0),

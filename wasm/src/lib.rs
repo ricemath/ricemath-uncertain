@@ -164,8 +164,8 @@ mod tests {
         let bytes = unsafe { core::slice::from_raw_parts_mut(ptr, 24) };
         // SAFETY: every bit pattern is valid for f64; the allocation is exclusive.
         let (prefix, values, suffix) = unsafe { bytes.align_to_mut::<f64>() };
-        assert!(prefix.is_empty());
-        assert!(suffix.is_empty());
+        assert_eq!(prefix, []);
+        assert_eq!(suffix, []);
         assert_eq!(values.len(), 3);
         for (index, value) in [3.0, 0.4, -2.0].into_iter().enumerate() {
             // SAFETY: the allocation is aligned to 8 and index is below three.
