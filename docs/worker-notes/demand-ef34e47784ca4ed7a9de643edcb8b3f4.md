@@ -19,3 +19,4 @@ Gate rerun passed host/no_std/alloc/SIMD stages again and is continuing through 
 Wasm replay passed: 2048 arithmetic cases, 2494 math cases, 4 MC cases, 67254 compared values, zero differences. C smoke/header/example and npm package example passed; Go checks are running.
 Go race tests passed and gate reached cross builds for arm64, Windows, wasm and big-endian s390x. Waiting for the remaining declared gate steps.
 Go cross builds and standalone module passed; Fortran replay: 3179 cases, zero differences. Ada compiler, formatter, proof and AUnit stages passed (optional gnatcheck skipped). Gate reached Python wrappers.
+STOP: gate reached Perl, where source snapshot mc.rs.txt must equal refactored src/mc.rs. Updating the protected Perl snapshot is outside this packet. Recorded NEEDS_OWNER.json requesting that exact scope extension; no fixtures changed.
