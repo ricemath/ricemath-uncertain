@@ -267,6 +267,17 @@ mod tests {
 
     // Pins of the present stream, captured once from the real code, not reference
     // values or an independent validation route. Exact cases below are separate.
+    fn check_stream_summary(seed: u64, expected: [u64; 4]) {
+        let r = monte_carlo(
+            &[Uncertain::new(3.0, 2.0).unwrap()],
+            |v| 2.0 * v[0] - 1.0,
+            16,
+            seed,
+        );
+        assert_eq!(r.samples, 16);
+        assert_eq!([r.mean, r.std_dev, r.low, r.high].map(f64::to_bits), expected);
+    }
+
     #[test]
     fn present_stream_bits_zero_seed() {
         {
@@ -343,22 +354,12 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
-            let r = monte_carlo(
-                &[Uncertain::new(3.0, 2.0).unwrap()],
-                |v| 2.0 * v[0] - 1.0,
-                16,
-                seed,
-            );
-            assert_eq!(r.samples, 16);
-            assert_eq!(
-                [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits),
-                [
+            check_stream_summary(seed, [
                     4_616_819_066_177_229_073,
                     4_616_652_582_634_672_326,
                     13_835_921_801_444_590_892,
                     4_623_282_062_780_088_271
-                ],
-            );
+                ]);
         }
     }
 
@@ -438,22 +439,12 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
-            let r = monte_carlo(
-                &[Uncertain::new(3.0, 2.0).unwrap()],
-                |v| 2.0 * v[0] - 1.0,
-                16,
-                seed,
-            );
-            assert_eq!(r.samples, 16);
-            assert_eq!(
-                [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits),
-                [
+            check_stream_summary(seed, [
                     4_614_815_221_646_676_151,
                     4_615_061_456_412_364_048,
                     13_835_454_851_361_067_134,
                     4_622_575_846_397_598_178
-                ],
-            );
+                ]);
         }
     }
 

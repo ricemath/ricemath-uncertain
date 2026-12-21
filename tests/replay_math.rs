@@ -137,7 +137,7 @@ mod replay {
     }
 
     fn case_covariance(case: &Value) -> Vec<Vec<f64>> {
-        let covariance = case["covariance"]
+        case["covariance"]
                 .as_array()
                 .unwrap()
                 .iter()
@@ -148,8 +148,7 @@ mod replay {
                         .map(|v| v.as_f64().unwrap())
                         .collect()
                 })
-                .collect();
-        covariance
+                .collect()
     }
 
     fn replay(route: &str) {
