@@ -160,7 +160,9 @@ mod tests {
         let ptr = rm_wasm_alloc(24);
         assert!(!ptr.is_null());
         assert_eq!(ptr as usize % 8, 0);
-        // SAFETY: ptr owns 24 writable bytes and no other references exist.
+        // SAFETY: ptr owns 24 writable bytes; initialize them before forming a slice.
+        unsafe { ptr.write_bytes(0, 24) };
+        // SAFETY: ptr owns 24 initialized bytes and no other references exist.
         let bytes = unsafe { core::slice::from_raw_parts_mut(ptr, 24) };
         // SAFETY: every bit pattern is valid for f64; the allocation is exclusive.
         let (prefix, values, suffix) = unsafe { bytes.align_to_mut::<f64>() };
@@ -168,12 +170,9 @@ mod tests {
         assert_eq!(suffix, []);
         assert_eq!(values.len(), 3);
         for (index, value) in [3.0, 0.4, -2.0].into_iter().enumerate() {
-            // SAFETY: the allocation is aligned to 8 and index is below three.
-            let slot = unsafe { values.as_mut_ptr().add(index) };
-            // SAFETY: slot points to one writable f64 in the live allocation.
-            unsafe { slot.write(value) };
-            // SAFETY: slot was initialized above and the allocation is still live.
-            assert_eq!(unsafe { slot.read() }, value);
+            let slot = values.get_mut(index).unwrap();
+            *slot = value;
+            assert_eq!(*slot, value);
         }
         // SAFETY: ptr is the live allocation returned with size 24, freed once.
         unsafe { rm_wasm_free(ptr, 24) };
