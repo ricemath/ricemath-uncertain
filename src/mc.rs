@@ -275,7 +275,10 @@ mod tests {
             seed,
         );
         assert_eq!(r.samples, 16);
-        assert_eq!([r.mean, r.std_dev, r.low, r.high].map(f64::to_bits), expected);
+        assert_eq!(
+            [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits),
+            expected
+        );
     }
 
     #[test]
@@ -354,12 +357,15 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
-            check_stream_summary(seed, [
+            check_stream_summary(
+                seed,
+                [
                     4_616_819_066_177_229_073,
                     4_616_652_582_634_672_326,
                     13_835_921_801_444_590_892,
-                    4_623_282_062_780_088_271
-                ]);
+                    4_623_282_062_780_088_271,
+                ],
+            );
         }
     }
 
@@ -439,12 +445,15 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
-            check_stream_summary(seed, [
+            check_stream_summary(
+                seed,
+                [
                     4_614_815_221_646_676_151,
                     4_615_061_456_412_364_048,
                     13_835_454_851_361_067_134,
-                    4_622_575_846_397_598_178
-                ]);
+                    4_622_575_846_397_598_178,
+                ],
+            );
         }
     }
 

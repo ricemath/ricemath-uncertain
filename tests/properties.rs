@@ -258,7 +258,9 @@ macro_rules! fixed_properties {
         mod $module {
             use super::*;
             type Fixed = UncertainN<$ty, 2>;
-            fn convert(value: f64) -> $ty { ($convert)(value) }
+            fn convert(value: f64) -> $ty {
+                ($convert)(value)
+            }
             const SEEDS: [u64; 3] = $seeds;
 
             // self_difference_is_exact: identical dense derivative arrays cancel exactly.

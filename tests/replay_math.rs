@@ -101,9 +101,13 @@ mod replay {
     }
 
     fn check_derivatives(
-        case: &Value, row: &Value, nominals: &[f64],
-        skips: Option<&serde_json::Map<String, Value>>, tolerance: f64,
-        context: &str, stats: (&mut [f64; 4], &mut [usize; 4]),
+        case: &Value,
+        row: &Value,
+        nominals: &[f64],
+        skips: Option<&serde_json::Map<String, Value>>,
+        tolerance: f64,
+        context: &str,
+        stats: (&mut [f64; 4], &mut [usize; 4]),
     ) {
         let (maxima, skipped_components) = stats;
         let independent: Vec<_> = nominals
@@ -126,29 +130,23 @@ mod replay {
                 .iter()
                 .find(|(key, _)| *key == id)
                 .map_or(0.0, |(_, derivative)| *derivative);
-            check(
-                actual,
-                expected,
-                tolerance,
-                context,
-                &mut maxima[2 + index],
-            );
+            check(actual, expected, tolerance, context, &mut maxima[2 + index]);
         }
     }
 
     fn case_covariance(case: &Value) -> Vec<Vec<f64>> {
         case["covariance"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|row| {
-                    row.as_array()
-                        .unwrap()
-                        .iter()
-                        .map(|v| v.as_f64().unwrap())
-                        .collect()
-                })
-                .collect()
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_f64().unwrap())
+                    .collect()
+            })
+            .collect()
     }
 
     fn replay(route: &str) {
@@ -221,8 +219,15 @@ mod replay {
                     &mut maxima[1],
                 );
             }
-            check_derivatives(case, &row, &nominals, skips, tolerance, &context,
-                (&mut maxima, &mut skipped_components));
+            check_derivatives(
+                case,
+                &row,
+                &nominals,
+                skips,
+                tolerance,
+                &context,
+                (&mut maxima, &mut skipped_components),
+            );
         }
         println!(
             "route {route}: {} cases, max errors [nominal, std_dev, d0, d1] {maxima:?}, U4 endpoints {endpoints}, explicitly skipped [nominal, std_dev, d0, d1] {skipped_components:?}",
