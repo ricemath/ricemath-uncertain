@@ -15,7 +15,7 @@ _LANGS = (
     ("C", "docs/c-api.md"),
     ("R (under construction)", UC + "#r"),
     ("Perl", "docs/perl.md"),
-    ("Java (under construction)", UC + "#java"),
+    ("Java", "java/README.md"),
     ("Ada", "docs/ada.md"),
     ("Kotlin (under construction)", UC + "#kotlin"),
     ("Fortran", "fortran/README.md"),
@@ -51,7 +51,7 @@ BANNED = (
     "names no overlap",
 )
 PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md",
-         "cobol/README.md")
+         "cobol/README.md", "java/README.md")
 PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULTILINE)
 
 
