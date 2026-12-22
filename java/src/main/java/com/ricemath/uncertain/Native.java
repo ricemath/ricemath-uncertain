@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Loads the C library and calls its functions. */
+@SuppressWarnings("restricted") // the FFM API is the purpose of this class; the run enables native access
 final class Native {
     /** The name of the system property that names the library file. */
     static final String PROPERTY = "ricemath.uncertain.lib";

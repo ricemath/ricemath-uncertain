@@ -18,6 +18,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * the garbage collector free it. A value never changes, so you may share it between threads. Do
  * not close a value while another thread uses it.
  */
+@SuppressWarnings("restricted") // upcall stub; the run enables native access
 public final class Uncertain implements AutoCloseable {
     private static final Cleaner CLEANER = Cleaner.create();
 
