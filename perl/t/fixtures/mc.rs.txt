@@ -1,13 +1,5 @@
 //! Monte Carlo propagation of distributions (JCGM 101) to check the linear result.
 //! See `docs/monte-carlo.md`.
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        clippy::too_many_lines,
-        reason = "stays: the pinned-stream test is one 180-line table of captured bits; splitting it would change which seeds run together"
-    )
-)]
 use alloc::{vec, vec::Vec};
 
 use crate::uncertain::{Uncertain, cholesky, covariance_matrix};
@@ -275,8 +267,29 @@ mod tests {
 
     // Pins of the present stream, captured once from the real code, not reference
     // values or an independent validation route. Exact cases below are separate.
+    fn check_integer_stream(seed: u64, expected: [u64; 16]) {
+        let mut rng = Rng::new(seed);
+        for bits in expected {
+            assert_eq!(rng.next_u64(), bits);
+        }
+    }
+
+    fn check_stream_summary(seed: u64, expected: [u64; 4]) {
+        let r = monte_carlo(
+            &[Uncertain::new(3.0, 2.0).unwrap()],
+            |v| 2.0 * v[0] - 1.0,
+            16,
+            seed,
+        );
+        assert_eq!(r.samples, 16);
+        assert_eq!(
+            [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits),
+            expected
+        );
+    }
+
     #[test]
-    fn present_stream_bits() {
+    fn present_stream_bits_zero_seed() {
         {
             let seed = 0u64;
             let expected = [
@@ -297,10 +310,7 @@ mod tests {
                 9_150_657_576_430_337_180,
                 5_466_973_851_375_020_728,
             ];
-            let mut rng = Rng::new(seed);
-            for bits in expected {
-                assert_eq!(rng.next_u64(), bits);
-            }
+            check_integer_stream(seed, expected);
             let expected = [
                 4_603_590_915_185_536_703,
                 4_604_910_569_794_382_537,
@@ -351,23 +361,21 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
-            let r = monte_carlo(
-                &[Uncertain::new(3.0, 2.0).unwrap()],
-                |v| 2.0 * v[0] - 1.0,
-                16,
+            // Summary pins [r.mean, r.std_dev, r.low, r.high] as f64 bits.
+            check_stream_summary(
                 seed,
-            );
-            assert_eq!(r.samples, 16);
-            assert_eq!(
-                [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits),
                 [
                     4_616_819_066_177_229_073,
                     4_616_652_582_634_672_326,
                     13_835_921_801_444_590_892,
-                    4_623_282_062_780_088_271
+                    4_623_282_062_780_088_271,
                 ],
             );
         }
+    }
+
+    #[test]
+    fn present_stream_bits_max_seed() {
         {
             let seed = 18_446_744_073_709_551_615_u64;
             let expected = [
@@ -388,10 +396,7 @@ mod tests {
                 3_525_529_801_700_352_095,
                 14_324_370_401_275_619_504,
             ];
-            let mut rng = Rng::new(seed);
-            for bits in expected {
-                assert_eq!(rng.next_u64(), bits);
-            }
+            check_integer_stream(seed, expected);
             let expected = [
                 4_603_218_284_691_935_190,
                 4_605_087_660_222_534_705,
@@ -442,20 +447,14 @@ mod tests {
                 let (a, b) = crate::math::box_muller(rng.uniform(), rng.uniform());
                 assert_eq!([a.to_bits(), b.to_bits()], [pair[0], pair[1]]);
             }
-            let r = monte_carlo(
-                &[Uncertain::new(3.0, 2.0).unwrap()],
-                |v| 2.0 * v[0] - 1.0,
-                16,
+            // Summary pins [r.mean, r.std_dev, r.low, r.high] as f64 bits.
+            check_stream_summary(
                 seed,
-            );
-            assert_eq!(r.samples, 16);
-            assert_eq!(
-                [r.mean, r.std_dev, r.low, r.high].map(f64::to_bits),
                 [
                     4_614_815_221_646_676_151,
                     4_615_061_456_412_364_048,
                     13_835_454_851_361_067_134,
-                    4_622_575_846_397_598_178
+                    4_622_575_846_397_598_178,
                 ],
             );
         }

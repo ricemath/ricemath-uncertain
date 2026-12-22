@@ -7,15 +7,6 @@
 //! invalid deviations and identity exhaustion return errors. Floating-point
 //! domain errors can yield NaN or infinity. Failed allocations stop the process.
 
-#![cfg_attr(
-    test,
-    expect(
-        clippy::cognitive_complexity,
-        clippy::undocumented_unsafe_blocks,
-        trivial_casts,
-        reason = "stays: the test module has 40 unsafe test calls and casts that match the C function types; a safety comment on each would only repeat the module contract"
-    )
-)]
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
 use ricemath_uncertain::{
@@ -542,6 +533,7 @@ mod tests {
         let mut bc = [null_mut(); 2];
         // SAFETY: input arrays and output slots have the required extents.
         assert_eq!(
+            // SAFETY: the nominal/covariance arrays and output slots have extents 2, 4 and 2.
             unsafe {
                 rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, bc.as_mut_ptr())
             },
@@ -624,18 +616,21 @@ mod tests {
         // the null element prevents invoking the callback for n=3.
         for n in [0, 3, usize::MAX] {
             assert_eq!(
+                // SAFETY: nulls, null handles and oversized n are rejected before access; other pointers are live locals.
                 unsafe {
                     rm_uncertain_monte_carlo(null(), n, Some(linear), data, 1, 7, &raw mut out)
                 },
                 5
             );
             assert_eq!(
+                // SAFETY: nulls, null handles and oversized n are rejected before access; other pointers are live locals.
                 unsafe {
                     rm_uncertain_monte_carlo(inputs.as_ptr(), n, None, data, 1, 7, &raw mut out)
                 },
                 5
             );
             assert_eq!(
+                // SAFETY: nulls, null handles and oversized n are rejected before access; other pointers are live locals.
                 unsafe {
                     rm_uncertain_monte_carlo(
                         inputs.as_ptr(),
@@ -652,6 +647,7 @@ mod tests {
             assert_eq!(out, mc_sentinel());
         }
         assert_eq!(
+            // SAFETY: nulls, null handles and oversized n are rejected before access; other pointers are live locals.
             unsafe {
                 rm_uncertain_monte_carlo(inputs.as_ptr(), 3, Some(linear), data, 1, 7, &raw mut out)
             },
@@ -660,6 +656,7 @@ mod tests {
         assert_eq!(out, mc_sentinel());
         let oversized = isize::MAX as usize / size_of::<*mut RmUncertain>() + 1;
         assert_eq!(
+            // SAFETY: nulls, null handles and oversized n are rejected before access; other pointers are live locals.
             unsafe {
                 rm_uncertain_monte_carlo(
                     inputs.as_ptr(),
@@ -677,6 +674,8 @@ mod tests {
         assert_eq!(count, 0);
     }
 
+    type Scalar = unsafe extern "C" fn(*const RmUncertain, f64, *mut *mut RmUncertain) -> i32;
+    type CoreBinary = fn(&Uncertain, &Uncertain) -> Uncertain;
     type Binary =
         unsafe extern "C" fn(*const RmUncertain, *const RmUncertain, *mut *mut RmUncertain) -> i32;
     const BINARY: [Binary; 4] = [
@@ -737,6 +736,7 @@ mod tests {
             // SAFETY: x is live and out is writable; nulls test rejection.
             assert_eq!(unsafe { op(null(), &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: x is live; null output is rejected before writing.
             assert_eq!(unsafe { op(x.0, null_mut()) }, 5);
         }
         let zero = new(0.0, 0.1);
@@ -749,14 +749,11 @@ mod tests {
     fn scalar_math_matches_core_identities_and_null_contract() {
         let x = new(0.5, 0.1);
         let core = Uncertain::new(0.5, 0.1).unwrap();
-        for (op, expected, identity) in [
-            (
-                rm_uncertain_log as unsafe extern "C" fn(_, f64, _) -> i32,
-                core.log(2.0),
-                0.0,
-            ),
+        let operations: [(Scalar, Uncertain, f64); 2] = [
+            (rm_uncertain_log, core.log(2.0), 0.0),
             (rm_uncertain_powf, core.powf(2.0), 1.0),
-        ] {
+        ];
+        for (op, expected, identity) in operations {
             matches_core(&Handle(call!(op(x.0, 2.0))), &expected);
             let one = exact(1.0);
             assert_eq!(values(&Handle(call!(op(one.0, 2.0)))), [identity, 0.0, 0.0]);
@@ -764,6 +761,7 @@ mod tests {
             // SAFETY: x is live and out is writable; nulls test rejection.
             assert_eq!(unsafe { op(null(), 2.0, &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: x is live; null input or output is rejected before access.
             assert_eq!(unsafe { op(x.0, 2.0, null_mut()) }, 5);
         }
         matches_core(&Handle(call!(rm_uncertain_powi(x.0, -2))), &core.powi(-2));
@@ -775,6 +773,7 @@ mod tests {
         // SAFETY: x is live and out is writable; nulls test rejection.
         assert_eq!(unsafe { rm_uncertain_powi(null(), 2, &raw mut out) }, 5);
         assert_eq!(out, x.0);
+        // SAFETY: x is live; null input or output is rejected before access.
         assert_eq!(unsafe { rm_uncertain_powi(x.0, 2, null_mut()) }, 5);
     }
 
@@ -785,16 +784,12 @@ mod tests {
             Uncertain::new(0.5, 0.1).unwrap(),
             Uncertain::new(2.0, 0.2).unwrap(),
         );
-        for (op, core, point, expected) in [
-            (
-                rm_uncertain_pow as Binary,
-                Uncertain::pow as fn(&Uncertain, &Uncertain) -> Uncertain,
-                1.0,
-                1.0,
-            ),
+        let operations: [(Binary, CoreBinary, f64, f64); 3] = [
+            (rm_uncertain_pow, Uncertain::pow, 1.0, 1.0),
             (rm_uncertain_atan2, Uncertain::atan2, 0.0, 0.0),
             (rm_uncertain_hypot, Uncertain::hypot, 0.0, 1.0),
-        ] {
+        ];
+        for (op, core, point, expected) in operations {
             matches_core(&Handle(call!(op(x.0, y.0))), &core(&a, &b));
             matches_core(&Handle(call!(op(x.0, x.0))), &core(&a, &a));
             let (left, right) = (exact(point), exact(1.0));
@@ -806,8 +801,10 @@ mod tests {
             // SAFETY: handles are live and out writable; nulls test rejection.
             assert_eq!(unsafe { op(null(), y.0, &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: non-null handles are live, out is writable; null arguments are rejected.
             assert_eq!(unsafe { op(x.0, null(), &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: non-null handles are live, out is writable; null arguments are rejected.
             assert_eq!(unsafe { op(x.0, y.0, null_mut()) }, 5);
         }
     }
@@ -826,6 +823,7 @@ mod tests {
         let mut out = [123.0; 9];
         // SAFETY: all three handles are live; out has nine writable entries.
         assert_eq!(
+            // SAFETY: all three handles are live and out contains nine writable entries.
             unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), 3, out.as_mut_ptr()) },
             0
         );
@@ -846,28 +844,33 @@ mod tests {
         // otherwise arrays have the required extents, and x remains live.
         for n in [0, 2, usize::MAX] {
             assert_eq!(
+                // SAFETY: nulls and oversized n are rejected before access; n=2 has two slots and n=0 accesses none.
                 unsafe { rm_uncertain_covariance_matrix(null(), n, out.as_mut_ptr()) },
                 5
             );
             assert_eq!(
+                // SAFETY: nulls and oversized n are rejected before access; n=2 has two slots and n=0 accesses none.
                 unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), n, null_mut()) },
                 5
             );
             assert_eq!(out, [123.0; 4]);
         }
         assert_eq!(
+            // SAFETY: nulls and oversized n are rejected before access; n=2 has two slots and n=0 accesses none.
             unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), 2, out.as_mut_ptr()) },
             5
         );
         assert_eq!(out, [123.0; 4]);
         for n in [usize::MAX, 1usize << (usize::BITS / 2 - 1)] {
             assert_eq!(
+                // SAFETY: nulls and oversized n are rejected before access; n=2 has two slots and n=0 accesses none.
                 unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), n, out.as_mut_ptr()) },
                 2
             );
             assert_eq!(out, [123.0; 4]);
         }
         assert_eq!(
+            // SAFETY: nulls and oversized n are rejected before access; n=2 has two slots and n=0 accesses none.
             unsafe { rm_uncertain_covariance_matrix(handles.as_ptr(), 0, out.as_mut_ptr()) },
             0
         );
@@ -881,6 +884,7 @@ mod tests {
         let mut out = [null_mut(); 2];
         // SAFETY: inputs contain 2 and 4 entries; out has 2 writable slots.
         assert_eq!(
+            // SAFETY: nominals, covariance and out have extents 2, 4 and 2.
             unsafe {
                 rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr())
             },
@@ -904,6 +908,7 @@ mod tests {
         let cov = [1.0, 0.5, 0.5, 1.25];
         // SAFETY: the same valid array extents apply to this analytic case.
         assert_eq!(
+            // SAFETY: nominals, covariance and out have extents 2, 4 and 2.
             unsafe {
                 rm_uncertain_correlated_values(nominals.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr())
             },
@@ -930,6 +935,7 @@ mod tests {
             ([1.0, f64::NAN, f64::NAN, 1.0], 3),
         ] {
             assert_eq!(
+                // SAFETY: n=2 has valid array extents; nulls and oversized n are rejected first and n=0 accesses none.
                 unsafe {
                     rm_uncertain_correlated_values(
                         nominals.as_ptr(),
@@ -944,18 +950,21 @@ mod tests {
         }
         for n in [0, 2] {
             assert_eq!(
+                // SAFETY: n=2 has valid array extents; nulls and oversized n are rejected first and n=0 accesses none.
                 unsafe {
                     rm_uncertain_correlated_values(null(), nominals.as_ptr(), n, out.as_mut_ptr())
                 },
                 5
             );
             assert_eq!(
+                // SAFETY: n=2 has valid array extents; nulls and oversized n are rejected first and n=0 accesses none.
                 unsafe {
                     rm_uncertain_correlated_values(nominals.as_ptr(), null(), n, out.as_mut_ptr())
                 },
                 5
             );
             assert_eq!(
+                // SAFETY: n=2 has valid array extents; nulls and oversized n are rejected first and n=0 accesses none.
                 unsafe {
                     rm_uncertain_correlated_values(
                         nominals.as_ptr(),
@@ -969,6 +978,7 @@ mod tests {
             assert_eq!(out, [x.0; 2]);
         }
         assert_eq!(
+            // SAFETY: n=2 has valid array extents; nulls and oversized n are rejected first and n=0 accesses none.
             unsafe {
                 rm_uncertain_correlated_values(
                     nominals.as_ptr(),
@@ -981,6 +991,7 @@ mod tests {
         );
         assert_eq!(out, [x.0; 2]);
         assert_eq!(
+            // SAFETY: n=2 has valid array extents; nulls and oversized n are rejected first and n=0 accesses none.
             unsafe {
                 rm_uncertain_correlated_values(
                     nominals.as_ptr(),
@@ -1046,39 +1057,58 @@ mod tests {
     fn errors_and_null_pointers_do_not_write() {
         let x = new(3.0, 0.4);
         let mut out = x.0;
-        let mut scalar = 123.0;
         // SAFETY: non-null arguments are live handles or writable locals;
         // null arguments exercise the documented rejection paths.
         for deviation in [-1.0, f64::NAN] {
+            // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
             assert_eq!(unsafe { rm_uncertain_new(1.0, deviation, &raw mut out) }, 1);
             assert_eq!(out, x.0);
         }
+        // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
         assert_eq!(unsafe { rm_uncertain_new(1.0, 1.0, null_mut()) }, 5);
+        // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
         assert_eq!(unsafe { rm_uncertain_exact(1.0, null_mut()) }, 5);
         for op in [rm_uncertain_clone, rm_uncertain_neg] {
+            // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
             assert_eq!(unsafe { op(null(), &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
             assert_eq!(unsafe { op(x.0, null_mut()) }, 5);
         }
         for op in BINARY {
+            // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
             assert_eq!(unsafe { op(null(), x.0, &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
             assert_eq!(unsafe { op(x.0, null(), &raw mut out) }, 5);
             assert_eq!(out, x.0);
+            // SAFETY: non-null handles are live and out is writable; null arguments are rejected before access.
             assert_eq!(unsafe { op(x.0, x.0, null_mut()) }, 5);
         }
+    }
+
+    #[test]
+    fn scalar_null_pointers_do_not_write() {
+        let x = new(3.0, 0.4);
+        let mut scalar = 123.0;
         for op in [nominal, deviation, variance] {
+            // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
             assert_eq!(unsafe { op(null(), &raw mut scalar) }, 5);
             assert_eq!(scalar, 123.0);
+            // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
             assert_eq!(unsafe { op(x.0, null_mut()) }, 5);
         }
         for op in [rm_uncertain_covariance, rm_uncertain_correlation] {
+            // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
             assert_eq!(unsafe { op(null(), x.0, &raw mut scalar) }, 5);
             assert_eq!(scalar, 123.0);
+            // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
             assert_eq!(unsafe { op(x.0, null(), &raw mut scalar) }, 5);
             assert_eq!(scalar, 123.0);
+            // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
             assert_eq!(unsafe { op(x.0, x.0, null_mut()) }, 5);
         }
+        // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
         unsafe { rm_uncertain_free(null_mut()) };
     }
 
@@ -1099,6 +1129,7 @@ mod tests {
         }
         // SAFETY: out is writable; the panic is guarded before any write.
         assert_eq!(
+            // SAFETY: out is writable; the guarded operation panics before producing a value.
             unsafe { output(&raw mut out, || panic!("boundary probe")) },
             6
         );

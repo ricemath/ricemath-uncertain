@@ -1,12 +1,4 @@
 //! Seeded propagation laws, checked against algebraic identities and analytic formulas.
-#![cfg_attr(
-    feature = "alloc",
-    expect(
-        clippy::cast_possible_truncation,
-        trivial_numeric_casts,
-        reason = "stays: one macro runs for f32 and f64, so `as $ty` is a narrowing cast for f32 and a trivial one for f64"
-    )
-)]
 #![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{
@@ -252,11 +244,23 @@ fn erf_erfc_sum() {
     });
 }
 
+// Preserve the original IEEE rounding of every seeded f32 input.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "stays: f64-to-f32 rounding defines the seeded f32 inputs; a checked exact conversion would reject them and change the tested values"
+)]
+fn narrow(value: f64) -> f32 {
+    value as f32
+}
+
 macro_rules! fixed_properties {
-    ($module:ident, $ty:ty, $tol:expr, $tiny:expr, $seeds:expr) => {
+    ($module:ident, $ty:ty, $convert:expr, $tol:expr, $tiny:expr, $seeds:expr) => {
         mod $module {
             use super::*;
             type Fixed = UncertainN<$ty, 2>;
+            fn convert(value: f64) -> $ty {
+                ($convert)(value)
+            }
             const SEEDS: [u64; 3] = $seeds;
 
             // self_difference_is_exact: identical dense derivative arrays cancel exactly.
@@ -265,8 +269,8 @@ macro_rules! fixed_properties {
                 cases(SEEDS[0], |rng, case| {
                     let x = Fixed::input(
                         case % 2,
-                        rng.uniform(-10.0, 10.0) as $ty,
-                        rng.deviation(case) as $ty,
+                        convert(rng.uniform(-10.0, 10.0)),
+                        convert(rng.deviation(case)),
                     )
                     .unwrap();
                     let zero = x - x;
@@ -281,14 +285,14 @@ macro_rules! fixed_properties {
                 cases(SEEDS[1], |rng, case| {
                     let x = Fixed::input(
                         case % 2,
-                        rng.uniform(-10.0, 10.0) as $ty,
-                        rng.deviation(case) as $ty,
+                        convert(rng.uniform(-10.0, 10.0)),
+                        convert(rng.deviation(case)),
                     )
                     .unwrap();
                     let c = if case % 31 == 0 {
                         0.0
                     } else {
-                        rng.uniform(-10.0, 10.0) as $ty
+                        convert(rng.uniform(-10.0, 10.0))
                     };
                     close(
                         f64::from((x * Fixed::exact(c)).std_dev()),
@@ -312,7 +316,7 @@ macro_rules! fixed_properties {
                     inverse_checks!(
                         rng,
                         case,
-                        |n, s| Fixed::input(case % 2, n as $ty, s as $ty).unwrap(),
+                        |n, s| Fixed::input(case % 2, convert(n), convert(s)).unwrap(),
                         $tol,
                         $tiny
                     );
@@ -324,6 +328,7 @@ macro_rules! fixed_properties {
 fixed_properties!(
     fixed_f64,
     f64,
+    core::convert::identity,
     TOL64,
     TINY,
     [
@@ -335,6 +340,7 @@ fixed_properties!(
 fixed_properties!(
     fixed_f32,
     f32,
+    narrow,
     TOL32,
     TOL32,
     [
