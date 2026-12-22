@@ -78,7 +78,7 @@ public final class BindingTest {
         require(e.kind() == ErrorKind.DIMENSION_MISMATCH, "kind " + e.kind());
         e = expect(() -> Uncertain.correlatedValues(new double[] {1, 2}, new double[][] {{1, 2}, {2, 1}}));
         require(e.kind() == ErrorKind.NOT_POSITIVE_SEMIDEFINITE, "kind " + e.kind());
-        try (Uncertain a = Uncertain.newInput(1, 0.1); Uncertain b = a.add(a)) {
+        try (Uncertain a = Uncertain.newInput(1, 0.1); Uncertain d0 = Uncertain.newInput(2, 0.1); Uncertain b = a.add(d0)) {
             UncertainException d = expect(() -> a.derivative(b));
             require(d.kind() == ErrorKind.NOT_AN_INPUT, "kind " + d.kind());
         }
