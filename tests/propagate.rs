@@ -286,6 +286,10 @@ fn checker(args: &[&str]) -> bool {
 
 #[test]
 fn core_snapshot_is_valid_and_has_one_package() {
+    if let Err(error) = Command::new("python3").arg("--version").output() {
+        eprintln!("SKIP: python3 cannot start: {error}");
+        return;
+    }
     assert!(checker(&[]));
     assert!(checker(&["--self-test"]));
     // A changed copy under target/ must fail.
