@@ -430,7 +430,8 @@ function checkSetup(commands, workflow = ciSource, source = gateSource) {
 
 test('setup covers gate tools, modules, Rust targets, components and lockfiles', () => {
   checkSetup(setupCommands);
-  for (const name of ['release.yml', 'release-ci.yml']) {
+  // The platform template has no gate job; ci.yml and release.yml run the gate.
+  for (const name of ['release.yml']) {
     checkSetup(setupCommands, readFileSync(join(repository, '.github/workflows', name), 'utf8'));
   }
   assert.match(setupSource, /apt-get install -y --no-install-recommends/);
@@ -472,3 +473,41 @@ for (const [module, provider] of Object.entries(moduleProviders)) {
     assert.throws(() => checkSetup(changed), /setup does not install required (tool|module)/);
   });
 }
+
+// Given local platform workflows, when inspected, then each owns its jobs and uses portable flags.
+test('platform workflows own their jobs and use supported runners and portable flags', () => {
+  for (const name of ['ci.yml', 'release.yml', 'release-ci.yml', 'wheels.yml', 'c-release.yml', 'npm.yml', 'cpan.yml']) {
+    const text = readFileSync(join(repository, '.github/workflows', name), 'utf8');
+    assert.doesNotMatch(text, /uses:.*\.github\/workflows\//);
+    assert.doesNotMatch(text, /macos-1[34]\b|-march=native|target-cpu=native/);
+  }
+});
+
+// Given retained pinned sources, when adapted, then native and C workflows differ only by library values.
+test('native and C workflows match the pinned template with local library values', () => {
+  const values = [
+    ['ricemath-roots', 'ricemath-uncertain'],
+    ['ricemath_roots', 'ricemath_uncertain'],
+    ['pyrmathroots', 'pyrmathuncertain'],
+    ['catalog_results', 'core_results'],
+  ];
+  for (const name of ['release-ci.yml', 'c-release.yml']) {
+    let text = readFileSync(join(repository, 'docs/sources/ci-template', name), 'utf8');
+    for (const [original, local] of values) text = text.replaceAll(original, local);
+    assert.equal(readFileSync(join(repository, '.github/workflows', name), 'utf8'), text);
+  }
+});
+
+// Given both wheel build routes, when replay runs, then each uses this library's compiled wheel and fixtures.
+test('wheel template retains nine targets and both local replay routes', () => {
+  const text = readFileSync(join(repository, '.github/workflows/wheels.yml'), 'utf8');
+  const source = readFileSync(join(repository, 'docs/sources/ci-template/wheels.yml'), 'utf8');
+  const matrix = content => content.match(/        include:\n([\s\S]*?)    steps:/)[1];
+  assert.equal(matrix(text), matrix(source));
+  assert.equal((text.match(/python\/tests\/test_replay.py/g) ?? []).length, 2);
+  assert.equal((text.match(/RICEMATH_UNCERTAIN_CORE=/g) ?? []).length, 2);
+  assert.equal((text.match(/assert u.Uncertain is n.Uncertain/g) ?? []).length, 2);
+  assert.equal((text.match(/--example "\$LIB_REPLAY_EXAMPLE"/g) ?? []).length, 2);
+  assert.match(text, /LIB_REPLAY_EXAMPLE: core_results/);
+  assert.doesNotMatch(text, /catalog|pyrmathroots|ricemath-roots|wheel_replay.py/);
+});
