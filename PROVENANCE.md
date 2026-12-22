@@ -51,3 +51,4 @@ A missing locator stays `missing`.
 | Eric O. Lebigot, Python `uncertainties` 3.2.4 | `core.py`: `AffineScalarFunc.error_components`, `AffineScalarFunc.std_dev`; `umath_core.py`: `fixed_derivatives`, `num_deriv_funcs`; `ops.py`: `partial_derivative` | `direct`, recorded in [oracle cause citations](docs/oracle-math.md#replay-contract). |
 | mpmath 1.3.0 public API, route O | `gen_route_o_math.py`: `evaluate`, `rows` | `direct` (API execution), recorded in [oracle sources](docs/oracle-math.md). |
 | https://vuln.go.dev/ID/GO-2026-7038.json | 2026-12-15 | 97456d5198ffbcb3c3319b09cf1ec6d4a26a1b857f513b7b8f9067edde06e48c | docs/sources/GO-2026-7038.json |
+| https://raw.githubusercontent.com/ricemath/ricemath-roots/15fc77b485c44db343662499f8178473234f911f/docs/ci-template.md | 2026-12-22 | fd27fba2d1f377fa133f9e04ce338f3efc3375f7e29fa2ee2d6e354e838ae625 | docs/sources/ci-template/ci-template.md |
