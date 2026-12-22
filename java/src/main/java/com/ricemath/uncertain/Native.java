@@ -1,0 +1,181 @@
+package com.ricemath.uncertain;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.foreign.Arena;
+import java.lang.foreign.FunctionDescriptor;
+import java.lang.foreign.Linker;
+import java.lang.foreign.MemoryLayout;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.SymbolLookup;
+import java.lang.foreign.ValueLayout;
+import java.lang.invoke.MethodHandle;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Loads the C library and calls its functions. */
+final class Native {
+    /** The name of the system property that names the library file. */
+    static final String PROPERTY = "ricemath.uncertain.lib";
+    /** The name of the environment variable that names the library file. */
+    static final String ENVIRONMENT = "RICEMATH_UNCERTAIN_LIB";
+    /** The name of the library, without prefix and suffix. */
+    static final String LIBRARY = "ricemath_uncertain_capi";
+
+    private static final Linker LINKER = Linker.nativeLinker();
+    private static final SymbolLookup LOOKUP = load();
+    private static final Map<String, MethodHandle> HANDLES = new ConcurrentHashMap<>();
+
+    private Native() {}
+
+    private static SymbolLookup load() {
+        String file = System.mapLibraryName(LIBRARY);
+        StringBuilder tried = new StringBuilder();
+        String named = System.getProperty(PROPERTY);
+        if (named == null || named.isEmpty()) {
+            named = System.getenv(ENVIRONMENT);
+        }
+        if (named != null && !named.isEmpty()) {
+            try {
+                return SymbolLookup.libraryLookup(Path.of(named), Arena.global());
+            } catch (RuntimeException e) {
+                tried.append(" Not loaded from ").append(named).append(": ").append(e.getMessage()).append('.');
+            }
+        }
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).replace(' ', '-');
+        String arch = System.getProperty("os.arch", "");
+        String resource = "/native/" + os + "-" + arch + "/" + file;
+        try (InputStream in = Native.class.getResourceAsStream(resource)) {
+            if (in != null) {
+                Path copy = Files.createTempFile("ricemath-uncertain-", "-" + file);
+                copy.toFile().deleteOnExit();
+                Files.copy(in, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                return SymbolLookup.libraryLookup(copy, Arena.global());
+            }
+        } catch (IOException | RuntimeException e) {
+            tried.append(" The library in the jar did not load: ").append(e.getMessage()).append('.');
+        }
+        try {
+            return SymbolLookup.libraryLookup(file, Arena.global());
+        } catch (RuntimeException e) {
+            tried.append(" Not found on the system library path: ").append(e.getMessage()).append('.');
+        }
+        throw new UncertainException(
+                ErrorKind.LIBRARY_NOT_LOADED,
+                "load",
+                "The library " + file + " was not found. Set the system property " + PROPERTY
+                        + " or the environment variable " + ENVIRONMENT + " to the file " + file + "." + tried,
+                null);
+    }
+
+    private static MemoryLayout layoutOf(Object arg) {
+        if (arg instanceof Double) {
+            return ValueLayout.JAVA_DOUBLE;
+        }
+        if (arg instanceof Integer) {
+            return ValueLayout.JAVA_INT;
+        }
+        if (arg instanceof Long) {
+            return ValueLayout.JAVA_LONG;
+        }
+        return ValueLayout.ADDRESS;
+    }
+
+    private static MethodHandle handle(String function, FunctionDescriptor descriptor) {
+        return HANDLES.computeIfAbsent(function, name -> {
+            MemorySegment symbol = LOOKUP.find(name).orElseThrow(() -> new UncertainException(
+                    ErrorKind.LIBRARY_NOT_LOADED, name, "The library has no function " + name + ".", null));
+            return LINKER.downcallHandle(symbol, descriptor);
+        });
+    }
+
+    private static RuntimeException unchecked(String function, Throwable t) {
+        if (t instanceof RuntimeException r) {
+            return r;
+        }
+        if (t instanceof Error e) {
+            throw e;
+        }
+        return new UncertainException(ErrorKind.PANIC, function, "The call failed: " + t, t);
+    }
+
+    /**
+     * Calls a C function that returns a status, and throws when the status is not 0.
+     *
+     * @param function the C function name without the prefix {@code rm_uncertain_}
+     * @param args the arguments: Double, Integer, Long or MemorySegment
+     */
+    static void call(String function, Object... args) {
+        String name = "rm_uncertain_" + function;
+        MemoryLayout[] layouts = new MemoryLayout[args.length];
+        for (int i = 0; i < args.length; i++) {
+            layouts[i] = layoutOf(args[i]);
+        }
+        int status;
+        try {
+            status = (int) handle(name, FunctionDescriptor.of(ValueLayout.JAVA_INT, layouts)).invokeWithArguments(args);
+        } catch (Throwable t) {
+            throw unchecked(name, t);
+        }
+        if (status != 0) {
+            throw new UncertainException(ErrorKind.fromStatus(status), name, statusName(status));
+        }
+    }
+
+    /**
+     * Calls a C function that returns nothing.
+     *
+     * @param function the C function name without the prefix {@code rm_uncertain_}
+     * @param args the arguments
+     */
+    static void callVoid(String function, Object... args) {
+        String name = "rm_uncertain_" + function;
+        MemoryLayout[] layouts = new MemoryLayout[args.length];
+        for (int i = 0; i < args.length; i++) {
+            layouts[i] = layoutOf(args[i]);
+        }
+        try {
+            handle(name, FunctionDescriptor.ofVoid(layouts)).invokeWithArguments(args);
+        } catch (Throwable t) {
+            throw unchecked(name, t);
+        }
+    }
+
+    /**
+     * Calls a C function that returns a static string.
+     *
+     * @param function the C function name without the prefix {@code rm_uncertain_}
+     * @param args the arguments
+     * @return the text
+     */
+    static String callString(String function, Object... args) {
+        String name = "rm_uncertain_" + function;
+        MemoryLayout[] layouts = new MemoryLayout[args.length];
+        for (int i = 0; i < args.length; i++) {
+            layouts[i] = layoutOf(args[i]);
+        }
+        try {
+            MemorySegment text = (MemorySegment) handle(name, FunctionDescriptor.of(ValueLayout.ADDRESS, layouts))
+                    .invokeWithArguments(args);
+            return text.reinterpret(Long.MAX_VALUE).getString(0);
+        } catch (Throwable t) {
+            throw unchecked(name, t);
+        }
+    }
+
+    private static String statusName(int status) {
+        return callString("status_name", status);
+    }
+
+    /**
+     * Returns the linker.
+     *
+     * @return the native linker
+     */
+    static Linker linker() {
+        return LINKER;
+    }
+}
