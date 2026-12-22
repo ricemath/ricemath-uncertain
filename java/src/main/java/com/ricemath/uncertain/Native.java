@@ -27,10 +27,17 @@ final class Native {
     static final String LIBRARY = "ricemath_uncertain_capi";
 
     private static final Linker LINKER = Linker.nativeLinker();
-    private static final SymbolLookup LOOKUP = load();
+    private static SymbolLookup lookup;
     private static final Map<String, MethodHandle> HANDLES = new ConcurrentHashMap<>();
 
     private Native() {}
+
+    private static synchronized SymbolLookup lookup() {
+        if (lookup == null) {
+            lookup = load();
+        }
+        return lookup;
+    }
 
     private static SymbolLookup load() {
         String file = System.mapLibraryName(LIBRARY);
@@ -87,7 +94,7 @@ final class Native {
 
     private static MethodHandle handle(String function, FunctionDescriptor descriptor) {
         return HANDLES.computeIfAbsent(function, name -> {
-            MemorySegment symbol = LOOKUP.find(name).orElseThrow(() -> new UncertainException(
+            MemorySegment symbol = lookup().find(name).orElseThrow(() -> new UncertainException(
                     ErrorKind.LIBRARY_NOT_LOADED, name, "The library has no function " + name + ".", null));
             return LINKER.downcallHandle(symbol, descriptor);
         });
