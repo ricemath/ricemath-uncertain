@@ -21,7 +21,7 @@ for tool in rustup rustc cargo grep; do require_tool "$tool"; done
 for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown; do
   require_target "$target"
 done
-for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove cobc; do
+for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove cobc javac java javadoc; do
   require_tool "$tool"
 done
 QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || fail "required tool qemu-aarch64-static or qemu-aarch64 is not installed"
@@ -391,6 +391,24 @@ if have_go_alone=$(command -v go); then
   )
   rm -rf "$go_alone"
 fi
+
+# Java: the package com.ricemath.uncertain over the C library (java/). javac, java and javadoc are required.
+step "Java: javac -Xlint:all -Werror, release 22, package and tests"
+require_tool javac
+require_tool java
+require_tool javadoc
+JAVA_OUT=target/java
+mkdir -p "$JAVA_OUT/main" "$JAVA_OUT/test" "$JAVA_OUT/doc"
+javac --release 22 -Xlint:all -Werror -d "$JAVA_OUT/main" $(find java/src/main/java -name '*.java' | sort)
+javac --release 22 -Xlint:all -Werror -cp "$JAVA_OUT/main" -d "$JAVA_OUT/test" $(find java/src/test/java -name '*.java' | sort)
+step "Java: tests over the shared library (replay, errors, threads, callbacks, header coverage, page)"
+for java_test in ReplayTest BindingTest; do
+  java --enable-native-access=ALL-UNNAMED -Dricemath.uncertain.lib="$PWD/target/release/libricemath_uncertain_capi.so" \
+    -cp "$JAVA_OUT/main:$JAVA_OUT/test" "com.ricemath.uncertain.$java_test"
+done
+step "Java: javadoc -Xdoclint:all with no warning"
+java_doc=$(javadoc -Xdoclint:all --release 22 -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.uncertain 2>&1) || { printf '%s\n' "$java_doc"; fail "javadoc failed"; }
+if grep -qi 'warning' <<< "$java_doc"; then printf '%s\n' "$java_doc"; fail "javadoc printed a warning"; fi
 
 # Fortran: gfortran and fpm are required (fpm lives in $HOME/.local/rlang/bin or on PATH).
 step "Fortran: gfortran and fpm are installed"
