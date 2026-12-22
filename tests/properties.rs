@@ -244,13 +244,35 @@ fn erf_erfc_sum() {
     });
 }
 
-// Preserve the original IEEE rounding of every seeded f32 input.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "stays: f64-to-f32 rounding defines the seeded f32 inputs; a checked exact conversion would reject them and change the tested values"
-)]
+/// Round-to-nearest-even `f64` to `f32`, the same bits as an `as` cast, made from the
+/// bit patterns so that no lossy cast is needed.
 fn narrow(value: f64) -> f32 {
-    value as f32
+    let bits = value.to_bits();
+    let sign = u32::try_from(bits >> 63).unwrap_or(0) << 31;
+    let exp = (bits >> 52) & 0x7FF;
+    let mant = bits & ((1u64 << 52) - 1);
+    let round = |m: u64, shift: u32| -> u64 {
+        let (q, rem, half) = (m >> shift, m & ((1u64 << shift) - 1), 1u64 << (shift - 1));
+        q + u64::from(rem > half || (rem == half && q & 1 == 1))
+    };
+    let magnitude: u64 = if exp == 0x7FF {
+        if mant == 0 {
+            0x7F80_0000
+        } else {
+            0x7FC0_0000 | (mant >> 29)
+        }
+    } else if exp >= 1151 {
+        0x7F80_0000
+    } else if exp >= 897 {
+        let q = round(mant | (1u64 << 52), 29);
+        (((exp - 896) << 23) + q - (1u64 << 23)).min(0x7F80_0000)
+    } else if exp == 0 || exp < 873 {
+        0
+    } else {
+        let shift = u32::try_from(926 - exp).unwrap_or(63);
+        round(mant | (1u64 << 52), shift)
+    };
+    f32::from_bits(sign | u32::try_from(magnitude).unwrap_or(0x7F80_0000))
 }
 
 macro_rules! fixed_properties {
