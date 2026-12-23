@@ -234,7 +234,8 @@ internal static class Tests
         var e = Assert<UncertainException>(() => Uncertain.NewInput(1.0, -0.5));
         Require(e.Kind == ErrorKind.InvalidStdDev && e.Function == "rm_uncertain_new" && e.StatusName == "invalid_std_dev", "kind and fields of new");
         using var x = Uncertain.NewInput(1.0, 0.1);
-        using var y = x.Add(x);
+        using var w = Uncertain.NewInput(2.0, 0.1);
+        using var y = x.Add(w);
         var d = Assert<UncertainException>(() => x.Derivative(y));
         Require(d.Kind == ErrorKind.NotAnInput, "derivative of a non-input");
         var m = Assert<UncertainException>(() => Uncertain.CorrelatedValues([1.0, 2.0], [1.0, 0.5, 0.0, 1.0]));
