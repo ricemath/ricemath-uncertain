@@ -440,6 +440,41 @@ dotnet format csharp/tests/RiceMath.Uncertain.Tests.csproj --verify-no-changes -
 step "C#: tests over the shared library (header coverage, replay, errors, callbacks, threads, loader)"
 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_REPO="$PWD" \
   dotnet target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/RiceMath.Uncertain.Tests.dll
+step "C#: dotnet pack for this platform, version equal to Cargo.toml, replay against the local package only"
+cs_version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
+[ -n "$cs_version" ] || fail "no version in Cargo.toml"
+cs_rid=$(dotnet --info | sed -n 's/^ *RID: *//p' | head -1)
+[ -n "$cs_rid" ] || fail "cannot read the .NET runtime identifier"
+rm -rf target/csharp/native target/csharp/pack target/csharp/pkgtest target/csharp/packages
+mkdir -p "target/csharp/native/$cs_rid/native" target/csharp/pack target/csharp/pkgtest
+cp target/release/libricemath_uncertain_capi.so "target/csharp/native/$cs_rid/native/"
+dotnet pack csharp/src/RiceMath.Uncertain.csproj -c Release --no-restore -p:Version="$cs_version" -p:NativeRoot="$PWD/target/csharp/native" -p:ContinuousIntegrationBuild=true
+cs_pkg="target/csharp/pack/RiceMath.Uncertain.$cs_version.nupkg"
+[ -f "$cs_pkg" ] || fail "dotnet pack did not write $cs_pkg"
+python3 -I - "$cs_pkg" "$cs_version" "$cs_rid" <<'NUPKG'
+import re, sys, zipfile
+pkg, version, rid = sys.argv[1:4]
+z = zipfile.ZipFile(pkg)
+names = z.namelist()
+nuspec = z.read(next(n for n in names if n.endswith(".nuspec"))).decode()
+def need(cond, msg):
+    if not cond:
+        raise SystemExit(f"gate: ERROR: nupkg: {msg}")
+need(re.search(r"<id>RiceMath\.Uncertain</id>", nuspec), "id")
+need(re.search(rf"<version>{re.escape(version)}</version>", nuspec), "version differs from Cargo.toml")
+need(re.search(r'<license type="expression">MIT OR Apache-2.0</license>', nuspec), "license expression")
+need("<readme>README.md</readme>" in nuspec and "README.md" in names, "readme")
+need(re.search(r"<repository [^>]*url=\"https://github.com/ricemath/ricemath-uncertain\"", nuspec), "repository url")
+need("<projectUrl>https://ricemath.com</projectUrl>" in nuspec, "project url")
+need("<dependency " not in nuspec, "the package must have no dependency")
+need(any(n.startswith(f"runtimes/{rid}/native/") for n in names), f"no library for {rid}")
+need("lib/net10.0/RiceMath.Uncertain.xml" in names, "XML documentation")
+NUPKG
+printf '<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear /><add key="local" value="%s" /></packageSources></configuration>\n' "$PWD/target/csharp/pack" > target/csharp/pkgtest/nuget.config
+(unset RICEMATH_UNCERTAIN_LIB
+ dotnet restore csharp/package-test/RiceMath.Uncertain.PackageTests.csproj --configfile target/csharp/pkgtest/nuget.config --packages target/csharp/packages -p:PackageUnderTest="$cs_version"
+ dotnet build csharp/package-test/RiceMath.Uncertain.PackageTests.csproj --no-restore -c Release -p:PackageUnderTest="$cs_version"
+ RICEMATH_REPO="$PWD" dotnet target/csharp/bin/RiceMath.Uncertain.PackageTests/Release/net10.0/RiceMath.Uncertain.PackageTests.dll)
 git ls-files csharp | grep -E '(^|/)(obj|bin)/' && fail "build output is tracked in csharp/"
 
 # Fortran: gfortran and fpm are required (fpm lives in $HOME/.local/rlang/bin or on PATH).
