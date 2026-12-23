@@ -14,7 +14,7 @@ const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'cla
   'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort',
   'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname',
   'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove', 'cobc',
-  'java', 'javac', 'javadoc', 'jar'];
+  'java', 'javac', 'javadoc', 'jar', 'dotnet'];
 const grep = '/usr/bin/grep';
 
 function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false }) {
@@ -366,7 +366,7 @@ const providers = {
   perltidy: 'Perl::Tidy@20260826', cpanm: 'cpanminus',
   tsc: 'typescript@5.9.3', eslint: 'eslint@9.39.5', prettier: 'prettier@3.10.1',
   ruff: 'ruff==0.17.6', maturin: 'maturin==1.16.0', cobc: 'gnucobol3',
-  java: 'openjdk-25-jdk-headless', javac: 'openjdk-25-jdk-headless', javadoc: 'openjdk-25-jdk-headless', jar: 'openjdk-25-jdk-headless',
+  java: 'openjdk-25-jdk-headless', javac: 'openjdk-25-jdk-headless', javadoc: 'openjdk-25-jdk-headless', jar: 'openjdk-25-jdk-headless', dotnet: 'dotnet-sdk-10.0',
   mh_style: 'miss_hit==0.9.44', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44',
   octave: 'octave', mkoctfile: 'liboctave-dev',
   'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',

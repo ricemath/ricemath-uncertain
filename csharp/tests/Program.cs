@@ -1,0 +1,339 @@
+// Console tests of the C# binding. The exit code is not zero when a test fails.
+using System.Reflection;
+using System.Text.RegularExpressions;
+using RiceMath.Uncertain;
+
+string root = Environment.GetEnvironmentVariable("RICEMATH_REPO") ?? Directory.GetCurrentDirectory();
+var tests = new (string Name, Action Run)[]
+{
+    ("header coverage", () => Tests.HeaderCoverage(root)),
+    ("replay of the oracle cases", () => Tests.Replay(root)),
+    ("errors", Tests.Errors),
+    ("callback", Tests.Callback),
+    ("threads", Tests.Threads),
+    ("loader message", Tests.LoaderMessage),
+};
+int failed = 0;
+foreach (var (name, run) in tests)
+{
+    try
+    {
+        run();
+        Console.WriteLine($"ok   {name}");
+    }
+    catch (Exception e)
+    {
+        failed++;
+        Console.WriteLine($"FAIL {name}: {e.Message}");
+    }
+}
+
+return failed == 0 ? 0 : 1;
+
+internal static class Tests
+{
+    private static readonly Dictionary<string, string> Renamed = new()
+    {
+        ["new"] = "NewInput",
+        ["free"] = "Dispose",
+        ["clone"] = "Copy",
+    };
+
+    /// <summary>The C functions that have no method, each with its reason in csharp/README.md.</summary>
+    private static readonly string[] Excepted = ["status_name"];
+
+    private static void Require(bool ok, string message)
+    {
+        if (!ok)
+        {
+            throw new InvalidOperationException(message);
+        }
+    }
+
+    private static string Pascal(string snake) =>
+        string.Concat(snake.Split('_').Select(p => char.ToUpperInvariant(p[0]) + p[1..]));
+
+    internal static void HeaderCoverage(string root)
+    {
+        string header = File.ReadAllText(Path.Combine(root, "capi/include/ricemath_uncertain.h"));
+        string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
+        var names = Regex.Matches(header, @"\brm_uncertain_([a-z0-9_]+)\(")
+            .Select(m => m.Groups[1].Value).Where(n => n != "mc_fn").Distinct().ToList();
+        Require(names.Count >= 50, $"too few functions in the header: {names.Count}");
+        var methods = typeof(Uncertain).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Select(m => m.Name).ToHashSet();
+        foreach (string n in names)
+        {
+            string method = Renamed.GetValueOrDefault(n) ?? Pascal(n);
+            if (methods.Contains(method))
+            {
+                continue;
+            }
+
+            Require(Excepted.Contains(n), $"rm_uncertain_{n} has no method {method} and is not in the exception list");
+            Require(readme.Contains($"rm_uncertain_{n}", StringComparison.Ordinal), $"rm_uncertain_{n} has no reason in csharp/README.md");
+        }
+
+        foreach (string e in Excepted)
+        {
+            Require(names.Contains(e), $"exception list names {e}, which is not in the header");
+        }
+    }
+
+    private static double Number(System.Text.Json.JsonElement e) => e.ValueKind switch
+    {
+        System.Text.Json.JsonValueKind.Number => e.GetDouble(),
+        System.Text.Json.JsonValueKind.Null => double.NaN,
+        _ => e.GetString()!.ToLowerInvariant() switch
+        {
+            "nan" => double.NaN,
+            "inf" or "infinity" => double.PositiveInfinity,
+            "-inf" or "-infinity" => double.NegativeInfinity,
+            var s => double.Parse(s, System.Globalization.CultureInfo.InvariantCulture),
+        },
+    };
+
+    private static Uncertain Evaluate(System.Text.Json.JsonElement node, Uncertain[] inputs)
+    {
+        if (node.TryGetProperty("input", out var inp) && inp.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            return inputs[(int)Number(inp)].Copy();
+        }
+
+        if (node.TryGetProperty("constant", out var c) && c.ValueKind != System.Text.Json.JsonValueKind.Null)
+        {
+            return Uncertain.Exact(Number(c));
+        }
+
+        string op = node.GetProperty("op").GetString()!;
+        var args = node.GetProperty("args");
+        using Uncertain a = Evaluate(args[0], inputs);
+        if (args.GetArrayLength() == 1)
+        {
+            return op switch
+            {
+                "neg" => a.Neg(),
+                "exp" => a.Exp(),
+                "exp2" => a.Exp2(),
+                "exp_m1" => a.ExpM1(),
+                "ln" => a.Ln(),
+                "ln_1p" => a.Ln1p(),
+                "log10" => a.Log10(),
+                "log2" => a.Log2(),
+                "sqrt" => a.Sqrt(),
+                "cbrt" => a.Cbrt(),
+                "sin" => a.Sin(),
+                "cos" => a.Cos(),
+                "tan" => a.Tan(),
+                "asin" => a.Asin(),
+                "acos" => a.Acos(),
+                "atan" => a.Atan(),
+                "sinh" => a.Sinh(),
+                "cosh" => a.Cosh(),
+                "tanh" => a.Tanh(),
+                "asinh" => a.Asinh(),
+                "acosh" => a.Acosh(),
+                "atanh" => a.Atanh(),
+                "abs" => a.Abs(),
+                "erf" => a.Erf(),
+                "erfc" => a.Erfc(),
+                "gamma" => a.Gamma(),
+                _ => throw new InvalidOperationException("unknown operation " + op),
+            };
+        }
+
+        using Uncertain b = Evaluate(args[1], inputs);
+        return op switch
+        {
+            "add" => a.Add(b),
+            "sub" => a.Sub(b),
+            "mul" => a.Mul(b),
+            "div" => a.Div(b),
+            "pow" => a.Pow(b),
+            "atan2" => a.Atan2(b),
+            "hypot" => a.Hypot(b),
+            "log" => a.Log(b.Nominal()),
+            "powf" => a.Powf(b.Nominal()),
+            "powi" => a.Powi((int)Number(args[1].GetProperty("constant"))),
+            _ => throw new InvalidOperationException("unknown operation " + op),
+        };
+    }
+
+    private static void Check(double actual, double expected, double tolerance, string label)
+    {
+        if (double.IsNaN(expected) || double.IsInfinity(expected))
+        {
+            Require((double.IsNaN(expected) && double.IsNaN(actual)) || actual == expected, $"{label}: {actual} != {expected}");
+            return;
+        }
+
+        double delta = Math.Abs(actual - expected) / (expected == 0.0 ? 1.0 : Math.Abs(expected));
+        Require(!double.IsNaN(delta) && delta <= tolerance, $"{label}: {actual} != {expected}, error {delta}");
+    }
+
+    private static int ReplayFile(string root, string cases, string results)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tools/oracle", cases)));
+        var list = doc.RootElement.GetProperty("cases").EnumerateArray().ToList();
+        string[] lines = File.ReadAllLines(Path.Combine(root, "tests/fixtures", results));
+        using var headerDoc = System.Text.Json.JsonDocument.Parse(lines[0]);
+        var header = headerDoc.RootElement;
+        double tolerance = Number(header.GetProperty("tolerance_rel"));
+        Require(lines.Length - 1 == list.Count, $"case counts differ in {cases}");
+        int compared = 0;
+        for (int i = 0; i < list.Count; i++)
+        {
+            var c = list[i];
+            using var rowDoc = System.Text.Json.JsonDocument.Parse(lines[i + 1]);
+            var row = rowDoc.RootElement;
+            if (row.TryGetProperty("o_outcome", out var outcome) && outcome.GetString() != "values")
+            {
+                continue;
+            }
+
+            double tol = tolerance;
+            if (header.TryGetProperty("tolerance_rel_by_function", out var by) && by.ValueKind == System.Text.Json.JsonValueKind.Object
+                && c.TryGetProperty("function", out var fn) && fn.ValueKind == System.Text.Json.JsonValueKind.String
+                && by.TryGetProperty(fn.GetString()!, out var t))
+            {
+                tol = Number(t);
+            }
+
+            string label = $"{cases} case {c.GetProperty("id")}";
+            double[] nominals = c.GetProperty("nominals").EnumerateArray().Select(Number).ToArray();
+            int n = nominals.Length;
+            double[] cov = c.GetProperty("covariance").EnumerateArray().SelectMany(r => r.EnumerateArray().Select(Number)).ToArray();
+            var expression = c.GetProperty("expression");
+            var inputs = Uncertain.CorrelatedValues(nominals, cov);
+            using (var value = Evaluate(expression, inputs))
+            {
+                Check(value.Nominal(), Number(row.GetProperty("nominal")), tol, label + " nominal");
+                Check(value.StdDev(), Number(row.GetProperty("std_dev")), tol, label + " std_dev");
+            }
+
+            foreach (var input in inputs)
+            {
+                input.Dispose();
+            }
+
+            var independent = nominals.Select(x => Uncertain.NewInput(x, 1.0)).ToArray();
+            using (var value = Evaluate(expression, independent))
+            {
+                double[] expected = row.GetProperty("derivatives").EnumerateArray().Select(Number).ToArray();
+                for (int j = 0; j < n; j++)
+                {
+                    double actual;
+                    try
+                    {
+                        actual = value.Derivative(independent[j]);
+                    }
+                    catch (UncertainException)
+                    {
+                        actual = 0.0;
+                    }
+
+                    Check(actual, expected[j], tol, label + " derivative " + j);
+                }
+            }
+
+            foreach (var input in independent)
+            {
+                input.Dispose();
+            }
+
+            compared++;
+        }
+
+        return compared;
+    }
+
+    internal static void Replay(string root)
+    {
+        int arith = ReplayFile(root, "cases_arith.json", "arith_o.jsonl");
+        int math = ReplayFile(root, "cases_math.json", "math_o.jsonl");
+        Require(arith == 2048 && math >= 2400, $"too few cases replayed: {arith} {math}");
+    }
+
+    internal static void Errors()
+    {
+        var e = Assert<UncertainException>(() => Uncertain.NewInput(1.0, -0.5));
+        Require(e.Kind == ErrorKind.InvalidStdDev && e.Function == "rm_uncertain_new" && e.StatusName == "invalid_std_dev", "kind and fields of new");
+        using var x = Uncertain.NewInput(1.0, 0.1);
+        using var w = Uncertain.NewInput(2.0, 0.1);
+        using var y = x.Add(w);
+        var d = Assert<UncertainException>(() => x.Derivative(y));
+        Require(d.Kind == ErrorKind.NotAnInput, "derivative of a non-input");
+        var m = Assert<UncertainException>(() => Uncertain.CorrelatedValues([1.0, 2.0], [1.0, 0.5, 0.0, 1.0]));
+        Require(m.Kind == ErrorKind.NotSymmetric, "not symmetric");
+        var s = Assert<UncertainException>(() => Uncertain.CorrelatedValues([1.0, 2.0], [1.0]));
+        Require(s.Kind == ErrorKind.DimensionMismatch, "dimension mismatch");
+        Assert<ObjectDisposedException>(() =>
+        {
+            var z = Uncertain.Exact(1.0);
+            z.Dispose();
+            z.Dispose();
+            z.Nominal();
+        });
+        using var ln = Uncertain.Exact(-1.0).Ln();
+        Require(double.IsNaN(ln.Nominal()), "ln of a negative number is NaN");
+        Require(Uncertain.Version().Length > 0, "version");
+    }
+
+    private static T Assert<T>(Action act)
+        where T : Exception
+    {
+        try
+        {
+            act();
+        }
+        catch (T e)
+        {
+            return e;
+        }
+
+        throw new InvalidOperationException($"no {typeof(T).Name} thrown");
+    }
+
+    internal static void Callback()
+    {
+        using var a = Uncertain.NewInput(2.0, 0.1);
+        using var b = Uncertain.NewInput(3.0, 0.2);
+        int calls = 0;
+        var r = Uncertain.MonteCarlo([a, b], x => { calls++; return x[0] * x[1]; }, 500, 7);
+        Require(calls == 500 && r.Samples == 500 && Math.Abs(r.Mean - 6.0) < 0.3, $"monte carlo mean {r.Mean} calls {calls}");
+        int seen = 0;
+        var thrown = Assert<FormatException>(() => Uncertain.MonteCarlo([a], x =>
+        {
+            seen++;
+            throw new FormatException("from callback");
+        }, 50, 1));
+        Require(thrown.Message == "from callback" && seen == 1, $"callback stops after the exception, calls {seen}");
+    }
+
+    internal static void Threads()
+    {
+        double[] results = new double[4];
+        var threads = Enumerable.Range(0, 4).Select(t => new Thread(() =>
+        {
+            for (int i = 0; i < 2000; i++)
+            {
+                using var l = Uncertain.NewInput(4.0, 0.02);
+                using var w = Uncertain.NewInput(3.0, 0.01);
+                using var area = l.Mul(w);
+                results[t] = area.StdDev();
+            }
+        })).ToList();
+        threads.ForEach(t => t.Start());
+        threads.ForEach(t => t.Join());
+        foreach (double r in results)
+        {
+            Require(Math.Abs(r - 0.072111) < 1e-5, $"thread result {r}");
+        }
+    }
+
+    internal static void LoaderMessage()
+    {
+        string m = NativeLoader.FailureMessage();
+        Require(m.Contains("RICEMATH_UNCERTAIN_LIB", StringComparison.Ordinal) && m.Contains(NativeLoader.ExpectedFileName, StringComparison.Ordinal), "message names variable and file");
+    }
+}
