@@ -35,10 +35,10 @@ The library works in Rust and through the language links above.
 These English Wikipedia articles are optional reading aids.
 
 - [Measurement uncertainty](https://en.wikipedia.org/wiki/Measurement_uncertainty): describe the spread attached to a measured number.
-- [Propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty): carry input spreads through a calculation.
-- [Covariance](https://en.wikipedia.org/wiki/Covariance): track how shared inputs make results change together.
-- [Automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation): carry slopes through a custom calculation.
-- [Monte Carlo methods](https://en.wikipedia.org/wiki/Monte_Carlo_method): check a result by trying many random inputs.
+- [<abbr title="Carrying input uncertainties through a formula to its result.">Propagation of uncertainty</abbr>](https://en.wikipedia.org/wiki/Propagation_of_uncertainty): carry input spreads through a calculation.
+- [<abbr title="A signed measure of how two values change together.">Covariance</abbr>](https://en.wikipedia.org/wiki/Covariance): track how shared inputs make results change together.
+- [<abbr title="Carrying slopes through calculation steps using derivative rules.">Automatic differentiation</abbr>](https://en.wikipedia.org/wiki/Automatic_differentiation): carry slopes through a custom calculation.
+- [<abbr title="Checking a formula by running it with many random inputs.">Monte Carlo methods</abbr>](https://en.wikipedia.org/wiki/Monte_Carlo_method): check a result by trying many random inputs.
 
 **A worked example: floor area**
 
@@ -75,7 +75,7 @@ Each linked article below is an optional English Wikipedia reading aid.
 
 - **[Uncertainty](https://en.wikipedia.org/wiki/Measurement_uncertainty):** a measure of the spread attributed to a value, rather than a limit on its possible error.
 - **[Nominal value](https://en.wikipedia.org/wiki/Measurement_uncertainty):** the best estimate supplied for a measured value; this article explains measurement estimates and their uncertainty.
-- **[Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation):** the square root of the variance, in the same unit as the value.
+- **[Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation):** the measure of spread used by this library, in the same unit as the value.
 - **[Variance](https://en.wikipedia.org/wiki/Variance):** the standard deviation multiplied by itself, in squared units.
 - **[Independent inputs](https://en.wikipedia.org/wiki/Independence_(probability_theory)):** inputs for which knowing one measurement error gives no information about another.
 - **[Covariance](https://en.wikipedia.org/wiki/Covariance):** a signed measure of how two values change together, in the product of their units.
