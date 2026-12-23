@@ -6,3 +6,5 @@ Reviewed the existing overview and function groups; the room example needs stand
 - 2026-12-23T04:09:46Z launcher: no commit for 60 s; 124 s elapsed. Files changed so far: docs/worker-notes/demand-fde9f7f5f9644d58beb31bc794882f5b.md.
 
 Rewrote the opening, linked glossary and call map; added two self-contained SVGs. Function reference content remains untouched. Next: run focused checks and the gate.
+
+The documentation example passes rustdoc against the compiled crate. Page checks pass; browser retrieval confirmed the reading articles. Running focused structure, safety, contrast and scope checks while the full gate continues.
