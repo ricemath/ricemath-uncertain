@@ -36,6 +36,8 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::propagate_many`] for several outputs.
+    ///
+    /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
     pub fn propagate<const K: usize, E>(
         inputs: [&Self; K],
         f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>,
@@ -62,6 +64,8 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::propagate`] for one output.
+    ///
+    /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
     pub fn propagate_many<const K: usize, const M: usize, E>(
         inputs: [&Self; K],
         f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>,
@@ -128,6 +132,8 @@ mod dynamic {
         ///
         /// # See also
         /// [`Self::propagate_many`] for several outputs.
+        ///
+        /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
         pub fn propagate<const K: usize, E>(
             inputs: [&Self; K],
             f: impl FnOnce([Dual<f64, K>; K]) -> Result<Dual<f64, K>, E>,
@@ -154,6 +160,8 @@ mod dynamic {
         ///
         /// # See also
         /// [`Self::propagate`] for one output.
+        ///
+        /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
         pub fn propagate_many<const K: usize, const M: usize, E>(
             inputs: [&Self; K],
             f: impl FnOnce([Dual<f64, K>; K]) -> Result<[Dual<f64, K>; M], E>,

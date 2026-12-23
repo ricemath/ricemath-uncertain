@@ -69,6 +69,8 @@ macro_rules! unary {
         /// # See also
         /// [`Self::input`] declares a measurement; [`Self::derivatives`] exposes
         /// the propagated derivatives; [`Self::std_dev`] gives the uncertainty.
+        ///
+        /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
         pub fn $name(self) -> Self {
             let (value, derivative) = math::$d(self.nominal);
             self.unary(value, derivative)
@@ -99,6 +101,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::exact`] creates a constant; [`Self::correlated`] accepts a covariance matrix.
+    ///
+    /// Read more: [Propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty).
     pub fn input(index: usize, nominal: T, std_dev: T) -> Option<Self> {
         if index >= N || std_dev.is_nan() || std_dev < k(0.0) {
             return None;
@@ -127,6 +131,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::input`] declares uncertainty; [`Self::nominal`] reads the stored value.
+    ///
+    /// Read more: [Constant](https://en.wikipedia.org/wiki/Constant_(mathematics)).
     pub fn exact(value: T) -> Self {
         Self {
             nominal: value,
@@ -163,6 +169,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::input`] declares an indexed input; [`Self::covariance`] checks a pair's covariance.
+    ///
+    /// Read more: [Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition).
     pub fn correlated(nominals: [T; N], cov: [[T; N]; N]) -> Option<[Self; N]> {
         let finite = |value: T| T::fabs(value) < k(f64::INFINITY);
         let mut scale = k(0.0);
@@ -230,6 +238,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::std_dev`] gives uncertainty in the same units; [`Self::derivatives`] gives sensitivities.
+    ///
+    /// Read more: [Measurement uncertainty](https://en.wikipedia.org/wiki/Measurement_uncertainty).
     pub fn nominal(&self) -> T {
         self.nominal
     }
@@ -253,6 +263,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::std_dev`] combines sensitivities with deviations; [`Self::correlated`] changes the input basis.
+    ///
+    /// Read more: [Partial derivative](https://en.wikipedia.org/wiki/Partial_derivative).
     pub fn derivatives(&self) -> &[T; N] {
         &self.derivatives
     }
@@ -275,6 +287,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::variance`] gives squared uncertainty; [`Self::nominal`] gives the central value.
+    ///
+    /// Read more: [Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation).
     pub fn std_dev(&self) -> T {
         self.terms(k(1.0)).fold(k(0.0), |norm, term| {
             // Preserve undefined derivatives even if another term is infinite.
@@ -305,6 +319,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::std_dev`] uses a scaled norm; [`Self::covariance`] compares two values;
     /// [`crate::variance_batch`] processes slices.
+    ///
+    /// Read more: [Variance](https://en.wikipedia.org/wiki/Variance).
     pub fn variance(&self) -> T {
         self.covariance(self)
     }
@@ -330,6 +346,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::correlation`] normalizes covariance; [`Self::variance`] gives self-covariance;
     /// [`crate::covariance_batch`] processes corresponding slice elements.
+    ///
+    /// Read more: [Covariance](https://en.wikipedia.org/wiki/Covariance).
     pub fn covariance(&self, other: &Self) -> T {
         self.scaled_covariance(other, k(1.0), k(1.0))
     }
@@ -354,6 +372,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::covariance`] retains units; [`Self::std_dev`] supplies the normalization.
+    ///
+    /// Read more: [Pearson correlation coefficient](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient).
     pub fn correlation(&self, other: &Self) -> T {
         let (sa, sb) = (self.std_dev(), other.std_dev());
         if sa == k(0.0) || sb == k(0.0) {
@@ -391,6 +411,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::ln`] uses the natural base; [`Self::log10`] uses base ten;
     /// [`Self::log2`] uses base two.
+    ///
+    /// Read more: [Logarithm](https://en.wikipedia.org/wiki/Logarithm).
     pub fn log(self, base: T) -> Self {
         let (value, derivative) = math::d_log(self.nominal, base);
         self.unary(value, derivative)
@@ -419,6 +441,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::powf`] accepts a scalar exponent; [`Self::pow`] propagates exponent uncertainty;
     /// [`Self::sqrt`] computes a square root.
+    ///
+    /// Read more: [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation).
     pub fn powi(self, exponent: i32) -> Self {
         let (value, derivative) = math::d_powi(self.nominal, exponent);
         self.unary(value, derivative)
@@ -447,6 +471,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::powi`] accepts an integer exponent; [`Self::pow`] includes exponent uncertainty;
     /// [`Self::sqrt`] computes a square root.
+    ///
+    /// Read more: [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation).
     pub fn powf(self, exponent: T) -> Self {
         let (value, derivative) = math::d_powf(self.nominal, exponent);
         self.unary(value, derivative)
@@ -476,6 +502,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::powf`] holds the exponent exact; [`Self::powi`] accepts an integer exponent;
     /// [`Self::log`] computes a logarithm with an exact base.
+    ///
+    /// Read more: [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation).
     pub fn pow(self, rhs: Self) -> Self {
         let (value, left, right) = math::d_pow(self.nominal, rhs.nominal);
         self.combine(&rhs, value, left, right)
@@ -505,6 +533,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::atan`] accepts a ratio; [`Self::hypot`] gives the radial magnitude;
     /// [`Self::sin`] takes an angle in radians.
+    ///
+    /// Read more: [Atan2](https://en.wikipedia.org/wiki/Atan2).
     pub fn atan2(self, rhs: Self) -> Self {
         let (value, left, right) = math::d_atan2(self.nominal, rhs.nominal);
         self.combine(&rhs, value, left, right)
@@ -533,6 +563,8 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::atan2`] gives the direction; [`Self::sqrt`] takes a square root;
     /// [`Self::std_dev`] computes standard uncertainty.
+    ///
+    /// Read more: [Hypot](https://en.wikipedia.org/wiki/Hypot).
     pub fn hypot(self, rhs: Self) -> Self {
         let (value, left, right) = math::d_hypot(self.nominal, rhs.nominal);
         self.combine(&rhs, value, left, right)
