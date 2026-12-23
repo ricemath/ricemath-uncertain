@@ -426,6 +426,22 @@ step "Java: javadoc -Xdoclint:all with no warning"
 java_doc=$(javadoc -Xdoclint:all --release 22 -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.uncertain 2>&1) || { printf '%s\n' "$java_doc"; fail "javadoc failed"; }
 if grep -qi 'warning' <<< "$java_doc"; then printf '%s\n' "$java_doc"; fail "javadoc printed a warning"; fi
 
+# C#: the assembly RiceMath.Uncertain over the C library (csharp/). dotnet is required; nothing is installed or downloaded.
+step "C#: dotnet is installed"
+require_tool dotnet
+step "C#: restore with no package source, build with warnings as errors (output under target/csharp)"
+dotnet restore csharp/src/RiceMath.Uncertain.csproj --configfile csharp/nuget.config
+dotnet restore csharp/tests/RiceMath.Uncertain.Tests.csproj --configfile csharp/nuget.config
+dotnet build csharp/src/RiceMath.Uncertain.csproj --no-restore -c Release
+dotnet build csharp/tests/RiceMath.Uncertain.Tests.csproj --no-restore -c Release
+step "C#: dotnet format --verify-no-changes"
+dotnet format csharp/src/RiceMath.Uncertain.csproj --verify-no-changes --no-restore
+dotnet format csharp/tests/RiceMath.Uncertain.Tests.csproj --verify-no-changes --no-restore
+step "C#: tests over the shared library (header coverage, replay, errors, callbacks, threads, loader)"
+RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_REPO="$PWD" \
+  dotnet target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/RiceMath.Uncertain.Tests.dll
+git ls-files csharp | grep -E '(^|/)(obj|bin)/' && fail "build output is tracked in csharp/"
+
 # Fortran: gfortran and fpm are required (fpm lives in $HOME/.local/rlang/bin or on PATH).
 step "Fortran: gfortran and fpm are installed"
 require_tool gfortran
