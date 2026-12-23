@@ -4,3 +4,5 @@ I will verify the page structure, example evidence, and project gate, and record
 
 Reviewed the existing overview and function groups; the room example needs standard-deviation wording rather than a hard error bound. Next: rewrite only the introductory sections.
 - 2026-12-23T04:09:46Z launcher: no commit for 60 s; 124 s elapsed. Files changed so far: docs/worker-notes/demand-fde9f7f5f9644d58beb31bc794882f5b.md.
+
+Rewrote the opening, linked glossary and call map; added two self-contained SVGs. Function reference content remains untouched. Next: run focused checks and the gate.

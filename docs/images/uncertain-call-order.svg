@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="390" viewBox="0 0 760 390" role="img" aria-labelledby="title desc">
+  <title id="title">Usual calls and optional Monte Carlo check</title>
+  <desc id="desc">Create inputs with new, exact or correlated_values. Calculate using arithmetic and math functions. Read nominal, std_dev and covariance. Alternatively send the same inputs through monte_carlo, then compare its McResult with the calculated result using agrees_with. Illustration, not to scale.</desc>
+  <rect x="2" y="2" width="756" height="386" rx="16" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+  <g font-family="sans-serif" fill="#172554" font-size="17">
+    <text x="28" y="38" font-size="22">Make inputs → calculate → read results</text>
+    <g fill="#e0f2fe" stroke="#075985" stroke-width="2">
+      <rect x="28" y="70" width="205" height="112" rx="10"/>
+      <rect x="280" y="70" width="205" height="112" rx="10"/>
+      <rect x="532" y="70" width="200" height="112" rx="10"/>
+      <rect x="280" y="244" width="205" height="90" rx="10"/>
+      <rect x="532" y="244" width="200" height="90" rx="10"/>
+    </g>
+    <text x="43" y="99">Make inputs</text>
+    <text x="43" y="130">new / exact</text>
+    <text x="43" y="160">correlated_values</text>
+    <text x="295" y="99">Calculate</text>
+    <text x="295" y="130">Arithmetic</text>
+    <text x="295" y="160">Math functions</text>
+    <text x="547" y="99">Read results</text>
+    <text x="547" y="130">nominal / std_dev</text>
+    <text x="547" y="160">covariance</text>
+    <text x="295" y="273">Optional check</text>
+    <text x="295" y="309">monte_carlo → McResult</text>
+    <text x="547" y="273">Compare spreads</text>
+    <text x="547" y="309">agrees_with</text>
+    <g fill="none" stroke="#075985" stroke-width="3" stroke-linejoin="round">
+      <path d="M233 126 H270 M260 119 L270 126 L260 133"/>
+      <path d="M485 126 H522 M512 119 L522 126 L512 133"/>
+      <path d="M130 182 V289 H270 M260 282 L270 289 L260 296"/>
+      <path d="M485 289 H522 M512 282 L522 289 L512 296"/>
+      <path d="M382 182 V209 H632 V234 M625 224 L632 234 L639 224"/>
+    </g>
+    <text x="418" y="203" font-size="14">Calculated result</text>
+    <text x="28" y="369" font-size="16">Use the same measured inputs for both routes. Illustration, not to scale.</text>
+  </g>
+</svg>

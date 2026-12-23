@@ -4,31 +4,135 @@
 
 ## In plain words
 
-Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
+Use this library when a measured number is only a best guess. It carries the spread of your measurements through a formula to the answer.
 
-Each number has a best guess and an uncertainty. The uncertainty tells you how far the true value can be from the guess. The library follows the uncertainty through each step of your formula.
+A tape measure may be wrong by a millimetre.
+A scale may be wrong by a gram.
+Each input has a best guess, its <abbr title="The best estimate supplied for a measured value.">nominal value</abbr>, and a spread, its <abbr title="A measure of the spread attributed to a measured value.">uncertainty</abbr>.
+The library measures that spread with a <abbr title="The square root of the variance, expressed in the same unit as the value.">standard deviation</abbr>.
+This is not a guaranteed bound on the error.
+The library works in Rust and through the language links above.
 
-For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.07 square metres. You then know how much paint or floor board to buy.
+**What you can do with it:**
 
-Engineers, scientists, students and makers use it. You use it when your answer depends on measured numbers. The library works in Rust, and you can use it from other languages.
+- [Enter a measurement and its spread](#uncertainnew), such as a length in metres.
+- [Read the answer and its spread](#uncertainstd_dev) after calculating an area.
+- [Find a distance from two measured sides](#uncertainhypot).
+- [Make inputs that move together](#correlated_values), such as two readings from one instrument.
+- [Compare how two results move together](#covariance).
+- [Carry uncertainty through your own formula](#uncertainpropagate_numeric).
+- [Check the quick answer with repeated random trials](#monte_carlo).
+
+**Who uses it:**
+
+- Engineers estimate how measurement spread affects a part's dimensions.
+- Scientists keep shared measurement effects when they compare results.
+- Students check how the inputs of a lab formula affect its answer.
+- Makers estimate floor area from measured room dimensions.
+
+**Main topics:**
+
+These English Wikipedia articles are optional reading aids.
+
+- [Measurement uncertainty](https://en.wikipedia.org/wiki/Measurement_uncertainty): describe the spread attached to a measured number.
+- [Propagation of uncertainty](https://en.wikipedia.org/wiki/Propagation_of_uncertainty): carry input spreads through a calculation.
+- [Covariance](https://en.wikipedia.org/wiki/Covariance): track how shared inputs make results change together.
+- [Automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation): carry slopes through a custom calculation.
+- [Monte Carlo methods](https://en.wikipedia.org/wiki/Monte_Carlo_method): check a result by trying many random inputs.
+
+**A worked example: floor area**
+
+Measure a room that is 4.00 m long with a standard deviation of 0.02 m.
+Its width is 3.00 m with a standard deviation of 0.01 m.
+Assume the two measurement errors are <abbr title="Knowing one measurement error gives no information about the other.">independent</abbr>.
+Multiply the two lengths to find the floor area.
+The library gives 12.00 square metres with a standard deviation of about 0.07 square metres.
+That spread is roughly the size of a small tile.
+
+```rust
+use ricemath_uncertain::Uncertain;
+
+let length = Uncertain::new(4.00, 0.02).unwrap(); // metres
+let width = Uncertain::new(3.00, 0.01).unwrap();  // metres
+let area = &length * &width;
+assert_eq!(format!("{:.2}", area.nominal()), "12.00");
+assert_eq!(format!("{:.2}", area.std_dev()), "0.07");
+```
+
+The <abbr title="A local straight-line estimate of a formula near the supplied inputs.">first-order</abbr> calculation uses the slopes 3.00 m and 4.00 m.
+Its spread is `sqrt((3.00 × 0.02)² + (4.00 × 0.01)²)` m², or about 0.07211 m².
+[Read the best guess](#uncertainnominal) and [read the standard deviation](#uncertainstd_dev) from the resulting value.
+Keep units consistent: the library does not store them.
+
+![Two independent room measurements feed an area of 12.00 square metres with a spread of about 0.07 square metres.](../images/uncertain-room-area.svg)
+
+Room example: illustration, not to scale.
+The numbers match the calculation above.
 
 ## Words to know
 
-- **Uncertainty:** a number that tells you how far a value can be from the truth.
-- **Nominal value:** the best guess of a measured value.
-- **Standard deviation:** the usual size of the error. It is the measure of uncertainty in this library.
-- **Variance:** the standard deviation multiplied by itself.
-- **Covariance:** a number that tells you how much two values change together.
-- **Correlation:** the covariance scaled to a number from -1 to 1.
-- **Derivative:** how fast a result changes when an input changes. It is the slope.
-- **Propagation:** carrying the uncertainty of the inputs through a formula to the result.
-- **First order:** a method that treats the formula as a straight line near the input. It is good when the uncertainty is small.
-- **Monte Carlo:** a check that tries many random inputs.
-- **Dual number:** a number that carries its own slope.
-- **Cholesky factorisation:** a way to split a covariance table so that you can make values that move together.
-- **Positive semidefinite:** a property of a covariance table. It means that no direction has a negative spread.
-- **Kernel:** a block of fast code that does many calculations at once.
-- **Slice:** a list of values in one block of memory.
+Each linked article below is an optional English Wikipedia reading aid.
+
+- **[Uncertainty](https://en.wikipedia.org/wiki/Measurement_uncertainty):** a measure of the spread attributed to a value, rather than a limit on its possible error.
+- **[Nominal value](https://en.wikipedia.org/wiki/Measurement_uncertainty):** the best estimate supplied for a measured value; this article explains measurement estimates and their uncertainty.
+- **[Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation):** the square root of the variance, in the same unit as the value.
+- **[Variance](https://en.wikipedia.org/wiki/Variance):** the standard deviation multiplied by itself, in squared units.
+- **[Independent inputs](https://en.wikipedia.org/wiki/Independence_(probability_theory)):** inputs for which knowing one measurement error gives no information about another.
+- **[Covariance](https://en.wikipedia.org/wiki/Covariance):** a signed measure of how two values change together, in the product of their units.
+- **[Correlation](https://en.wikipedia.org/wiki/Correlation):** covariance scaled to a number from -1 to 1 when both standard deviations are nonzero.
+- **[Covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix):** a square table of covariances for every pair of values, with variances on its diagonal.
+- **[Derivative](https://en.wikipedia.org/wiki/Derivative):** the slope that tells how fast a result changes when one input changes.
+- **[Propagation](https://en.wikipedia.org/wiki/Propagation_of_uncertainty):** carrying input uncertainties through a formula to its result.
+- **[First order](https://en.wikipedia.org/wiki/Linear_approximation):** a local straight-line estimate, useful when curvature matters little across the input spread.
+- **[Monte Carlo](https://en.wikipedia.org/wiki/Monte_Carlo_method):** a check that runs a formula with many random inputs.
+- **[Automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation):** carrying slopes through the steps of a calculation using derivative rules.
+- **[Dual number](https://en.wikipedia.org/wiki/Dual_number):** a number with an extra part that can carry a slope.
+- **[Central difference](https://en.wikipedia.org/wiki/Finite_difference):** an estimate of a slope from values on either side of an input.
+- **[Cholesky factorisation](https://en.wikipedia.org/wiki/Cholesky_decomposition):** a way to split a covariance table to construct values that move together.
+- **[Positive semidefinite](https://en.wikipedia.org/wiki/Definite_matrix):** a property of a covariance table that means no direction has negative variance.
+- **[Memory allocation](https://en.wikipedia.org/wiki/Memory_management):** reserving storage while a program runs.
+- **[Kernel](https://en.wikipedia.org/wiki/Compute_kernel):** a block of calculation code; here it applies the same operation to many values.
+- **[Slice](https://en.wikipedia.org/wiki/Array_slicing):** a view of consecutive values in an array.
+- **[Batch processing](https://en.wikipedia.org/wiki/Batch_processing):** applying an operation to a group of values together.
+
+## How the parts fit together
+
+The usual order is to make inputs, calculate with them, and read the results.
+Use the same input value again when two calculations share a measurement.
+Making a new input for each use would lose that shared relationship.
+
+- **Make inputs:** call [Uncertain::new](#uncertainnew) for independent measurements and [Uncertain::exact](#uncertainexact) for constants.
+  If measurements move together, give their nominal values and covariance matrix to [correlated_values](#correlated_values) instead.
+  The table must be positive semidefinite.
+  This constructor uses Cholesky factorisation.
+  Both routes produce uncertain values for the calculation groups below.
+- **Calculate:** use ordinary arithmetic, [powers and other combinations](#combining-values-in-a-calculation), or [math functions of one value](#math-functions-of-one-value).
+  [Special functions](#special-functions) supply `erf`, `erfc` and `gamma`.
+  Each result is another uncertain value that can feed the next calculation.
+  The stored derivatives carry shared input effects through these steps.
+- **Use a custom formula:** [Uncertain::propagate_numeric](#uncertainpropagate_numeric) takes uncertain inputs and a function on ordinary numbers.
+  It estimates derivatives with central differences and returns one uncertain value.
+  As an alternative, [UncertainN::propagate](#uncertainnpropagate) uses automatic differentiation with dual numbers.
+  [UncertainN::propagate_many](#uncertainnpropagate_many) returns several values that retain their shared inputs.
+- **Read results and relationships:** [nominal](#uncertainnominal), [std_dev](#uncertainstd_dev) and [variance](#uncertainvariance) return ordinary numbers.
+  [derivatives](#uncertainderivatives) shows input identities and slopes.
+  [covariance](#covariance) and [correlation](#correlation) compare two results.
+  [covariance_matrix](#covariance_matrix) makes a table for several results.
+  That table and matching nominal values can feed `correlated_values` in a later calculation.
+- **Choose fixed storage or groups of values:** [UncertainN::input](#uncertainninput) and [UncertainN::exact](#uncertainnexact) are alternatives when the number of independent inputs is fixed.
+  They use no memory allocation and support `f32` and `f64`, Rust's 32-bit and 64-bit floating-point types.
+  [UncertainN::correlated](#uncertainncorrelated) accepts a covariance table for this form.
+  [Batch functions](#batch-functions) take slices of these values and write results into output slices.
+  [batch_kernel](#batch_kernel) reports which kernel those operations use.
+- **Check the straight-line estimate:** enable the `mc` feature and pass uncertain inputs plus your formula to [monte_carlo](#monte_carlo).
+  It returns an `McResult` with a sample count, mean, standard deviation and the 2.5 % and 97.5 % points.
+  Pass the first-order result to [McResult::agrees_with](#mcresultagrees_with) to compare the two estimates within your chosen tolerance.
+  Use this check when curvature may make the first-order estimate inaccurate.
+
+![Call order: create measured inputs, calculate uncertain results, then read values and relationships; a Monte Carlo check also starts from the inputs.](../images/uncertain-call-order.svg)
+
+Call order: illustration, not to scale.
+The bullets above give the same routes without the drawing.
 
 ## Making and reading uncertain numbers
 
