@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="370" viewBox="0 0 760 370" role="img" aria-labelledby="title desc">
+  <title id="title">Room area from two independent measurements</title>
+  <desc id="desc">Length 4.00 metres with standard deviation 0.02 metres and width 3.00 metres with standard deviation 0.01 metres give area 12.00 square metres with standard deviation about 0.07 square metres. Illustration, not to scale.</desc>
+  <rect x="2" y="2" width="756" height="366" rx="16" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+  <g font-family="sans-serif" fill="#172554" font-size="18">
+    <text x="30" y="38" font-size="22">Measured sides → calculated floor area</text>
+    <rect x="190" y="97" width="330" height="185" rx="4" fill="#e0f2fe" stroke="#075985" stroke-width="3"/>
+    <text x="217" y="135">Area: 12.00 m²</text>
+    <text x="217" y="167">Standard deviation:</text>
+    <text x="217" y="198">about 0.07 m²</text>
+    <text x="217" y="254">Independent input errors</text>
+    <path d="M190 72 H520 M190 62 V82 M520 62 V82" fill="none" stroke="#075985" stroke-width="3"/>
+    <text x="220" y="61">Length: 4.00 m ± 0.02 m</text>
+    <path d="M550 97 V282 M540 97 H560 M540 282 H560" fill="none" stroke="#075985" stroke-width="3"/>
+    <text x="575" y="153">Width:</text>
+    <text x="575" y="183">3.00 m</text>
+    <text x="575" y="213">± 0.01 m</text>
+    <text x="30" y="320">± shows one standard deviation, not a guaranteed error bound.</text>
+    <text x="30" y="348" font-size="16">Illustration, not to scale. Units: metres (m), square metres (m²).</text>
+  </g>
+</svg>
