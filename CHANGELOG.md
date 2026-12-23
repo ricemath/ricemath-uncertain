@@ -4,6 +4,8 @@
 
 - C# and .NET: the assembly `RiceMath.Uncertain` in `csharp/` calls the C library, with tests and a user page.
 
+- C# and .NET: the NuGet package `RiceMath.Uncertain` holds the C library for five platforms; `.github/workflows/nuget.yml` builds, tests and publishes it on a `v*` tag.
+
 - `agrees_with` of the Monte Carlo result now also compares the means in Python, Go and Perl, as the Rust and Ada functions do.
 
 - SIMD kernels now need the opt-in `simd` feature. The default scalar build forbids unsafe code.

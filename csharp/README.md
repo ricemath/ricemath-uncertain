@@ -12,14 +12,18 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-You need .NET 10 or later. The assembly has no other .NET package. It calls the C library `ricemath_uncertain_capi`, so you need that file too: `libricemath_uncertain_capi.so` on Linux, `libricemath_uncertain_capi.dylib` on macOS, and `ricemath_uncertain_capi.dll` on Windows.
+You need .NET 10 or later. Add the package to your project:
 
-Add the assembly to your project with a project reference or a reference to the file `RiceMath.Uncertain.dll`. The code uses `unsafe` only inside the assembly; your project does not need it.
+```
+dotnet add package RiceMath.Uncertain
+```
+
+The package has no other .NET package. It holds the C library `ricemath_uncertain_capi` for these platforms, in `runtimes/<rid>/native/`: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. You install no C library. The platform win-arm64 is not built yet, so the package has no library for it. On that platform, set `RICEMATH_UNCERTAIN_LIB` to a library that you built yourself.
 
 .NET looks for the C library in this order:
 
 1. The file named by the environment variable `RICEMATH_UNCERTAIN_LIB`.
-2. A library in the folder `runtimes/<rid>/native/` next to your program.
+2. A library in the folder `runtimes/<rid>/native/` next to your program (the package puts it there).
 3. The system library path.
 
 When none works, the call throws `UncertainException` with the kind `LibraryNotLoaded`. The message names `RICEMATH_UNCERTAIN_LIB` and the file name that your system expects.
