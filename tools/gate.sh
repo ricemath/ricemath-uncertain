@@ -465,7 +465,7 @@ need(re.search(rf"<version>{re.escape(version)}</version>", nuspec), "version di
 need(re.search(r'<license type="expression">MIT OR Apache-2.0</license>', nuspec), "license expression")
 need("<readme>README.md</readme>" in nuspec and "README.md" in names, "readme")
 need(re.search(r"<repository [^>]*url=\"https://github.com/ricemath/ricemath-uncertain\"", nuspec), "repository url")
-need("<projectUrl>https://ricemath.com</projectUrl>" in nuspec, "project url")
+need(re.search(r"<projectUrl>https://ricemath.com/?</projectUrl>", nuspec), "project url")
 need("<dependency " not in nuspec, "the package must have no dependency")
 need(any(n.startswith(f"runtimes/{rid}/native/") for n in names), f"no library for {rid}")
 need("lib/net10.0/RiceMath.Uncertain.xml" in names, "XML documentation")
