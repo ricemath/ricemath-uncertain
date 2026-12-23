@@ -91,7 +91,7 @@ Each linked article below is an optional English Wikipedia reading aid.
 - **[Cholesky factorisation](https://en.wikipedia.org/wiki/Cholesky_decomposition):** a way to split a covariance table to construct values that move together.
 - **[Positive semidefinite](https://en.wikipedia.org/wiki/Definite_matrix):** a property of a covariance table that means no direction has negative variance.
 - **[Memory allocation](https://en.wikipedia.org/wiki/Memory_management):** reserving storage while a program runs.
-- **[Kernel](https://en.wikipedia.org/wiki/Compute_kernel):** a block of calculation code; here it applies the same operation to many values.
+- **[Kernel](https://en.wikipedia.org/wiki/Kernel_(programming)):** a block of calculation code; here it applies the same operation to many values.
 - **[Slice](https://en.wikipedia.org/wiki/Array_slicing):** a view of consecutive values in an array.
 - **[Batch processing](https://en.wikipedia.org/wiki/Batch_processing):** applying an operation to a group of values together.
 
@@ -107,7 +107,7 @@ Each linked article below is an optional English Wikipedia reading aid.
 - **[Floating-point number](https://en.wikipedia.org/wiki/Floating-point_arithmetic):** a stored approximation to a real number with a limited range and precision.
 - **[Rounding error](https://en.wikipedia.org/wiki/Round-off_error):** the difference caused by storing a number at limited precision.
 - **[Machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon):** the gap from 1 to the next larger floating-point number for the chosen type.
-- **[Overflow](https://en.wikipedia.org/wiki/Arithmetic_overflow):** a calculation whose magnitude exceeds the finite range of its number type.
+- **[Overflow](https://en.wikipedia.org/wiki/Floating-point_arithmetic#Overflow_and_underflow):** a calculation whose magnitude exceeds the finite range of its number type.
 - **[Underflow](https://en.wikipedia.org/wiki/Arithmetic_underflow):** a calculation whose nonzero magnitude is too small for the type's normal range.
 - **[NaN](https://en.wikipedia.org/wiki/NaN):** the floating-point marker for a result that is not a number, such as an undefined slope.
 - **[Partial derivative](https://en.wikipedia.org/wiki/Partial_derivative):** the slope for one input while the other inputs stay fixed.
@@ -122,7 +122,7 @@ Each linked article below is an optional English Wikipedia reading aid.
 - **[Triangular matrix](https://en.wikipedia.org/wiki/Triangular_matrix):** a square table whose entries on one side of the diagonal are all zero.
 - **[Transpose](https://en.wikipedia.org/wiki/Transpose):** a table made by exchanging rows and columns.
 - **[Residual](https://en.wikipedia.org/wiki/Residual_(numerical_analysis)):** the amount left after subtracting already calculated contributions.
-- **[Tolerance](https://en.wikipedia.org/wiki/Tolerance_(numerical_analysis)):** the allowed size of a difference in a numerical check.
+- **[Tolerance](https://en.wikipedia.org/wiki/Approximation_error):** the allowed size of a difference in a numerical check.
 - **[Scalar](https://en.wikipedia.org/wiki/Scalar_(mathematics)):** one number or value, rather than a group processed together.
 - **[Normal distribution](https://en.wikipedia.org/wiki/Normal_distribution):** a bell-shaped probability distribution described by its mean and standard deviation.
 - **[Uniform distribution](https://en.wikipedia.org/wiki/Continuous_uniform_distribution):** a distribution with equal probability density throughout its interval.
@@ -1130,7 +1130,7 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Tells you which fast code the batch functions use on this machine. Use it for reports and checks.
 
-**More detail:** The returned text identifies the calculation code selected when the program was built. A [kernel](https://en.wikipedia.org/wiki/Compute_kernel) here is the routine used repeatedly for a group of values. This call reads a fixed choice; it does not benchmark or choose a different implementation while running.
+**More detail:** The returned text identifies the calculation code selected when the program was built. A [kernel](https://en.wikipedia.org/wiki/Kernel_(programming)) here is the routine used repeatedly for a group of values. This call reads a fixed choice; it does not benchmark or choose a different implementation while running.
 
 **How it fits:** Call this when reporting results from [add_batch](#add_batch) or [covariance_batch](#covariance_batch). The batch operations choose their code without a preceding call to this function.
 
