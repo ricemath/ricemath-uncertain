@@ -18,3 +18,5 @@ Focused Node checks now pass: overview, formula, glossary, call map, anchors, SV
 All focused checks are green, including exact comparison with the original 34,203-byte page reference. The full gate has passed Rust core, replay, documentation and validation tests and continues through the remaining targets.
 
 The full gate is still running through feature and platform coverage; no documentation faults have appeared. No source, fixture, generator, configuration or service changes were made.
+
+The full gate passed no_std checks and is now checking alloc without std. Focused acceptance checks finished in under a second each; waiting for the required remaining gate stages.
