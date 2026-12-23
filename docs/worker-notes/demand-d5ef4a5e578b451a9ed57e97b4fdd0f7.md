@@ -28,3 +28,4 @@ The rerun passed the gate's Java section, including bundled replay and loader cl
 The rerun passed the gate's Java section, including bundled replay and loader cleanup. Continuing the remaining existing language checks before reporting the final gate outcome.
 The rerun passed the gate's Java section, including bundled replay and loader cleanup. Continuing the remaining existing language checks before reporting the final gate outcome.
 The rerun passed the gate's Java section, including bundled replay and loader cleanup. Continuing the remaining existing language checks before reporting the final gate outcome.
+All earlier gate sections, including Java, have passed; the final XLL checks are in progress.
