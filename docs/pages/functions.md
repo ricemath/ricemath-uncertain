@@ -47,7 +47,7 @@ Its width is 3.00 m with a standard deviation of 0.01 m.
 Assume the two measurement errors are <abbr title="Knowing one measurement error gives no information about the other.">independent</abbr>.
 Multiply the two lengths to find the floor area.
 The library gives 12.00 square metres with a standard deviation of about 0.07 square metres.
-That spread is roughly the size of a small tile.
+Use the area and its spread when you estimate how much paint or floor board to buy.
 
 ```rust
 use ricemath_uncertain::Uncertain;
