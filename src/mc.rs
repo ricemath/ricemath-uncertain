@@ -47,6 +47,7 @@ impl McResult {
     /// # See also
     /// - [`monte_carlo`]: generate the sampled output summary.
     /// - [`Uncertain::std_dev`]: obtain the linear standard deviation directly.
+    /// Read more: [Monte Carlo method](https://en.wikipedia.org/wiki/Monte_Carlo_method).
     #[must_use]
     pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool {
         (linear.std_dev() - self.std_dev).abs() <= rel_tol * self.std_dev
@@ -95,6 +96,7 @@ impl McResult {
 /// - [`McResult::agrees_with`]: compare sampled and linear standard deviations.
 /// - [`crate::correlated_values`]: construct inputs with a given covariance matrix.
 /// - [`covariance_matrix`]: inspect the input covariances used for sampling.
+/// Read more: [Monte Carlo method](https://en.wikipedia.org/wiki/Monte_Carlo_method).
 pub fn monte_carlo(
     inputs: &[Uncertain],
     f: impl Fn(&[f64]) -> f64,
