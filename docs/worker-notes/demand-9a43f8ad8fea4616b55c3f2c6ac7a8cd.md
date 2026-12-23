@@ -24,3 +24,4 @@ Gate run in background -> /tmp/gate.out
 - 2026-12-23T06:15:08Z launcher: no commit for 60 s; 1516 s elapsed. Files changed so far: docs/worker-notes/demand-9a43f8ad8fea4616b55c3f2c6ac7a8cd.md, src/batch.rs, src/fixed.rs, src/mc.rs, src/numeric.rs, src/propagate.rs, src/uncertain.rs.
 - 2026-12-23T06:16:09Z launcher: no commit for 60 s; 1577 s elapsed. Files changed so far: docs/worker-notes/demand-9a43f8ad8fea4616b55c3f2c6ac7a8cd.md, src/batch.rs, src/fixed.rs, src/mc.rs, src/numeric.rs, src/propagate.rs, src/uncertain.rs.
 - 2026-12-23T06:17:11Z launcher: no commit for 61 s; 1639 s elapsed. Files changed so far: docs/worker-notes/demand-9a43f8ad8fea4616b55c3f2c6ac7a8cd.md, src/batch.rs, src/fixed.rs, src/mc.rs, src/numeric.rs, src/propagate.rs, src/uncertain.rs.
+Synced perl/t/fixtures/mc.rs.txt with src/mc.rs; rerunning gate
