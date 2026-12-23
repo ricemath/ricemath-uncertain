@@ -771,7 +771,7 @@ These functions take a reference to an uncertain value.
 
 **In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
-**More detail:** The answer measures the signed area under a bell-shaped curve from zero to the input. The [error function](https://en.wikipedia.org/wiki/Error_function) has slope equal to twice the exponential of minus the squared input, divided by the square root of pi. The code evaluates the value with libm and carries that analytic slope into the result.
+**More detail:** The answer measures the signed area under a bell-shaped curve from zero to the input. The [error function](https://en.wikipedia.org/wiki/Error_function) has slope equal to twice the exponential of minus the squared input, divided by the square root of pi. The code evaluates the value with libm and carries that directly calculated slope into the result.
 
 **How it fits:** Use [erfc](#erfc) for the complementary area, especially when subtracting this result from 1 would lose small differences. Use [std_dev](#uncertainstd_dev) to read the propagated spread.
 
