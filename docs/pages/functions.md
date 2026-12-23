@@ -142,6 +142,10 @@ A measured value has a best guess and a spread. These functions make such values
 
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
 
+**More detail:** The result keeps your best guess and spread together throughout later calculations. A fresh input identity records that this measurement is independent of earlier inputs. Later operations use the [chain rule](https://en.wikipedia.org/wiki/Chain_rule) to carry its slope into each answer.
+
+**How it fits:** Use [exact](#uncertainexact) for a constant instead. Use [correlated_values](#correlated_values) when measurements share errors, then read [std_dev](#uncertainstd_dev) after calculating.
+
 **Inputs:**
 - `nominal`: the best guess, in any unit. Any `f64` number.
 - `std_dev`: the uncertainty (standard deviation), in the same unit. It must be zero or more, and not NaN.
@@ -156,6 +160,10 @@ A measured value has a best guess and a spread. These functions make such values
 
 **In plain words:** Makes a constant that has no uncertainty. Use it for a number that you know exactly, such as a conversion factor.
 
+**More detail:** The result contributes a value but no measurement spread. Its empty list of input identities means that arithmetic adds no uncertainty from this constant. This is a constant in [first-order propagation](https://en.wikipedia.org/wiki/Propagation_of_uncertainty), rather than a new measured input.
+
+**How it fits:** Use [new](#uncertainnew) when the number has measurement uncertainty. Combine constants with measurements, then read the result with [nominal](#uncertainnominal).
+
 **Inputs:**
 - `value`: the number, in any unit. Any `f64`, also infinity and NaN.
 
@@ -168,6 +176,10 @@ A measured value has a best guess and a spread. These functions make such values
 ### Uncertain::nominal
 
 **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
+
+**More detail:** This returns the best guess stored in the result, without its spread or input identities. After a calculation, it is the formula evaluated at the input best guesses. For a curved formula, this [first-order estimate](https://en.wikipedia.org/wiki/Linear_approximation) need not equal the average over many random trials.
+
+**How it fits:** Read [std_dev](#uncertainstd_dev) alongside it to report the spread. Use [monte_carlo](#monte_carlo) when you also need a sampled mean for a curved formula.
 
 **Inputs:**
 - None. You call it on a value.
@@ -182,6 +194,10 @@ A measured value has a best guess and a spread. These functions make such values
 
 **In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
 
+**More detail:** The result expresses spread in the same unit as the calculated value. Each stored slope multiplies the spread of its independent base input. The code combines these contributions with repeated [hypotenuse calculations](https://en.wikipedia.org/wiki/Hypot), which avoid forming large squares directly. Shared measurements have already been combined in the stored slopes.
+
+**How it fits:** Read [nominal](#uncertainnominal) with this result. Use [variance](#uncertainvariance) for squared units or [covariance](#covariance) to compare two results.
+
 **Inputs:**
 - None. You call it on a value.
 
@@ -195,6 +211,10 @@ A measured value has a best guess and a spread. These functions make such values
 
 **In plain words:** Tells you the spread of a value as a squared number. Use it when you add or compare spreads.
 
+**More detail:** The result measures spread in squared units, so it is suitable for a covariance table. The code uses [covariance](https://en.wikipedia.org/wiki/Covariance) with the same value on both sides. It sums the squared slope-times-spread contributions from the independent base inputs.
+
+**How it fits:** Use [std_dev](#uncertainstd_dev) for a spread in the original unit. Use [covariance_matrix](#covariance_matrix) when you need variances and relationships for several values.
+
 **Inputs:**
 - None. You call it on a value.
 
@@ -207,6 +227,10 @@ A measured value has a best guess and a spread. These functions make such values
 ### Uncertain::derivatives
 
 **In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
+
+**More detail:** The returned pairs identify which independent inputs affect this value and how strongly they affect it. Each slope describes the local change in the answer per unit change in that input. These are the [derivatives](https://en.wikipedia.org/wiki/Derivative) carried through arithmetic, rather than slopes estimated by rerunning your formula.
+
+**How it fits:** Call this after a calculation to inspect its input effects. Use [std_dev](#uncertainstd_dev) to combine those effects into a spread, or [propagate_numeric](#uncertainpropagate_numeric) to estimate slopes for a custom formula.
 
 **Inputs:**
 - None. You call it on a value.
@@ -225,6 +249,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **In plain words:** Raises a value to a whole-number power. Use it for squares and cubes of a measured value.
 
+**More detail:** The result raises the best guess to a whole-number power and carries the input spread along with it. The [power rule](https://en.wikipedia.org/wiki/Power_rule) gives the slope: the exponent times the input raised to one less than that exponent. The code handles exponents 0 and 1 directly, with slopes 0 and 1.
+
+**How it fits:** Use [powf](#uncertainpowf) for a fixed exponent that is not a whole number. Use [pow](#uncertainpow) when the exponent itself has uncertainty.
+
 **Inputs:**
 - `argument`: the exponent, a whole number (`i32`).
 
@@ -237,6 +265,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 ### Uncertain::powf
 
 **In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
+
+**More detail:** The result raises the best guess to a fixed real power. The [power rule](https://en.wikipedia.org/wiki/Power_rule) multiplies each stored input slope by the exponent times the base raised to one less than the exponent. A negative base can give a real result for whole-number exponents, while fractional exponents can produce NaN.
+
+**How it fits:** Use [powi](#uncertainpowi) when your exponent is an integer. Use [pow](#uncertainpow) when you must carry uncertainty from the exponent too.
 
 **Inputs:**
 - `argument`: the exponent, any `f64`, with no uncertainty.
@@ -251,6 +283,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **In plain words:** Raises one uncertain value to the power of another uncertain value. Use it when the exponent is also measured.
 
+**More detail:** The result includes the effects of both the measured base and the measured exponent. The [multivariable chain rule](https://en.wikipedia.org/wiki/Chain_rule) adds their slope contributions for every shared input. The exponent contribution uses the result times the natural logarithm of the base. The code marks that slope undefined for a base that is zero or negative.
+
+**How it fits:** Use [powf](#uncertainpowf) instead when the exponent has no uncertainty. Inspect [covariance](#covariance) when the base and exponent come from shared measurements.
+
 **Inputs:**
 - `rhs`: the exponent, an uncertain number.
 
@@ -264,6 +300,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
 
+**More detail:** The answer is the power to which you would raise the chosen base to obtain the input best guess. The [change-of-base formula](https://en.wikipedia.org/wiki/Logarithm) divides the natural logarithm of the input by the natural logarithm of the base. Its slope is the reciprocal of the input times that base logarithm. The base must be positive and different from 1.
+
+**How it fits:** Use [ln](#uncertainln), [log10](#uncertainlog10) or [log2](#uncertainlog2) for their standard bases. The base here is fixed; use [propagate_numeric](#uncertainpropagate_numeric) for a formula with a measured base.
+
 **Inputs:**
 - `argument`: the base, a positive `f64` that is not 1.
 
@@ -276,6 +316,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 ### Uncertain::atan2
 
 **In plain words:** Finds the angle of a point from its two coordinates. Use it for the direction of a vector with measured parts.
+
+**More detail:** The result gives direction while retaining the signs of both coordinates to choose the correct part of the circle. The [atan2 method](https://en.wikipedia.org/wiki/Atan2) uses the other coordinate divided by the squared distance for each partial slope, with a minus sign for the x contribution. The code also marks slopes undefined on the negative x axis where the angle jumps between -pi and pi.
+
+**How it fits:** Call [hypot](#uncertainhypot) on the same coordinates to obtain the distance. Use [atan](#uncertainatan) when you have a single ratio and do not need both coordinate signs.
 
 **Inputs:**
 - `self`: the y coordinate, in any unit.
@@ -291,6 +335,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
 
+**More detail:** The answer is the distance from the origin for the two supplied coordinates. The [hypotenuse method](https://en.wikipedia.org/wiki/Hypot) evaluates the square root of their squared sum without forming those squares directly. Each coordinate contributes a slope equal to itself divided by the distance. Both slopes are undefined at zero distance.
+
+**How it fits:** Use [atan2](#uncertainatan2) on the same coordinates for direction. Prefer this distance calculation to combining powers with [sqrt](#uncertainsqrt) when large or small coordinates could cause intermediate range problems.
+
 **Inputs:**
 - `self`: one side, in any unit.
 - `rhs`: the other side, in the same unit.
@@ -304,6 +352,10 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 ### Uncertain::abs
 
 **In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
+
+**More detail:** The answer keeps the distance from zero and discards the sign. The [absolute value](https://en.wikipedia.org/wiki/Absolute_value) has slope 1 on the positive side and -1 on the negative side. The code marks its slope undefined at zero, where the two sides meet in a corner.
+
+**How it fits:** Use [hypot](#uncertainhypot) for distance from two coordinates. Check a formula with [monte_carlo](#monte_carlo) when its input spread crosses the corner at zero.
 
 **Inputs:**
 - None. You call it on a value.
@@ -322,6 +374,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds e raised to the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is e raised to the input best guess. The [exponential function](https://en.wikipedia.org/wiki/Exponential_function) is its own slope, so the code multiplies each input slope by that same answer. A large positive input can overflow the floating-point range.
+
+**How it fits:** Use [ln](#uncertainln) for the inverse operation on positive values. Use [exp_m1](#uncertainexp_m1) when you need the exponential minus 1 near zero.
+
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
 
@@ -334,6 +390,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::exp2
 
 **In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is 2 raised to the input best guess. The slope of this [exponential function](https://en.wikipedia.org/wiki/Exponential_function) is the answer times the natural logarithm of 2. The code multiplies the stored slopes by that factor.
+
+**How it fits:** Use [log2](#uncertainlog2) for the inverse operation. Use [exp](#uncertainexp) for growth expressed with base e.
 
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
@@ -348,6 +408,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds e raised to the value, minus 1, exact for small values. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is e raised to the input best guess, minus 1. The specialised [exponential calculation](https://en.wikipedia.org/wiki/Exponential_function) avoids subtracting two nearly equal numbers near zero. Its slope is e raised to the input. Results still have floating-point rounding.
+
+**How it fits:** Use [ln_1p](#uncertainln_1p) for the inverse operation. Use [exp](#uncertainexp) when you need the exponential itself.
+
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
 
@@ -360,6 +424,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::ln
 
 **In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is the power of e that gives the positive input best guess. The [natural logarithm](https://en.wikipedia.org/wiki/Natural_logarithm) has slope equal to the reciprocal of the input. The code marks the slope undefined for inputs that are zero or negative.
+
+**How it fits:** Use [exp](#uncertainexp) for the inverse operation. Use [ln_1p](#uncertainln_1p) for the logarithm of 1 plus a small value.
 
 **Inputs:**
 - None. You call it on a value. The value must be greater than zero.
@@ -374,6 +442,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the natural logarithm of 1 plus the value, exact for small values. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the natural logarithm of 1 plus the input best guess. This specialised [logarithm calculation](https://en.wikipedia.org/wiki/Natural_logarithm) avoids losing a small input when adding it to 1. The slope is the reciprocal of 1 plus the input. The code requires an input greater than -1 for a defined slope.
+
+**How it fits:** Use [exp_m1](#uncertainexp_m1) for the inverse operation. Use [ln](#uncertainln) when your input already represents the full positive value.
+
 **Inputs:**
 - None. You call it on a value. The value must be greater than -1.
 
@@ -386,6 +458,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::log10
 
 **In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer counts powers of 10 in the positive input best guess. The [common logarithm](https://en.wikipedia.org/wiki/Common_logarithm) has slope equal to the reciprocal of the input, divided by the natural logarithm of 10. The code marks the slope undefined at zero and for negative inputs.
+
+**How it fits:** Use [log](#uncertainlog) for a different fixed base. Use [powf](#uncertainpowf) to build power expressions in a later calculation.
 
 **Inputs:**
 - None. You call it on a value. The value must be greater than zero.
@@ -400,6 +476,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the logarithm to base 2 of the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer counts powers of 2 in the positive input best guess. The [binary logarithm](https://en.wikipedia.org/wiki/Binary_logarithm) has slope equal to the reciprocal of the input, divided by the natural logarithm of 2. The code marks the slope undefined at zero and for negative inputs.
+
+**How it fits:** Use [exp2](#uncertainexp2) for the inverse operation. Use [log](#uncertainlog) when you need another fixed base.
+
 **Inputs:**
 - None. You call it on a value. The value must be greater than zero.
 
@@ -412,6 +492,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::sqrt
 
 **In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is the nonnegative number whose square equals the input best guess. The [square root](https://en.wikipedia.org/wiki/Square_root) has slope equal to one half divided by that answer. The code marks this slope undefined at zero, even though the nominal square root is defined there.
+
+**How it fits:** Use [powi](#uncertainpowi) with exponent 2 to square a value. Use [hypot](#uncertainhypot) for the square root of two squared coordinates.
 
 **Inputs:**
 - None. You call it on a value. The value must be zero or more.
@@ -426,6 +510,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the cube root of the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the real number whose cube equals the input best guess. The [cube root](https://en.wikipedia.org/wiki/Cube_root) accepts negative inputs as well as positive ones. Its slope is the reciprocal of three times the squared answer. The code marks that slope undefined at zero.
+
+**How it fits:** Use [powi](#uncertainpowi) with exponent 3 to cube a value. Prefer this function to [powf](#uncertainpowf) with a fractional exponent when the input can be negative.
+
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
 
@@ -438,6 +526,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::sin
 
 **In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is the sine of the input angle in radians. The [trigonometric derivative](https://en.wikipedia.org/wiki/Differentiation_of_trigonometric_functions) uses cosine as the slope. The code multiplies each stored input slope by that cosine.
+
+**How it fits:** Use [asin](#uncertainasin) to recover the principal angle from a sine value. Use [cos](#uncertaincos) for the other coordinate of a point on the unit circle.
 
 **Inputs:**
 - None. You call it on a value. The value must be any angle in radians.
@@ -452,6 +544,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the cosine of an angle. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the cosine of the input angle in radians. The [trigonometric derivative](https://en.wikipedia.org/wiki/Differentiation_of_trigonometric_functions) uses minus the sine as the slope. That sign retains the direction of change when later calculations share this input.
+
+**How it fits:** Use [acos](#uncertainacos) to recover the principal angle from a cosine value. Pair this with [sin](#uncertainsin) for coordinates on the unit circle.
+
 **Inputs:**
 - None. You call it on a value. The value must be any angle in radians.
 
@@ -464,6 +560,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::tan
 
 **In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is the tangent of the input angle in radians. The [trigonometric derivative](https://en.wikipedia.org/wiki/Differentiation_of_trigonometric_functions) is the reciprocal of the squared cosine. This makes the propagated spread large near odd multiples of pi/2, where tangent is undefined.
+
+**How it fits:** Use [atan](#uncertainatan) for the inverse on its principal range. Use [atan2](#uncertainatan2) to find direction from two coordinates without first dividing them.
 
 **Inputs:**
 - None. You call it on a value. The value must be any angle in radians, but not near an odd multiple of pi/2.
@@ -478,6 +578,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the angle whose sine is the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the principal angle whose sine equals the input best guess. This [inverse trigonometric function](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions) has slope equal to the reciprocal of the square root of 1 minus the squared input. The code marks the slope undefined at both endpoints -1 and 1, although the nominal angles exist there.
+
+**How it fits:** Use [sin](#uncertainsin) for the forward operation. Use [atan2](#uncertainatan2) when both measured coordinates are available and you need the full direction.
+
 **Inputs:**
 - None. You call it on a value. The value must be -1 to 1.
 
@@ -490,6 +594,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::acos
 
 **In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is the principal angle whose cosine equals the input best guess. This [inverse trigonometric function](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions) uses the negative of the arcsine slope. The code marks the slope undefined at -1 and 1, although the nominal angles exist at those endpoints.
+
+**How it fits:** Use [cos](#uncertaincos) for the forward operation. Use [atan2](#uncertainatan2) when coordinate signs should determine the direction.
 
 **Inputs:**
 - None. You call it on a value. The value must be -1 to 1.
@@ -504,6 +612,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the angle whose tangent is the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the principal angle whose tangent equals the input best guess. This [inverse trigonometric function](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions) has slope equal to the reciprocal of 1 plus the squared input. The code obtains this factor through a hypotenuse calculation to avoid forming a large square directly.
+
+**How it fits:** Use [tan](#uncertaintan) for the forward operation. Use [atan2](#uncertainatan2) for the direction of two measured coordinates.
+
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
 
@@ -516,6 +628,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::sinh
 
 **In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is half the difference between the positive and negative exponentials of the input. This [hyperbolic function](https://en.wikipedia.org/wiki/Hyperbolic_functions) has hyperbolic cosine as its slope. The code carries that slope through each stored input contribution.
+
+**How it fits:** Use [asinh](#uncertainasinh) for the inverse operation. Use [cosh](#uncertaincosh) for the corresponding half-sum of exponentials.
 
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
@@ -530,6 +646,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is half the sum of the positive and negative exponentials of the input. This [hyperbolic function](https://en.wikipedia.org/wiki/Hyperbolic_functions) has hyperbolic sine as its slope. Its slope is zero at the origin, so first-order propagation can report zero spread there despite curvature.
+
+**How it fits:** Use [acosh](#uncertainacosh) for the nonnegative inverse. Use [monte_carlo](#monte_carlo) to check a calculation when curvature near zero matters.
+
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
 
@@ -542,6 +662,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::tanh
 
 **In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is hyperbolic sine divided by hyperbolic cosine. This [hyperbolic function](https://en.wikipedia.org/wiki/Hyperbolic_functions) has slope equal to 1 minus its squared value. The code evaluates an equivalent expression using a decaying exponential to keep the slope calculation stable for large input magnitudes.
+
+**How it fits:** Use [atanh](#uncertainatanh) for the inverse on inputs strictly between -1 and 1. Use [sinh](#uncertainsinh) when you need the unbounded hyperbolic sine instead.
 
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
@@ -556,6 +680,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the inverse hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the input to hyperbolic sine that would produce this best guess. This [inverse hyperbolic function](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions) has slope equal to the reciprocal of the square root of 1 plus the squared input. The code evaluates the denominator as a hypotenuse to avoid forming the square directly.
+
+**How it fits:** Use [sinh](#uncertainsinh) for the forward operation. Use [acosh](#uncertainacosh) when your formula calls for the inverse of hyperbolic cosine.
+
 **Inputs:**
 - None. You call it on a value. The value must be any real number.
 
@@ -569,6 +697,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is the nonnegative input to hyperbolic cosine that would produce this best guess. This [inverse hyperbolic function](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions) has slope equal to the reciprocal of the square root of the squared input minus 1. The code splits that denominator into two square roots. It marks the slope undefined at 1 and below.
+
+**How it fits:** Use [cosh](#uncertaincosh) for the forward operation. Use [asinh](#uncertainasinh) when your inverse hyperbolic calculation must accept any real input.
+
 **Inputs:**
 - None. You call it on a value. The value must be 1 or more.
 
@@ -581,6 +713,10 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 ### Uncertain::atanh
 
 **In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer is the input to hyperbolic tangent that would produce this best guess. This [inverse hyperbolic function](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions) has slope equal to the reciprocal of 1 minus the squared input. The code requires the input to lie strictly between -1 and 1 for a defined slope.
+
+**How it fits:** Use [tanh](#uncertaintanh) for the forward operation. Check with [monte_carlo](#monte_carlo) if the input spread approaches the endpoints of the valid interval.
 
 **Inputs:**
 - None. You call it on a value. The value must be greater than -1 and less than 1.
@@ -599,6 +735,10 @@ These functions take a reference to an uncertain value.
 
 **In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer measures the signed area under a bell-shaped curve from zero to the input. The [error function](https://en.wikipedia.org/wiki/Error_function) has slope equal to twice the exponential of minus the squared input, divided by the square root of pi. The code evaluates the value with libm and carries that analytic slope into the result.
+
+**How it fits:** Use [erfc](#erfc) for the complementary area, especially when subtracting this result from 1 would lose small differences. Use [std_dev](#uncertainstd_dev) to read the propagated spread.
+
 **Inputs:**
 - `value`: an uncertain number, any real number. It has no unit.
 
@@ -612,6 +752,10 @@ These functions take a reference to an uncertain value.
 
 **In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
 
+**More detail:** The answer is 1 minus the error function of the input. The [complementary error function](https://en.wikipedia.org/wiki/Error_function) evaluates this quantity directly rather than subtracting a value close to 1. Its slope is the negative of the error-function slope.
+
+**How it fits:** Use [erf](#erf) for the signed area from zero. Read [std_dev](#uncertainstd_dev) after using the complementary result in your formula.
+
 **Inputs:**
 - `value`: an uncertain number, any real number. It has no unit.
 
@@ -624,6 +768,10 @@ These functions take a reference to an uncertain value.
 ### gamma
 
 **In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+**More detail:** The answer extends the factorial pattern to inputs beyond whole numbers. The [gamma function](https://en.wikipedia.org/wiki/Gamma_function) at a positive whole number equals the factorial of one less than that number. Its slope is gamma times the [digamma function](https://en.wikipedia.org/wiki/Digamma_function), the rate of change of the logarithm of its magnitude. The code uses recurrence and series for digamma, with reflection for large negative inputs. Zero and negative whole numbers are poles, where a finite value is not defined.
+
+**How it fits:** Use [powf](#uncertainpowf) for ordinary powers rather than factorial-like growth. Use [monte_carlo](#monte_carlo) to check a formula when its input spread approaches a pole.
 
 **Inputs:**
 - `value`: an uncertain number, not zero and not a negative whole number. It has no unit.
@@ -642,6 +790,10 @@ Two values that depend on the same input move together. Covariance (how two valu
 
 **In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
 
+**More detail:** The answer is positive when shared inputs tend to move both results in the same direction, and negative when they move them in opposite directions. The [covariance calculation](https://en.wikipedia.org/wiki/Covariance) matches shared input identities and sums the products of their slope-times-spread contributions. Inputs that the two values do not share contribute nothing.
+
+**How it fits:** Use [correlation](#correlation) to compare the relationship without units. Use [covariance_matrix](#covariance_matrix) to collect these relationships for several results.
+
 **Inputs:**
 - `a`: an uncertain number.
 - `b`: an uncertain number.
@@ -655,6 +807,10 @@ Two values that depend on the same input move together. Covariance (how two valu
 ### correlation
 
 **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+**More detail:** The answer scales covariance by both standard deviations to describe a relationship without units. This is the [Pearson correlation coefficient](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient). The code falls back to scaling individual contributions when the direct ratio overflows or underflows, and clamps a numerical result to -1 through 1. Zero uncertainty on either side gives NaN because the ratio has no defined value.
+
+**How it fits:** Use [covariance](#covariance) when you need a relationship in the product of the units. Use [correlated_values](#correlated_values) to construct inputs from known covariances.
 
 **Inputs:**
 - `a`: an uncertain number.
@@ -670,6 +826,10 @@ Two values that depend on the same input move together. Covariance (how two valu
 
 **In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
 
+**More detail:** The returned table places each value's variance on its diagonal and each pair's covariance elsewhere. A [covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix) keeps the supplied value order for both rows and columns. The code calculates each pair once and copies it to the matching position across the diagonal.
+
+**How it fits:** Pass the table and matching best guesses to [correlated_values](#correlated_values) to start a later calculation with the same relationships. Use [covariance](#covariance) when you only need one pair.
+
 **Inputs:**
 - `values`: a slice of uncertain numbers. It can be empty.
 
@@ -682,6 +842,10 @@ Two values that depend on the same input move together. Covariance (how two valu
 ### correlated_values
 
 **In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+**More detail:** The results have the supplied best guesses and share base inputs so their covariances reproduce the table. [Cholesky factorisation](https://en.wikipedia.org/wiki/Cholesky_decomposition) splits the table into a lower triangular table and its transpose. Each row then gives the weights of shared independent inputs. The code checks symmetry and small negative residuals with a tolerance of 1e-12 times the largest absolute table entry.
+
+**How it fits:** Use [new](#uncertainnew) instead for independent measurements. After calculating with these results, inspect their relationships with [covariance_matrix](#covariance_matrix).
 
 **Inputs:**
 - `nominals`: the best guesses, any `f64`.
@@ -700,6 +864,10 @@ Use this when you have a formula that you cannot write with the functions above.
 ### Uncertain::propagate_numeric
 
 **In plain words:** Carries uncertainty through any formula that you write as a Rust function. Use it when no ready function fits the formula.
+
+**More detail:** The answer uses your formula at the input best guesses and estimates how each input changes it. A [central difference](https://en.wikipedia.org/wiki/Finite_difference) subtracts the formula values at nearby lower and upper inputs, then divides by their separation. The code combines these estimated slopes with the existing shared input slopes. Without supplied steps, it uses the cube root of machine epsilon times the absolute input value. Step choice trades rounding error against error from curvature.
+
+**How it fits:** Use built-in functions such as [hypot](#uncertainhypot) when available to avoid estimating their slopes. Use [UncertainN::propagate](#uncertainnpropagate) for automatic differentiation with fixed storage, or [monte_carlo](#monte_carlo) to check curvature effects.
 
 **Inputs:**
 - `inputs`: the uncertain inputs, as an array of references.
@@ -720,6 +888,10 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **In plain words:** Makes a measured value for a fixed-size calculation. Use it for each input that you measured.
 
+**More detail:** The result stores a measured value in a fixed set of input slots without allocating memory. The chosen slot has slope 1 and carries this measurement's spread. In [first-order propagation](https://en.wikipedia.org/wiki/Propagation_of_uncertainty), the same slot represents the same independent input throughout a calculation. Use distinct slots for independent measurements and consistent spreads whenever a slot is shared.
+
+**How it fits:** Use [UncertainN::exact](#uncertainnexact) for constants. Use [UncertainN::correlated](#uncertainncorrelated) when a covariance table specifies shared measurement effects.
+
 **Inputs:**
 - `index`: the place of the input. It must be less than N.
 - `nominal`: the best guess, any number.
@@ -735,6 +907,10 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **In plain words:** Makes a constant for a fixed-size calculation.
 
+**More detail:** The result stores a constant in the fixed-size representation with no input contribution. All its slots have zero slopes, so [first-order propagation](https://en.wikipedia.org/wiki/Propagation_of_uncertainty) adds no spread from this value. It needs no memory allocation.
+
+**How it fits:** Use [UncertainN::input](#uncertainninput) for a measurement. Constants can also fill an output slice before a call to [add_batch](#add_batch).
+
 **Inputs:**
 - `value`: any number.
 
@@ -747,6 +923,10 @@ Use this when you have a formula that you cannot write with the functions above.
 ### UncertainN::correlated
 
 **In plain words:** Makes a set of fixed-size values that move together, from a covariance table.
+
+**More detail:** The returned values share fixed input slots so that their covariances reproduce the supplied table. The [Cholesky factorisation](https://en.wikipedia.org/wiki/Cholesky_decomposition) supplies the weights of these shared inputs without memory allocation. Its checking tolerance is the larger of 1e-12 and 64 times the type's machine epsilon, multiplied by the largest absolute table entry. This accounts for the different rounding precision of f32 and f64.
+
+**How it fits:** Use [UncertainN::input](#uncertainninput) for independent measurements with chosen slots. Use [correlated_values](#correlated_values) for a set whose size is chosen while the program runs.
 
 **Inputs:**
 - `nominals`: N best guesses.
@@ -762,6 +942,10 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **In plain words:** Carries uncertainty through a formula that you write with dual numbers (numbers that carry their slope). Use it for a custom formula with exact slopes.
 
+**More detail:** The answer carries both the formula value and its local response to every shared input. [Automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation) runs your formula once on dual numbers that carry values and slopes together. The chain rule then combines those slopes with the input slots. This avoids a finite-difference step, but the uncertainty calculation remains first order.
+
+**How it fits:** Use [UncertainN::propagate_many](#uncertainnpropagate_many) when one formula returns several related answers. Use [propagate_numeric](#uncertainpropagate_numeric) when your function accepts ordinary numbers instead of dual numbers.
+
 **Inputs:**
 - `inputs`: K fixed-size values, as references.
 - `f`: your function on dual numbers. It gives a dual number or your error.
@@ -775,6 +959,10 @@ Use this when you have a formula that you cannot write with the functions above.
 ### UncertainN::propagate_many
 
 **In plain words:** Like `propagate`, but the formula gives several results. The results keep their shared inputs.
+
+**More detail:** The results retain the relationships caused by their shared inputs. [Automatic differentiation](https://en.wikipedia.org/wiki/Automatic_differentiation) evaluates the formula once and carries a separate set of slopes for every output. The code combines each output's slopes with the same input slots, so later comparisons preserve covariance.
+
+**How it fits:** Use [UncertainN::propagate](#uncertainnpropagate) for one output. Use [covariance_batch](#covariance_batch) to compare pairs of fixed-size results afterward.
 
 **Inputs:**
 - `inputs`: K fixed-size values.
@@ -794,6 +982,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Adds two lists of values, item by item. Use it for many calculations of the same kind.
 
+**More detail:** Each output is the sum of the corresponding two inputs, with their shared input effects retained. The [chain rule](https://en.wikipedia.org/wiki/Chain_rule) adds the two input slopes. The code processes fixed-size chunks and gives the same bits as the corresponding scalar operation. It accepts empty slices and checks lengths before writing any result.
+
+**How it fits:** Make the input values with [UncertainN::input](#uncertainninput) first. Use [sub_batch](#sub_batch) for the related arithmetic operation, or [batch_kernel](#batch_kernel) to report the selected calculation code.
+
 **Inputs:**
 - `a`: the first slice.
 - `b`: the second slice.
@@ -808,6 +1000,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 ### sub_batch
 
 **In plain words:** Subtracts two lists of values, item by item. Use it for many calculations of the same kind.
+
+**More detail:** Each output is the difference of the corresponding two inputs, with their shared input effects retained. The [chain rule](https://en.wikipedia.org/wiki/Chain_rule) subtracts the second input slope from the first. The code processes fixed-size chunks and gives the same bits as the corresponding scalar operation. It accepts empty slices and checks lengths before writing any result.
+
+**How it fits:** Make the input values with [UncertainN::input](#uncertainninput) first. Use [add_batch](#add_batch) for the related arithmetic operation, or [batch_kernel](#batch_kernel) to report the selected calculation code.
 
 **Inputs:**
 - `a`: the first slice.
@@ -824,6 +1020,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Multiplies two lists of values, item by item. Use it for many calculations of the same kind.
 
+**More detail:** Each output is the product of the corresponding two inputs, with their shared input effects retained. The [chain rule](https://en.wikipedia.org/wiki/Chain_rule) multiplies each input slope by the other value and adds the contributions. The code processes fixed-size chunks and gives the same bits as the corresponding scalar operation. It accepts empty slices and checks lengths before writing any result.
+
+**How it fits:** Make the input values with [UncertainN::input](#uncertainninput) first. Use [div_batch](#div_batch) for the related arithmetic operation, or [batch_kernel](#batch_kernel) to report the selected calculation code.
+
 **Inputs:**
 - `a`: the first slice.
 - `b`: the second slice.
@@ -838,6 +1038,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 ### div_batch
 
 **In plain words:** Divides two lists of values, item by item. Use it for many calculations of the same kind.
+
+**More detail:** Each output is the quotient of the corresponding two inputs, with their shared input effects retained. The [chain rule](https://en.wikipedia.org/wiki/Chain_rule) divides the numerator slope by the denominator and subtracts the denominator contribution. The code processes fixed-size chunks and gives the same bits as the corresponding scalar operation. It accepts empty slices and checks lengths before writing any result.
+
+**How it fits:** Make the input values with [UncertainN::input](#uncertainninput) first. Use [mul_batch](#mul_batch) for the related arithmetic operation, or [batch_kernel](#batch_kernel) to report the selected calculation code.
 
 **Inputs:**
 - `a`: the first slice.
@@ -854,6 +1058,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Finds how pairs of items move together, item by item.
 
+**More detail:** Each output number describes how the corresponding pair of values moves together. The [covariance method](https://en.wikipedia.org/wiki/Covariance) sums the products of the two slope-times-spread contributions over their shared slots. It preserves the scalar calculation's order and checks all lengths before writing.
+
+**How it fits:** Use [variance_batch](#variance_batch) when each value is compared with itself. Call [mul_batch](#mul_batch) first when you want covariances between calculated products.
+
 **Inputs:**
 - `a`: the first slice.
 - `b`: the second slice.
@@ -869,6 +1077,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Finds the spread of each item in a list.
 
+**More detail:** Each output is a spread in squared units for the corresponding input value. The [variance calculation](https://en.wikipedia.org/wiki/Variance) is the covariance calculation with that value on both sides. The code delegates to the covariance batch, including its length checks before any writes.
+
+**How it fits:** Use [covariance_batch](#covariance_batch) to compare two different slices. Call this after [add_batch](#add_batch) when you need the spread of a group of sums.
+
 **Inputs:**
 - `values`: the slice.
 - `out`: the slice of numbers for the results. It must have the same length.
@@ -882,6 +1094,10 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 ### batch_kernel
 
 **In plain words:** Tells you which fast code the batch functions use on this machine. Use it for reports and checks.
+
+**More detail:** The returned text identifies the calculation code selected when the program was built. A [kernel](https://en.wikipedia.org/wiki/Compute_kernel) here is the routine used repeatedly for a group of values. This call reads a fixed choice; it does not benchmark or choose a different implementation while running.
+
+**How it fits:** Call this when reporting results from [add_batch](#add_batch) or [covariance_batch](#covariance_batch). The batch operations choose their code without a preceding call to this function.
 
 **Inputs:**
 - None.
@@ -900,6 +1116,10 @@ Monte Carlo means that the computer tries many random inputs. It is a slow but s
 
 **In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
 
+**More detail:** The summary describes the formula values from repeated random input trials. This [Monte Carlo method](https://en.wikipedia.org/wiki/Monte_Carlo_method) uses Cholesky factorisation to preserve the input covariances in normal draws. The [Box–Muller transform](https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform) makes those normal draws from uniform random numbers. The code averages the outputs, uses samples minus 1 for the variance divisor, and sorts outputs to select the 2.5 % and 97.5 % points by nearest rank. Normal draws have no fixed bounds, so your formula must handle values outside a narrow interval around each best guess.
+
+**How it fits:** Create independent inputs with [new](#uncertainnew), or related inputs with [correlated_values](#correlated_values). Calculate the first-order answer separately, then use [McResult::agrees_with](#mcresultagrees_with) to compare the summaries.
+
 **Inputs:**
 - `inputs`: the uncertain inputs, as a slice. It can be empty.
 - `f`: your function. It takes the numbers and gives one number.
@@ -915,6 +1135,10 @@ Monte Carlo means that the computer tries many random inputs. It is a slow but s
 ### McResult::agrees_with
 
 **In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
+
+**More detail:** The answer checks agreement of both the spread and the centre of the two results. The [Monte Carlo comparison](https://en.wikipedia.org/wiki/Monte_Carlo_method) allows each absolute difference to be at most rel_tol times the sampled standard deviation. It compares the linear standard deviation with the sampled standard deviation, and the nominal value with the sampled mean. It does not compare the two percentile endpoints.
+
+**How it fits:** Call [monte_carlo](#monte_carlo) first with the same formula and inputs used for the linear result. Read [nominal](#uncertainnominal) and [std_dev](#uncertainstd_dev) directly when you want to inspect why a comparison failed.
 
 **Inputs:**
 - `linear`: the uncertain result from the quick method, in the same unit.
