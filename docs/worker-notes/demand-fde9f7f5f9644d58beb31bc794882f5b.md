@@ -8,3 +8,5 @@ Reviewed the existing overview and function groups; the room example needs stand
 Rewrote the opening, linked glossary and call map; added two self-contained SVGs. Function reference content remains untouched. Next: run focused checks and the gate.
 
 The documentation example passes rustdoc against the compiled crate. Page checks pass; browser retrieval confirmed the reading articles. Running focused structure, safety, contrast and scope checks while the full gate continues.
+
+Initial focused harness exposed a truncated git-show response, a parenthesis bug in its URL extraction, and a rustdoc dependency-path issue. Page checks remain green; correcting the harness, then rerunning it.
