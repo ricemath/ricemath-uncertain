@@ -21,7 +21,7 @@ for tool in rustup rustc cargo grep; do require_tool "$tool"; done
 for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown; do
   require_target "$target"
 done
-for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove cobc javac java javadoc; do
+for tool in python3 gcc g++ clang-tidy cppcheck node tsc ruff cc c++ go gofumpt goimports staticcheck golangci-lint maturin aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname perl podchecker perlcritic perltidy prove cobc javac java javadoc jar; do
   require_tool "$tool"
 done
 QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || fail "required tool qemu-aarch64-static or qemu-aarch64 is not installed"
@@ -406,6 +406,22 @@ for java_test in ReplayTest BindingTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.uncertain.lib="$PWD/target/release/libricemath_uncertain_capi.so" \
     -cp "$JAVA_OUT/main:$JAVA_OUT/test" "com.ricemath.uncertain.$java_test"
 done
+step "Java: offline jar, bundled replay, loader cleanup, Central metadata and workflow"
+require_tool jar
+java -cp "$JAVA_OUT/test" com.ricemath.uncertain.PackagingTest
+node --test java/tools/central.test.mjs
+JAVA_PLATFORM=$(java --enable-native-access=ALL-UNNAMED -cp "$JAVA_OUT/main:$JAVA_OUT/test" com.ricemath.uncertain.LoaderTest platform)
+mkdir -p "$JAVA_OUT/resources/native/$JAVA_PLATFORM" "$JAVA_OUT/resources/META-INF"
+cp target/release/libricemath_uncertain_capi.so "$JAVA_OUT/resources/native/$JAVA_PLATFORM/"
+cp LICENSE-MIT LICENSE-APACHE NOTICE "$JAVA_OUT/resources/META-INF/"
+jar --create --file "$JAVA_OUT/ricemath-uncertain.jar" -C "$JAVA_OUT/main" . -C "$JAVA_OUT/resources" .
+(
+  unset RICEMATH_UNCERTAIN_LIB LD_LIBRARY_PATH DYLD_LIBRARY_PATH JAVA_TOOL_OPTIONS JDK_JAVA_OPTIONS _JAVA_OPTIONS
+  for java_test in ReplayTest BindingTest LoaderTest; do
+    java --enable-native-access=ALL-UNNAMED -Djava.library.path= \
+      -cp "$JAVA_OUT/ricemath-uncertain.jar:$JAVA_OUT/test" "com.ricemath.uncertain.$java_test"
+  done
+)
 step "Java: javadoc -Xdoclint:all with no warning"
 java_doc=$(javadoc -Xdoclint:all --release 22 -d "$JAVA_OUT/doc" -sourcepath java/src/main/java com.ricemath.uncertain 2>&1) || { printf '%s\n' "$java_doc"; fail "javadoc failed"; }
 if grep -qi 'warning' <<< "$java_doc"; then printf '%s\n' "$java_doc"; fail "javadoc printed a warning"; fi

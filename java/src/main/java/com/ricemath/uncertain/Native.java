@@ -12,6 +12,7 @@ import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,6 +29,7 @@ final class Native {
 
     private static final Linker LINKER = Linker.nativeLinker();
     private static SymbolLookup lookup;
+    private static Path extractedDirectory;
     private static final Map<String, MethodHandle> HANDLES = new ConcurrentHashMap<>();
 
     private Native() {}
@@ -53,15 +55,30 @@ final class Native {
                 tried.append(" Not loaded from ").append(named).append(": ").append(e.getMessage()).append('.');
             }
         }
-        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).replace(' ', '-');
-        String arch = System.getProperty("os.arch", "");
-        String resource = "/native/" + os + "-" + arch + "/" + file;
+        String platform = platform();
+        String resource = "/native/" + platform + "/" + file;
         try (InputStream in = Native.class.getResourceAsStream(resource)) {
             if (in != null) {
-                Path copy = Files.createTempFile("ricemath-uncertain-", "-" + file);
-                copy.toFile().deleteOnExit();
-                Files.copy(in, copy, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                return SymbolLookup.libraryLookup(copy, Arena.global());
+                Path directory = Files.getFileStore(Path.of(System.getProperty("java.io.tmpdir")))
+                        .supportsFileAttributeView("posix")
+                        ? Files.createTempDirectory("ricemath-uncertain-",
+                                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
+                        : Files.createTempDirectory("ricemath-uncertain-");
+                Path copy = directory.resolve(file);
+                Arena arena = Arena.ofShared();
+                Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                    arena.close();
+                    try {
+                        Files.deleteIfExists(copy);
+                        Files.deleteIfExists(directory);
+                    } catch (IOException ignored) {
+                        // A process terminating abruptly may leave its private temporary directory.
+                    }
+                }, "ricemath-uncertain-cleanup"));
+                Files.copy(in, copy);
+                SymbolLookup loaded = SymbolLookup.libraryLookup(copy, arena);
+                extractedDirectory = directory;
+                return loaded;
             }
         } catch (IOException | RuntimeException e) {
             tried.append(" The library in the jar did not load: ").append(e.getMessage()).append('.');
@@ -74,9 +91,32 @@ final class Native {
         throw new UncertainException(
                 ErrorKind.LIBRARY_NOT_LOADED,
                 "load",
-                "The library " + file + " was not found. Set the system property " + PROPERTY
+                "The library " + file + " for platform " + platform + " was not found at " + resource
+                        + ". Set the system property " + PROPERTY
                         + " or the environment variable " + ENVIRONMENT + " to the file " + file + "." + tried,
                 null);
+    }
+
+    /** Canonical jar platform name, including unknown names for useful error messages. */
+    static String platform() {
+        String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).replace(' ', '-');
+        if (os.startsWith("windows")) {
+            os = "windows";
+        } else if (os.equals("mac-os-x") || os.equals("darwin") || os.equals("macos")) {
+            os = "macos";
+        }
+        String arch = System.getProperty("os.arch", "").toLowerCase(Locale.ROOT);
+        arch = switch (arch) {
+            case "amd64", "x86_64" -> "x86_64";
+            case "arm64", "aarch64" -> "aarch64";
+            default -> arch;
+        };
+        return os + "-" + arch;
+    }
+
+    /** The private directory used by the bundled loader, or null for an external library. */
+    static Path extractedDirectory() {
+        return extractedDirectory;
     }
 
     private static MemoryLayout layoutOf(Object arg) {

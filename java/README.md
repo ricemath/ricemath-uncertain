@@ -12,31 +12,60 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-The package is not released yet. Build it from a checkout of the repository. You need Java 22 or later and the C library of this repository.
+You need Java 22 or later. The Maven jar includes the C library; no separate native installation is needed on these platforms:
 
-```sh
-git clone https://github.com/ricemath/ricemath-uncertain.git
-cd ricemath-uncertain
-cargo build --release -p ricemath-uncertain-capi
-mkdir -p out && javac --release 22 -d out $(find java/src/main/java -name '*.java')
+| OS | Architectures |
+|---|---|
+| Linux (glibc) | x86_64, aarch64 |
+| macOS | x86_64, aarch64 |
+| Windows | x86_64 |
+
+Maven (when version 0.1.2 is published):
+
+```xml
+<dependency>
+  <groupId>com.ricemath</groupId>
+  <artifactId>ricemath-uncertain</artifactId>
+  <version>0.1.2</version>
+</dependency>
 ```
 
-The package calls the C library with the Foreign Function and Memory API. It needs no other package. Tell Java where the C library is, and allow native access:
+Gradle:
+
+```groovy
+implementation 'com.ricemath:ricemath-uncertain:0.1.2'
+```
+
+The package uses the Foreign Function and Memory API and has no Java dependency. Allow native access when running your program:
 
 ```sh
-java --enable-native-access=ALL-UNNAMED \
-     -Dricemath.uncertain.lib=target/release/libricemath_uncertain_capi.so \
-     -cp out MyProgram
+java --enable-native-access=ALL-UNNAMED -cp ricemath-uncertain-0.1.2.jar:. MyProgram
 ```
+
+Use `;` instead of `:` between classpath entries on Windows. The loader reads
+`native/<os>-<arch>/<file>` from the jar, extracts to a private temporary directory,
+and unloads and removes the copy on normal JVM shutdown. A forced process termination
+can leave that directory behind.
 
 Java looks for the library in this order:
 
-1. The file named by the system property `ricemath.uncertain.lib`.
-2. The file named by the environment variable `RICEMATH_UNCERTAIN_LIB`.
-3. A library packed in the jar.
-4. The system library path.
+1. The file named by the system property `ricemath.uncertain.lib` (or, if absent, `RICEMATH_UNCERTAIN_LIB`).
+2. A library packed in the jar.
+3. The system library path.
 
-If none works, the error message names the property and the file name that Java expects. On Linux the name is `libricemath_uncertain_capi.so`.
+An unsupported platform error names the platform and the `ricemath.uncertain.lib`
+property, which can point to your own C library build. For example, use
+`-Dricemath.uncertain.lib=/absolute/path/libricemath_uncertain_capi.so` on Linux.
+
+To build a jar from source, stage each native library below
+`java/src/main/resources/native/<os>-<arch>/` and run `mvn -f java/pom.xml package`.
+The offline gate builds and tests a jar for the current platform without Maven downloads.
+The release workflow combines the five native builds into one jar and tests that same
+jar on every runner. A manual workflow run builds and tests only. Publishing requires
+a `v*` tag matching the crate version and the `maven-central` environment secrets
+`MAVEN_CENTRAL_USERNAME`, `MAVEN_CENTRAL_PASSWORD`, `MAVEN_GPG_PRIVATE_KEY`, and
+`MAVEN_GPG_PASSPHRASE`. The first two are a Central user token pair. The signing
+key's public key must already be available to Central. An existing Central version is skipped.
 
 ## Example
 
