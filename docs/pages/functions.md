@@ -131,6 +131,14 @@ Each linked article below is an optional English Wikipedia reading aid.
 - **[Percentile](https://en.wikipedia.org/wiki/Percentile):** a point below which a stated percentage of values falls; nearest rank chooses an actual sorted sample.
 - **[Box–Muller transform](https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform):** a method that makes two normal random values from two uniform random values.
 
+- **[Diagonal](https://en.wikipedia.org/wiki/Main_diagonal):** the entries of a square table that run from its top left corner to its bottom right corner.
+- **[Symmetric matrix](https://en.wikipedia.org/wiki/Symmetric_matrix):** a square table whose entries agree when their row and column positions are exchanged.
+- **[Curvature](https://en.wikipedia.org/wiki/Curvature):** the bending of a graph away from a straight line, which a first-order estimate leaves out.
+- **[Reciprocal](https://en.wikipedia.org/wiki/Multiplicative_inverse):** 1 divided by a number.
+- **[Unit circle](https://en.wikipedia.org/wiki/Unit_circle):** a circle of radius 1 centred at the point with both coordinates zero.
+- **[Finite number](https://en.wikipedia.org/wiki/Finite_number):** a number that is neither infinite nor NaN in the floating-point checks described here.
+- **[Infinity](https://en.wikipedia.org/wiki/Infinity):** an unbounded magnitude; floating-point types have special markers for positive and negative infinity.
+
 ## How the parts fit together
 
 The usual order is to make inputs, calculate with them, and read the results.
@@ -304,7 +312,7 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **More detail:** The result raises the best guess to a fixed real power. The [power rule](https://en.wikipedia.org/wiki/Power_rule) multiplies each stored input slope by the exponent times the base raised to one less than the exponent. A negative base can give a real result for whole-number exponents, while fractional exponents can produce NaN.
 
-**How it fits:** Use [powi](#uncertainpowi) when your exponent is an integer. Use [pow](#uncertainpow) when you must carry uncertainty from the exponent too.
+**How it fits:** Use [powi](#uncertainpowi) when your exponent is a whole number. Use [pow](#uncertainpow) when you must carry uncertainty from the exponent too.
 
 **Inputs:**
 - `argument`: the exponent, any `f64`, with no uncertainty.
@@ -844,7 +852,7 @@ Two values that depend on the same input move together. Covariance (how two valu
 
 **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
 
-**More detail:** The answer scales covariance by both standard deviations to describe a relationship without units. This is the [Pearson correlation coefficient](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient). The code falls back to scaling individual contributions when the direct ratio overflows or underflows, and clamps a numerical result to -1 through 1. Zero uncertainty on either side gives NaN because the ratio has no defined value.
+**More detail:** The answer scales covariance by both standard deviations to describe a relationship without units. This is the [Pearson correlation coefficient](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient). The code falls back to scaling individual contributions when the direct ratio overflows or underflows, and bounds a numerical result between -1 and 1. Zero uncertainty on either side gives NaN because the ratio has no defined value.
 
 **How it fits:** Use [covariance](#covariance) when you need a relationship in the product of the units. Use [correlated_values](#correlated_values) to construct inputs from known covariances.
 
