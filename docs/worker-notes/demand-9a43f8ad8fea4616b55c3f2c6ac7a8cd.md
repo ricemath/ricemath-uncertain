@@ -11,3 +11,4 @@ Added Wikipedia 'Read more' line to each See also in src (68); running tests/gat
 Gate run in background -> /tmp/gate.out
 - 2026-12-23T06:02:21Z launcher: no commit for 60 s; 749 s elapsed. Files changed so far: docs/worker-notes/demand-9a43f8ad8fea4616b55c3f2c6ac7a8cd.md, src/batch.rs, src/fixed.rs, src/mc.rs, src/numeric.rs, src/propagate.rs, src/uncertain.rs.
 - 2026-12-23T06:03:23Z launcher: no commit for 60 s; 811 s elapsed. Files changed so far: docs/worker-notes/demand-9a43f8ad8fea4616b55c3f2c6ac7a8cd.md, src/batch.rs, src/fixed.rs, src/mc.rs, src/numeric.rs, src/propagate.rs, src/uncertain.rs.
+- 2026-12-23T06:04:31Z launcher: no commit for 62 s; 879 s elapsed. Files changed so far: docs/worker-notes/demand-9a43f8ad8fea4616b55c3f2c6ac7a8cd.md, src/batch.rs, src/fixed.rs, src/mc.rs, src/numeric.rs, src/propagate.rs, src/uncertain.rs.
