@@ -91,11 +91,12 @@ Each linked article below is an optional English Wikipedia reading aid.
 - **[Cholesky factorisation](https://en.wikipedia.org/wiki/Cholesky_decomposition):** a way to split a covariance table to construct values that move together.
 - **[Positive semidefinite](https://en.wikipedia.org/wiki/Definite_matrix):** a property of a covariance table that means no direction has negative variance.
 - **[Memory allocation](https://en.wikipedia.org/wiki/Memory_management):** reserving storage while a program runs.
-- **[Kernel](https://en.wikipedia.org/wiki/Kernel_(programming)):** a block of calculation code; here it applies the same operation to many values.
+- **[Kernel](https://en.wikipedia.org/wiki/Subroutine):** a block of calculation code; here it applies the same operation to many values.
 - **[Slice](https://en.wikipedia.org/wiki/Array_slicing):** a view of consecutive values in an array.
 - **[Batch processing](https://en.wikipedia.org/wiki/Batch_processing):** applying an operation to a group of values together.
 
 
+- **Input identity:** <abbr title="A label that keeps uses of the same independent measurement connected throughout a calculation.">VarId</abbr> is the label of an independent input; fixed-size values use a numbered slot for this role.
 - **[Chain rule](https://en.wikipedia.org/wiki/Chain_rule):** multiply slopes through successive calculation steps and add contributions from shared inputs.
 - **[Power rule](https://en.wikipedia.org/wiki/Power_rule):** find the slope of a fixed power by multiplying by its exponent and reducing that exponent by 1.
 - **[Exponent](https://en.wikipedia.org/wiki/Exponentiation):** the power to which a base is raised; a whole positive exponent counts repeated multiplication.
@@ -1074,7 +1075,7 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Divides two lists of values, item by item. Use it for many calculations of the same kind.
 
-**More detail:** Each output is the quotient of the corresponding two inputs, with their shared input effects retained. The [chain rule](https://en.wikipedia.org/wiki/Chain_rule) divides the numerator slope by the denominator and subtracts the denominator contribution. The code processes fixed-size chunks and gives the same bits as the corresponding scalar operation. It accepts empty slices and checks lengths before writing any result.
+**More detail:** Each output is the quotient of the corresponding two inputs, with their shared input effects retained. The [chain rule](https://en.wikipedia.org/wiki/Chain_rule) divides the numerator slope by the denominator, then subtracts the numerator times the denominator slope divided by the squared denominator. The code processes fixed-size chunks and gives the same bits as the corresponding scalar operation. It accepts empty slices and checks lengths before writing any result.
 
 **How it fits:** Make the input values with [UncertainN::input](#uncertainninput) first. Use [mul_batch](#mul_batch) for the related arithmetic operation, or [batch_kernel](#batch_kernel) to report the selected calculation code.
 
@@ -1130,7 +1131,7 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **In plain words:** Tells you which fast code the batch functions use on this machine. Use it for reports and checks.
 
-**More detail:** The returned text identifies the calculation code selected when the program was built. A [kernel](https://en.wikipedia.org/wiki/Kernel_(programming)) here is the routine used repeatedly for a group of values. This call reads a fixed choice; it does not benchmark or choose a different implementation while running.
+**More detail:** The returned text identifies the calculation code selected when the program was built. A [kernel](https://en.wikipedia.org/wiki/Subroutine) here is the routine used repeatedly for a group of values. This call reads a fixed choice; it does not benchmark or choose a different implementation while running.
 
 **How it fits:** Call this when reporting results from [add_batch](#add_batch) or [covariance_batch](#covariance_batch). The batch operations choose their code without a preceding call to this function.
 
