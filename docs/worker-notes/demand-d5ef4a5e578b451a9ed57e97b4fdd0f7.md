@@ -7,3 +7,5 @@ Implemented the five-platform native/build/replay workflow and tag-only Central 
 Java compilation and metadata checks passed; all 12 Node packaging/workflow/publisher tests passed in under one second. The full offline gate is running, followed by jar replay and loader cleanup checks.
 The first gate run found that the prerequisite audit needed jar registered as a JDK-provided tool; corrected that test list. Built the C library offline so the bundled replay can now run.
 Bundled ReplayTest passed all 4,528 generated cases; BindingTest and LoaderTest passed, including private permissions, shutdown deletion, aliases, and unsupported-platform errors. Gate prerequisite tests now pass all 135 cases.
+The full gate has passed Rust clippy, lint checks, fixtures, and interop tests so far. A separate Maven validate attempt could not write its default cache, so retrying with a workspace-local cache; the gate itself uses only JDK tools.
+Javadoc passed with doclint enabled and no warnings. Shell and Node syntax checks passed; the full gate is compiling and running the repository test suites with two build jobs.
