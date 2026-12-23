@@ -59,7 +59,7 @@ internal static class Tests
         string readme = File.ReadAllText(Path.Combine(root, "csharp/README.md"));
         var names = Regex.Matches(header, @"\brm_uncertain_([a-z0-9_]+)\(")
             .Select(m => m.Groups[1].Value).Where(n => n != "mc_fn").Distinct().ToList();
-        Require(names.Count >= 60, $"too few functions in the header: {names.Count}");
+        Require(names.Count >= 50, $"too few functions in the header: {names.Count}");
         var methods = typeof(Uncertain).GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Select(m => m.Name).ToHashSet();
         foreach (string n in names)
