@@ -95,6 +95,41 @@ Each linked article below is an optional English Wikipedia reading aid.
 - **[Slice](https://en.wikipedia.org/wiki/Array_slicing):** a view of consecutive values in an array.
 - **[Batch processing](https://en.wikipedia.org/wiki/Batch_processing):** applying an operation to a group of values together.
 
+
+- **[Chain rule](https://en.wikipedia.org/wiki/Chain_rule):** multiply slopes through successive calculation steps and add contributions from shared inputs.
+- **[Power rule](https://en.wikipedia.org/wiki/Power_rule):** find the slope of a fixed power by multiplying by its exponent and reducing that exponent by 1.
+- **[Exponent](https://en.wikipedia.org/wiki/Exponentiation):** the power to which a base is raised; a whole positive exponent counts repeated multiplication.
+- **[Logarithm](https://en.wikipedia.org/wiki/Logarithm):** the exponent needed to raise a chosen base to a given positive value.
+- **[Natural logarithm](https://en.wikipedia.org/wiki/Natural_logarithm):** a logarithm with base e.
+- **[e](https://en.wikipedia.org/wiki/E_(mathematical_constant)):** the constant about 2.71828 used as the base of the natural exponential.
+- **[pi](https://en.wikipedia.org/wiki/Pi):** the ratio of a circle's circumference to its diameter, about 3.14159.
+- **[Radian](https://en.wikipedia.org/wiki/Radian):** an angle unit in which a full turn is 2 times pi.
+- **[Floating-point number](https://en.wikipedia.org/wiki/Floating-point_arithmetic):** a stored approximation to a real number with a limited range and precision.
+- **[Rounding error](https://en.wikipedia.org/wiki/Round-off_error):** the difference caused by storing a number at limited precision.
+- **[Machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon):** the gap from 1 to the next larger floating-point number for the chosen type.
+- **[Overflow](https://en.wikipedia.org/wiki/Arithmetic_overflow):** a calculation whose magnitude exceeds the finite range of its number type.
+- **[Underflow](https://en.wikipedia.org/wiki/Arithmetic_underflow):** a calculation whose nonzero magnitude is too small for the type's normal range.
+- **[NaN](https://en.wikipedia.org/wiki/NaN):** the floating-point marker for a result that is not a number, such as an undefined slope.
+- **[Partial derivative](https://en.wikipedia.org/wiki/Partial_derivative):** the slope for one input while the other inputs stay fixed.
+- **[Principal value](https://en.wikipedia.org/wiki/Principal_value):** the answer selected from a fixed range when an inverse function could have several answers.
+- **[Hyperbolic functions](https://en.wikipedia.org/wiki/Hyperbolic_functions):** functions built from sums, differences and ratios of positive and negative exponentials.
+- **[Factorial](https://en.wikipedia.org/wiki/Factorial):** the product of the positive whole numbers up to a chosen whole number, with 0 factorial equal to 1.
+- **[Digamma function](https://en.wikipedia.org/wiki/Digamma_function):** the slope of the logarithm of the magnitude of gamma, used to find gamma's slope.
+- **[Pole](https://en.wikipedia.org/wiki/Pole_(complex_analysis)):** a point where a function's magnitude grows without a finite limit.
+- **[Recurrence](https://en.wikipedia.org/wiki/Recurrence_relation):** a rule that relates a function's value at one input to its value at another input.
+- **[Series](https://en.wikipedia.org/wiki/Series_(mathematics)):** a sum of terms used here to approximate a function.
+- **[Reflection formula](https://en.wikipedia.org/wiki/Reflection_formula):** a relation that replaces a function at one input with an expression at a reflected input.
+- **[Triangular matrix](https://en.wikipedia.org/wiki/Triangular_matrix):** a square table whose entries on one side of the diagonal are all zero.
+- **[Transpose](https://en.wikipedia.org/wiki/Transpose):** a table made by exchanging rows and columns.
+- **[Residual](https://en.wikipedia.org/wiki/Residual_(numerical_analysis)):** the amount left after subtracting already calculated contributions.
+- **[Tolerance](https://en.wikipedia.org/wiki/Tolerance_(numerical_analysis)):** the allowed size of a difference in a numerical check.
+- **[Scalar](https://en.wikipedia.org/wiki/Scalar_(mathematics)):** one number or value, rather than a group processed together.
+- **[Normal distribution](https://en.wikipedia.org/wiki/Normal_distribution):** a bell-shaped probability distribution described by its mean and standard deviation.
+- **[Uniform distribution](https://en.wikipedia.org/wiki/Continuous_uniform_distribution):** a distribution with equal probability density throughout its interval.
+- **[Mean](https://en.wikipedia.org/wiki/Arithmetic_mean):** the sum of sampled values divided by their count.
+- **[Percentile](https://en.wikipedia.org/wiki/Percentile):** a point below which a stated percentage of values falls; nearest rank chooses an actual sorted sample.
+- **[Box–Muller transform](https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform):** a method that makes two normal random values from two uniform random values.
+
 ## How the parts fit together
 
 The usual order is to make inputs, calculate with them, and read the results.
