@@ -16,3 +16,4 @@ Continuing the full offline gate with bounded builds; awaiting the remaining pre
 Continuing the full offline gate with bounded builds; awaiting the remaining pre-existing language and platform checks before final handoff.
 The gate stopped in the existing wasm README packed-package test before reaching Java; reproducing that focused failure to distinguish a sandbox/cache problem from code behavior.
 The wasm failure is npm attempting to write its read-only home cache. Rerunning with npm_config_cache set to target/npm-cache in the environment only; no unrelated source or gate behavior was changed.
+Awaiting the full gate rerun with a writable npm cache; all task-focused Java and Node checks have passed.
