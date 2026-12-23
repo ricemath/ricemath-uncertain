@@ -29,3 +29,4 @@ The rerun passed the gate's Java section, including bundled replay and loader cl
 The rerun passed the gate's Java section, including bundled replay and loader cleanup. Continuing the remaining existing language checks before reporting the final gate outcome.
 The rerun passed the gate's Java section, including bundled replay and loader cleanup. Continuing the remaining existing language checks before reporting the final gate outcome.
 All earlier gate sections, including Java, have passed; the final XLL checks are in progress.
+Finished: npm_config_cache="$PWD/target/npm-cache" nice -n 10 tools/gate.sh exited 0 with last line GATE GREEN; git diff --check passed. Java bundled replay, loader privacy/cleanup/error tests, Central metadata checks, and all 12 Node checks passed. Maven lifecycle assembly and real-platform workflow execution remain CI-only because Maven plugins are uncached offline; no publishing, tagging, or git writes were performed by this agent.
