@@ -36,6 +36,7 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::propagate_many`] for several outputs.
+    ///
     /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
     pub fn propagate<const K: usize, E>(
         inputs: [&Self; K],
@@ -63,6 +64,7 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::propagate`] for one output.
+    ///
     /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
     pub fn propagate_many<const K: usize, const M: usize, E>(
         inputs: [&Self; K],
@@ -130,6 +132,7 @@ mod dynamic {
         ///
         /// # See also
         /// [`Self::propagate_many`] for several outputs.
+        ///
         /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
         pub fn propagate<const K: usize, E>(
             inputs: [&Self; K],
@@ -157,6 +160,7 @@ mod dynamic {
         ///
         /// # See also
         /// [`Self::propagate`] for one output.
+        ///
         /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
         pub fn propagate_many<const K: usize, const M: usize, E>(
             inputs: [&Self; K],

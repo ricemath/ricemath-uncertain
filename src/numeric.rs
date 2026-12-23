@@ -101,6 +101,7 @@ impl Uncertain {
     ///
     /// # See also
     /// [`Self::propagate`] for exact derivatives with dual numbers.
+    ///
     /// Read more: [Finite difference](https://en.wikipedia.org/wiki/Finite_difference).
     pub fn propagate_numeric<const K: usize, E, F>(
         inputs: [&Self; K],

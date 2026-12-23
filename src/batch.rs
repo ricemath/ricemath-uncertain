@@ -50,6 +50,7 @@ impl core::error::Error for BatchError {}
 /// # See also
 /// [`add_batch`] adds corresponding lanes; [`covariance_batch`] computes pairwise
 /// covariance; [`variance_batch`] computes lane variances.
+///
 /// Read more: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data).
 #[must_use]
 pub fn batch_kernel() -> &'static str {
@@ -163,6 +164,7 @@ macro_rules! batch_op {
         /// # See also
         /// [`covariance_batch`] measures covariance between corresponding elements;
         /// [`variance_batch`] measures each element's variance.
+        ///
         /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
         pub fn $name<T: Float, const N: usize>(
             a: &[UncertainN<T, N>],
@@ -200,6 +202,7 @@ batch_op! { add_batch Add "+"; sub_batch Sub "-"; mul_batch Mul "*"; div_batch D
 /// # See also
 /// [`UncertainN::covariance`] handles one pair; [`variance_batch`] computes
 /// self-covariance; [`batch_kernel`] identifies the selected implementation.
+///
 /// Read more: [Covariance](https://en.wikipedia.org/wiki/Covariance).
 pub fn covariance_batch<T: Float, const N: usize>(
     a: &[UncertainN<T, N>],
@@ -263,6 +266,7 @@ pub fn covariance_batch<T: Float, const N: usize>(
 /// # See also
 /// [`UncertainN::variance`] handles one value; [`covariance_batch`] compares pairs;
 /// [`UncertainN::std_dev`] returns uncertainty in the original units.
+///
 /// Read more: [Variance](https://en.wikipedia.org/wiki/Variance).
 pub fn variance_batch<T: Float, const N: usize>(
     values: &[UncertainN<T, N>],
