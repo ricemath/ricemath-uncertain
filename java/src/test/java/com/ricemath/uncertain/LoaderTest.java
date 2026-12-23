@@ -43,6 +43,10 @@ public final class LoaderTest {
      * @throws Exception if a check fails
      */
     public static void main(String[] args) throws Exception {
+        if (args.length > 0 && args[0].equals("platform")) {
+            System.out.println(Native.platform());
+            return;
+        }
         aliases();
         if (args.length > 0) {
             if (args[0].equals("unknown")) {

@@ -478,7 +478,7 @@ for (const [module, provider] of Object.entries(moduleProviders)) {
 
 // Given local platform workflows, when inspected, then each owns its jobs and uses portable flags.
 test('platform workflows own their jobs and use supported runners and portable flags', () => {
-  for (const name of ['ci.yml', 'release.yml', 'release-ci.yml', 'wheels.yml', 'c-release.yml', 'npm.yml', 'cpan.yml']) {
+  for (const name of ['ci.yml', 'release.yml', 'release-ci.yml', 'wheels.yml', 'c-release.yml', 'npm.yml', 'cpan.yml', 'maven.yml']) {
     const text = readFileSync(join(repository, '.github/workflows', name), 'utf8');
     assert.doesNotMatch(text, /uses:.*\.github\/workflows\//);
     assert.doesNotMatch(text, /macos-1[34]\b|-march=native|target-cpu=native/);

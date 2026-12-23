@@ -196,6 +196,8 @@ public final class BindingTest {
     public static void main(String[] args) throws Exception {
         if (args.length > 0 && args[0].equals("probe")) {
             try {
+                Native.platform();
+                System.setProperty("os.arch", "unsupported-test-cpu");
                 Uncertain.version();
             } catch (UncertainException e) {
                 System.out.println(e.kind() + ": " + e.getMessage());
