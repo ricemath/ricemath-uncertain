@@ -1178,7 +1178,8 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
         .filter(|n| !w.contains(n.as_str()))
         .collect();
     // Finding of fix R3-1: docs/wasm.md names 15 methods and defers the other 28 to wasm/js/uncertain.d.ts.
-    assert_eq!(missing_w.len(), 28, "docs/wasm.md misses: {missing_w:?}");
+    // The 9 fit calls of the C header are not in WebAssembly yet, so 28 + 9 are missing.
+    assert_eq!(missing_w.len(), 37, "docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry

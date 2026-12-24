@@ -131,6 +131,25 @@ The batch functions are not in the C library, so Java has no method for them. Us
 
 Every method below belongs to the class `Uncertain` unless it says otherwise. Methods that need a value from you take it as `Uncertain`. All sizes are in the unit of the value.
 
+### Fits of data with uncertainties
+
+These static methods of `Uncertain` fit a model to points that have uncertainties. They return a `FitResult` with `params()`, `cov()` (row by row), `chi2()`, `dof()` and `scale()`. The plain call has `scale` false; true multiplies the covariance by chi2 / dof. There is no `float` form and no callback. An invalid input throws `UncertainException` with a kind that starts with `FIT_` (for example `FIT_INVALID_UNCERTAINTY` when an uncertainty is not above zero), or `DIMENSION_MISMATCH` when the lengths differ.
+
+- `fitLineWeighted(x, y, sy, scale)` fits y = a + b x when only y has an uncertainty. `params()` is `[a, b]`.
+- `fitLineYork(x, y, sx, sy, rho, scale)` fits the same line when x and y have uncertainties. `rho` is null for no correlation.
+- `fitPolynomial(x, y, sy, degree, scale)` fits a polynomial; the coefficients start with the lowest power.
+- `fitLinearModel(design, p, y, sy, scale)` fits a model that is linear in its `p` parameters; `design` is n by p, row by row.
+- `fitGls(design, p, y, covY, scale)` does the same when the errors of y are correlated; `covY` is n by n.
+- `linePredict(params, cov, x)` gives `[value, standard deviation]` of a fitted line at `x`.
+- `fitParameters(params, cov)` returns one `Uncertain` for each parameter, with the correlation kept.
+- `fitWorkLenNormal(p)` and `fitWorkLenGls(n, p)` give the work lengths of the C library; the methods above allocate the work memory for you.
+
+```java
+FitResult r = Uncertain.fitLineWeighted(
+    new double[] {0, 1, 2, 3}, new double[] {1, 3, 5, 7}, new double[] {0.1, 0.1, 0.1, 0.1}, false);
+// r.params() is [1.0, 2.0] (to rounding) and r.dof() is 2
+```
+
 ### `newInput`
 
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
