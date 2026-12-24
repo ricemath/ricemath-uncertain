@@ -218,6 +218,236 @@ public final class Uncertain implements AutoCloseable {
         }
     }
 
+    private static void sameLength(String function, int n, double[]... arrays) {
+        for (double[] a : arrays) {
+            if (a.length != n) {
+                throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_" + function, "dimension_mismatch");
+            }
+        }
+    }
+
+    private static FitResult readFit(MemorySegment params, int p, MemorySegment cov, MemorySegment stats) {
+        return new FitResult(
+                params.toArray(ValueLayout.JAVA_DOUBLE),
+                cov.toArray(ValueLayout.JAVA_DOUBLE),
+                stats.get(ValueLayout.JAVA_DOUBLE, 0),
+                stats.get(ValueLayout.JAVA_LONG, 8),
+                stats.get(ValueLayout.JAVA_DOUBLE, 16));
+    }
+
+    /**
+     * Gives the work length, in doubles, that the polynomial and linear-model fits need.
+     *
+     * @param p the number of parameters
+     * @return {@code p * p}
+     */
+    public static long fitWorkLenNormal(int p) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_LONG);
+            Native.call("fit_work_len_normal", (long) p, out);
+            return out.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    /**
+     * Gives the work length, in doubles, that the generalised least squares fit needs.
+     *
+     * @param n the number of data points
+     * @param p the number of parameters
+     * @return {@code n*n + n*p + n + p*p}
+     */
+    public static long fitWorkLenGls(int n, int p) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_LONG);
+            Native.call("fit_work_len_gls", (long) n, (long) p, out);
+            return out.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    /**
+     * Fits the line {@code y = a + b x} to points that have an uncertainty in y only.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sy the standard deviations of y; each above zero
+     * @param scale true to multiply the covariance by chi2 / dof; false for the plain call
+     * @return the parameters {@code [a, b]}, their covariance, and the statistics
+     * @throws UncertainException when an input is invalid, for example a zero deviation
+     */
+    public static FitResult fitLineWeighted(double[] x, double[] y, double[] sy, boolean scale) {
+        sameLength("fit_line_weighted", x.length, y, sy);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, 4);
+            MemorySegment stats = arena.allocate(24, 8);
+            Native.call("fit_line_weighted", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, x),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, y), arena.allocateFrom(ValueLayout.JAVA_DOUBLE, sy),
+                    (long) x.length, scale ? 1 : 0, params, cov, stats);
+            return readFit(params, 2, cov, stats);
+        }
+    }
+
+    /**
+     * Fits the line {@code y = a + b x} to points that have uncertainty in both coordinates.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x; zero or above
+     * @param sy the standard deviations of y; above zero
+     * @param rho the correlation of the errors of each point, or null for none
+     * @param scale true to multiply the covariance by chi2 / dof; false for the plain call
+     * @return the parameters {@code [a, b]}, their covariance, and the statistics
+     * @throws UncertainException when an input is invalid or the iteration does not converge
+     */
+    public static FitResult fitLineYork(double[] x, double[] y, double[] sx, double[] sy, double[] rho, boolean scale) {
+        sameLength("fit_line_york", x.length, y, sx, sy);
+        if (rho != null) {
+            sameLength("fit_line_york", x.length, rho);
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, 4);
+            MemorySegment stats = arena.allocate(24, 8);
+            MemorySegment r = rho == null ? MemorySegment.NULL : arena.allocateFrom(ValueLayout.JAVA_DOUBLE, rho);
+            Native.call("fit_line_york", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, x),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, y), arena.allocateFrom(ValueLayout.JAVA_DOUBLE, sx),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, sy), r, (long) x.length, scale ? 1 : 0, params, cov, stats);
+            return readFit(params, 2, cov, stats);
+        }
+    }
+
+    /**
+     * Fits a polynomial to points that have an uncertainty in y.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sy the standard deviations of y; each above zero
+     * @param degree the degree; the result has {@code degree + 1} parameters, lowest power first
+     * @param scale true to multiply the covariance by chi2 / dof; false for the plain call
+     * @return the parameters, their covariance, and the statistics
+     * @throws UncertainException when an input is invalid
+     */
+    public static FitResult fitPolynomial(double[] x, double[] y, double[] sy, int degree, boolean scale) {
+        sameLength("fit_polynomial", x.length, y, sy);
+        if (degree < 0) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_fit_polynomial", "dimension_mismatch");
+        }
+        int p = degree + 1;
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, p);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, (long) p * p);
+            MemorySegment work = arena.allocate(ValueLayout.JAVA_DOUBLE, (long) p * p);
+            MemorySegment stats = arena.allocate(24, 8);
+            Native.call("fit_polynomial", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, x),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, y), arena.allocateFrom(ValueLayout.JAVA_DOUBLE, sy),
+                    (long) x.length, (long) degree, scale ? 1 : 0, params, cov, work, (long) p * p, stats);
+            return readFit(params, p, cov, stats);
+        }
+    }
+
+    /**
+     * Fits a model that is linear in its parameters.
+     *
+     * @param design the design matrix, row by row, {@code n} by {@code p}
+     * @param p the number of parameters
+     * @param y the y values
+     * @param sy the standard deviations of y; each above zero
+     * @param scale true to multiply the covariance by chi2 / dof; false for the plain call
+     * @return the parameters, their covariance, and the statistics
+     * @throws UncertainException when an input is invalid
+     */
+    public static FitResult fitLinearModel(double[] design, int p, double[] y, double[] sy, boolean scale) {
+        sameLength("fit_linear_model", y.length, sy);
+        if (p < 1 || design.length != y.length * p) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_fit_linear_model", "dimension_mismatch");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, p);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, (long) p * p);
+            MemorySegment work = arena.allocate(ValueLayout.JAVA_DOUBLE, (long) p * p);
+            MemorySegment stats = arena.allocate(24, 8);
+            Native.call("fit_linear_model", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, design), (long) p,
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, y), arena.allocateFrom(ValueLayout.JAVA_DOUBLE, sy),
+                    (long) y.length, scale ? 1 : 0, params, cov, work, (long) p * p, stats);
+            return readFit(params, p, cov, stats);
+        }
+    }
+
+    /**
+     * Fits a linear model when the errors of the data points are correlated.
+     *
+     * @param design the design matrix, row by row, {@code n} by {@code p}
+     * @param p the number of parameters
+     * @param y the y values
+     * @param covY the covariance matrix of y, row by row, {@code n} by {@code n}
+     * @param scale true to multiply the covariance by chi2 / dof; false for the plain call
+     * @return the parameters, their covariance, and the statistics
+     * @throws UncertainException when an input is invalid or {@code covY} is not positive definite
+     */
+    public static FitResult fitGls(double[] design, int p, double[] y, double[] covY, boolean scale) {
+        int n = y.length;
+        if (p < 1 || design.length != n * p || covY.length != n * n) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_fit_gls", "dimension_mismatch");
+        }
+        long need = fitWorkLenGls(n, p);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, p);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, (long) p * p);
+            MemorySegment work = arena.allocate(ValueLayout.JAVA_DOUBLE, need);
+            MemorySegment stats = arena.allocate(24, 8);
+            Native.call("fit_gls", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, design), (long) p,
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, y), arena.allocateFrom(ValueLayout.JAVA_DOUBLE, covY),
+                    (long) n, scale ? 1 : 0, params, cov, work, need, stats);
+            return readFit(params, p, cov, stats);
+        }
+    }
+
+    /**
+     * Predicts the value of a fitted line and its standard deviation at a new x.
+     *
+     * @param params the parameters {@code [a, b]} of a line fit
+     * @param cov the 2 by 2 covariance of the parameters, row by row
+     * @param x the new x
+     * @return {@code [value, standard deviation]}
+     * @throws UncertainException when an array has the wrong length
+     */
+    public static double[] linePredict(double[] params, double[] cov, double x) {
+        if (params.length != 2 || cov.length != 4) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_line_predict", "dimension_mismatch");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            Native.call("line_predict", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, params),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, cov), x, out, out.asSlice(8));
+            return out.toArray(ValueLayout.JAVA_DOUBLE);
+        }
+    }
+
+    /**
+     * Turns fitted parameters and their covariance into correlated values.
+     *
+     * @param params the fitted parameters
+     * @param cov the covariance matrix, row by row, {@code p} by {@code p}
+     * @return one value for each parameter; later arithmetic keeps the correlation
+     * @throws UncertainException when the matrix has the wrong shape or is not a covariance matrix
+     */
+    public static Uncertain[] fitParameters(double[] params, double[] cov) {
+        int p = params.length;
+        if (cov.length != p * p) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_fit_parameters", "dimension_mismatch");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.ADDRESS, p);
+            Native.call("fit_parameters", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, params),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, cov), (long) p, out);
+            Uncertain[] result = new Uncertain[p];
+            for (int i = 0; i < p; i++) {
+                result[i] = new Uncertain(out.getAtIndex(ValueLayout.ADDRESS, i));
+            }
+            return result;
+        }
+    }
+
     /**
      * Returns the covariance matrix of some values.
      *
