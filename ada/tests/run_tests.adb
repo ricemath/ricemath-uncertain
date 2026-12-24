@@ -5,11 +5,13 @@ with AUnit.Test_Caller;
 with AUnit.Test_Suites;
 with API_Tests;
 with Doc_Checks;
+with Fit_Checks;
 
 procedure Run_Tests is
    use AUnit.Test_Suites;
    package Caller is new AUnit.Test_Caller (API_Tests.Test);
    package Doc_Caller is new AUnit.Test_Caller (Doc_Checks.Test);
+   package Fit_Caller is new AUnit.Test_Caller (Fit_Checks.Test);
    function Suite return Access_Test_Suite;
    function Suite return Access_Test_Suite is
       Result : constant Access_Test_Suite := new Test_Suite;
@@ -30,6 +32,12 @@ procedure Run_Tests is
         (Doc_Caller.Create
            ("Ada page functions",
             Doc_Checks.Every_Function_Has_Section'Access));
+      Result.Add_Test
+        (Fit_Caller.Create
+           ("fit replay of the reference file", Fit_Checks.Replay_Fixture'Access));
+      Result.Add_Test
+        (Fit_Caller.Create
+           ("fit invalid input", Fit_Checks.Invalid_Input'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
