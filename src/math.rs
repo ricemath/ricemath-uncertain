@@ -43,7 +43,8 @@ impl Kernels for f32 {}
 use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 #[cfg(feature = "alloc")]
-pub(crate) use libm::{hypot, sqrt};
+pub(crate) use libm::hypot;
+pub(crate) use libm::sqrt;
 
 /// Round-to-nearest-even `f64` to `f32`, the same bits as an `as` cast, made from the
 /// bit patterns so that no lossy cast is needed.

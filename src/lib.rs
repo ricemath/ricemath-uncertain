@@ -46,3 +46,6 @@ pub use batch::{
     BATCH_CHUNK, BatchError, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
     sub_batch, variance_batch,
 };
+
+/// Least-squares fits of data with uncertainties (not re-exported at the crate root).
+pub mod fit;
