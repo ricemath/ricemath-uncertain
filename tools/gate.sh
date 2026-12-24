@@ -51,7 +51,7 @@ scratch_check() {
   local f bad=0
   while IFS= read -r f; do
     case "$f" in
-      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|*/.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|ricemath_uncertain.o|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc)
+      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|*/.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|go/internal/docsnip*/*|ricemath_uncertain.o|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc)
         printf 'gate: ERROR: scratch or build file is tracked: %s\n' "$f" >&2; bad=1 ;;
     esac
   done < <(scratch_list)

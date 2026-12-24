@@ -24,3 +24,5 @@ perl/MYMETA.*
 python/build/
 obj/
 ricemath_uncertain.o
+# Left by go/docs_run_test.go when a run is interrupted before its cleanup.
+go/internal/docsnip*/
