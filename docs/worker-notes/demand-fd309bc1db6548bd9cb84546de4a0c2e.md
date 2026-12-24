@@ -12,3 +12,4 @@ start: check state, run gate for line_bayes
 fixed clippy/lint baseline/libm boundary; gate running
 - 2026-12-24T22:08:51Z launcher: no commit for 60 s; 910 s elapsed. Files changed so far: docs/worker-notes/demand-fd309bc1db6548bd9cb84546de4a0c2e.md, src/line_bayes.rs, src/math.rs, tests/line_bayes.rs, tools/lint/baseline.txt, tools/lint/ruff-baseline.toml.
 - 2026-12-24T22:09:51Z launcher: no commit for 60 s; 970 s elapsed. Files changed so far: docs/worker-notes/demand-fd309bc1db6548bd9cb84546de4a0c2e.md, src/line_bayes.rs, src/math.rs, tests/line_bayes.rs, tools/lint/baseline.txt, tools/lint/ruff-baseline.toml.
+- 2026-12-24T22:10:52Z launcher: no commit for 60 s; 1031 s elapsed. Files changed so far: docs/worker-notes/demand-fd309bc1db6548bd9cb84546de4a0c2e.md, src/line_bayes.rs, src/math.rs, tests/line_bayes.rs, tools/lint/baseline.txt, tools/lint/ruff-baseline.toml.
