@@ -13,3 +13,16 @@ __pycache__/
 /wasm/js/LICENSE-APACHE
 /wasm/js/NOTICE
 /wasm/js/*.tgz
+# Scratch and build output: never tracked (tools/gate.sh checks this).
+*.orig
+*.tmp
+.grok-write-*
+.scratch*/
+perl/blib/
+perl/pm_to_blib
+perl/MYMETA.*
+python/build/
+obj/
+ricemath_uncertain.o
+# Left by go/docs_run_test.go when a run is interrupted before its cleanup.
+go/internal/docsnip*/
