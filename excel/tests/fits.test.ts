@@ -33,37 +33,37 @@ await test("Given each reference case, when the Excel fit runs, then it is withi
   const tol = fixture.header.tolerance_rel;
   assert.equal(fixture.cases.length, 7);
   for (const c of fixture.cases) {
-    const wantP = nums(c["params"]);
+    const wantP = nums(c.params);
     const p = wantP.length;
-    const x = column(c["x"]);
-    const y = column(c["y"]);
+    const x = column(c.x);
+    const y = column(c.y);
     let t: number[][];
-    switch (c["kind"]) {
+    switch (c.kind) {
       case "weighted_line":
-        t = fitLineWeighted(x, y, column(c["sy"]));
+        t = fitLineWeighted(x, y, column(c.sy));
         break;
       case "york":
-        t = fitLineYork(x, y, column(c["sx"]), column(c["sy"]), column(c["rho"]));
+        t = fitLineYork(x, y, column(c.sx), column(c.sy), column(c.rho));
         break;
       case "polynomial":
-        t = fitPolynomial(x, y, column(c["sy"]), Number(c["degree"]));
+        t = fitPolynomial(x, y, column(c.sy), Number(c.degree));
         break;
       case "linear_model":
-        t = fitLinearModel(rows(nums(c["design"]), p), y, column(c["sy"]));
+        t = fitLinearModel(rows(nums(c.design), p), y, column(c.sy));
         break;
       case "gls":
-        t = fitGls(rows(nums(c["design"]), p), y, rows(nums(c["covy"]), y.length));
+        t = fitGls(rows(nums(c.design), p), y, rows(nums(c.covy), y.length));
         break;
       default:
-        assert.fail(`kind ${String(c["kind"])}`);
+        assert.fail(`kind ${String(c.kind)}`);
     }
-    const name = String(c["name"]);
+    const name = String(c.name);
     const stats = t[p + 1] ?? [];
-    assert.equal(stats[1], c["dof"], name);
+    assert.equal(stats[1], c.dof, name);
     assert.ok(rel((t[0] ?? []).slice(0, p), wantP) <= tol, `${name} params`);
     const cov = t.slice(1, p + 1).flatMap((row) => row.slice(0, p));
-    assert.ok(rel(cov, nums(c["cov"])) <= tol, `${name} cov`);
-    assert.ok(rel([stats[0] ?? Number.NaN], [Number(c["chi2"])]) <= tol, `${name} chi2`);
+    assert.ok(rel(cov, nums(c.cov)) <= tol, `${name} cov`);
+    assert.ok(rel([stats[0] ?? Number.NaN], [Number(c.chi2)]) <= tol, `${name} chi2`);
   }
 });
 
