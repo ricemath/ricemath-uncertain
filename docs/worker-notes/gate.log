@@ -4669,3 +4669,31 @@ wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 4 Monte Ca
 0 issues.
 
 == Go: tests with the race detector, benchmarks once
+ok  	ricemath.com/uncertain	23.274s
+ok  	ricemath.com/uncertain/cgo	2.603s
+?   	ricemath.com/uncertain/internal/fixture	[no test files]
+PASS
+ok  	ricemath.com/uncertain	0.004s
+goos: linux
+goarch: amd64
+pkg: ricemath.com/uncertain/cgo
+cpu: Intel(R) Xeon(R) CPU @ 2.80GHz
+BenchmarkExpressionGo-32     	       1	     10444 ns/op
+BenchmarkExpressionCgo-32    	       1	     22507 ns/op
+BenchmarkMonteCarloGo-32     	       1	    289957 ns/op
+BenchmarkMonteCarloCgo-32    	       1	    260201 ns/op
+PASS
+ok  	ricemath.com/uncertain/cgo	0.007s
+?   	ricemath.com/uncertain/internal/fixture	[no test files]
+
+== Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/uncertain	1.785s
+?   	ricemath.com/uncertain/cgo	[no test files]
+?   	ricemath.com/uncertain/internal/fixture	[no test files]
+
+== Java: javac -Xlint:all -Werror, release 22, package and tests
+error: release version 22 not supported
+Usage: javac <options> <source files>
+use --help for a list of possible options
