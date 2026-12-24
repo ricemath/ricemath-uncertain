@@ -315,6 +315,37 @@ fn wline_core(x: &[f64], y: &[f64], sy: &[f64]) -> Result<(f64, f64, f64, f64, f
     Ok((ybar - b * xbar, b, stt, xbar, sw))
 }
 
+fn york_check(
+    x: &[f64],
+    y: &[f64],
+    sx: &[f64],
+    sy: &[f64],
+    rho: Option<&[f64]>,
+) -> Result<(), FitError> {
+    let n = x.len();
+    if y.len() != n || sx.len() != n || sy.len() != n || rho.is_some_and(|r| r.len() != n) {
+        return Err(FitError::DimensionMismatch);
+    }
+    if n < 2 {
+        return Err(FitError::TooFewPoints);
+    }
+    for v in [x, y, sx, sy] {
+        all_finite(v)?;
+    }
+    sy.iter().try_for_each(|&s| positive(s))?;
+    if sx.iter().any(|&s| s.is_nan() || s < 0.0) {
+        return Err(FitError::InvalidUncertainty);
+    }
+    let r_of = |i: usize| rho.map_or(0.0, |r| r[i]);
+    for i in 0..n {
+        let r = r_of(i);
+        if !(r.is_finite() && r > -1.0 && r < 1.0) {
+            return Err(FitError::InvalidUncertainty);
+        }
+    }
+    Ok(())
+}
+
 /// Fits the straight line `y = a + b x` with uncertainties in both `x` and `y`.
 ///
 /// The sum minimised is the sum over points of `(y - a - b x)^2 / v` with
@@ -359,34 +390,16 @@ pub fn fit_line_york(
     params: &mut [f64; 2],
     cov: &mut [f64; 4],
 ) -> Result<FitStats, FitError> {
+    york_check(x, y, sx, sy, rho)?;
     let n = x.len();
-    if y.len() != n || sx.len() != n || sy.len() != n || rho.is_some_and(|r| r.len() != n) {
-        return Err(FitError::DimensionMismatch);
-    }
-    if n < 2 {
-        return Err(FitError::TooFewPoints);
-    }
-    for v in [x, y, sx, sy] {
-        all_finite(v)?;
-    }
-    sy.iter().try_for_each(|&s| positive(s))?;
-    if sx.iter().any(|&s| !(s >= 0.0)) {
-        return Err(FitError::InvalidUncertainty);
-    }
     let r_of = |i: usize| rho.map_or(0.0, |r| r[i]);
-    for i in 0..n {
-        let r = r_of(i);
-        if !(r.is_finite() && r > -1.0 && r < 1.0) {
-            return Err(FitError::InvalidUncertainty);
-        }
-    }
     // Start from the line that ignores the uncertainty in x.
     let (_, mut b, ..) = wline_core(x, y, sy)?;
     let v_of = |i: usize, b: f64| {
         sy[i] * sy[i] + b * b * sx[i] * sx[i] - 2.0 * b * r_of(i) * sx[i] * sy[i]
     };
-    let mut converged = false;
-    for _ in 0..MAX_ITER {
+    // Weighted means of x and y for the weights at slope `b`.
+    let means = |b: f64| {
         let (mut sw, mut swx, mut swy) = (0.0, 0.0, 0.0);
         for i in 0..n {
             let w = 1.0 / v_of(i, b);
@@ -394,7 +407,11 @@ pub fn fit_line_york(
             swx += w * x[i];
             swy += w * y[i];
         }
-        let (xbar, ybar) = (swx / sw, swy / sw);
+        (swx / sw, swy / sw)
+    };
+    let mut converged = false;
+    for _ in 0..MAX_ITER {
+        let (xbar, ybar) = means(b);
         let (mut num, mut den) = (0.0, 0.0);
         for i in 0..n {
             let w = 1.0 / v_of(i, b);
@@ -419,14 +436,8 @@ pub fn fit_line_york(
     if !converged {
         return Err(FitError::NoConvergence);
     }
-    let (mut sw, mut swx, mut swy) = (0.0, 0.0, 0.0);
-    for i in 0..n {
-        let w = 1.0 / v_of(i, b);
-        sw += w;
-        swx += w * x[i];
-        swy += w * y[i];
-    }
-    let a = swy / sw - b * swx / sw;
+    let (xbar, ybar) = means(b);
+    let a = ybar - b * xbar;
     // Second derivatives of S(a, b) at the minimum; the covariance is 2 H^-1.
     let (mut haa, mut hab, mut hbb, mut chi2) = (0.0, 0.0, 0.0, 0.0);
     for i in 0..n {
@@ -773,12 +784,12 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 pub fn fit_parameters(
     params: &[f64],
     cov: &[f64],
-) -> Result<alloc::vec::Vec<crate::Uncertain>, crate::UncertainError> {
+) -> Result<Vec<crate::Uncertain>, crate::UncertainError> {
+    use alloc::vec::Vec;
     let p = params.len();
     if cov.len() != p * p {
         return Err(crate::UncertainError::DimensionMismatch);
     }
-    let rows: alloc::vec::Vec<alloc::vec::Vec<f64>> =
-        (0..p).map(|i| cov[i * p..(i + 1) * p].to_vec()).collect();
+    let rows: Vec<Vec<f64>> = (0..p).map(|i| cov[i * p..(i + 1) * p].to_vec()).collect();
     crate::correlated_values(params, &rows)
 }
