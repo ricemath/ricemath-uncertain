@@ -6,8 +6,8 @@ is
    Max_Iter : constant := 1000;
    Tol      : constant Real := 1.0e-14;
 
-   function Fail (C : Fit_Code) return Fit_Result
-   is (Code => C, P => 0);
+   function Fail (C : Fit_Error) return Fit_Result
+   is (Success => False, P => 0, Cov_Len => 0, Error => C);
 
    function Finite (V : Real) return Boolean
    is (V = V and then abs V <= Real'Last);
@@ -61,10 +61,10 @@ is
    is
       Dof    : constant Natural := N - P;
       Factor : Real := 1.0;
-      Out_C  : Real_Array (0 .. P * P - 1);
+      Out_C  : Real_Array (1 .. P * P);
    begin
       for K in Out_C'Range loop
-         Out_C (K) := At_I (Cov, K);
+         Out_C (K) := At_I (Cov, K - 1);
       end loop;
       if Scale then
          if Dof = 0 then
@@ -76,9 +76,10 @@ is
          end loop;
       end if;
       return
-        (Code   => Ok,
-         P      => P,
-         Params => [for K in 0 .. P - 1 => At_I (Params, K)],
+        (Success => True,
+         P       => P,
+         Cov_Len => P * P,
+         Params => [for K in 1 .. P => At_I (Params, K - 1)],
          Cov    => Out_C,
          Chi2   => Chi2,
          Dof    => Dof,
@@ -86,7 +87,8 @@ is
    end Done;
 
    --  Lower Cholesky factor in place (zero-based, n by n).
-   procedure Cholesky_Factor (A : in out Real_Array; N : Natural; Ok : out Boolean);
+   procedure Cholesky_Factor
+     (A : in out Real_Array; N : Natural; Ok : out Boolean);
    procedure Cholesky_Factor
      (A : in out Real_Array; N : Natural; Ok : out Boolean) is
    begin
@@ -237,8 +239,9 @@ is
       end;
    end Fit_Line_Weighted;
 
-   function York_Check (X, Y, Sx, Sy, Rho : Real_Array) return Fit_Code;
-   function York_Check (X, Y, Sx, Sy, Rho : Real_Array) return Fit_Code is
+   --  A success value with no parameters means the input is valid.
+   function York_Check (X, Y, Sx, Sy, Rho : Real_Array) return Fit_Result;
+   function York_Check (X, Y, Sx, Sy, Rho : Real_Array) return Fit_Result is
       N : constant Natural := X'Length;
    begin
       if Y'Length /= N
@@ -246,36 +249,36 @@ is
         or else Sy'Length /= N
         or else (Rho'Length /= 0 and then Rho'Length /= N)
       then
-         return Dimension_Mismatch;
+         return Fail (Dimension_Mismatch);
       elsif N < 2 then
-         return Too_Few_Points;
+         return Fail (Too_Few_Points);
       elsif not (All_Finite (X)
                  and then All_Finite (Y)
                  and then All_Finite (Sx)
                  and then All_Finite (Sy))
       then
-         return Non_Finite;
+         return Fail (Non_Finite);
       elsif not All_Positive (Sy) then
-         return Invalid_Uncertainty;
+         return Fail (Invalid_Uncertainty);
       end if;
       for E of Sx loop
          if E < 0.0 then
-            return Invalid_Uncertainty;
+            return Fail (Invalid_Uncertainty);
          end if;
       end loop;
       for E of Rho loop
          if not (Finite (E) and then E > -1.0 and then E < 1.0) then
-            return Invalid_Uncertainty;
+            return Fail (Invalid_Uncertainty);
          end if;
       end loop;
-      return Ok;
+      return (Success => True, P => 0, Cov_Len => 0, others => <>);
    end York_Check;
 
    function Fit_Line_York
      (X, Y, Sx, Sy, Rho     : Real_Array;
       Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result
    is
-      Check : constant Fit_Code := York_Check (X, Y, Sx, Sy, Rho);
+      Check : constant Fit_Result := York_Check (X, Y, Sx, Sy, Rho);
       N     : constant Natural := X'Length;
 
       function R_Of (I : Natural) return Real
@@ -326,8 +329,8 @@ is
       Haa, Hab, Hbb, Chi2    : Real := 0.0;
       Det                    : Real;
    begin
-      if Check /= Ok then
-         return Fail (Check);
+      if not Check.Success then
+         return Check;
       end if;
       declare
          C : constant Core := Wline_Core (X, Y, Sy);

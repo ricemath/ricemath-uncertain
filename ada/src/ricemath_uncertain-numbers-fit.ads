@@ -2,10 +2,8 @@
 
 generic
 package Ricemath_Uncertain.Numbers.Fit with SPARK_Mode => Off is
-   --  Ok means the fit succeeded; the other values name the failure.
-   type Fit_Code is
-     (Ok,
-      Too_Few_Points,
+   type Fit_Error is
+     (Too_Few_Points,
       Dimension_Mismatch,
       Non_Finite,
       Invalid_Uncertainty,
@@ -13,19 +11,24 @@ package Ricemath_Uncertain.Numbers.Fit with SPARK_Mode => Off is
       Not_Positive_Definite,
       No_Degrees_Of_Freedom,
       No_Convergence);
-   --  Row-major matrices are flat arrays with zero-based indices.
-   --  Params and Cov are in the units of the model; Chi2 is unitless.
-   type Fit_Result (Code : Fit_Code := Singular; P : Natural := 0) is record
-      case Code is
-         when Ok =>
-            Params : Real_Array (0 .. P - 1) := [others => 0.0];
-            Cov    : Real_Array (0 .. P * P - 1) := [others => 0.0];
+   --  Matrices are flat, row-major arrays; Cov_Len is P * P.
+   --  Params (1 .. P) and Cov (1 .. P * P) are in model units; Chi2 has
+   --  no unit. Failure carries the error kind.
+   type Fit_Result
+     (Success : Boolean;
+      P       : Natural;
+      Cov_Len : Natural)
+   is record
+      case Success is
+         when True =>
+            Params : Real_Array (1 .. P) := [others => 0.0];
+            Cov    : Real_Array (1 .. Cov_Len) := [others => 0.0];
             Chi2   : Real := 0.0;
             Dof    : Natural := 0;
             Scale  : Real := 1.0;
 
-         when others =>
-            null;
+         when False =>
+            Error : Fit_Error := Singular;
       end case;
    end record;
    --  y = a + b*x, weights 1/sy**2; Params = (a, b), Cov is 2 by 2.
