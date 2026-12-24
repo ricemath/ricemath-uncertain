@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Reference values for src/line_scatter.rs (route O: mpmath, 50 digits, no Rust code).
 
 Writes tests/fixtures/line_scatter.json. Version 1. Seed 20261224.
@@ -7,8 +6,10 @@ The BCES lines follow Akritas & Bershady 1996 (arXiv:astro-ph/9605002) Eq. 9-14,
 likelihood maximum is found with mpmath findroot on the numerical derivatives of the
 log-likelihood, so it shares no equation with the Rust gradient.
 """
-import json, random, sys
-from mpmath import mp, mpf, sqrt, log, pi, findroot, diff
+import json
+import random
+
+from mpmath import diff, findroot, log, mp, mpf, pi, sqrt
 
 mp.dps = 50
 rng = random.Random(20261224)
@@ -47,11 +48,11 @@ def bces(x, y, sx, sy, rho):
     D = (b1 + b2) * sqrt((1 + b1 ** 2) * (1 + b2 ** 2))
     R = sqrt(4 + d * d)
     out = {}
-    for name, b, xi in [
+    for name, b, xi in (
         ("YOnX", b1, xi1), ("XOnY", b2, xi2),
         ("Bisector", b3, [(1 + b2 ** 2) * b3 / D * xi1[i] + (1 + b1 ** 2) * b3 / D * xi2[i] for i in range(n)]),
         ("Orthogonal", b4, [abs(b4) / (b1 ** 2 * R) * xi1[i] + abs(b4) / R * xi2[i] for i in range(n)]),
-    ]:
+    ):
         a = m2 - b * m1
         ze = [Y[i] - b * X[i] - m1 * xi[i] for i in range(n)]
         mx = sum(xi) / n; mz = sum(ze) / n
@@ -109,4 +110,5 @@ for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (
     cases.append(case)
 header = {"generator": "tools/oracle/gen_line_scatter.py", "version": 1, "backend": "mpmath 1.3.0",
           "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-7}
-json.dump({"header": header, "cases": cases}, open("tests/fixtures/line_scatter.json", "w"), indent=1)
+with open("tests/fixtures/line_scatter.json", "w") as fh:
+    json.dump({"header": header, "cases": cases}, fh, indent=1)
