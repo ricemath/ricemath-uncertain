@@ -373,7 +373,6 @@ pub(crate) fn exp_f64(x: f64) -> f64 {
     libm::exp(x)
 }
 
-
 /// Box-Muller transform: two independent standard normals from two uniforms in (0, 1].
 pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
     let r = sqrt(-2.0 * log(u1));
