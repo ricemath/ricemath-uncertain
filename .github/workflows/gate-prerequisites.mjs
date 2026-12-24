@@ -305,7 +305,7 @@ function checkReleaseWorkflow(text) {
   assert.match(publish, /id: exists/);
   assert.match(publish, /index\.crates\.io\/\$\{LIB_CRATE_INDEX_PATH\}/);
   const publishSteps = publish.split(/^      - /m).slice(1);
-  const cargoPublish = publishSteps.filter(step => /^        run: cargo publish --locked$/m.test(step));
+  const cargoPublish = publishSteps.filter(step => /^run: cargo publish --locked$/m.test(step));
   assert.equal(cargoPublish.length, 1);
   assert.match(cargoPublish[0], /^        if: steps\.exists\.outputs\.found == 'false'$/m);
   assert.match(cargoPublish[0], /^        env:\n          CARGO_REGISTRY_TOKEN: \$\{\{ steps\.auth\.outputs\.token \}\}$/m);
@@ -430,10 +430,7 @@ function checkSetup(commands, workflow = ciSource, source = gateSource) {
 
 test('setup covers gate tools, modules, Rust targets, components and lockfiles', () => {
   checkSetup(setupCommands);
-  // The platform template has no gate job; ci.yml and release.yml run the gate.
-  for (const name of ['release.yml']) {
-    checkSetup(setupCommands, readFileSync(join(repository, '.github/workflows', name), 'utf8'));
-  }
+  // The platform template has no gate job; ci.yml runs the gate. release.yml runs no gate (it checks and publishes).
   assert.match(setupSource, /apt-get install -y --no-install-recommends/);
   assert.match(setupSource, /npm install --prefix "\$JS_TOOLS"/);
   assert.match(setupSource, /export PERL5LIB="\$HOME\/perl5\/lib\/perl5/);
