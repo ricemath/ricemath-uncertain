@@ -12,7 +12,13 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-The Go module `ricemath.com/uncertain` is not released yet. The command `go get` does not work today. Build it from a checkout of the repository:
+Install the Go module `ricemath.com/uncertain` with this command:
+
+```sh
+go get ricemath.com/uncertain@v0.1.2
+```
+
+To build it from a checkout of the repository instead:
 
 ```sh
 git clone https://github.com/ricemath/ricemath-uncertain.git
@@ -2228,7 +2234,7 @@ Arithmetic and covariance use the same operation order as the Rust crate of this
 
 Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/go/CHANGELOG.md).
 
-- **0.1.2:** the first Go version. It has `New`, `Exact`, the arithmetic methods, `Covariance`, `Correlation`, `CovarianceMatrix`, `CorrelatedValues`, the math methods, `Erf`, `Erfc`, `Gamma`, the fixed-size values (`Fixed`, `InputN`, `ExactN`, `CorrelatedN`) and `MonteCarlo`. It is not tagged yet, so `go get` does not work yet. Build it from a checkout as the Install section shows.
+- **0.1.2:** the first Go version. It has `New`, `Exact`, the arithmetic methods, `Covariance`, `Correlation`, `CovarianceMatrix`, `CorrelatedValues`, the math methods, `Erf`, `Erfc`, `Gamma`, the fixed-size values (`Fixed`, `InputN`, `ExactN`, `CorrelatedN`) and `MonteCarlo`. It is on the module proxy as v0.1.2, so `go get ricemath.com/uncertain@v0.1.2` works. You can also build it from a checkout as the Install section shows.
 
 ## Help
 
@@ -2238,7 +2244,7 @@ If something is wrong or unclear, open an issue: https://github.com/ricemath/ric
 
 - The Go module is a port of the Rust crate of this repository. It uses the Go standard library only.
 - Each release will be a git tag of the form `go/vX.Y.Z`. The version is the version of the Rust crate. Version v0 makes no stability promise.
-- Go documentation: https://pkg.go.dev/ricemath.com/uncertain (after the first release) and [docs/go.md](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/go.md).
+- Go documentation: https://pkg.go.dev/ricemath.com/uncertain and [docs/go.md](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/go.md).
 - The Rust names map to Go names as the table in [docs/go.md](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/go.md) shows.
 - The tests of this page run each example with `go run` and compare the printed result with the block after it (`go/docs_test.go`).
 

@@ -578,7 +578,7 @@ The tests replay the reference rows of the Rust core and compare the Perl result
 Newest first. Only changes that a Perl user can see are listed.
 
 - Unreleased: the Perl dist `Math::RiceMath::Uncertain` is in the repository, with the functions that are listed on this page.
-- 0.1.1 (2026-12-08): the Rust crate `ricemath-uncertain` is on crates.io. The Perl dist is not in a registry.
+- 0.1.1 (2026-12-08): the Rust crate `ricemath-uncertain` is on crates.io. The Perl dist is on CPAN as version 0.1.2, so `cpanm Math::RiceMath::Uncertain` works.
 - 0.1.0 (2026-12-08): first release of the Rust crate. It has the `Uncertain` values, `UncertainN`, and the Monte Carlo check that the Perl dist follows.
 
 The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md).
