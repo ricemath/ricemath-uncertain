@@ -494,6 +494,18 @@ fortran_before=$(git status --porcelain --untracked-files=all -- fortran)
 )
 [ "$fortran_before" = "$(git status --porcelain --untracked-files=all -- fortran)" ] || fail "Fortran build changed the source tree"
 
+# R: Rscript and testthat are required (Rscript lives in $HOME/.local/rlang/bin or on PATH).
+step "R: Rscript and testthat are installed"
+require_tool Rscript
+require_tool R
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' || fail "required R package testthat is not installed"
+step "R: build and install r/ into a temporary library over the C library, run testthat"
+cargo build --offline --locked $J --release -p ricemath-uncertain-capi
+R_LIB="$PWD/target/r/lib"
+mkdir -p "$R_LIB"
+RM_ROOT="$PWD" R CMD INSTALL --no-docs --no-test-load -l "$R_LIB" r > target/r/install.log 2>&1 || { cat target/r/install.log; fail "R CMD INSTALL failed"; }
+(cd r/tests && RICEMATH_REPO_ROOT="$OLDPWD" R_LIBS="$R_LIB" Rscript testthat.R) || fail "R tests failed"
+
 # Ada tools are optional. All generated files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"
 export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
