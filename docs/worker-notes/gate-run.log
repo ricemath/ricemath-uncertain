@@ -4563,3 +4563,121 @@ ok  	ricemath.com/uncertain/cgo	0.017s
 ?   	ricemath.com/uncertain/internal/fixture	[no test files]
 
 == Go: cross builds linux/arm64 darwin/arm64 windows/amd64 js/wasm, big-endian linux/s390x
+
+== Go: the module alone (a copy of go/ outside the repository)
+ok  	ricemath.com/uncertain	3.048s
+?   	ricemath.com/uncertain/cgo	[no test files]
+?   	ricemath.com/uncertain/internal/fixture	[no test files]
+
+== Java: javac -Xlint:all -Werror, release 22, package and tests
+
+== Java: tests over the shared library (replay, errors, threads, callbacks, header coverage, page)
+ReplayTest ok: 2048 arithmetic cases, 2480 function cases
+BindingTest ok
+
+== Java: offline jar, bundled replay, loader cleanup, Central metadata and workflow
+PackagingTest ok: Central metadata, both licenses, no dependencies, version 0.1.2
+TAP version 13
+# Subtest: v tags alone can publish after all jar replays; all actions use full pins
+ok 1 - v tags alone can publish after all jar replays; all actions use full pins
+  ---
+  duration_ms: 15.647404
+  type: 'test'
+  ...
+# Subtest: both native builds and jar replays use exactly the C workflow runner/target matrix
+ok 2 - both native builds and jar replays use exactly the C workflow runner/target matrix
+  ---
+  duration_ms: 2.735484
+  type: 'test'
+  ...
+# Subtest: missing secrets stop before any network request with the missing names
+ok 3 - missing secrets stop before any network request with the missing names
+  ---
+  duration_ms: 7.405291
+  type: 'test'
+  ...
+# Subtest: manual starts and mismatched tags cannot publish
+ok 4 - manual starts and mismatched tags cannot publish
+  ---
+  duration_ms: 5.893911
+  type: 'test'
+  ...
+# Subtest: mismatched POM and Cargo versions stop before network
+ok 5 - mismatched POM and Cargo versions stop before network
+  ---
+  duration_ms: 3.298204
+  type: 'test'
+  ...
+# Subtest: an existing Central version makes no signing or upload call
+ok 6 - an existing Central version makes no signing or upload call
+  ---
+  duration_ms: 66.381306
+  type: 'test'
+  ...
+# Subtest: a failed version lookup never proceeds to upload
+ok 7 - a failed version lookup never proceeds to upload
+  ---
+  duration_ms: 1.81029
+  type: 'test'
+  ...
+# Subtest: a new version signs all artifacts and handles Central state PUBLISHED
+ok 8 - a new version signs all artifacts and handles Central state PUBLISHED
+  ---
+  duration_ms: 12.551856
+  type: 'test'
+  ...
+# Subtest: a new version signs all artifacts and handles Central state FAILED
+ok 9 - a new version signs all artifacts and handles Central state FAILED
+  ---
+  duration_ms: 6.173634
+  type: 'test'
+  ...
+# Subtest: a new version signs all artifacts and handles Central state TIMEOUT
+ok 10 - a new version signs all artifacts and handles Central state TIMEOUT
+  ---
+  duration_ms: 16.962979
+  type: 'test'
+  ...
+# Subtest: a new version signs all artifacts and handles Central state HTTP_ERROR
+ok 11 - a new version signs all artifacts and handles Central state HTTP_ERROR
+  ---
+  duration_ms: 4.852346
+  type: 'test'
+  ...
+# Subtest: a new version signs all artifacts and handles Central state UPLOAD_ERROR
+ok 12 - a new version signs all artifacts and handles Central state UPLOAD_ERROR
+  ---
+  duration_ms: 6.410873
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 326.571118
+ReplayTest ok: 2048 arithmetic cases, 2480 function cases
+BindingTest ok
+LoaderTest ok: aliases, bundled load, private directory, cleanup, unsupported platform
+
+== Java: javadoc -Xdoclint:all with no warning
+
+== C#: dotnet is installed
+
+== C#: restore with no package source, build with warnings as errors (output under target/csharp)
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/csharp/src/RiceMath.Uncertain.csproj (in 188 ms).
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/csharp/tests/RiceMath.Uncertain.Tests.csproj (in 259 ms).
+  1 of 2 projects are up-to-date for restore.
+  RiceMath.Uncertain -> /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/csharp/bin/RiceMath.Uncertain/Release/net10.0/RiceMath.Uncertain.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.93
+  RiceMath.Uncertain -> /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/csharp/bin/RiceMath.Uncertain/Release/net10.0/RiceMath.Uncertain.dll
