@@ -441,7 +441,7 @@ mod mutants_math {
         for x in [2.0, 4.0, 8.0] {
             close_numerical(d_log10(x).1, central(libm::log10, x));
             close_numerical(d_log2(x).1, central(libm::log2, x));
-            close_numerical(d_log(x, 3.0).1, central(|v| log(v) / log(3.0), x));
+            close_numerical(d_log(x, 3.0).1, central(|v| libm::log(v) / libm::log(3.0), x));
             close_numerical(d_powf(x, 2.0).1, central(|v| v * v, x));
             close_numerical(d_abs(-x).1, central(libm::fabs, -x));
         }
