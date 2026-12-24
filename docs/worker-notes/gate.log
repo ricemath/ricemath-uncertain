@@ -1,0 +1,1165 @@
+rustc 1.100.0 (0ef1bc386 2026-11-09); clippy 0.1.100 (0ef1bc3860 2026-11-09)
+
+== scratch and build files: none tracked
+
+== gate prerequisite regression tests
+TAP version 13
+# Subtest: missing Rust target thumbv7em-none-eabihf fails before a build
+ok 1 - missing Rust target thumbv7em-none-eabihf fails before a build
+  ---
+  duration_ms: 12.176781
+  type: 'test'
+  ...
+# Subtest: missing Rust target aarch64-unknown-linux-gnu fails before a build
+ok 2 - missing Rust target aarch64-unknown-linux-gnu fails before a build
+  ---
+  duration_ms: 10.514615
+  type: 'test'
+  ...
+# Subtest: missing Rust target wasm32-unknown-unknown fails before a build
+ok 3 - missing Rust target wasm32-unknown-unknown fails before a build
+  ---
+  duration_ms: 12.974685
+  type: 'test'
+  ...
+# Subtest: missing tool rustup fails before a build
+ok 4 - missing tool rustup fails before a build
+  ---
+  duration_ms: 4.834627
+  type: 'test'
+  ...
+# Subtest: missing tool rustc fails before a build
+ok 5 - missing tool rustc fails before a build
+  ---
+  duration_ms: 4.439939
+  type: 'test'
+  ...
+# Subtest: missing tool cargo fails before a build
+ok 6 - missing tool cargo fails before a build
+  ---
+  duration_ms: 4.027928
+  type: 'test'
+  ...
+# Subtest: missing tool grep fails before a build
+ok 7 - missing tool grep fails before a build
+  ---
+  duration_ms: 4.026359
+  type: 'test'
+  ...
+# Subtest: missing tool python3 fails before a build
+ok 8 - missing tool python3 fails before a build
+  ---
+  duration_ms: 13.575386
+  type: 'test'
+  ...
+# Subtest: missing tool gcc fails before a build
+ok 9 - missing tool gcc fails before a build
+  ---
+  duration_ms: 12.527405
+  type: 'test'
+  ...
+# Subtest: missing tool g++ fails before a build
+ok 10 - missing tool g++ fails before a build
+  ---
+  duration_ms: 13.145117
+  type: 'test'
+  ...
+# Subtest: missing tool clang-tidy fails before a build
+ok 11 - missing tool clang-tidy fails before a build
+  ---
+  duration_ms: 10.603873
+  type: 'test'
+  ...
+# Subtest: missing tool cppcheck fails before a build
+ok 12 - missing tool cppcheck fails before a build
+  ---
+  duration_ms: 11.065324
+  type: 'test'
+  ...
+# Subtest: missing tool node fails before a build
+ok 13 - missing tool node fails before a build
+  ---
+  duration_ms: 11.158816
+  type: 'test'
+  ...
+# Subtest: missing tool tsc fails before a build
+ok 14 - missing tool tsc fails before a build
+  ---
+  duration_ms: 10.751709
+  type: 'test'
+  ...
+# Subtest: missing tool ruff fails before a build
+ok 15 - missing tool ruff fails before a build
+  ---
+  duration_ms: 10.551228
+  type: 'test'
+  ...
+# Subtest: missing tool cc fails before a build
+ok 16 - missing tool cc fails before a build
+  ---
+  duration_ms: 11.001701
+  type: 'test'
+  ...
+# Subtest: missing tool c++ fails before a build
+ok 17 - missing tool c++ fails before a build
+  ---
+  duration_ms: 10.978679
+  type: 'test'
+  ...
+# Subtest: missing tool go fails before a build
+ok 18 - missing tool go fails before a build
+  ---
+  duration_ms: 10.918981
+  type: 'test'
+  ...
+# Subtest: missing tool gofumpt fails before a build
+ok 19 - missing tool gofumpt fails before a build
+  ---
+  duration_ms: 10.734321
+  type: 'test'
+  ...
+# Subtest: missing tool goimports fails before a build
+ok 20 - missing tool goimports fails before a build
+  ---
+  duration_ms: 11.637279
+  type: 'test'
+  ...
+# Subtest: missing tool staticcheck fails before a build
+ok 21 - missing tool staticcheck fails before a build
+  ---
+  duration_ms: 11.73966
+  type: 'test'
+  ...
+# Subtest: missing tool golangci-lint fails before a build
+ok 22 - missing tool golangci-lint fails before a build
+  ---
+  duration_ms: 11.049812
+  type: 'test'
+  ...
+# Subtest: missing tool maturin fails before a build
+ok 23 - missing tool maturin fails before a build
+  ---
+  duration_ms: 11.939261
+  type: 'test'
+  ...
+# Subtest: missing tool aarch64-linux-gnu-gcc fails before a build
+ok 24 - missing tool aarch64-linux-gnu-gcc fails before a build
+  ---
+  duration_ms: 12.109611
+  type: 'test'
+  ...
+# Subtest: missing tool find fails before a build
+ok 25 - missing tool find fails before a build
+  ---
+  duration_ms: 12.563763
+  type: 'test'
+  ...
+# Subtest: missing tool sort fails before a build
+ok 26 - missing tool sort fails before a build
+  ---
+  duration_ms: 12.691212
+  type: 'test'
+  ...
+# Subtest: missing tool cmp fails before a build
+ok 27 - missing tool cmp fails before a build
+  ---
+  duration_ms: 11.868665
+  type: 'test'
+  ...
+# Subtest: missing tool awk fails before a build
+ok 28 - missing tool awk fails before a build
+  ---
+  duration_ms: 11.94653
+  type: 'test'
+  ...
+# Subtest: missing tool diff fails before a build
+ok 29 - missing tool diff fails before a build
+  ---
+  duration_ms: 13.930489
+  type: 'test'
+  ...
+# Subtest: missing tool head fails before a build
+ok 30 - missing tool head fails before a build
+  ---
+  duration_ms: 13.769349
+  type: 'test'
+  ...
+# Subtest: missing tool mkdir fails before a build
+ok 31 - missing tool mkdir fails before a build
+  ---
+  duration_ms: 11.468884
+  type: 'test'
+  ...
+# Subtest: missing tool dirname fails before a build
+ok 32 - missing tool dirname fails before a build
+  ---
+  duration_ms: 12.491459
+  type: 'test'
+  ...
+# Subtest: missing tool perl fails before a build
+ok 33 - missing tool perl fails before a build
+  ---
+  duration_ms: 12.526552
+  type: 'test'
+  ...
+# Subtest: missing tool podchecker fails before a build
+ok 34 - missing tool podchecker fails before a build
+  ---
+  duration_ms: 12.66791
+  type: 'test'
+  ...
+# Subtest: missing tool perlcritic fails before a build
+ok 35 - missing tool perlcritic fails before a build
+  ---
+  duration_ms: 12.520027
+  type: 'test'
+  ...
+# Subtest: missing tool perltidy fails before a build
+ok 36 - missing tool perltidy fails before a build
+  ---
+  duration_ms: 12.170118
+  type: 'test'
+  ...
+# Subtest: missing tool prove fails before a build
+ok 37 - missing tool prove fails before a build
+  ---
+  duration_ms: 12.688447
+  type: 'test'
+  ...
+# Subtest: missing tool cobc fails before a build
+ok 38 - missing tool cobc fails before a build
+  ---
+  duration_ms: 15.294711
+  type: 'test'
+  ...
+# Subtest: missing tool java fails before a build
+ok 39 - missing tool java fails before a build
+  ---
+  duration_ms: 13.487629
+  type: 'test'
+  ...
+# Subtest: missing tool javac fails before a build
+ok 40 - missing tool javac fails before a build
+  ---
+  duration_ms: 13.703028
+  type: 'test'
+  ...
+# Subtest: missing tool javadoc fails before a build
+ok 41 - missing tool javadoc fails before a build
+  ---
+  duration_ms: 14.830767
+  type: 'test'
+  ...
+# Subtest: missing tool jar fails before a build
+ok 42 - missing tool jar fails before a build
+  ---
+  duration_ms: 13.996404
+  type: 'test'
+  ...
+# Subtest: missing tool dotnet fails before a build
+ok 43 - missing tool dotnet fails before a build
+  ---
+  duration_ms: 13.287813
+  type: 'test'
+  ...
+# Subtest: missing QEMU fails before a build
+ok 44 - missing QEMU fails before a build
+  ---
+  duration_ms: 13.610098
+  type: 'test'
+  ...
+# Subtest: Rust target discovery failure is diagnosed
+ok 45 - Rust target discovery failure is diagnosed
+  ---
+  duration_ms: 6.197809
+  type: 'test'
+  ...
+# Subtest: shared TypeScript installation is found before checking subsequent tools
+ok 46 - shared TypeScript installation is found before checking subsequent tools
+  ---
+  duration_ms: 12.718249
+  type: 'test'
+  ...
+# Subtest: successful POD validation of Error.pm passes
+ok 47 - successful POD validation of Error.pm passes
+  ---
+  duration_ms: 66.719024
+  type: 'test'
+  ...
+# Subtest: POD WARNING diagnostic fails even with a successful checker exit
+ok 48 - POD WARNING diagnostic fails even with a successful checker exit
+  ---
+  duration_ms: 8.533746
+  type: 'test'
+  ...
+# Subtest: POD ERROR diagnostic fails even with a successful checker exit
+ok 49 - POD ERROR diagnostic fails even with a successful checker exit
+  ---
+  duration_ms: 7.944421
+  type: 'test'
+  ...
+# Subtest: unsuccessful POD checker exit fails without a diagnostic prefix
+ok 50 - unsuccessful POD checker exit fails without a diagnostic prefix
+  ---
+  duration_ms: 6.391775
+  type: 'test'
+  ...
+# Subtest: Go analyzer caches stay in the checkout build directory
+ok 51 - Go analyzer caches stay in the checkout build directory
+  ---
+  duration_ms: 4.351443
+  type: 'test'
+  ...
+# Subtest: real release files pass the release gate step
+ok 52 - real release files pass the release gate step
+  ---
+  duration_ms: 35.356203
+  type: 'test'
+  ...
+# Subtest: explicitly empty CFF owner fields pass
+ok 53 - explicitly empty CFF owner fields pass
+  ---
+  duration_ms: 35.630281
+  type: 'test'
+  ...
+# Subtest: filled CFF orcid fails the release gate step
+ok 54 - filled CFF orcid fails the release gate step
+  ---
+  duration_ms: 38.560486
+  type: 'test'
+  ...
+# Subtest: filled CFF doi fails the release gate step
+ok 55 - filled CFF doi fails the release gate step
+  ---
+  duration_ms: 34.960975
+  type: 'test'
+  ...
+# Subtest: filled CFF date-released fails the release gate step
+ok 56 - filled CFF date-released fails the release gate step
+  ---
+  duration_ms: 32.470798
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo doi fails the release gate step
+ok 57 - invalid Zenodo doi fails the release gate step
+  ---
+  duration_ms: 31.901106
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo publication_date fails the release gate step
+ok 58 - invalid Zenodo publication_date fails the release gate step
+  ---
+  duration_ms: 31.928002
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo orcid fails the release gate step
+ok 59 - invalid Zenodo orcid fails the release gate step
+  ---
+  duration_ms: 32.059879
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo title fails the release gate step
+ok 60 - invalid Zenodo title fails the release gate step
+  ---
+  duration_ms: 32.680003
+  type: 'test'
+  ...
+# Subtest: invalid Zenodo license fails the release gate step
+ok 61 - invalid Zenodo license fails the release gate step
+  ---
+  duration_ms: 32.100431
+  type: 'test'
+  ...
+# Subtest: malformed JSON fails the release gate step
+ok 62 - malformed JSON fails the release gate step
+  ---
+  duration_ms: 123.275154
+  type: 'test'
+  ...
+# Subtest: workflow pin check rejects actions/checkout@v4
+ok 63 - workflow pin check rejects actions/checkout@v4
+  ---
+  duration_ms: 29.723844
+  type: 'test'
+  ...
+# Subtest: workflow pin check rejects actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok 64 - workflow pin check rejects actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  ---
+  duration_ms: 30.11295
+  type: 'test'
+  ...
+# Subtest: workflow pin check rejects actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \# v4
+ok 65 - workflow pin check rejects actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \# v4
+  ---
+  duration_ms: 29.805541
+  type: 'test'
+  ...
+# Subtest: workflow pin check rejects actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+ok 66 - workflow pin check rejects actions/checkout@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  ---
+  duration_ms: 30.336533
+  type: 'test'
+  ...
+# Subtest: workflow pin check accepts a full hash with a tag comment
+ok 67 - workflow pin check accepts a full hash with a tag comment
+  ---
+  duration_ms: 30.261347
+  type: 'test'
+  ...
+# Subtest: real workflows have full action pins and the CI runs the gate on pushes and pull requests
+ok 68 - real workflows have full action pins and the CI runs the gate on pushes and pull requests
+  ---
+  duration_ms: 30.613001
+  type: 'test'
+  ...
+# Subtest: the package list of this repository passes the package gate step
+ok 69 - the package list of this repository passes the package gate step
+  ---
+  duration_ms: 54.589111
+  type: 'test'
+  ...
+# Subtest: an extra path fails the package gate step and is named
+ok 70 - an extra path fails the package gate step and is named
+  ---
+  duration_ms: 46.216008
+  type: 'test'
+  ...
+# Subtest: a list without LICENSE-MIT fails the package gate step
+ok 71 - a list without LICENSE-MIT fails the package gate step
+  ---
+  duration_ms: 52.885436
+  type: 'test'
+  ...
+# Subtest: a failing cargo fails the package gate step
+ok 72 - a failing cargo fails the package gate step
+  ---
+  duration_ms: 47.72246
+  type: 'test'
+  ...
+# Subtest: the release workflow publishes by trusted publishing after the check job only
+ok 73 - the release workflow publishes by trusted publishing after the check job only
+  ---
+  duration_ms: 33.370789
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects a stored token at job level
+ok 74 - the release workflow rejects a stored token at job level
+  ---
+  duration_ms: 33.916725
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects a stored token at second step level
+ok 75 - the release workflow rejects a stored token at second step level
+  ---
+  duration_ms: 34.806957
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects stored token
+ok 76 - the release workflow rejects stored token
+  ---
+  duration_ms: 31.634683
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects OIDC permission in check job
+ok 77 - the release workflow rejects OIDC permission in check job
+  ---
+  duration_ms: 31.69943
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects environment removed
+ok 78 - the release workflow rejects environment removed
+  ---
+  duration_ms: 32.88591
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects check job runs the gate
+ok 79 - the release workflow rejects check job runs the gate
+  ---
+  duration_ms: 31.175195
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects unguarded publish
+ok 80 - the release workflow rejects unguarded publish
+  ---
+  duration_ms: 31.214552
+  type: 'test'
+  ...
+# Subtest: the release workflow rejects unpinned action
+ok 81 - the release workflow rejects unpinned action
+  ---
+  duration_ms: 29.47689
+  type: 'test'
+  ...
+# Subtest: setup covers gate tools, modules, Rust targets, components and lockfiles
+ok 82 - setup covers gate tools, modules, Rust targets, components and lockfiles
+  ---
+  duration_ms: 1.939809
+  type: 'test'
+  ...
+# Subtest: setup without python3 is rejected and names it
+ok 83 - setup without python3 is rejected and names it
+  ---
+  duration_ms: 0.984075
+  type: 'test'
+  ...
+# Subtest: setup without gcc is rejected and names it
+ok 84 - setup without gcc is rejected and names it
+  ---
+  duration_ms: 0.539625
+  type: 'test'
+  ...
+# Subtest: setup without g++ is rejected and names it
+ok 85 - setup without g++ is rejected and names it
+  ---
+  duration_ms: 0.484674
+  type: 'test'
+  ...
+# Subtest: setup without cc is rejected and names it
+ok 86 - setup without cc is rejected and names it
+  ---
+  duration_ms: 0.515149
+  type: 'test'
+  ...
+# Subtest: setup without c++ is rejected and names it
+ok 87 - setup without c++ is rejected and names it
+  ---
+  duration_ms: 0.382976
+  type: 'test'
+  ...
+# Subtest: setup without make is rejected and names it
+ok 88 - setup without make is rejected and names it
+  ---
+  duration_ms: 0.321005
+  type: 'test'
+  ...
+# Subtest: setup without clang-tidy is rejected and names it
+ok 89 - setup without clang-tidy is rejected and names it
+  ---
+  duration_ms: 0.296766
+  type: 'test'
+  ...
+# Subtest: setup without cppcheck is rejected and names it
+ok 90 - setup without cppcheck is rejected and names it
+  ---
+  duration_ms: 0.330805
+  type: 'test'
+  ...
+# Subtest: setup without aarch64-linux-gnu-gcc is rejected and names it
+ok 91 - setup without aarch64-linux-gnu-gcc is rejected and names it
+  ---
+  duration_ms: 0.330795
+  type: 'test'
+  ...
+# Subtest: setup without qemu-aarch64 is rejected and names it
+ok 92 - setup without qemu-aarch64 is rejected and names it
+  ---
+  duration_ms: 0.299404
+  type: 'test'
+  ...
+# Subtest: setup without perl is rejected and names it
+ok 93 - setup without perl is rejected and names it
+  ---
+  duration_ms: 0.336388
+  type: 'test'
+  ...
+# Subtest: setup without podchecker is rejected and names it
+ok 94 - setup without podchecker is rejected and names it
+  ---
+  duration_ms: 0.324223
+  type: 'test'
+  ...
+# Subtest: setup without prove is rejected and names it
+ok 95 - setup without prove is rejected and names it
+  ---
+  duration_ms: 0.297175
+  type: 'test'
+  ...
+# Subtest: setup without perlcritic is rejected and names it
+ok 96 - setup without perlcritic is rejected and names it
+  ---
+  duration_ms: 0.32537
+  type: 'test'
+  ...
+# Subtest: setup without perltidy is rejected and names it
+ok 97 - setup without perltidy is rejected and names it
+  ---
+  duration_ms: 0.286452
+  type: 'test'
+  ...
+# Subtest: setup without cpanm is rejected and names it
+ok 98 - setup without cpanm is rejected and names it
+  ---
+  duration_ms: 0.280612
+  type: 'test'
+  ...
+# Subtest: setup without tsc is rejected and names it
+ok 99 - setup without tsc is rejected and names it
+  ---
+  duration_ms: 0.298428
+  type: 'test'
+  ...
+# Subtest: setup without eslint is rejected and names it
+ok 100 - setup without eslint is rejected and names it
+  ---
+  duration_ms: 0.342284
+  type: 'test'
+  ...
+# Subtest: setup without prettier is rejected and names it
+ok 101 - setup without prettier is rejected and names it
+  ---
+  duration_ms: 0.460912
+  type: 'test'
+  ...
+# Subtest: setup without ruff is rejected and names it
+ok 102 - setup without ruff is rejected and names it
+  ---
+  duration_ms: 0.457872
+  type: 'test'
+  ...
+# Subtest: setup without maturin is rejected and names it
+ok 103 - setup without maturin is rejected and names it
+  ---
+  duration_ms: 0.426895
+  type: 'test'
+  ...
+# Subtest: setup without cobc is rejected and names it
+ok 104 - setup without cobc is rejected and names it
+  ---
+  duration_ms: 0.455987
+  type: 'test'
+  ...
+# Subtest: setup without java is rejected and names it
+ok 105 - setup without java is rejected and names it
+  ---
+  duration_ms: 0.348854
+  type: 'test'
+  ...
+# Subtest: setup without javac is rejected and names it
+ok 106 - setup without javac is rejected and names it
+  ---
+  duration_ms: 0.49079
+  type: 'test'
+  ...
+# Subtest: setup without javadoc is rejected and names it
+ok 107 - setup without javadoc is rejected and names it
+  ---
+  duration_ms: 0.504741
+  type: 'test'
+  ...
+# Subtest: setup without jar is rejected and names it
+ok 108 - setup without jar is rejected and names it
+  ---
+  duration_ms: 0.492839
+  type: 'test'
+  ...
+# Subtest: setup without dotnet is rejected and names it
+ok 109 - setup without dotnet is rejected and names it
+  ---
+  duration_ms: 1.343064
+  type: 'test'
+  ...
+# Subtest: setup without mh_style is rejected and names it
+ok 110 - setup without mh_style is rejected and names it
+  ---
+  duration_ms: 0.457849
+  type: 'test'
+  ...
+# Subtest: setup without mh_lint is rejected and names it
+ok 111 - setup without mh_lint is rejected and names it
+  ---
+  duration_ms: 0.450654
+  type: 'test'
+  ...
+# Subtest: setup without mh_metric is rejected and names it
+ok 112 - setup without mh_metric is rejected and names it
+  ---
+  duration_ms: 0.490026
+  type: 'test'
+  ...
+# Subtest: setup without octave is rejected and names it
+ok 113 - setup without octave is rejected and names it
+  ---
+  duration_ms: 0.455524
+  type: 'test'
+  ...
+# Subtest: setup without mkoctfile is rejected and names it
+ok 114 - setup without mkoctfile is rejected and names it
+  ---
+  duration_ms: 0.540646
+  type: 'test'
+  ...
+# Subtest: setup without x86_64-w64-mingw32-gcc is rejected and names it
+ok 115 - setup without x86_64-w64-mingw32-gcc is rejected and names it
+  ---
+  duration_ms: 0.466003
+  type: 'test'
+  ...
+# Subtest: setup without wine is rejected and names it
+ok 116 - setup without wine is rejected and names it
+  ---
+  duration_ms: 0.47654
+  type: 'test'
+  ...
+# Subtest: setup without gfortran is rejected and names it
+ok 117 - setup without gfortran is rejected and names it
+  ---
+  duration_ms: 0.449863
+  type: 'test'
+  ...
+# Subtest: setup without fpm is rejected and names it
+ok 118 - setup without fpm is rejected and names it
+  ---
+  duration_ms: 0.487036
+  type: 'test'
+  ...
+# Subtest: setup without gofumpt is rejected and names it
+ok 119 - setup without gofumpt is rejected and names it
+  ---
+  duration_ms: 0.413829
+  type: 'test'
+  ...
+# Subtest: setup without goimports is rejected and names it
+ok 120 - setup without goimports is rejected and names it
+  ---
+  duration_ms: 0.624326
+  type: 'test'
+  ...
+# Subtest: setup without staticcheck is rejected and names it
+ok 121 - setup without staticcheck is rejected and names it
+  ---
+  duration_ms: 0.439594
+  type: 'test'
+  ...
+# Subtest: setup without golangci-lint is rejected and names it
+ok 122 - setup without golangci-lint is rejected and names it
+  ---
+  duration_ms: 0.601328
+  type: 'test'
+  ...
+# Subtest: setup without target thumbv7em-none-eabihf is rejected
+ok 123 - setup without target thumbv7em-none-eabihf is rejected
+  ---
+  duration_ms: 0.865008
+  type: 'test'
+  ...
+# Subtest: setup without target aarch64-unknown-linux-gnu is rejected
+ok 124 - setup without target aarch64-unknown-linux-gnu is rejected
+  ---
+  duration_ms: 0.528916
+  type: 'test'
+  ...
+# Subtest: setup without target wasm32-unknown-unknown is rejected
+ok 125 - setup without target wasm32-unknown-unknown is rejected
+  ---
+  duration_ms: 0.447676
+  type: 'test'
+  ...
+# Subtest: setup without target x86_64-pc-windows-gnu is rejected
+ok 126 - setup without target x86_64-pc-windows-gnu is rejected
+  ---
+  duration_ms: 0.475332
+  type: 'test'
+  ...
+# Subtest: setup without cargo fetch --locked is rejected
+ok 127 - setup without cargo fetch --locked is rejected
+  ---
+  duration_ms: 1.027596
+  type: 'test'
+  ...
+# Subtest: setup without cargo fetch --locked --manifest-path python/pyo3/Cargo.toml is rejected
+ok 128 - setup without cargo fetch --locked --manifest-path python/pyo3/Cargo.toml is rejected
+  ---
+  duration_ms: 0.806885
+  type: 'test'
+  ...
+# Subtest: a new gate tool must have a setup provider
+ok 129 - a new gate tool must have a setup provider
+  ---
+  duration_ms: 0.478776
+  type: 'test'
+  ...
+# Subtest: setup without module pytest is rejected
+ok 130 - setup without module pytest is rejected
+  ---
+  duration_ms: 0.529007
+  type: 'test'
+  ...
+# Subtest: setup without module pip is rejected
+ok 131 - setup without module pip is rejected
+  ---
+  duration_ms: 0.450624
+  type: 'test'
+  ...
+# Subtest: setup without module venv is rejected
+ok 132 - setup without module venv is rejected
+  ---
+  duration_ms: 0.375605
+  type: 'test'
+  ...
+# Subtest: setup without module Test2::V0 is rejected
+ok 133 - setup without module Test2::V0 is rejected
+  ---
+  duration_ms: 0.365552
+  type: 'test'
+  ...
+# Subtest: setup without module Perl::Tidy is rejected
+ok 134 - setup without module Perl::Tidy is rejected
+  ---
+  duration_ms: 1.32708
+  type: 'test'
+  ...
+# Subtest: setup without module typescript-eslint is rejected
+ok 135 - setup without module typescript-eslint is rejected
+  ---
+  duration_ms: 0.354618
+  type: 'test'
+  ...
+# Subtest: setup without module @types/node is rejected
+ok 136 - setup without module @types/node is rejected
+  ---
+  duration_ms: 0.547761
+  type: 'test'
+  ...
+# Subtest: platform workflows own their jobs and use supported runners and portable flags
+ok 137 - platform workflows own their jobs and use supported runners and portable flags
+  ---
+  duration_ms: 0.441796
+  type: 'test'
+  ...
+# Subtest: native and C workflows match the pinned template with local library values
+ok 138 - native and C workflows match the pinned template with local library values
+  ---
+  duration_ms: 0.2666
+  type: 'test'
+  ...
+# Subtest: wheel template retains nine targets and both local replay routes
+ok 139 - wheel template retains nine targets and both local replay routes
+  ---
+  duration_ms: 0.314779
+  type: 'test'
+  ...
+1..139
+# tests 139
+# suites 0
+# pass 139
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1966.985265
+
+== user pages: function sections, plain words, footer, banned text
+FAIL docs/pages/functions.md: footer missing
+self-test ok
+
+== release files: CITATION.cff and .zenodo.json
+
+== crates.io package: file list and size
+crates.io package: 95 files, archive 719237 bytes
+
+== workflow actions are pinned by full commit hash
+
+== wheels workflow: py-v* trigger, publish needs wheels, id-token only on publish, version check, pins
+.github/workflows/wheels.yml: trigger, jobs, permissions, version check and pins are correct
+check_wheels_workflow self-test: 18 mutations rejected
+
+== npm workflow: tag-only publish, dry run on manual run, npm-v* tag, version check, pins
+self-test ok: 6 cases
+
+== workflow action pins: no known-bad publish pin, every uses sha is 40 hex
+
+== Python package version equals the crate version
+
+== cargo fmt --check
+
+== cargo clippy -D warnings
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.11s
+
+== lint standard v1
+lint standard v1: ok, 12 baseline exceptions
+lint standard v1: ok, 12 baseline exceptions
+
+== vendored number core matches its SNAPSHOT
+
+== real-crate example (tools/interop): offline and locked from an empty target folder
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work)
+   Compiling ricemath-fluid-twophase v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work/vendor/generated/fluid-twophase)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work/vendor/generated/roots)
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling ricemath-interop-example v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work/tools/interop)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.61s
+     Running unittests src/lib.rs (target/interop-clean/debug/build/ricemath-interop-example/4762222da9ee65f8/out/ricemath_interop_example-4762222da9ee65f8)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/propagation.rs (target/interop-clean/debug/build/ricemath-interop-example/a29574e90b479365/out/propagation-a29574e90b479365)
+
+running 6 tests
+test numeric_step_does_not_cross_the_input_range ... ok
+test real_functions_preserve_correlated_uncertainty ... ok
+test numeric_and_exact_paths_agree_on_smooth_inputs ... ok
+test solved_root_preserves_shared_input_covariance ... ok
+test example_and_snapshots_are_not_packaged ... ok
+test real_crates_share_one_core_type ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+   Doc-tests ricemath_interop_example
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== public function rustdoc sections
+check_fn_docs: all public functions have required rustdoc sections
+
+== C lint v1
+    Finished `release` profile [optimized] target(s) in 0.04s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work/capi/examples/example.c.
+1356 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-160600-b786aaf9fd4d4929ba935b0fd09c6dee/demand-2b24f25d0bd4460389b98860e84a03d8-20261224-162431/work/capi/tests/smoke.c.
+3627 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== oracle fixture headers and case counts (Rust only)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/replay_arith.rs (target/debug/build/ricemath-uncertain/df2eacf0c157faca/out/replay_arith-df2eacf0c157faca)
+
+running 1 test
+test fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.08s
+
+
+== math oracle fixture headers and case counts (Rust only)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.01s
+     Running tests/fixtures_math.rs (target/debug/build/ricemath-uncertain/ef896a735c04d453/out/fixtures_math-ef896a735c04d453)
+
+running 1 test
+test math_fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.14s
+
+
+== cargo test
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/build/no-std-check/03c6bb035bb99766/out/no_std_check-03c6bb035bb99766)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-interop-example/719cbe1ab30500f2/out/ricemath_interop_example-719cbe1ab30500f2)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/propagation.rs (target/debug/build/ricemath-interop-example/d6c84ae79a27e415/out/propagation-d6c84ae79a27e415)
+
+running 6 tests
+test numeric_step_does_not_cross_the_input_range ... ok
+test numeric_and_exact_paths_agree_on_smooth_inputs ... ok
+test real_functions_preserve_correlated_uncertainty ... ok
+test solved_root_preserves_shared_input_covariance ... ok
+test example_and_snapshots_are_not_packaged ... ok
+test real_crates_share_one_core_type ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src/lib.rs (target/debug/build/ricemath-uncertain/28dab50e23bffbd9/out/ricemath_uncertain-28dab50e23bffbd9)
+
+running 22 tests
+test math::mutants_math::derivative_domain_endpoints ... ok
+test math::mutants_math::box_muller_unit_circle_geometry ... ok
+test math::mutants_math::box_muller_radius_quadrants_and_endpoint ... ok
+test math::mutants_math::digamma_poles_recurrence_and_reflection ... ok
+test math::mutants_math::digamma_last_bit_against_harmonic_limit ... ok
+test math::mutants_math::smooth_partials_from_central_differences ... ok
+test mc::tests::agreement_at_and_around_exact_boundary ... ok
+test mc::tests::exact_sample_summary_and_evaluation_count ... ok
+test mc::tests::invalid_and_single_sample_boundaries ... ok
+test mc::tests::nearest_rank_boundaries_and_sorted_output ... ok
+test mc::tests::normal_consumes_spare_without_advancing_state ... ok
+test mc::tests::present_stream_bits_max_seed ... ok
+test mc::tests::present_stream_bits_zero_seed ... ok
+test mc::tests::shared_input_cancels_for_every_draw ... ok
+test mc::tests::sparse_state_has_exact_transition_and_output ... ok
+test mc::tests::uniform_lower_endpoint_and_first_bins_are_exact ... ok
+test uncertain::mutants_core_tests::cholesky_rejects_next_value_outside_tolerance ... ok
+test uncertain::mutants_core_tests::cholesky_zero_and_tolerance_boundaries ... ok
+test uncertain::mutants_core_tests::sparse_covariance_traversal_finishes_and_counts_shared_inputs ... ok
+test math::mutants_math::digamma_root_series_window_edges_against_harmonic_limit ... ok
+test math::mutants_math::digamma_small_terms_against_harmonic_limit ... ok
+test math::mutants_math::digamma_rounding_against_oracle_quotients ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/batch.rs (target/debug/build/ricemath-uncertain/1c58532196226102/out/batch-1c58532196226102)
+
+running 9 tests
+test default_build_uses_scalar_kernel ... ok
+test f32_lanes::edge_lanes ... ok
+test f64_lanes::chunk_edges ... ok
+test f32_lanes::chunk_edges ... ok
+test kernel_name ... ok
+test length_mismatch ... ok
+test f64_lanes::edge_lanes ... ok
+test f64_lanes::cases_lanes_equal_scalar_f64 ... ok
+test f32_lanes::cases_lanes_equal_scalar_f32 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+
+     Running tests/batch_kernels.rs (target/debug/build/ricemath-uncertain/299e075bac16cde0/out/batch_kernels-299e075bac16cde0)
+
+running 6 tests
+test f32_kernels::odd_lane_counts ... ok
+test f64_kernels::dispatch_matches_scalar_operators ... ok
+test f32_kernels::dispatch_matches_scalar_operators ... ok
+test f32_kernels::special_values ... ok
+test f64_kernels::odd_lane_counts ... ok
+test f64_kernels::special_values ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/benchmarks_doc.rs (target/debug/build/ricemath-uncertain/165c0fd31a8275a7/out/benchmarks_doc-165c0fd31a8275a7)
+
+running 2 tests
+test benchmark_harness_covers_both_operations_and_kernel_override ... ok
+test benchmark_document_has_all_measurements ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/core.rs (target/debug/build/ricemath-uncertain/ae0d0e687b8f673d/out/core-ae0d0e687b8f673d)
+
+running 10 tests
+test identities_and_input_derivatives ... ok
+test invalid_inputs ... ok
+test operator_forms ... ok
+test numerical_route ... ok
+test matrix_cases ... ok
+test operator_forms_add ... ok
+test operator_forms_div ... ok
+test operator_forms_mul ... ok
+test operator_forms_sub ... ok
+test deterministic_quadratic_forms ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/doc_examples.rs (target/debug/build/ricemath-uncertain/943f66b3b6f33713/out/doc_examples-943f66b3b6f33713)
+
+running 9 tests
+test propagate_measurement_uncertainty_block_1 ... ok
+test compute_covariance_and_correlated_inputs_block_1 ... ok
+test propagate_uncertainty_over_slices_with_batch_functions_block_1 ... ok
+test propagate_uncertainty_through_math_functions_block_1 ... ok
+test propagate_uncertainty_without_alloc_block_1 ... ok
+test readme_quick_start_block_1 ... ok
+test readme_quick_start_programs_run_and_print_the_shown_result ... ok
+test readme_function_examples_run_and_print_the_shown_result ... ok
+test check_uncertainty_with_monte_carlo_block_1 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+     Running tests/edge_inputs.rs (target/debug/build/ricemath-uncertain/971a1a112fc043b8/out/edge_inputs-971a1a112fc043b8)
+
+running 7 tests
+test constructor_special_floats ... ok
+test documented_endpoints ... ok
+test covariance_slice_boundaries ... ok
+test mc::monte_carlo_boundaries ... ok
+test allocated_functions_special_floats ... ok
+test fixed_f64_special_floats ... ok
+test fixed_f32_special_floats ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/fit.rs (target/debug/build/ricemath-uncertain/b1a8f88cd9d10c69/out/fit-b1a8f88cd9d10c69)
+
+running 7 tests
+test gls_with_diagonal_covariance_equals_linear_model ... ok
+test invalid_inputs_give_errors ... ok
+test prediction_includes_slope_intercept_correlation ... ok
+test scaling_by_reduced_chi2_is_explicit ... ok
+test york_without_x_uncertainty_equals_weighted_line ... ok
+test replay_every_case_within_fixture_tolerance ... ok
+test monte_carlo_agrees_with_reported_covariance ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/fixtures_math.rs (target/debug/build/ricemath-uncertain/21c8fc357245fa1c/out/fixtures_math-21c8fc357245fa1c)
+
+running 2 tests
+test route_o_exp_m1_extreme_derivative_is_nonzero ... ok
+test math_fixture_headers_and_counts ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/fn_docs_lint.rs (target/debug/build/ricemath-uncertain/6d9153ad6bd17c10/out/fn_docs_lint-6d9153ad6bd17c10)
+
+running 5 tests
+test given_headings_in_example_when_checked_then_they_do_not_satisfy_sections ... ok
+test given_missing_sections_when_checked_then_report_file_line_and_fail ... ok
+test given_crate_when_documentation_lint_runs_then_it_passes ... ok
+test given_result_when_errors_missing_then_fail_but_documented_result_passes ... ok
+test given_templates_and_literals_when_checked_then_only_public_functions_count ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/line_scatter.rs (target/debug/build/ricemath-uncertain/883de6231bef120a/out/line_scatter-883de6231bef120a)
+
+running 10 tests
+test bces_lines_coincide_without_errors_and_scatter ... ok
+test bces_exchange_of_x_and_y_inverts_slopes ... ok
+test equal_sy_without_x_error_gives_least_squares ... ok
+test bces_sign_change_of_y ... ok
+test invalid_inputs_give_errors ... ok
+test bces_negative_slope_variance_uses_absolute_value ... ok
+test scatter_reduced_chi2_is_one ... ok
+test ml_point_is_a_local_maximum ... ok
+test scatter_at_zero_equals_york_and_chi2_is_dof ... ok
+test replay_bces_chi2_likelihood_and_maximum ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/math_boundary.rs (target/debug/build/ricemath-uncertain/066131bb9e2490f9/out/math_boundary-066131bb9e2490f9)
+
+running 1 test
+test transcendental_calls_stay_in_math_module ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/mc.rs (target/debug/build/ricemath-uncertain/8a0926c7a8c175a1/out/mc-8a0926c7a8c175a1)
+
+running 4 tests
+test degenerate_inputs ... ok
+test same_seed_gives_same_bits ... ok
+test exp_shows_linear_underestimate ... ok
+test linear_function_agrees_with_linear_method ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/mc_statistics.rs (target/debug/build/ricemath-uncertain/039380dfa79dc125/out/mc_statistics-039380dfa79dc125)
+
+running 5 tests
+test normal_quantiles_within_five_standard_errors_and_one_rank ... ok
+test normal_mean_within_five_standard_errors ... ok
+test affine_functions_agree_with_linear_at_statistical_tolerance ... ok
+test normal_spread_within_five_standard_errors ... ok
