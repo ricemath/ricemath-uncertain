@@ -4938,3 +4938,129 @@ perl/t/12-uncertain.t .. ok
 perl/t/13-mc.t ......... ok
 # Replayed 9084 oracle rows, plus fixed constructor and identity edges
 perl/t/14-fixed.t ...... ok
+perl/t/20-docs.t ....... ok
+perl/t/21-dist.t ....... ok
+perl/t/22-pod.t ........ ok
+All tests successful.
+Files=7, Tests=48316, 20 wallclock secs ( 3.30 usr  0.15 sys + 19.34 cusr  0.83 csys = 23.62 CPU)
+Result: PASS
+
+== Perl: standalone CPAN tarball smoke test
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Uncertain
+Writing MYMETA.yml and MYMETA.json
+"/usr/bin/perl" "-MExtUtils::Manifest=fullcheck" -e fullcheck
+rm -rf Math-RiceMath-Uncertain-v0.1.2
+"/usr/bin/perl" "-MExtUtils::Manifest=manicopy,maniread" \
+	-e "manicopy(maniread(),'Math-RiceMath-Uncertain-v0.1.2', 'best');"
+mkdir Math-RiceMath-Uncertain-v0.1.2
+mkdir Math-RiceMath-Uncertain-v0.1.2/t
+mkdir Math-RiceMath-Uncertain-v0.1.2/t/fixtures
+mkdir Math-RiceMath-Uncertain-v0.1.2/lib
+mkdir Math-RiceMath-Uncertain-v0.1.2/lib/Math
+mkdir Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath
+mkdir Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain
+mkdir Math-RiceMath-Uncertain-v0.1.2/t/lib
+mkdir Math-RiceMath-Uncertain-v0.1.2/examples
+Generating META.yml
+Generating META.json
+tar cvf Math-RiceMath-Uncertain-v0.1.2.tar Math-RiceMath-Uncertain-v0.1.2
+Math-RiceMath-Uncertain-v0.1.2/
+Math-RiceMath-Uncertain-v0.1.2/META.json
+Math-RiceMath-Uncertain-v0.1.2/META.yml
+Math-RiceMath-Uncertain-v0.1.2/.perlcriticrc
+Math-RiceMath-Uncertain-v0.1.2/.perltidyrc
+Math-RiceMath-Uncertain-v0.1.2/Makefile.PL
+Math-RiceMath-Uncertain-v0.1.2/README.md
+Math-RiceMath-Uncertain-v0.1.2/LICENSE
+Math-RiceMath-Uncertain-v0.1.2/Changes
+Math-RiceMath-Uncertain-v0.1.2/examples/
+Math-RiceMath-Uncertain-v0.1.2/examples/example.pl
+Math-RiceMath-Uncertain-v0.1.2/MANIFEST
+Math-RiceMath-Uncertain-v0.1.2/lib/
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain.pm
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain/
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain/Uncertain.pm
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain/Fixed.pm
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain/Error.pm
+Math-RiceMath-Uncertain-v0.1.2/lib/Math/RiceMath/Uncertain/Mc.pm
+Math-RiceMath-Uncertain-v0.1.2/t/
+Math-RiceMath-Uncertain-v0.1.2/t/21-dist.t
+Math-RiceMath-Uncertain-v0.1.2/t/20-docs.t
+Math-RiceMath-Uncertain-v0.1.2/t/22-pod.t
+Math-RiceMath-Uncertain-v0.1.2/t/12-uncertain.t
+Math-RiceMath-Uncertain-v0.1.2/t/00-dist.t
+Math-RiceMath-Uncertain-v0.1.2/t/lib/
+Math-RiceMath-Uncertain-v0.1.2/t/lib/Fixture.pm
+Math-RiceMath-Uncertain-v0.1.2/t/14-fixed.t
+Math-RiceMath-Uncertain-v0.1.2/t/13-mc.t
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/math_x.jsonl
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/core-spec.md
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/monte-carlo.md
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/arith_o.jsonl
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/math_o.jsonl
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/mc.rs.txt
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/arith_x.jsonl
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/cases_arith.json
+Math-RiceMath-Uncertain-v0.1.2/t/fixtures/cases_math.json
+rm -rf Math-RiceMath-Uncertain-v0.1.2
+gzip --best Math-RiceMath-Uncertain-v0.1.2.tar
+Created Math-RiceMath-Uncertain-v0.1.2.tar.gz
+Checking if your kit is complete...
+Looks good
+Generating a Unix-style Makefile
+Writing Makefile for Math::RiceMath::Uncertain
+Writing MYMETA.yml and MYMETA.json
+cp lib/Math/RiceMath/Uncertain/Mc.pm blib/lib/Math/RiceMath/Uncertain/Mc.pm
+cp lib/Math/RiceMath/Uncertain/Error.pm blib/lib/Math/RiceMath/Uncertain/Error.pm
+cp lib/Math/RiceMath/Uncertain/Fixed.pm blib/lib/Math/RiceMath/Uncertain/Fixed.pm
+cp lib/Math/RiceMath/Uncertain.pm blib/lib/Math/RiceMath/Uncertain.pm
+cp lib/Math/RiceMath/Uncertain/Uncertain.pm blib/lib/Math/RiceMath/Uncertain/Uncertain.pm
+PERL_DL_NONLAZY=1 "/usr/bin/perl" "-MExtUtils::Command::MM" "-MTest::Harness" "-e" "undef *Test::Harness::Switches; test_harness(0, 'blib/lib', 'blib/arch')" t/*.t
+t/00-dist.t ....... ok
+# Replayed 417 rows
+t/12-uncertain.t .. ok
+# Replayed 26 rows, plus uniform and normal stream pins and callback edges
+t/13-mc.t ......... ok
+# Replayed 9084 oracle rows, plus fixed constructor and identity edges
+t/14-fixed.t ...... ok
+t/20-docs.t ....... skipped: repository checkout required
+t/21-dist.t ....... skipped: repository checkout required
+t/22-pod.t ........ ok
+All tests successful.
+Files=7, Tests=48236, 18 wallclock secs ( 3.16 usr  0.14 sys + 17.13 cusr  0.36 csys = 20.79 CPU)
+Result: PASS
+
+== COBOL: GnuCOBOL tests over the C library (cobol/), static and shared, replay of the oracle cases
+    Finished `release` profile [optimized] target(s) in 0.03s
+cobol replay file: 4542 cases
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
+<command-line>: warning: ‘_FORTIFY_SOURCE’ redefined
+<command-line>: note: this is the location of the previous definition
++0000000038 checks, +0000000000 failures
++0000000038 checks, +0000000000 failures
+replayed +0000004542 cases, +0000000000 failures
+replayed +0000004542 cases, +0000000000 failures
+
+== MATLAB: generated files match the C header
+
+== MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)
+MISS_HIT Style Summary: 11 file(s) analysed, everything seems fine; 51 file(s) excluded from analysis
+MISS_HIT Lint Summary: 11 file(s) analysed, everything seems fine; 51 file(s) excluded from analysis
+MISS_HIT Metric Summary: 11 file(s) analysed, everything seems fine; 51 file(s) excluded from analysis
+
+== MATLAB: MEX gateway C lint
+4456 warnings generated.
+
+== MATLAB: mkoctfile --mex build and Octave tests
+    Finished `release` profile [optimized] target(s) in 0.02s
