@@ -6,7 +6,7 @@
 //! values, so that the correlation goes on into later calculations.
 //!
 //! The core uses `f64` only, no allocation and no standard library: the caller gives the
-//! output slices and the work memory. Square roots go through `libm`.
+//! output slices and the work memory. Square roots go through the `libm` boundary of the crate.
 //! The equations come from the least-squares condition, derived in `docs/expansion/fit-with-uncertainties-rs.md`.
 //! Method names: weighted least squares, effective-variance straight-line fit with
 //! uncertainties in both coordinates (the York equations), generalised least squares.
@@ -137,7 +137,7 @@ fn cholesky(a: &mut [f64], n: usize) -> bool {
                 if !(s > 0.0 && s.is_finite()) {
                     return false;
                 }
-                a[i * n + i] = libm::sqrt(s);
+                a[i * n + i] = crate::math::sqrt(s);
             } else {
                 a[i * n + j] = s / a[j * n + j];
             }
@@ -752,7 +752,7 @@ pub fn fit_gls(
 #[must_use]
 pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
     let var = cov[0] + x * (cov[1] + cov[2]) + x * x * cov[3];
-    (params[0] + params[1] * x, libm::sqrt(var.max(0.0)))
+    (params[0] + params[1] * x, crate::math::sqrt(var.max(0.0)))
 }
 
 /// Turns fitted parameters and their covariance matrix into correlated [`Uncertain`](crate::Uncertain) values.
