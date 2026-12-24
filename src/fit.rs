@@ -2,7 +2,7 @@
 //!
 //! Every fit gives the parameters, the covariance matrix of the parameters, chi squared and
 //! the degrees of freedom. The covariance matrix keeps the correlation between the
-//! parameters; [`fit_parameters`] turns the result into [`Uncertain`](crate::Uncertain)
+//! parameters; `fit_parameters` turns the result into `Uncertain`
 //! values, so that the correlation goes on into later calculations.
 //!
 //! The core uses `f64` only, no allocation and no standard library: the caller gives the
@@ -757,7 +757,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
     (params[0] + params[1] * x, crate::math::sqrt(var.max(0.0)))
 }
 
-/// Turns fitted parameters and their covariance matrix into correlated [`Uncertain`](crate::Uncertain) values.
+/// Turns fitted parameters and their covariance matrix into correlated `Uncertain` values.
 ///
 /// Later calculations with the values keep the correlation between the parameters.
 ///
@@ -768,7 +768,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 ///
 /// # Errors
 /// A wrong `cov` length gives `DimensionMismatch`; an asymmetric or not positive
-/// semidefinite matrix gives the matching [`UncertainError`](crate::UncertainError).
+/// semidefinite matrix gives the matching `UncertainError`.
 ///
 /// # Examples
 /// ```
@@ -780,7 +780,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 /// ```
 ///
 /// # See also
-/// - [`correlated_values`](crate::correlated_values): the function it calls.
+/// - `correlated_values`: the function it calls.
 /// - [`line_predict`]: the no-allocation form for a line.
 #[cfg(feature = "alloc")]
 pub fn fit_parameters(
