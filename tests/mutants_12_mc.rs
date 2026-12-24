@@ -61,6 +61,10 @@ pub mod uncertain {
     }
 }
 
+#[path = "../src/rng.rs"]
+/// The shared generator that `src/mc.rs` imports.
+pub mod rng;
+
 #[path = "../src/mc.rs"]
 /// The Monte Carlo source file under audit.
 pub mod mc;

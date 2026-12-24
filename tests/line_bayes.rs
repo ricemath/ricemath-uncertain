@@ -31,12 +31,13 @@ fn bools(v: &Value) -> Vec<bool> {
         .collect()
 }
 
-#[allow(clippy::type_complexity)]
+type Run = ([f64; 2], [f64; 4], LineBayesFit);
+
 fn run(
     d: &LineBayesData<'_>,
     o: &LineBayesOptions,
     chain: Option<&mut [f64]>,
-) -> Result<([f64; 2], [f64; 4], LineBayesFit), FitError> {
+) -> Result<Run, FitError> {
     let mut work = vec![0.0; line_bayes_work_len(d.x.len(), o.components)];
     let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
     let fit = fit_line_bayes(d, o, &mut work, chain, &mut p, &mut c)?;
