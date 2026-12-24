@@ -963,3 +963,31 @@ All checks passed!
    Compiling memchr v2.8.3
    Compiling serde_json v1.0.154
    Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.61s
+     Running tests/replay_arith.rs (target/debug/build/ricemath-uncertain/b91966c91f477972/out/replay_arith-b91966c91f477972)
+
+running 1 test
+test fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.17s
+
+
+== math oracle fixture headers and case counts (Rust only)
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.88s
+     Running tests/fixtures_math.rs (target/debug/build/ricemath-uncertain/2319c553a1919119/out/fixtures_math-2319c553a1919119)
+
+running 1 test
+test math_fixture_headers_and_counts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.31s
+
+
+== cargo test
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+   Compiling ricemath-fluid-twophase v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/fluid-twophase)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/roots)
+   Compiling ricemath-uncertain-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/capi)
+   Compiling ricemath-uncertain-wasm v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/wasm)
+   Compiling ricemath-interop-example v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/tools/interop)
+   Compiling no-std-check v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/examples/no_std_check)
