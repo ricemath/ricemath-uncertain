@@ -390,11 +390,14 @@ pub fn line_ln_likelihood(
 /// Intrinsic scatter in `y` for a reduced chi squared of 1 (Tremaine et al. 2002, Section 2,
 /// approach (ii); read: direct).
 ///
-/// This is [`line_scatter_at_chi2`] with the target `n - 2`. The scatter is in `y`: an
-/// exchange of `x` and `y` gives a different line; subtract a pivot from `x` first. For the
-/// error of the scatter use the targets `nu + sqrt(2 nu)` (lower limit) and
-/// `nu - sqrt(2 nu)` (upper limit), `nu = n - 2`, with [`line_scatter_at_chi2`]
-/// (a chi-square value has the variance `2 nu`).
+/// This is [`line_scatter_at_chi2`] with the target `n - 2`.
+///
+/// # Usage
+/// Plain call: `rho = None`. The scatter is in `y`: an exchange of `x` and `y` gives a
+/// different line; subtract a pivot from `x` first. For the error of the scatter use the
+/// targets `nu + sqrt(2 nu)` (lower limit) and `nu - sqrt(2 nu)` (upper limit), `nu = n - 2`,
+/// with [`line_scatter_at_chi2`] (a chi-square value has the variance `2 nu`). Units: `eps`
+/// in the unit of `y`.
 ///
 /// # Errors
 /// Fewer than 3 points and the errors of [`line_scatter_at_chi2`].
@@ -409,6 +412,10 @@ pub fn line_ln_likelihood(
 /// assert!((fit.chi2 - 3.0).abs() < 1e-6 && fit.dof == 3);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+///
+/// # See also
+/// - [`line_scatter_at_chi2`]: any target chi squared.
+/// - [`fit_line_scatter_ml`]: the maximum-likelihood scatter.
 pub fn fit_line_scatter(
     x: &[f64],
     y: &[f64],
