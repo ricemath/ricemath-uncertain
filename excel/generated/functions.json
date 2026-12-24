@@ -1,6 +1,251 @@
 {
   "functions": [
     {
+      "id": "FIT_LINE_WEIGHTED",
+      "name": "FIT_LINE_WEIGHTED",
+      "description": "Fits a straight line through points with y uncertainties.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers in any unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "scaleByReducedChi2",
+          "description": "Optional. False (default) keeps the covariance; true multiplies it by chi squared over the degrees of freedom.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_LINE_YORK",
+      "name": "FIT_LINE_YORK",
+      "description": "Fits a straight line when both x and y have uncertainties.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them).",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "scaleByReducedChi2",
+          "description": "Optional. False (default) keeps the covariance; true multiplies it by chi squared over the degrees of freedom.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_POLYNOMIAL",
+      "name": "FIT_POLYNOMIAL",
+      "description": "Fits a polynomial of the given degree through points with y uncertainties.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "degree",
+          "description": "Highest power of x, a whole number of 0 or more. Needs more points than the degree.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "scaleByReducedChi2",
+          "description": "Optional. False (default) keeps the covariance; true multiplies it by chi squared over the degrees of freedom.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_LINEAR_MODEL",
+      "name": "FIT_LINEAR_MODEL",
+      "description": "Fits a sum of parameters times known basis functions, with y uncertainties.",
+      "parameters": [
+        {
+          "name": "design",
+          "description": "Table of basis functions at each point: one row per point, one column per parameter.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Y values, one per row of the design.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "scaleByReducedChi2",
+          "description": "Optional. False (default) keeps the covariance; true multiplies it by chi squared over the degrees of freedom.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_GLS",
+      "name": "FIT_GLS",
+      "description": "Fits a linear model when the errors of y are linked, by generalised least squares.",
+      "parameters": [
+        {
+          "name": "design",
+          "description": "Table of basis functions at each point: one row per point, one column per parameter.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "y",
+          "description": "Y values, one per row of the design.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "covY",
+          "description": "Covariance table of y, n by n, symmetric and positive definite, in the unit of y squared.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "scaleByReducedChi2",
+          "description": "Optional. False (default) keeps the covariance; true multiplies it by chi squared over the degrees of freedom.",
+          "type": "boolean",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINE_PREDICT",
+      "name": "LINE_PREDICT",
+      "description": "Predicts y on a fitted straight line, with its first-order uncertainty.",
+      "parameters": [
+        {
+          "name": "params",
+          "description": "The two line parameters, intercept then slope.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "The 2 by 2 covariance table of the line parameters.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "x",
+          "description": "The x value, in the unit of x.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_PARAMETERS",
+      "name": "FIT_PARAMETERS",
+      "description": "Turns fit parameters and their covariance table into correlated uncertain values.",
+      "parameters": [
+        {
+          "name": "params",
+          "description": "Best-fit values, in their own units.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "cov",
+          "description": "Square covariance table of the parameters, symmetric and positive semidefinite.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "matrix"
+      }
+    },
+    {
       "id": "COVARIANCE",
       "name": "COVARIANCE",
       "description": "Returns covariance contributed by shared independent inputs.",

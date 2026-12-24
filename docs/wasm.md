@@ -143,6 +143,10 @@ The gate runs `tools/wasm/check-dts.mjs` to check that the exported names and
 method names agree with the wrapper. This is a name check, not a TypeScript
 type check.
 
+## Fits of data with uncertainties
+
+The JavaScript wrapper has `fitLineWeighted`, `fitLineYork`, `fitPolynomial`, `fitLinearModel`, `fitGls`, `linePredict` and `fitParameters`. A fit returns `{ params, cov, chi2, dof, scale }`. The plain call scales nothing; pass `{ scaleByReducedChi2: true }` to multiply `cov` by chi-squared per degree of freedom. Invalid input throws `FitError`; its `statusName` names the cause, for example `invalid_uncertainty` for a zero uncertainty. Each function has a section with an example in the [npm page](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md).
+
 ## Status
 
 | Part | Content | Status |

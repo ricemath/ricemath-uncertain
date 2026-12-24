@@ -1,4 +1,4 @@
-import { STATUS, UncertainError } from "../../wasm/js/uncertain.js";
+import { FitError, STATUS, UncertainError } from "../../wasm/js/uncertain.js";
 import type { UncertainModule } from "../../wasm/js/uncertain.js";
 
 export type ExcelErrorCode = "#NUM!" | "#N/A" | "#VALUE!";
@@ -25,6 +25,12 @@ export function call<T>(fn: () => T): T {
   try {
     return fn();
   } catch (error: unknown) {
+    if (error instanceof FitError) {
+      throw errorFactory(
+        error.status === 100 ? "#VALUE!" : "#NUM!",
+        `Input/value: ${error.statusName}`,
+      );
+    }
     if (!(error instanceof UncertainError)) throw error;
     const invalidInput = [
       STATUS.INVALID_STD_DEV,
