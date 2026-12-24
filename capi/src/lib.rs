@@ -525,11 +525,6 @@ unsafe fn write_slice<'a>(pointer: *mut f64, n: usize) -> Result<&'a mut [f64], 
 }
 
 // Writes the results only after success, so an error leaves every output unchanged.
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    clippy::similar_names,
-    reason = "one SAFETY argument covers the writes of one result"
-)]
 unsafe fn fit_emit(
     outcome: FitOutcome,
     params: *mut f64,
@@ -539,9 +534,11 @@ unsafe fn fit_emit(
     match outcome {
         Ok(Ok((s, p, c))) => {
             // SAFETY: the callers checked these buffers for the lengths of `p` and `c`.
+            unsafe { core::ptr::copy_nonoverlapping(p.as_ptr(), params, p.len()) };
+            // SAFETY: as above, for the covariance buffer.
+            unsafe { core::ptr::copy_nonoverlapping(c.as_ptr(), cov, c.len()) };
+            // SAFETY: the callers checked that `stats` is non-null and writable.
             unsafe {
-                core::ptr::copy_nonoverlapping(p.as_ptr(), params, p.len());
-                core::ptr::copy_nonoverlapping(c.as_ptr(), cov, c.len());
                 stats.write(RmUncertainFitStats {
                     chi2: s.chi2,
                     dof: s.dof,
@@ -553,6 +550,16 @@ unsafe fn fit_emit(
         Ok(Err(error)) => fit_status(error),
         Err(status) => status,
     }
+}
+
+macro_rules! fit_read {
+    ($pointer:expr, $n:expr) => {
+        // SAFETY: the caller meets the documented sizes; the helper checks null and size.
+        match unsafe { read_slice($pointer, $n) } {
+            Ok(value) => value,
+            Err(status) => return status,
+        }
+    };
 }
 
 macro_rules! fit_try {
@@ -607,10 +614,6 @@ pub unsafe extern "C" fn rm_uncertain_fit_work_len_gls(n: usize, p: usize, out: 
 /// # Safety
 /// `x`, `y`, `sy` must be readable for `n` doubles; outputs writable for their sizes.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads of the input arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
     x: *const f64,
     y: *const f64,
@@ -621,14 +624,13 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
     cov: *mut f64,
     stats: *mut RmUncertainFitStats,
 ) -> i32 {
-    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (x, y, sy) = unsafe {
+    let (x, y, sy) = (
         (
-            fit_try!(read_slice(x, n)),
-            fit_try!(read_slice(y, n)),
-            fit_try!(read_slice(sy, n)),
+            fit_read!(x, n),
+            fit_read!(y, n),
+            fit_read!(sy, n),
         )
-    };
+    );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
@@ -646,10 +648,6 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
 /// # Safety
 /// Inputs readable for `n` doubles (`rho` null or `n`); outputs writable for their sizes.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads of the input arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_fit_line_york(
     x: *const f64,
     y: *const f64,
@@ -662,20 +660,19 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_york(
     cov: *mut f64,
     stats: *mut RmUncertainFitStats,
 ) -> i32 {
-    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (x, y, sx, sy, rho) = unsafe {
+    let (x, y, sx, sy, rho) = (
         (
-            fit_try!(read_slice(x, n)),
-            fit_try!(read_slice(y, n)),
-            fit_try!(read_slice(sx, n)),
-            fit_try!(read_slice(sy, n)),
+            fit_read!(x, n),
+            fit_read!(y, n),
+            fit_read!(sx, n),
+            fit_read!(sy, n),
             if rho.is_null() {
                 None
             } else {
-                Some(fit_try!(read_slice(rho, n)))
+                Some(fit_read!(rho, n))
             },
         )
-    };
+    );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
@@ -693,10 +690,6 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_york(
 /// # Safety
 /// Inputs readable for `n` doubles; outputs and `work` writable for their sizes.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads of the input arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
     x: *const f64,
     y: *const f64,
@@ -716,15 +709,14 @@ pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
     let Some(pp) = p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS) else {
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
-    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (x, y, sy, work) = unsafe {
+    let (x, y, sy, work) = (
         (
-            fit_try!(read_slice(x, n)),
-            fit_try!(read_slice(y, n)),
-            fit_try!(read_slice(sy, n)),
-            fit_try!(write_slice(work, work_len)),
+            fit_read!(x, n),
+            fit_read!(y, n),
+            fit_read!(sy, n),
+            fit_try!(write_slice(work, work_len),
         )
-    };
+    );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
@@ -742,10 +734,6 @@ pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
 /// # Safety
 /// Inputs readable for their sizes; outputs and `work` writable for their sizes.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads of the input arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
     design: *const f64,
     p: usize,
@@ -765,15 +753,14 @@ pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
     ) else {
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
-    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (design, y, sy, work) = unsafe {
+    let (design, y, sy, work) = (
         (
-            fit_try!(read_slice(design, np)),
-            fit_try!(read_slice(y, n)),
-            fit_try!(read_slice(sy, n)),
-            fit_try!(write_slice(work, work_len)),
+            fit_read!(design, np),
+            fit_read!(y, n),
+            fit_read!(sy, n),
+            fit_try!(write_slice(work, work_len),
         )
-    };
+    );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
@@ -791,10 +778,6 @@ pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
 /// # Safety
 /// Inputs readable for their sizes; outputs and `work` writable for their sizes.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads of the input arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_fit_gls(
     design: *const f64,
     p: usize,
@@ -815,15 +798,14 @@ pub unsafe extern "C" fn rm_uncertain_fit_gls(
     ) else {
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
-    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (design, y, cov_y, work) = unsafe {
+    let (design, y, cov_y, work) = (
         (
-            fit_try!(read_slice(design, np)),
-            fit_try!(read_slice(y, n)),
-            fit_try!(read_slice(cov_y, nn)),
-            fit_try!(write_slice(work, work_len)),
+            fit_read!(design, np),
+            fit_read!(y, n),
+            fit_read!(cov_y, nn),
+            fit_try!(write_slice(work, work_len),
         )
-    };
+    );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
@@ -839,10 +821,6 @@ pub unsafe extern "C" fn rm_uncertain_fit_gls(
 /// # Safety
 /// Inputs readable and outputs writable for one or two doubles as stated.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads and writes of the small arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_line_predict(
     params: *const f64,
     cov: *const f64,
@@ -853,20 +831,18 @@ pub unsafe extern "C" fn rm_uncertain_line_predict(
     if params.is_null() || cov.is_null() || value.is_null() || std_dev.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
-    // SAFETY: non-null; the caller supplies 2 and 4 readable doubles.
-    let (p, c) = unsafe {
-        (
-            [*params, *params.add(1)],
-            [*cov, *cov.add(1), *cov.add(2), *cov.add(3)],
-        )
-    };
-    match guarded(|| fit::line_predict(&p, &c, x)) {
+    // SAFETY: non-null; the caller supplies 2 readable doubles for `params`.
+    let line = unsafe { core::slice::from_raw_parts(params, 2) };
+    // SAFETY: non-null; the caller supplies 4 readable doubles for `cov`.
+    let matrix = unsafe { core::slice::from_raw_parts(cov, 4) };
+    let line_params = [line[0], line[1]];
+    let line_cov = [matrix[0], matrix[1], matrix[2], matrix[3]];
+    match guarded(|| fit::line_predict(&line_params, &line_cov, x)) {
         Ok((v, s)) => {
             // SAFETY: outputs are non-null and writable.
-            unsafe {
-                value.write(v);
-                std_dev.write(s);
-            }
+            unsafe { value.write(v) };
+            // SAFETY: as above.
+            unsafe { std_dev.write(s) };
             RM_UNCERTAIN_OK
         }
         Err(status) => status,
@@ -878,10 +854,6 @@ pub unsafe extern "C" fn rm_uncertain_line_predict(
 /// # Safety
 /// `params` readable for `p`, `cov` for `p * p` doubles; `out` writable for `p` pointers.
 #[unsafe(no_mangle)]
-#[expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers the reads of the input arrays"
-)]
 pub unsafe extern "C" fn rm_uncertain_fit_parameters(
     params: *const f64,
     cov: *const f64,
@@ -894,13 +866,12 @@ pub unsafe extern "C" fn rm_uncertain_fit_parameters(
     let Some(pp) = p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS) else {
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
-    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (params, cov) = unsafe {
+    let (params, cov) = (
         (
-            fit_try!(read_slice(params, p)),
-            fit_try!(read_slice(cov, pp)),
+            fit_read!(params, p),
+            fit_read!(cov, pp),
         )
-    };
+    );
     match guarded(|| fit::fit_parameters(params, cov)) {
         Ok(Ok(values)) => {
             for (i, value) in values.into_iter().enumerate() {
