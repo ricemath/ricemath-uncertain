@@ -54,3 +54,4 @@ A missing locator stays `missing`.
 | https://vuln.go.dev/ID/GO-2026-7038.json | 2026-12-15 | 97456d5198ffbcb3c3319b09cf1ec6d4a26a1b857f513b7b8f9067edde06e48c | docs/sources/GO-2026-7038.json |
 | https://arxiv.org/pdf/astro-ph/9605002 | 2026-12-24 | 0468bd40263513db8af5b71d8930cb472916b9f6209975abaac7a605a526155f | docs/sources/arxiv-astro-ph-9605002.pdf | Akritas & Bershady 1996, ApJ 470 (BCES); arXiv e-print, read and cited only, text not republished, file excluded from the packages (`include` list of Cargo.toml). Used: Eq. 9-14 and 22-31 (read: direct) for `src/line_scatter.rs`. |
 | Tremaine et al. 2002, ApJ (arXiv:astro-ph/0203468) | not fetched | none | not read | intrinsic-scatter rule named only (read: none, locator: missing); source requested in NEEDS_INPUT.json |
+| https://arxiv.org/pdf/astro-ph/0203468 | 2026-12-24 | 9aaa9585ea872dcd5bc294397c95c1f6bfd719b2e818d6f970d2a5d834e3b45f | docs/sources/arxiv-astro-ph-0203468.pdf |
