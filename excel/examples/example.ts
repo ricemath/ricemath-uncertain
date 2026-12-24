@@ -13,6 +13,15 @@ import {
   erfc,
   gamma,
 } from "../src/functions.ts";
+import {
+  fitGls,
+  fitLineWeighted,
+  fitLineYork,
+  fitLinearModel,
+  fitParameters,
+  fitPolynomial,
+  linePredict,
+} from "../src/fits.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
@@ -67,6 +76,45 @@ async function main(): Promise<void> {
       for (const value of invalid) value.free();
       throw new Error("Expected invalid covariance to fail");
     });
+    const px = [[0], [1], [2], [3]];
+    const py = [[1.1], [2.9], [5.2], [6.8]];
+    const ps = [[0.1], [0.1], [0.1], [0.1]];
+    const line = fitLineWeighted(px, py, ps);
+    cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy)", (): number[][] => line);
+    cell("=UNCERTAIN.FIT_LINE_YORK(x,y,sx,sy,{})", (): number[][] =>
+      fitLineYork(px, py, ps, ps, []),
+    );
+    cell("=UNCERTAIN.FIT_POLYNOMIAL(x,y,sy,2)", (): number[][] => fitPolynomial(px, py, ps, 2));
+    const design = [
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [1, 3],
+    ];
+    cell("=UNCERTAIN.FIT_LINEAR_MODEL(design,y,sy)", (): number[][] =>
+      fitLinearModel(design, py, ps),
+    );
+    const covY = [
+      [0.01, 0, 0, 0],
+      [0, 0.01, 0, 0],
+      [0, 0, 0.01, 0],
+      [0, 0, 0, 0.01],
+    ];
+    cell("=UNCERTAIN.FIT_GLS(design,y,covY)", (): number[][] => fitGls(design, py, covY));
+    cell("=UNCERTAIN.LINE_PREDICT(params,cov,1.5)", (): number[][] =>
+      linePredict([line[0] ?? []], line.slice(1, 3), 1.5),
+    );
+    cell("=UNCERTAIN.FIT_PARAMETERS(params,cov)", (): number => {
+      const values = fitParameters([line[0] ?? []], line.slice(1, 3));
+      try {
+        return values.reduce((sum, value) => sum + value.stdDev(), 0);
+      } finally {
+        for (const value of values) value.free();
+      }
+    });
+    cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,{0;0;0;0})", (): number[][] =>
+      fitLineWeighted(px, py, [[0], [0.1], [0.1], [0.1]]),
+    );
     cell("Internal status demonstration", (): never =>
       call((): never => {
         throw new UncertainError(STATUS.UNKNOWN_ERROR, "unknown_error");

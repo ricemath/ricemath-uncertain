@@ -1,6 +1,15 @@
 import { load } from "../../wasm/js/uncertain.js";
 import { setEngine, setErrorFactory, type ExcelErrorCode } from "./engine.ts";
 import {
+  fitGls,
+  fitLineWeighted,
+  fitLineYork,
+  fitLinearModel,
+  fitParameters,
+  fitPolynomial,
+  linePredict,
+} from "./fits.ts";
+import {
   correlatedValues,
   correlation,
   covariance,
@@ -34,6 +43,13 @@ export const customFunctions = {
   ERF: erf,
   ERFC: erfc,
   GAMMA: gamma,
+  FIT_LINE_WEIGHTED: fitLineWeighted,
+  FIT_LINE_YORK: fitLineYork,
+  FIT_POLYNOMIAL: fitPolynomial,
+  FIT_LINEAR_MODEL: fitLinearModel,
+  FIT_GLS: fitGls,
+  LINE_PREDICT: linePredict,
+  FIT_PARAMETERS: fitParameters,
 } as const;
 
 declare const CustomFunctions: {
