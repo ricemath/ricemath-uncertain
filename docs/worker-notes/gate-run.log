@@ -889,3 +889,77 @@ self-test ok: 6 cases
 
 == lint standard v1
 lint standard v1: ok, 2 baseline exceptions
+lint standard v1: ok, 2 baseline exceptions
+
+== vendored number core matches its SNAPSHOT
+
+== real-crate example (tools/interop): offline and locked from an empty target folder
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/num-core)
+   Compiling ricemath-fluid-twophase v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/fluid-twophase)
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+   Compiling ricemath-roots v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/roots)
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling ricemath-interop-example v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/tools/interop)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.05s
+     Running unittests src/lib.rs (target/interop-clean/debug/build/ricemath-interop-example/7d81cb5ff4a36a9f/out/ricemath_interop_example-7d81cb5ff4a36a9f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/propagation.rs (target/interop-clean/debug/build/ricemath-interop-example/435c6fbeba780481/out/propagation-435c6fbeba780481)
+
+running 6 tests
+test solved_root_preserves_shared_input_covariance ... ok
+test real_functions_preserve_correlated_uncertainty ... ok
+test numeric_step_does_not_cross_the_input_range ... ok
+test numeric_and_exact_paths_agree_on_smooth_inputs ... ok
+test example_and_snapshots_are_not_packaged ... ok
+test real_crates_share_one_core_type ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+   Doc-tests ricemath_interop_example
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+== public function rustdoc sections
+check_fn_docs: all public functions have required rustdoc sections
+
+== C lint v1
+   Compiling libm v0.2.16
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/num-core)
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+   Compiling ricemath-uncertain-capi v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/capi)
+    Finished `release` profile [optimized] target(s) in 5.46s
+[1/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/capi/examples/example.c.
+1452 warnings generated.
+[2/2] Processing file /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/capi/tests/smoke.c.
+5551 warnings generated.
+
+== JavaScript lint v1
+
+== Python: package name prefix is pyrmath
+
+== Python lint v1
+All checks passed!
+
+== shell lint v1
+
+== oracle fixture headers and case counts (Rust only)
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/num-core)
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling serde_json v1.0.154
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
