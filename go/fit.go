@@ -312,8 +312,18 @@ func FitLineYork(x, y, sx, sy, rho []float64, scaleByReducedChi2 bool) (*FitResu
 	}
 	xbar, ybar := means(b)
 	a := ybar - float64(b*xbar)
+	chi2, cov, err := fitYorkCov(x, y, sx, sy, a, b, vOf, rOf)
+	if err != nil {
+		return nil, err
+	}
+	return fitFinish(chi2, n, 2, scaleByReducedChi2, []float64{a, b}, cov)
+}
+
+// fitYorkCov returns chi2 and the covariance 2 H^-1 of the York fit at the minimum (a, b).
+func fitYorkCov(x, y, sx, sy []float64, a, b float64, vOf func(int, float64) float64,
+	rOf func(int) float64) (float64, []float64, error) {
 	var haa, hab, hbb, chi2 float64
-	for i := range n {
+	for i := range x {
 		w := 1 / vOf(i, b)
 		r := y[i] - a - float64(b*x[i])
 		sxx := float64(sx[i] * sx[i])
@@ -328,10 +338,10 @@ func FitLineYork(x, y, sx, sy, rho []float64, scaleByReducedChi2 bool) (*FitResu
 	}
 	det := float64(haa*hbb) - float64(hab*hab)
 	if !(det > 0) || !(haa > 0) || math.IsInf(det, 0) {
-		return nil, ErrFitSingular
+		return 0, nil, ErrFitSingular
 	}
 	cov := []float64{2 * hbb / det, -2 * hab / det, -2 * hab / det, 2 * haa / det}
-	return fitFinish(chi2, n, 2, scaleByReducedChi2, []float64{a, b}, cov)
+	return chi2, cov, nil
 }
 
 // FitPolynomial fits a polynomial of the given degree with standard deviations sy of y.
@@ -429,6 +439,27 @@ func FitLinearModel(design []float64, p int, y, sy []float64, scaleByReducedChi2
 	return fitFinish(chi2, n, p, scaleByReducedChi2, params, cov)
 }
 
+// fitWhiten solves L z = design and L zy = y by forward substitution; l is the Cholesky factor.
+func fitWhiten(l []float64, n, p int, design, y []float64) (z, zy []float64) {
+	z = make([]float64, n*p)
+	zy = make([]float64, n)
+	for i := range n {
+		s := y[i]
+		for k := range i {
+			s -= float64(l[i*n+k] * zy[k])
+		}
+		zy[i] = s / l[i*n+i]
+		for j := range p {
+			t := design[i*p+j]
+			for k := range i {
+				t -= float64(l[i*n+k] * z[k*p+j])
+			}
+			z[i*p+j] = t / l[i*n+i]
+		}
+	}
+	return z, zy
+}
+
 // FitGLS fits y = design * params with the full row-major covariance matrix covY of y.
 func FitGLS(design []float64, p int, y, covY []float64, scaleByReducedChi2 bool) (*FitResult, error) {
 	n := len(y)
@@ -444,26 +475,11 @@ func FitGLS(design []float64, p int, y, covY []float64, scaleByReducedChi2 bool)
 		}
 	}
 	l := append([]float64(nil), covY...)
-	z := make([]float64, n*p)
-	zy := make([]float64, n)
-	a := make([]float64, p*p)
 	if !fitCholesky(l, n) {
 		return nil, ErrFitNotPositiveDefinite
 	}
-	for i := range n {
-		s := y[i]
-		for k := range i {
-			s -= float64(l[i*n+k] * zy[k])
-		}
-		zy[i] = s / l[i*n+i]
-		for j := range p {
-			t := design[i*p+j]
-			for k := range i {
-				t -= float64(l[i*n+k] * z[k*p+j])
-			}
-			z[i*p+j] = t / l[i*n+i]
-		}
-	}
+	z, zy := fitWhiten(l, n, p, design, y)
+	a := make([]float64, p*p)
 	params := make([]float64, p)
 	cov := make([]float64, p*p)
 	for i := range n {
