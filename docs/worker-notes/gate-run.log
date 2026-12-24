@@ -3673,3 +3673,46 @@ test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
    Compiling libm v0.2.16
    Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/num-core)
    Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.41s
+
+== SIMD: aarch64 batch tests under qemu-user
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling serde_core v1.0.229
+   Compiling ricemath-core v0.1.0 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/vendor/generated/num-core)
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.3
+   Compiling serde_json v1.0.154
+   Compiling ricemath-uncertain v0.1.2 (/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.90s
+     Running unittests src/lib.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-uncertain/c3550491b9b709fc/out/ricemath_uncertain-c3550491b9b709fc)
+
+running 16 tests
+test math::mutants_math::derivative_domain_endpoints ... ok
+test math::mutants_math::digamma_poles_recurrence_and_reflection ... ok
+test simd::aarch64::tests::rng_is_xorshift64_13_7_17 ... ok
+test simd::aarch64::tests::split_keeps_every_element_once ... ok
+test simd::aarch64::tests::split_mut_keeps_every_element_once ... ok
+test math::mutants_math::smooth_partials_from_central_differences ... ok
+test uncertain::mutants_core_tests::cholesky_rejects_next_value_outside_tolerance ... ok
+test uncertain::mutants_core_tests::cholesky_zero_and_tolerance_boundaries ... ok
+test uncertain::mutants_core_tests::sparse_covariance_traversal_finishes_and_counts_shared_inputs ... ok
+test simd::tests::kernel_follows_the_environment ... ok
+test math::mutants_math::digamma_last_bit_against_harmonic_limit ... ok
+test math::mutants_math::digamma_root_series_window_edges_against_harmonic_limit ... ok
+test math::mutants_math::digamma_small_terms_against_harmonic_limit ... ok
+test math::mutants_math::digamma_rounding_against_oracle_quotients ... ok
+test simd::aarch64::tests::f32s::random_and_special_lanes ... ok
+test simd::aarch64::tests::f64s::random_and_special_lanes ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.82s
+
+     Running tests/batch.rs (target/aarch64-unknown-linux-gnu/debug/build/ricemath-uncertain/81be7345380dcef6/out/batch-81be7345380dcef6)
+
+running 8 tests
+test kernel_name ... ok
+test length_mismatch ... ok
+test f64_lanes::edge_lanes ... ok
+test f32_lanes::edge_lanes ... ok
+test f64_lanes::chunk_edges ... ok
+test f32_lanes::chunk_edges ... ok
