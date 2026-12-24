@@ -88,3 +88,22 @@ func Example_errors() {
 	// Output:
 	// invalid deviation: true
 }
+
+func ExampleFitLineWeighted() {
+	x := []float64{0, 1, 2, 3}
+	y := []float64{1, 3, 5, 7}
+	sy := []float64{0.1, 0.1, 0.1, 0.1}
+	r, err := uncertain.FitLineWeighted(x, y, sy, false)
+	if err != nil {
+		panic(err)
+	}
+	value, stdDev := uncertain.LinePredict(r.Params, r.Cov, 4)
+	fmt.Printf("a=%.4f b=%.4f dof=%d\n", r.Params[0], r.Params[1], r.DoF)
+	fmt.Printf("at 4: %.4f +/- %.4f\n", value, stdDev)
+	_, err = uncertain.FitLineWeighted(x, y, []float64{0.1, 0, 0.1, 0.1}, false)
+	fmt.Println("zero uncertainty:", err)
+	// Output:
+	// a=1.0000 b=2.0000 dof=2
+	// at 4: 9.0000 +/- 0.1225
+	// zero uncertainty: invalid uncertainty
+}
