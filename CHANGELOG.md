@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Rust: module `line_scatter` with BCES line fits, `line_chi2`, `line_ln_likelihood`, `line_scatter_at_chi2` and `fit_line_scatter_ml` (line fits with errors in both variables and intrinsic scatter in y).
+- Rust: module `line_scatter` with BCES line fits, `line_chi2`, `line_ln_likelihood`, `line_scatter_at_chi2`, `fit_line_scatter` and `fit_line_scatter_ml` (line fits with errors in both variables and intrinsic scatter in y).
 - Rust: module `fit` with weighted line, York line (uncertainty in x and y), polynomial, general linear model and generalised least squares fits; results include the covariance matrix and turn into correlated `Uncertain` values.
 
 - C# and .NET: the assembly `RiceMath.Uncertain` in `csharp/` calls the C library, with tests and a user page.

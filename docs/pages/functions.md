@@ -1435,6 +1435,18 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points, a target that is not above 0 (`InvalidUncertainty`), and the errors of `fit_line_york`.
 
+### fit_line_scatter
+
+**In plain words:** Finds the scatter in y that makes the reduced chi squared of the best line equal to 1.
+
+**More detail:** This is `line_scatter_at_chi2` with the target `n - 2` (Tremaine et al. 2002, Section 2, approach ii). The targets `nu + sqrt(2 nu)` and `nu - sqrt(2 nu)` give the lower and upper limit of the scatter. The scatter is in y: an exchange of x and y gives a different line; subtract a pivot from x first. Module `line_scatter`.
+
+**Example:** `fit_line_scatter(&x, &y, &sx, &sy, None, &mut p, &mut c)`.
+
+**Result:** `LineScatterFit` with `intrinsic_sd`, `chi2` and `dof = n - 2`.
+
+**It fails when:** Fewer than 3 points and the errors of `line_scatter_at_chi2`.
+
 ### fit_line_scatter_ml
 
 **In plain words:** Fits the line and the scatter in y together by maximum likelihood.

@@ -387,6 +387,41 @@ pub fn line_ln_likelihood(
     ))
 }
 
+/// Intrinsic scatter in `y` for a reduced chi squared of 1 (Tremaine et al. 2002, Section 2,
+/// approach (ii); read: direct).
+///
+/// This is [`line_scatter_at_chi2`] with the target `n - 2`. The scatter is in `y`: an
+/// exchange of `x` and `y` gives a different line; subtract a pivot from `x` first. For the
+/// error of the scatter use the targets `nu + sqrt(2 nu)` (lower limit) and
+/// `nu - sqrt(2 nu)` (upper limit), `nu = n - 2`, with [`line_scatter_at_chi2`]
+/// (a chi-square value has the variance `2 nu`).
+///
+/// # Errors
+/// Fewer than 3 points and the errors of [`line_scatter_at_chi2`].
+///
+/// # Examples
+/// ```
+/// use ricemath_uncertain::line_scatter::fit_line_scatter;
+/// let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+/// let x = [0.0, 1.0, 2.0, 3.0, 4.0];
+/// let y = [0.0, 1.5, 1.5, 3.5, 3.0];
+/// let fit = fit_line_scatter(&x, &y, &[0.0; 5], &[0.1; 5], None, &mut p, &mut c)?;
+/// assert!((fit.chi2 - 3.0).abs() < 1e-6 && fit.dof == 3);
+/// # Ok::<(), ricemath_uncertain::fit::FitError>(())
+/// ```
+pub fn fit_line_scatter(
+    x: &[f64],
+    y: &[f64],
+    sx: &[f64],
+    sy: &[f64],
+    rho: Option<&[f64]>,
+    params: &mut [f64; 2],
+    cov: &mut [f64; 4],
+) -> Result<LineScatterFit, FitError> {
+    check(x, y, sx, sy, rho, 3, false)?;
+    line_scatter_at_chi2(x, y, sx, sy, rho, count(x.len() - 2), params, cov)
+}
+
 /// The smallest scatter `eps >= 0` for which the York fit has chi squared not above `target_chi2`.
 ///
 /// `params` gets `[a, b]` and `cov` the covariance of the York fit at the final scatter, taken as

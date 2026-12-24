@@ -13,6 +13,7 @@ pub struct LineScatterMlFit { pub intrinsic_sd: f64, pub intrinsic_variance: f64
 pub fn fit_line_bces(x, y, sx, sy, rho, line: BcesLine, params: &mut [f64;2], cov: &mut [f64;4]) -> Result<BcesStats, FitError>
 pub fn line_chi2(x, y, sx, sy, rho, params: &[f64;2], intrinsic_sd: f64) -> Result<f64, FitError>
 pub fn line_ln_likelihood(x, y, sx, sy, rho, params: &[f64;2], intrinsic_sd: f64) -> Result<f64, FitError>
+pub fn fit_line_scatter(x, y, sx, sy, rho, params: &mut [f64;2], cov: &mut [f64;4]) -> Result<LineScatterFit, FitError>
 pub fn line_scatter_at_chi2(x, y, sx, sy, rho, target_chi2: f64, params: &mut [f64;2], cov: &mut [f64;4]) -> Result<LineScatterFit, FitError>
 pub fn fit_line_scatter_ml(x, y, sx, sy, rho, params: &mut [f64;2], cov: &mut [f64;4]) -> Result<LineScatterMlFit, FitError>
 ```
@@ -23,9 +24,10 @@ pub fn fit_line_scatter_ml(x, y, sx, sy, rho, params: &mut [f64;2], cov: &mut [f
 
 Akritas & Bershady 1996 (`docs/sources/arxiv-astro-ph-9605002.pdf`), Eq. 9-14 and 22-31, read directly; the readings of the task equal the document. The task writes Eq. 24 with the denominator `S12 - mean(V12)`, as in the document. The slopes of the bisector and the orthogonal line, the likelihood and the scoring steps are derived.
 
+`fit_line_scatter` is `line_scatter_at_chi2` with the target `n - 2`. Tremaine et al. 2002 (`docs/sources/arxiv-astro-ph-0203468.pdf`), Section 2 approach (ii), read directly: it replaces `eps_yi` by `(eps_yi^2 + eps_0^2)^(1/2)` and adjusts `eps_0` until chi squared per degree of freedom is 1; the reading of the task equals the document.
+
 ## Left out
 
-- `fit_line_scatter` (target `n - 2`, the rule of Tremaine et al. 2002, Section 2 and 5.2): the source `arXiv:astro-ph/0203468` is not in `docs/sources/`, so its readings could not be checked. `line_scatter_at_chi2` with the target `n - 2` gives the same result; `NEEDS_INPUT.json` asks for the document. The start of `fit_line_scatter_ml` uses that target as a starting value only.
 - Versions with uncertainties (`_u`, `_propagate`) and `_f32` versions: the functions take whole data sets and the results are fits with their own covariance; there is no useful first-order rule for the inputs. No `docs/uncertainty-scope.md` exists.
 
 ## Accuracy

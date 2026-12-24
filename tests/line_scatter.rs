@@ -8,7 +8,7 @@
 )]
 use ricemath_uncertain::fit::{FitError, fit_line_york};
 use ricemath_uncertain::line_scatter::{
-    BcesLine, fit_line_bces, fit_line_scatter_ml, line_chi2, line_ln_likelihood,
+    BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2, line_ln_likelihood,
     line_scatter_at_chi2,
 };
 use serde_json::Value;
@@ -364,4 +364,22 @@ fn invalid_inputs_give_errors() {
         ),
         Err(FitError::TooFewPoints)
     );
+}
+
+/// Given scatter data, when `fit_line_scatter` runs, then the reduced chi squared is 1 and the
+/// result equals `line_scatter_at_chi2` with the target `n - 2`; fewer than 3 points fail.
+#[test]
+fn scatter_reduced_chi2_is_one() {
+    let x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0];
+    let y = [0.3, 1.4, 1.6, 3.5, 3.4, 5.4];
+    let (sx, sy) = ([0.0; 6], [0.1; 6]);
+    let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+    let f = fit_line_scatter(&x, &y, &sx, &sy, None, &mut p, &mut c).unwrap();
+    let (mut p2, mut c2) = ([0.0; 2], [0.0; 4]);
+    let g = line_scatter_at_chi2(&x, &y, &sx, &sy, None, 4.0, &mut p2, &mut c2).unwrap();
+    assert!(f.intrinsic_sd > 0.0 && (f.chi2 - 4.0).abs() < 1e-6 && f.dof == 4);
+    assert_eq!(f.intrinsic_sd.to_bits(), g.intrinsic_sd.to_bits());
+    assert_eq!(p, p2);
+    let r = fit_line_scatter(&x[..2], &y[..2], &sx[..2], &sy[..2], None, &mut p, &mut c);
+    assert!(r.is_err());
 }
