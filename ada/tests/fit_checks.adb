@@ -76,29 +76,35 @@ package body Fit_Checks with SPARK_Mode => Off is
 
    Tolerance : Long_Float := 0.0;
 
+   function Run
+     (L : Lists.Map; T : Texts.Map; P : Positive) return F.Fit_Result;
+   function Run
+     (L : Lists.Map; T : Texts.Map; P : Positive) return F.Fit_Result
+   is
+      Kind : constant String := T ("kind");
+      X    : constant Real_Array := Arr (L, "x");
+      Y    : constant Real_Array := Arr (L, "y");
+      Sy   : constant Real_Array := Arr (L, "sy");
+   begin
+      if Kind = "york" then
+         return F.Fit_Line_York (X, Y, Arr (L, "sx"), Sy, Arr (L, "rho"));
+      elsif Kind = "polynomial" then
+         return F.Fit_Polynomial (X, Y, Sy, Natural'Value (T ("degree")));
+      elsif Kind = "linear_model" then
+         return F.Fit_Linear_Model (Arr (L, "design"), P, Y, Sy);
+      elsif Kind = "gls" then
+         return F.Fit_Gls (Arr (L, "design"), P, Y, Arr (L, "covy"));
+      end if;
+      Assert (Kind = "weighted_line", "unknown kind " & Kind);
+      return F.Fit_Line_Weighted (X, Y, Sy);
+   end Run;
+
    procedure Check_Case (L : Lists.Map; T : Texts.Map);
    procedure Check_Case (L : Lists.Map; T : Texts.Map) is
       Name   : constant String := T ("name");
-      Kind   : constant String := T ("kind");
-      X      : constant Real_Array := Arr (L, "x");
-      Y      : constant Real_Array := Arr (L, "y");
-      Sy     : constant Real_Array := Arr (L, "sy");
       Want_P : constant Real_Array := Arr (L, "params");
-      P      : constant Positive := Want_P'Length;
-      R      : F.Fit_Result :=
-        F.Fit_Line_Weighted (X, Y, Sy);
+      R      : constant F.Fit_Result := Run (L, T, Want_P'Length);
    begin
-      if Kind = "york" then
-         R := F.Fit_Line_York (X, Y, Arr (L, "sx"), Sy, Arr (L, "rho"));
-      elsif Kind = "polynomial" then
-         R := F.Fit_Polynomial (X, Y, Sy, Natural'Value (T ("degree")));
-      elsif Kind = "linear_model" then
-         R := F.Fit_Linear_Model (Arr (L, "design"), P, Y, Sy);
-      elsif Kind = "gls" then
-         R := F.Fit_Gls (Arr (L, "design"), P, Y, Arr (L, "covy"));
-      else
-         Assert (Kind = "weighted_line", "unknown kind " & Kind);
-      end if;
       Assert (R.Success, Name & ": fit failed");
       Assert (R.Dof = Natural'Value (T ("dof")), Name & ": dof differs");
       Assert (Rel (R.Params, Want_P) <= Tolerance, Name & ": params differ");
