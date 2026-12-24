@@ -404,10 +404,6 @@ pub fn fit_line_york(
 
 /// The steps of the York fit with the variance `s` added to every `sy^2`; returns chi squared.
 /// The inputs are checked by the caller.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the arguments of the public fit plus s"
-)]
 pub(crate) fn york_core(
     x: &[f64],
     y: &[f64],

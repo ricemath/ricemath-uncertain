@@ -75,10 +75,6 @@ pub struct LineScatterMlFit {
     pub ln_likelihood: f64,
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the five data slices plus one more"
-)]
 fn check(
     x: &[f64],
     y: &[f64],
@@ -172,10 +168,7 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
 /// assert!((p[1] - 2.0).abs() < 0.1);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the five data slices, the line and two outputs"
-)]
+#[expect(clippy::too_many_lines, reason = "one pass per estimator")]
 pub fn fit_line_bces(
     x: &[f64],
     y: &[f64],
@@ -406,10 +399,6 @@ pub fn line_ln_likelihood(
 /// assert!(fit.intrinsic_sd > 0.0 && (fit.chi2 - 3.0).abs() < 1e-6);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the five data slices, the target and two outputs"
-)]
 pub fn line_scatter_at_chi2(
     x: &[f64],
     y: &[f64],
