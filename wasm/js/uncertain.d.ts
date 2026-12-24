@@ -49,6 +49,11 @@ export declare class UncertainError extends Error {
   readonly status: number;
   readonly statusName: string;
 }
+export declare class FitError extends Error {
+  constructor(status: number);
+  readonly status: number;
+  readonly statusName: string;
+}
 export declare const STATUS: Readonly<{
   OK: 0;
   INVALID_STD_DEV: 1;
@@ -69,6 +74,16 @@ export interface McResult {
   low: number;
   high: number;
 }
+export interface FitResult {
+  params: number[];
+  cov: number[][];
+  chi2: number;
+  dof: number;
+  scale: number;
+}
+export interface FitOptions {
+  scaleByReducedChi2?: boolean;
+}
 export interface LibmFunctions {
   exp(x: number): number;
   ln(x: number): number;
@@ -84,6 +99,13 @@ export interface UncertainModule {
   covariance(a: Uncertain, b: Uncertain): number;
   correlation(a: Uncertain, b: Uncertain): number;
   covarianceMatrix(values: Uncertain[]): number[][];
+  fitLineWeighted(x: number[], y: number[], sy: number[], options?: FitOptions): FitResult;
+  fitLineYork(x: number[], y: number[], sx: number[], sy: number[], options?: FitOptions & { rho?: number[] }): FitResult;
+  fitPolynomial(x: number[], y: number[], sy: number[], degree: number, options?: FitOptions): FitResult;
+  fitLinearModel(design: number[][], y: number[], sy: number[], options?: FitOptions): FitResult;
+  fitGls(design: number[][], y: number[], covY: number[][], options?: FitOptions): FitResult;
+  linePredict(params: number[], cov: number[][], x: number): { value: number; stdDev: number };
+  fitParameters(params: number[], cov: number[][]): Uncertain[];
   statusName(status: number): string;
   version(): string;
 }

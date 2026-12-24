@@ -368,7 +368,7 @@ const providers = {
   mh_style: 'miss_hit==0.9.44', mh_lint: 'miss_hit==0.9.44', mh_metric: 'miss_hit==0.9.44',
   octave: 'octave', mkoctfile: 'liboctave-dev',
   'x86_64-w64-mingw32-gcc': 'gcc-mingw-w64-x86-64', wine: 'wine',
-  gfortran: 'gfortran', fpm: 'https://github.com/fortran-lang/fpm/releases/download/v0.12.0/fpm-0.12.0-linux-x86_64',
+  Rscript: 'r-base', R: 'r-base', gfortran: 'gfortran', fpm: 'https://github.com/fortran-lang/fpm/releases/download/v0.12.0/fpm-0.12.0-linux-x86_64',
   gofumpt: 'mvdan.cc/gofumpt@v0.8.0',
   goimports: 'golang.org/x/tools/cmd/goimports@v0.31.0',
   staticcheck: 'honnef.co/go/tools/cmd/staticcheck@v0.8.2',

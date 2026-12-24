@@ -1,6 +1,6 @@
 # @ricemath/uncertain, for JavaScript and TypeScript
 
-**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#r) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-uncertain/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-uncertain/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)
+**Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-uncertain/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-uncertain/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)
 
 Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
 
@@ -1568,6 +1568,212 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 - **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
 
 **Helpers.** These members of `api` support the other functions.
+
+### `fitLineWeighted`
+
+**In plain words:** Fits the straight line y = a + b x to data whose y values have uncertainties. It gives a and b with their covariance.
+
+- **Call:** `api.fitLineWeighted(x, y, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 2, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each above 0 |
+  | `options` | ``{ scaleByReducedChi2?: boolean }`` | none | Set `scaleByReducedChi2` to `true` to multiply the covariance by chi-squared per degree of freedom. | Optional; default `false` |
+
+- **Result:** `{ params, cov, chi2, dof, scale }`: the best-fit values, their covariance table, chi-squared, the degrees of freedom and the scale applied to `cov`.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (an uncertainty is zero, negative or not finite), `singular`, `not_positive_definite`, `no_degrees_of_freedom` (only with `scaleByReducedChi2`: add data points) or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineWeighted([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1]);
+  console.log(r.params.map((p) => p.toFixed(4)).join(' '), r.dof);
+  ```
+
+  ```text
+  1.0000 2.0000 2
+  ```
+
+- **Method:** It solves the weighted normal equations about the weighted mean of x.
+
+### `fitLineYork`
+
+**In plain words:** Fits a straight line when both x and y have uncertainties. The x and y errors may be correlated.
+
+- **Call:** `api.fitLineYork(x, y, sx, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 2, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each above 0 |
+  | `options` | ``{ rho?: number[], scaleByReducedChi2?: boolean }`` | none | `rho` is the correlation of the x and y error of each point. | Optional; each `rho` from -1 to 1 |
+
+- **Result:** `{ params, cov, chi2, dof, scale }`: the best-fit values, their covariance table, chi-squared, the degrees of freedom and the scale applied to `cov`.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (an uncertainty is zero, negative or not finite), `singular`, `not_positive_definite`, `no_degrees_of_freedom` (only with `scaleByReducedChi2`: add data points) or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineYork([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1], [0.1, 0.1, 0.1, 0.1]);
+  console.log(r.params.map((p) => p.toFixed(4)).join(' '), r.dof);
+  ```
+
+  ```text
+  1.0000 2.0000 2
+  ```
+
+- **Method:** It iterates the effective-variance equations to a relative change of 1e-14.
+
+### `fitPolynomial`
+
+**In plain words:** Fits a polynomial of the degree you choose to data with y uncertainties. `params[k]` is the factor of x to the power k.
+
+- **Call:** `api.fitPolynomial(x, y, sy, degree, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 2, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each above 0 |
+  | `degree` | `number` | none | The highest power of x. | Whole number, below the number of points |
+  | `options` | ``{ scaleByReducedChi2?: boolean }`` | none | Set `scaleByReducedChi2` to `true` to multiply the covariance by chi-squared per degree of freedom. | Optional; default `false` |
+
+- **Result:** `{ params, cov, chi2, dof, scale }`: the best-fit values, their covariance table, chi-squared, the degrees of freedom and the scale applied to `cov`.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (an uncertainty is zero, negative or not finite), `singular`, `not_positive_definite`, `no_degrees_of_freedom` (only with `scaleByReducedChi2`: add data points) or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitPolynomial([0, 1, 2, 3, 4], [1, 4, 9, 16, 25], [0.1, 0.1, 0.1, 0.1, 0.1], 2);
+  console.log(r.params.map((p) => p.toFixed(4)).join(' '), r.dof);
+  ```
+
+  ```text
+  1.0000 2.0000 1.0000 2
+  ```
+
+- **Method:** It solves the normal equations with a Cholesky factorisation. Shift x to its mean for degree above 4.
+
+### `fitLinearModel`
+
+**In plain words:** Fits any model that is linear in its parameters, with y uncertainties. You give the table of basis values for each point.
+
+- **Call:** `api.fitLinearModel(design, y, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `design` | `number[][]` | any | One row for each point, one column for each parameter. | As many rows as `y`, rows of equal length |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each above 0 |
+  | `options` | ``{ scaleByReducedChi2?: boolean }`` | none | Set `scaleByReducedChi2` to `true` to multiply the covariance by chi-squared per degree of freedom. | Optional; default `false` |
+
+- **Result:** `{ params, cov, chi2, dof, scale }`: the best-fit values, their covariance table, chi-squared, the degrees of freedom and the scale applied to `cov`.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (an uncertainty is zero, negative or not finite), `singular`, `not_positive_definite`, `no_degrees_of_freedom` (only with `scaleByReducedChi2`: add data points) or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLinearModel([[1, 0], [1, 1], [1, 2], [1, 3]], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1]);
+  console.log(r.params.map((p) => p.toFixed(4)).join(' '), r.dof);
+  ```
+
+  ```text
+  1.0000 2.0000 2
+  ```
+
+- **Method:** It solves the weighted normal equations with a Cholesky factorisation.
+
+### `fitGls`
+
+**In plain words:** Fits a linear model when the errors of the y values are correlated. You give the full covariance table of y.
+
+- **Call:** `api.fitGls(design, y, covY, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `design` | `number[][]` | any | One row for each point, one column for each parameter. | As many rows as `y` |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `covY` | `number[][]` | unit of `y` squared | The covariance table of y. | Square, as wide as `y`, symmetric, positive definite |
+  | `options` | ``{ scaleByReducedChi2?: boolean }`` | none | Set `scaleByReducedChi2` to `true` to multiply the covariance by chi-squared per degree of freedom. | Optional; default `false` |
+
+- **Result:** `{ params, cov, chi2, dof, scale }`: the best-fit values, their covariance table, chi-squared, the degrees of freedom and the scale applied to `cov`.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (an uncertainty is zero, negative or not finite), `singular`, `not_positive_definite`, `no_degrees_of_freedom` (only with `scaleByReducedChi2`: add data points) or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitGls([[1, 0], [1, 1], [1, 2]], [1, 3, 5], [[0.01, 0, 0], [0, 0.01, 0], [0, 0, 0.01]]);
+  console.log(r.params.map((p) => p.toFixed(4)).join(' '), r.dof);
+  ```
+
+  ```text
+  1.0000 2.0000 1
+  ```
+
+- **Method:** It whitens y and the design with the Cholesky factor of `covY`, then solves the normal equations.
+
+### `linePredict`
+
+**In plain words:** Gives the value of a fitted line at a new x, with its uncertainty.
+
+- **Call:** `api.linePredict(params, cov, x)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `params` | `number[]` | any | The two line parameters from a line fit. | Length 2 |
+  | `cov` | `number[][]` | as the fit | The 2 by 2 covariance table from the fit. | Length 2 by 2 |
+  | `x` | `number` | unit of `x` | Where to predict. | Finite |
+
+- **Result:** `{ value, stdDev }`.
+- **Errors:** None for valid sizes.
+- **Example:**
+
+  ```js
+  const r = api.fitLineWeighted([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1]);
+  const p = api.linePredict(r.params, r.cov, 4);
+  console.log(p.value.toFixed(4), p.stdDev.toFixed(4));
+  ```
+
+  ```text
+  9.0000 0.1225
+  ```
+
+- **Method:** It applies first-order propagation with the covariance of a and b.
+
+### `fitParameters`
+
+**In plain words:** Turns the result of a fit into correlated `Uncertain` values. You can then use them in later calculations.
+
+- **Call:** `api.fitParameters(params, cov)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `params` | `number[]` | any | The best-fit values. | Finite |
+  | `cov` | `number[][]` | as the fit | Their covariance table. | Square, as wide as `params`, symmetric, positive semidefinite |
+
+- **Result:** `Uncertain[]`, one for each parameter. Free each one.
+- **Errors:** `UncertainError` as for `correlatedValues`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineWeighted([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1]);
+  const [a, b] = api.fitParameters(r.params, r.cov);
+  console.log(a.nominal().toFixed(4), b.stdDev().toFixed(4));
+  a.free();
+  b.free();
+  ```
+
+  ```text
+  1.0000 0.0447
+  ```
+
+- **Method:** It calls `correlatedValues` with the fit values and covariance.
 
 ### `libm`
 

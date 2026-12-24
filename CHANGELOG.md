@@ -3,6 +3,10 @@
 ## Unreleased
 
 - C library: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 on Linux and Windows (built without fused multiply-add and replayed against the baseline results); the normal archives stay baseline.
+- R: the gate now builds `r/` and runs its testthat tests; `r/README.md` is the user page; the status name `not an input` is `not_an_input` in R errors.
+
+- Go, Ada, WebAssembly (JavaScript) and the Excel add-in: the fit functions (weighted line, York line, polynomial, linear model, generalised least squares, line prediction and fit parameters).
+
 - C library, Java and C#: functions for the fits of data with uncertainties (weighted line, York line, polynomial, linear model, generalised least squares, line prediction, fit parameters) and eight new status codes (11 to 18).
 - Rust: module `line_scatter` with BCES line fits, `line_chi2`, `line_ln_likelihood`, `line_scatter_at_chi2`, `fit_line_scatter` and `fit_line_scatter_ml` (line fits with errors in both variables and intrinsic scatter in y).
 - Rust: module `fit` with weighted line, York line (uncertainty in x and y), polynomial, general linear model and generalised least squares fits; results include the covariance matrix and turn into correlated `Uncertain` values.

@@ -58,6 +58,10 @@ Go uses methods instead of operators: `a.Add(b)`, `a.AddFloat(2)`, and `uncertai
 | `UncertainN::correlated` | `CorrelatedN[T](nominals, covariance)` |
 | Fixed-size covariance, correlation and special functions | `Fixed[T]` methods `Covariance`, `Correlation`, `Erf`, `Erfc`, `Gamma` |
 | `monte_carlo`, `McResult`, `agrees_with` | `MonteCarlo`, `McResult`, `AgreesWith` |
+| `fit_line_weighted`, `fit_line_york`, `fit_polynomial` | `FitLineWeighted`, `FitLineYork`, `FitPolynomial` |
+| `fit_linear_model`, `fit_gls` | `FitLinearModel`, `FitGLS` (design matrix is flat, row-major, with `p` columns) |
+| `line_predict`, `fit_parameters` | `LinePredict`, `FitParameters` |
+| `FitStats`, `FitError` | `FitResult` (`Params`, `Cov`, `Chi2`, `DoF`, `Scale`) and `FitError` |
 | `UncertainError` | `UncertainError` and the `Err...` values below |
 
 `Fixed[T]` has the arithmetic, inspection and math methods above. Input count `n` is fixed at `InputN` or
@@ -76,6 +80,31 @@ deviation is zero.
 and a `uint64` seed. It draws correlated normals; the callback must not retain its reused input slice.
 `McResult` holds `Samples`, `Mean`, `StdDev`, `Low` and `High` (nearest-rank 2.5% and 97.5% quantiles).
 `AgreesWith` compares sampled and linear deviations. See [Monte Carlo mode](monte-carlo.md) for limits.
+
+## Fits of data with uncertainties
+
+`FitLineWeighted(x, y, sy, scaleByReducedChi2)` fits y = a + b x to data with y uncertainties. It returns a
+`*FitResult`: `Params` (a, b), the row-major covariance `Cov`, `Chi2`, `DoF` and `Scale`. Pass `false` for the plain
+call; `true` multiplies `Cov` by chi-squared per degree of freedom. `FitLineYork` adds `sx` and an optional `rho`
+(nil means no correlation). `FitPolynomial` takes a `degree`; `FitLinearModel` and `FitGLS` take a flat row-major
+design with `p` columns. `LinePredict` gives the value and standard deviation at a new x. `FitParameters` turns a
+result into correlated `Uncertain` values. Invalid input returns a `FitError`, for example a zero uncertainty, slices of
+different length, or no degrees of freedom when you ask to scale.
+
+```go
+r, err := uncertain.FitLineWeighted([]float64{0, 1, 2, 3}, []float64{1, 3, 5, 7}, []float64{0.1, 0.1, 0.1, 0.1}, false)
+if err != nil {
+	panic(err)
+}
+value, stdDev := uncertain.LinePredict(r.Params, r.Cov, 4)
+fmt.Printf("a=%.4f b=%.4f dof=%d\n", r.Params[0], r.Params[1], r.DoF)
+fmt.Printf("at 4: %.4f +/- %.4f\n", value, stdDev)
+```
+
+```text
+a=1.0000 b=2.0000 dof=2
+at 4: 9.0000 +/- 0.1225
+```
 
 Rust's batch functions have no Go counterparts; Go callers can loop over scalar values.
 
