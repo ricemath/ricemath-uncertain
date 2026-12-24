@@ -317,7 +317,7 @@ fn wline_core(x: &[f64], y: &[f64], sy: &[f64], s: f64) -> Result<(f64, f64, f64
     Ok((ybar - b * xbar, b, stt, xbar, sw))
 }
 
-fn york_check(
+pub(crate) fn york_check(
     x: &[f64],
     y: &[f64],
     sx: &[f64],
