@@ -1,0 +1,1 @@
+{"fetch": "https://arxiv.org/pdf/astro-ph/0203468", "dest": "docs/sources/arxiv-astro-ph-0203468.pdf", "why": "Tremaine et al. 2002: the task needs this source (intrinsic scatter rule, Section 2 and 5.2) read and added to PROVENANCE.md before code is written"}
