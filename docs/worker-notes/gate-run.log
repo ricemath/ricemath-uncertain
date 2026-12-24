@@ -4498,3 +4498,50 @@ JavaScript wrapper: 4 module exports, 41 methods, 10 module members, 11 status c
 TAP version 13
 #     Finished `release` profile [optimized] target(s) in 0.11s
 # build-npm: wasm/js/ is ready for npm pack
+# Subtest: first Node example runs on the built package and prints the commented output
+ok 1 - first Node example runs on the built package and prints the commented output
+  ---
+  duration_ms: 5442.34062
+  type: 'test'
+  ...
+# Subtest: every public function of the declarations has a section with the parts of the row
+ok 2 - every public function of the declarations has a section with the parts of the row
+  ---
+  duration_ms: 5.06187
+  type: 'test'
+  ...
+# Subtest: sections are in the order of the row
+ok 3 - sections are in the order of the row
+  ---
+  duration_ms: 2.041105
+  type: 'test'
+  ...
+# Subtest: every link starts with https:// and no line names the old repository
+ok 4 - every link starts with https:// and no line names the old repository
+  ---
+  duration_ms: 3.060686
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5565.342665
+
+== wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)
+wasm replay: cases_arith.json 2048 cases, cases_math.json 2494 cases, 4 Monte Carlo cases, 67254 values compared, 0 differences
+
+== wasm module: example of docs/wasm.md under Node, output as in the document and as the C example
+
+== Go: build, vet, standard library only (go/)
+
+== Go: gofumpt -l and goimports -l print nothing
+
+== Go: staticcheck and golangci-lint
+0 issues.
+
+== Go: tests with the race detector, benchmarks once
