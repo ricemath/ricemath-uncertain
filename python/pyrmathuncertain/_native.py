@@ -51,6 +51,7 @@ def load() -> c.CDLL:
         raise LibraryNotFoundError(message) from error
     handle, double, size = c.c_void_p, c.c_double, c.c_size_t
     output, doubles, handles = c.POINTER(handle), c.POINTER(double), c.POINTER(handle)
+    tail = [doubles, doubles, c.POINTER(FitStats)]
     groups = [
         ("new", [double, double, output]),
         ("exact", [double, output]),
@@ -86,22 +87,43 @@ def load() -> c.CDLL:
         ("fit_work_len_gls", [size, size, c.POINTER(size)]),
         (
             "fit_line_weighted",
-            [doubles, doubles, doubles, size, c.c_int32, doubles, doubles, c.POINTER(FitStats)],
+            [doubles, doubles, doubles, size, c.c_int32, *tail],
         ),
         (
             "fit_line_york",
-            [doubles, doubles, doubles, doubles, doubles, size, c.c_int32]
-            + [doubles, doubles, c.POINTER(FitStats)],
+            [doubles, doubles, doubles, doubles, doubles, size, c.c_int32, *tail],
         ),
         (
             "fit_polynomial",
-            [doubles, doubles, doubles, size, size, c.c_int32, doubles, doubles]
-            + [doubles, size, c.POINTER(FitStats)],
+            [
+                doubles,
+                doubles,
+                doubles,
+                size,
+                size,
+                c.c_int32,
+                doubles,
+                doubles,
+                doubles,
+                size,
+                c.POINTER(FitStats),
+            ],
         ),
         (
             "fit_linear_model fit_gls",
-            [doubles, size, doubles, doubles, size, c.c_int32, doubles, doubles]
-            + [doubles, size, c.POINTER(FitStats)],
+            [
+                doubles,
+                size,
+                doubles,
+                doubles,
+                size,
+                c.c_int32,
+                doubles,
+                doubles,
+                doubles,
+                size,
+                c.POINTER(FitStats),
+            ],
         ),
         ("line_predict", [doubles, doubles, double, doubles, doubles]),
         ("fit_parameters", [doubles, doubles, size, handles]),

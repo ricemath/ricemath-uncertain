@@ -24,6 +24,14 @@ class FitResult:
     scale: float
 
 
+@dataclass(frozen=True)
+class YorkOptions:
+    """Optional rho (correlation of x and y errors) and chi-squared scaling."""
+
+    rho: Sequence[float] | None = None
+    scale: bool = False
+
+
 def _arr(values: Sequence[float] | None) -> c.Array[c.c_double] | None:
     if values is None:
         return None
@@ -37,7 +45,7 @@ def _run(call: object, p: int, extra: tuple[object, ...]) -> FitResult:
 
 
 def fit_line_weighted(
-    x: Sequence[float], y: Sequence[float], sy: Sequence[float], scale: bool = False
+    x: Sequence[float], y: Sequence[float], sy: Sequence[float], *, scale: bool = False
 ) -> FitResult:
     """Weighted straight line y = a + b x; raises an error for invalid input."""
     n = len(x)
@@ -46,21 +54,22 @@ def fit_line_weighted(
     return _run(call, 2, (xs, ys, ss, n, int(scale)))
 
 
-def fit_line_york(  # noqa: PLR0913
+def fit_line_york(
     x: Sequence[float],
     y: Sequence[float],
     sx: Sequence[float],
     sy: Sequence[float],
-    rho: Sequence[float] | None = None,
-    scale: bool = False,
+    *,
+    options: YorkOptions | None = None,
 ) -> FitResult:
-    """York line fit with errors in both coordinates; rho is optional."""
-    args = (_arr(x), _arr(y), _arr(sx), _arr(sy), _arr(rho), len(x), int(scale))
+    """York line fit with errors in both coordinates; rho and scale are options."""
+    opt = options or YorkOptions()
+    args = (_arr(x), _arr(y), _arr(sx), _arr(sy), _arr(opt.rho), len(x), int(opt.scale))
     return _run(lib.rm_uncertain_fit_line_york, 2, args)
 
 
 def fit_polynomial(
-    x: Sequence[float], y: Sequence[float], sy: Sequence[float], degree: int, scale: bool = False
+    x: Sequence[float], y: Sequence[float], sy: Sequence[float], degree: int, *, scale: bool = False
 ) -> FitResult:
     """Weighted polynomial of the given degree; params run from power 0 upward."""
     p = degree + 1

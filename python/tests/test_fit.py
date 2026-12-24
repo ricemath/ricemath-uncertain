@@ -5,9 +5,13 @@ from pathlib import Path
 
 import pytest
 from pyrmathuncertain import UncertainError
-from pyrmathuncertain._fit import fit_line_weighted, fit_line_york, fit_polynomial
+from pyrmathuncertain._fit import YorkOptions, fit_line_weighted, fit_line_york, fit_polynomial
 
 _DOC = json.loads((Path(__file__).resolve().parents[2] / "tests/fixtures/fit.json").read_text())
+
+
+def _f(values: list[object]) -> list[float]:
+    return [float(v) for v in values]
 
 
 def _close(got: tuple[float, ...], want: list[float], tol: float) -> bool:
@@ -20,18 +24,24 @@ def test_reference_replay() -> None:
     tol = _DOC["header"]["tolerance_rel"]
     seen = 0
     for case in _DOC["cases"]:
-        x, y = case["x"], case["y"]
+        x, y = _f(case["x"]), _f(case["y"])
         if case["kind"] == "weighted_line":
-            r = fit_line_weighted(x, y, case["sy"])
+            r = fit_line_weighted(x, y, _f(case["sy"]))
         elif case["kind"] == "york":
-            r = fit_line_york(x, y, case["sx"], case["sy"], case["rho"])
+            r = fit_line_york(
+                x,
+                y,
+                _f(case["sx"]),
+                _f(case["sy"]),
+                options=YorkOptions(rho=_f(case["rho"])),
+            )
         elif case["kind"] == "polynomial":
-            r = fit_polynomial(x, y, case["sy"], case["degree"])
+            r = fit_polynomial(x, y, _f(case["sy"]), case["degree"])
         else:
             continue
         seen += 1
-        assert _close(r.params, case["params"], tol), case["name"]
-        assert _close(r.cov, case["cov"], tol), case["name"]
+        assert _close(r.params, _f(case["params"]), tol), case["name"]
+        assert _close(r.cov, _f(case["cov"]), tol), case["name"]
         assert r.dof == case["dof"]
         assert abs(r.chi2 - float(case["chi2"])) <= tol * abs(float(case["chi2"]))
     assert seen >= 4
