@@ -1,6 +1,8 @@
-//! Fits with uncertainties: replay of tests/fixtures/fit.json (made by tools/oracle/gen_fit.py),
+//! Fits with uncertainties: replay of `tests/fixtures/fit.json` (made by `tools/oracle/gen_fit.py`),
 //! the line with and without uncertainty in x, Monte Carlo agreement, and invalid inputs.
-use ricemath_uncertain::{
+#![cfg(feature = "alloc")]
+#![expect(clippy::too_many_lines, reason = "long list of invalid inputs and fixture kinds")]
+use ricemath_uncertain::fit::{
     FitError, fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
     fit_polynomial, line_predict, work_len_gls, work_len_normal,
 };
@@ -165,7 +167,7 @@ fn scaling_by_reduced_chi2_is_explicit() {
     let (mut p, mut c0, mut c1) = ([0.0; 2], [0.0; 4], [0.0; 4]);
     let s0 = fit_line_weighted(&x, &y, &sy, false, &mut p, &mut c0).unwrap();
     let s1 = fit_line_weighted(&x, &y, &sy, true, &mut p, &mut c1).unwrap();
-    assert!((s0.scale - 1.0).abs() == 0.0);
+    assert_eq!(s0.scale.to_bits(), 1.0_f64.to_bits());
     assert!((s1.scale - s0.chi2 / 6.0).abs() < 1e-12);
     assert!((c1[3] - c0[3] * s1.scale).abs() < 1e-15);
 }

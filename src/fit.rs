@@ -196,7 +196,7 @@ fn solve_normal(
 ///
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_uncertain::work_len_normal(3), 9);
+/// assert_eq!(ricemath_uncertain::fit::work_len_normal(3), 9);
 /// ```
 ///
 /// # See also
@@ -215,7 +215,7 @@ pub const fn work_len_normal(p: usize) -> usize {
 ///
 /// # Examples
 /// ```
-/// assert_eq!(ricemath_uncertain::work_len_gls(6, 2), 36 + 12 + 6 + 4);
+/// assert_eq!(ricemath_uncertain::fit::work_len_gls(6, 2), 36 + 12 + 6 + 4);
 /// ```
 ///
 /// # See also
@@ -245,12 +245,12 @@ pub const fn work_len_gls(n: usize, p: usize) -> usize {
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::fit_line_weighted;
+/// use ricemath_uncertain::fit::fit_line_weighted;
 /// let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
 /// let s = fit_line_weighted(&[0.0, 1.0, 2.0], &[1.0, 3.0, 5.0], &[0.5; 3], false, &mut p, &mut c)?;
 /// assert!((p[0] - 1.0).abs() < 1e-12 && (p[1] - 2.0).abs() < 1e-12);
 /// assert!(s.chi2 < 1e-20 && s.dof == 1);
-/// # Ok::<(), ricemath_uncertain::FitError>(())
+/// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
 ///
 /// # See also
@@ -367,13 +367,13 @@ fn york_check(
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::fit_line_york;
+/// use ricemath_uncertain::fit::fit_line_york;
 /// let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
 /// let x = [0.0, 1.0, 2.0, 3.0];
 /// let y = [1.1, 2.9, 5.2, 6.9];
 /// fit_line_york(&x, &y, &[0.1; 4], &[0.2; 4], None, false, &mut p, &mut c)?;
 /// assert!((p[1] - 2.0).abs() < 0.2);
-/// # Ok::<(), ricemath_uncertain::FitError>(())
+/// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
 ///
 /// # See also
@@ -485,14 +485,14 @@ pub fn fit_line_york(
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::{fit_polynomial, work_len_normal};
+/// use ricemath_uncertain::fit::{fit_polynomial, work_len_normal};
 /// let x = [0.0, 1.0, 2.0, 3.0, 4.0];
 /// let y = [1.0, 2.0, 5.0, 10.0, 17.0]; // 1 + x^2
 /// let (mut p, mut c, mut w) = ([0.0; 3], [0.0; 9], [0.0; 9]);
 /// assert_eq!(w.len(), work_len_normal(3));
 /// fit_polynomial(&x, &y, &[0.1; 5], 2, false, &mut p, &mut c, &mut w)?;
 /// assert!((p[2] - 1.0).abs() < 1e-9);
-/// # Ok::<(), ricemath_uncertain::FitError>(())
+/// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
 ///
 /// # See also
@@ -564,14 +564,14 @@ pub fn fit_polynomial(
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::fit_linear_model;
+/// use ricemath_uncertain::fit::fit_linear_model;
 /// // y = 2 + 3 z with the basis [1, z].
 /// let design = [1.0, 0.0, 1.0, 1.0, 1.0, 2.0];
 /// let y = [2.0, 5.0, 8.0];
 /// let (mut p, mut c, mut w) = ([0.0; 2], [0.0; 4], [0.0; 4]);
 /// fit_linear_model(&design, 2, &y, &[0.1; 3], false, &mut p, &mut c, &mut w)?;
 /// assert!((p[1] - 3.0).abs() < 1e-9);
-/// # Ok::<(), ricemath_uncertain::FitError>(())
+/// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
 ///
 /// # See also
@@ -641,7 +641,7 @@ pub fn fit_linear_model(
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::{fit_gls, work_len_gls};
+/// use ricemath_uncertain::fit::{fit_gls, work_len_gls};
 /// let design = [1.0, 0.0, 1.0, 1.0, 1.0, 2.0];
 /// let y = [1.0, 3.1, 4.9];
 /// let cov_y = [0.04, 0.01, 0.0, 0.01, 0.04, 0.0, 0.0, 0.0, 0.04];
@@ -650,7 +650,7 @@ pub fn fit_linear_model(
 /// assert_eq!(w.len(), work_len_gls(3, 2));
 /// let s = fit_gls(&design, 2, &y, &cov_y, false, &mut p, &mut c, &mut w)?;
 /// assert_eq!(s.dof, 1);
-/// # Ok::<(), ricemath_uncertain::FitError>(())
+/// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
 ///
 /// # See also
@@ -739,7 +739,7 @@ pub fn fit_gls(
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::line_predict;
+/// use ricemath_uncertain::fit::line_predict;
 /// let (v, s) = line_predict(&[1.0, 2.0], &[0.04, -0.01, -0.01, 0.01], 1.0);
 /// assert_eq!(v, 3.0);
 /// assert!((s - 0.02_f64.sqrt()).abs() < 1e-12);
@@ -770,7 +770,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 ///
 /// # Examples
 /// ```
-/// use ricemath_uncertain::fit_parameters;
+/// use ricemath_uncertain::fit::fit_parameters;
 /// let v = fit_parameters(&[1.0, 2.0], &[0.04, -0.01, -0.01, 0.01])?;
 /// let at_one = &v[0] + &v[1];
 /// assert!((at_one.std_dev() - 0.02_f64.sqrt()).abs() < 1e-12);

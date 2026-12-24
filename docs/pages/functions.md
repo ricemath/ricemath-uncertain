@@ -1194,6 +1194,190 @@ Monte Carlo means that the computer tries many random inputs. It is a slow but s
 
 **Method:** It compares the two standard deviations, and the two means, within the tolerance.
 
+## Fits of data with uncertainties
+
+A fit gives the best values of the parameters and a covariance table. Keep the table: it holds the links between the parameters. Units: the results are in the units of `y` and `x`. Each call has a plain form first (`scale_by_reduced_chi2 = false`) and the option of scaling by chi squared after.
+
+### fit_line_weighted
+
+**In plain words:** Fits a straight line through points whose y values have known uncertainties. Use it for the usual calibration line.
+
+**More detail:** Weighted least squares gives each point the weight 1 / sy squared. The [least-squares method](https://en.wikipedia.org/wiki/Weighted_least_squares) has a closed form. The result holds the intercept and slope, their covariance table, chi squared and the degrees of freedom.
+
+**How it fits:** Pass the answer to [fit_parameters](#fit_parameters) when later calculations must keep the link between slope and intercept. Use [fit_line_york](#fit_line_york) when x is uncertain too.
+
+**Inputs:**
+- `x`, `y`: the points, finite numbers.
+- `sy`: the standard uncertainty of each `y`, above 0, in the unit of `y`.
+- `scale_by_reduced_chi2`: `false` for the plain call. `true` multiplies the covariance by chi squared divided by the degrees of freedom.
+- `params`: output `[intercept, slope]`.
+- `cov`: output `[var a, cov ab, cov ab, var b]`.
+
+**Result:** A `FitStats` with `chi2`, `dof` and `scale`.
+
+**It fails when:** Fewer than 2 points (`TooFewPoints`), slices of different length (`DimensionMismatch`), a value that is not finite (`NonFinite`), an uncertainty that is 0, negative or not finite (`InvalidUncertainty`), all x equal (`Singular`), or scaling with 2 points (`NoDegreesOfFreedom`).
+
+**Method:** It solves the weighted normal equations about the weighted mean of x. Example: `fit_line_weighted(&x, &y, &sy, false, &mut p, &mut c)`.
+
+### fit_line_york
+
+**In plain words:** Fits a straight line when both x and y have uncertainties, even when the two errors of a point are linked.
+
+**More detail:** The sum minimised is the chi squared with the true x of each point removed, where the variance of a point is sy squared plus slope squared times sx squared, minus twice the slope times the correlation times sx times sy. The slope comes from the stationarity condition by iteration (the York equations, derived here from the least-squares condition). The covariance table is twice the inverse of the second derivatives of the sum.
+
+**How it fits:** With sx equal to 0 everywhere it gives the same line as [fit_line_weighted](#fit_line_weighted). Pass the answer to [fit_parameters](#fit_parameters) to keep the correlation.
+
+**Inputs:**
+- `x`, `y`: the points.
+- `sx`: uncertainty of each `x`, 0 or more.
+- `sy`: uncertainty of each `y`, above 0.
+- `rho`: `None` for independent errors, or one correlation per point, between -1 and 1 (not including them).
+- `scale_by_reduced_chi2`: `false` for the plain call.
+- `params`, `cov`: outputs as in `fit_line_weighted`.
+
+**Result:** A `FitStats` with `chi2`, `dof` and `scale`.
+
+**It fails when:** The errors of `fit_line_weighted`, a negative `sx` or a correlation of -1 or 1 or more (`InvalidUncertainty`), or no settling after 1000 steps (`NoConvergence`).
+
+**Method:** It iterates the slope until it changes by less than 1e-14 relative.
+
+### fit_polynomial
+
+**In plain words:** Fits a polynomial of a degree you choose through points with y uncertainties.
+
+**More detail:** It is [weighted least squares](https://en.wikipedia.org/wiki/Polynomial_regression) with the powers of x as basis. The normal equations are solved by a Cholesky factorisation. Accuracy falls for high degrees; shift x to its mean first.
+
+**How it fits:** Use [fit_line_weighted](#fit_line_weighted) for degree 1 without work memory. Use [fit_linear_model](#fit_linear_model) for other basis functions.
+
+**Inputs:**
+- `x`, `y`, `sy`: as in `fit_line_weighted`.
+- `degree`: the highest power.
+- `scale_by_reduced_chi2`: `false` for the plain call.
+- `params`: output, `degree + 1` coefficients from the lowest power.
+- `cov`: output, `(degree + 1)` squared entries, row by row.
+- `work`: scratch memory of `work_len_normal(degree + 1)` numbers.
+
+**Result:** A `FitStats`.
+
+**It fails when:** Fewer points than `degree + 1` (`TooFewPoints`), wrong slice lengths (`DimensionMismatch`), a short `work` (`WorkTooSmall`), and the errors of `fit_line_weighted`.
+
+**Method:** It builds the normal equations and solves them with a Cholesky factorisation.
+
+### fit_linear_model
+
+**In plain words:** Fits any model that is a sum of parameters times known basis functions, for example `1`, `x` and `sin(x)`.
+
+**More detail:** You give the table of basis functions at each point. It is [linear least squares](https://en.wikipedia.org/wiki/Linear_least_squares) with weights 1 / sy squared.
+
+**How it fits:** Use [fit_gls](#fit_gls) when the errors of y are linked. Use [fit_polynomial](#fit_polynomial) for plain powers.
+
+**Inputs:**
+- `design`: the table, `n` rows by `p` columns, row by row.
+- `p`: the number of parameters.
+- `y`, `sy`: data and uncertainties.
+- `scale_by_reduced_chi2`: `false` for the plain call.
+- `params`, `cov`: outputs of `p` and `p * p` numbers.
+- `work`: scratch memory of `work_len_normal(p)` numbers.
+
+**Result:** A `FitStats`.
+
+**It fails when:** A table of the wrong size (`DimensionMismatch`), dependent columns (`Singular`), and the errors of `fit_polynomial`.
+
+**Method:** It builds the normal equations and solves them with a Cholesky factorisation.
+
+### fit_gls
+
+**In plain words:** Fits a linear model when the errors of the y values are linked, with a full covariance table of the data.
+
+**More detail:** [Generalised least squares](https://en.wikipedia.org/wiki/Generalized_least_squares) minimises the residual vector times the inverse covariance times the residual. The data and the design table are whitened by the Cholesky factor of the data covariance; then it is ordinary least squares.
+
+**How it fits:** With a diagonal data covariance it gives the same result as [fit_linear_model](#fit_linear_model).
+
+**Inputs:**
+- `design`, `p`, `y`: as in `fit_linear_model`.
+- `cov_y`: covariance table of `y`, `n` by `n`, in the unit of `y` squared. Only the lower triangle is read.
+- `scale_by_reduced_chi2`: `false` for the plain call.
+- `params`, `cov`: outputs.
+- `work`: scratch memory of `work_len_gls(n, p)` numbers.
+
+**Result:** A `FitStats`.
+
+**It fails when:** A data covariance that is not positive definite (`NotPositiveDefinite`), and the errors of `fit_linear_model`.
+
+**Method:** It whitens with the Cholesky factor and solves the normal equations.
+
+### line_predict
+
+**In plain words:** Gives the value of a fitted line at one x, with its uncertainty.
+
+**More detail:** The variance is var a plus 2 x cov ab plus x squared var b, so the link between slope and intercept is kept. A point inside the data has a smaller uncertainty than the two parameters alone suggest.
+
+**How it fits:** Pass the `params` and `cov` of [fit_line_weighted](#fit_line_weighted) or [fit_line_york](#fit_line_york). It needs no memory allocation.
+
+**Inputs:**
+- `params`: `[intercept, slope]`.
+- `cov`: the 2 by 2 covariance table, row by row.
+- `x`: where to predict.
+
+**Result:** A pair: the value and its standard uncertainty.
+
+**It fails when:** It does not fail. A tiny negative variance from rounding is taken as 0.
+
+**Method:** It evaluates the quadratic form of the covariance table.
+
+### fit_parameters
+
+**In plain words:** Turns fitted parameters and their covariance table into uncertain numbers that stay linked.
+
+**More detail:** It calls [correlated_values](#correlated_values). Every later calculation with the numbers then keeps the correlation. A nonlinear fit from the library optim-small gives best values and a covariance table: pass them here in the same way.
+
+**How it fits:** Use it after any fit of this section, or after a fit from another library.
+
+**Inputs:**
+- `params`: the best values.
+- `cov`: the covariance table, `p * p` numbers, row by row.
+
+**Result:** A list of uncertain numbers.
+
+**It fails when:** A table of the wrong size (`DimensionMismatch`), or the errors of `correlated_values`.
+
+**Method:** It builds the numbers from shared base inputs with a Cholesky factorisation.
+
+### work_len_normal
+
+**In plain words:** Tells how much scratch memory `fit_polynomial` and `fit_linear_model` need.
+
+**More detail:** The answer is `p * p` numbers for `p` parameters.
+
+**How it fits:** Use it to size the `work` slice before the fit.
+
+**Inputs:**
+- `p`: the number of parameters.
+
+**Result:** A count of numbers.
+
+**It fails when:** It does not fail.
+
+**Method:** It multiplies `p` by `p`.
+
+### work_len_gls
+
+**In plain words:** Tells how much scratch memory `fit_gls` needs.
+
+**More detail:** The answer is `n * n + n * p + n + p * p` numbers for `n` points and `p` parameters.
+
+**How it fits:** Use it to size the `work` slice before the fit.
+
+**Inputs:**
+- `n`: the number of points.
+- `p`: the number of parameters.
+
+**Result:** A count of numbers.
+
+**It fails when:** It does not fail.
+
+**Method:** It adds the sizes of the four scratch tables.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
