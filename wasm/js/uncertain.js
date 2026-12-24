@@ -181,7 +181,7 @@ function withArrays(state, arrays, use, pointers = /** @type {number[]} */ ([]))
  * @param {(pointers: number[], out: number) => number} run @param {number} p
  * @returns {import('./uncertain.d.ts').FitResult}
  */
-function fitCall(state, name, arrays, run, p) {
+function fitCall(state, _name, arrays, run, p) {
   return withArrays(state, arrays, (pointers) => area(state, (p + p * p + 3) * 8, (out) => {
     const status = run(pointers, out);
     if (status !== 0) throw new FitError(status);
@@ -192,6 +192,11 @@ function fitCall(state, name, arrays, run, p) {
       chi2: v[p + p * p], dof: v[p + p * p + 1], scale: v[p + p * p + 2],
     };
   }));
+}
+/** Fail with dimension_mismatch unless every array has the length n.
+ * @param {number} n @param {(ArrayLike<number> | undefined)[]} arrays @returns {void} */
+function sameLength(n, ...arrays) {
+  if (arrays.some((a) => a !== undefined && a.length !== n)) throw new FitError(2);
 }
 /** Flatten a list of rows. @param {number[][]} rows @returns {number[]} */
 const flat = (rows) => rows.flat();
@@ -308,6 +313,7 @@ export async function load(source) {
      * @returns {import('./uncertain.d.ts').FitResult} */
     fitLineWeighted(x, y, sy, options = {}) {
       const scale = options.scaleByReducedChi2 ? 1 : 0, n = x.length;
+      sameLength(n, y, sy);
       return fitCall(state, 'fit_line_weighted', [x, y, sy], ([px, py, ps], out) => {
         return state.rm_wasm_fit_line_weighted(px, py, ps, n, scale, out);
       }, 2);
@@ -318,6 +324,7 @@ export async function load(source) {
      * @returns {import('./uncertain.d.ts').FitResult} */
     fitLineYork(x, y, sx, sy, options = {}) {
       const scale = options.scaleByReducedChi2 ? 1 : 0, n = x.length;
+      sameLength(n, y, sx, sy, options.rho);
       return fitCall(state, 'fit_line_york', [x, y, sx, sy, options.rho ?? null], ([px, py, pa, ps, pr], out) => {
         return state.rm_wasm_fit_line_york(px, py, pa, ps, pr, n, scale, out);
       }, 2);
@@ -329,6 +336,7 @@ export async function load(source) {
     fitPolynomial(x, y, sy, degree, options = {}) {
       if (!Number.isInteger(degree) || degree < 0 || degree > 0xffff) throw new RangeError('Degree must be a small non-negative integer');
       const scale = options.scaleByReducedChi2 ? 1 : 0, n = x.length;
+      sameLength(n, y, sy);
       return fitCall(state, 'fit_polynomial', [x, y, sy], ([px, py, ps], out) => {
         return state.rm_wasm_fit_polynomial(px, py, ps, n, degree, scale, out);
       }, degree + 1);
@@ -340,6 +348,7 @@ export async function load(source) {
     fitLinearModel(design, y, sy, options = {}) {
       const scale = options.scaleByReducedChi2 ? 1 : 0, p = design[0]?.length ?? 0;
       if (p === 0 || design.some((row) => row.length !== p)) throw new FitError(2);
+      sameLength(design.length, y, sy);
       return fitCall(state, 'fit_linear_model', [flat(design), y, sy], ([pd, py, ps], out) => {
         return state.rm_wasm_fit_linear_model(pd, p, py, ps, y.length, scale, out);
       }, p);
@@ -351,6 +360,8 @@ export async function load(source) {
     fitGls(design, y, covY, options = {}) {
       const scale = options.scaleByReducedChi2 ? 1 : 0, p = design[0]?.length ?? 0;
       if (p === 0 || design.some((row) => row.length !== p)) throw new FitError(2);
+      sameLength(design.length, y);
+      if (covY.length !== y.length || covY.some((row) => row.length !== y.length)) throw new FitError(2);
       return fitCall(state, 'fit_gls', [flat(design), y, flat(covY)], ([pd, py, pc], out) => {
         return state.rm_wasm_fit_gls(pd, p, py, pc, y.length, scale, out);
       }, p);
@@ -359,6 +370,7 @@ export async function load(source) {
      * @param {number[]} params @param {number[][]} cov @param {number} x
      * @returns {{ value: number, stdDev: number }} */
     linePredict(params, cov, x) {
+      if (params.length !== 2 || cov.length !== 2 || cov.some((row) => row.length !== 2)) throw new FitError(2);
       return withArrays(state, [params, flat(cov)], ([pp, pc]) => area(state, 16, (out) => {
         const status = state.rm_wasm_line_predict(pp, pc, x, out);
         if (status !== 0) throw new FitError(status);

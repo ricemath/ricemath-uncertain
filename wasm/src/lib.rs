@@ -146,7 +146,7 @@ pub extern "C" fn rm_wasm_libm_cos(x: f64) -> f64 {
 /// order, 100 for a null pointer.
 const FIT_NULL_POINTER: i32 = 100;
 
-fn fit_status(error: &fit::FitError) -> i32 {
+fn fit_status(error: fit::FitError) -> i32 {
     use fit::FitError as E;
     match error {
         E::TooFewPoints => 1,
@@ -186,7 +186,7 @@ unsafe fn fit_write(
     out: *mut f64,
 ) -> i32 {
     match result {
-        Err(e) => fit_status(&e),
+        Err(e) => fit_status(e),
         Ok(stats) => {
             let p = params.len();
             // SAFETY: the caller supplies a writable `p + p * p + 3` double buffer.
@@ -195,7 +195,8 @@ unsafe fn fit_write(
             head.copy_from_slice(params);
             let (c, rest) = tail.split_at_mut(p * p);
             c.copy_from_slice(cov);
-            rest.copy_from_slice(&[stats.chi2, stats.dof as f64, stats.scale]);
+            let dof = f64::from(u32::try_from(stats.dof).unwrap_or(u32::MAX));
+            rest.copy_from_slice(&[stats.chi2, dof, stats.scale]);
             0
         }
     }
@@ -217,7 +218,9 @@ pub unsafe extern "C" fn rm_wasm_fit_line_weighted(
 ) -> i32 {
     // SAFETY: the caller guarantees the buffers.
     let (Some(x), Some(y), Some(sy)) =
-        (unsafe { doubles(x, n) }, unsafe { doubles(y, n) }, unsafe { doubles(sy, n) })
+        (unsafe { doubles(x, n) }, unsafe { doubles(y, n) }, unsafe {
+            doubles(sy, n)
+        })
     else {
         return FIT_NULL_POINTER;
     };
@@ -282,7 +285,9 @@ pub unsafe extern "C" fn rm_wasm_fit_polynomial(
 ) -> i32 {
     // SAFETY: the caller guarantees the buffers.
     let (Some(x), Some(y), Some(sy)) =
-        (unsafe { doubles(x, n) }, unsafe { doubles(y, n) }, unsafe { doubles(sy, n) })
+        (unsafe { doubles(x, n) }, unsafe { doubles(y, n) }, unsafe {
+            doubles(sy, n)
+        })
     else {
         return FIT_NULL_POINTER;
     };
@@ -292,7 +297,16 @@ pub unsafe extern "C" fn rm_wasm_fit_polynomial(
     let p = degree + 1;
     let (mut params, mut cov) = (vec![0.0; p], vec![0.0; p * p]);
     let mut work = vec![0.0; fit::work_len_normal(p)];
-    let r = fit::fit_polynomial(x, y, sy, degree, scale != 0, &mut params, &mut cov, &mut work);
+    let r = fit::fit_polynomial(
+        x,
+        y,
+        sy,
+        degree,
+        scale != 0,
+        &mut params,
+        &mut cov,
+        &mut work,
+    );
     // SAFETY: `out` is writable for `p + p * p + 3` doubles.
     unsafe { fit_write(r, &params, &cov, out) }
 }
@@ -313,12 +327,14 @@ pub unsafe extern "C" fn rm_wasm_fit_linear_model(
     out: *mut f64,
 ) -> i32 {
     let Some(len) = n.checked_mul(p) else {
-        return fit_status(&fit::FitError::DimensionMismatch);
+        return fit_status(fit::FitError::DimensionMismatch);
     };
     // SAFETY: the caller guarantees the buffers.
-    let (Some(d), Some(y), Some(sy)) =
-        (unsafe { doubles(design, len) }, unsafe { doubles(y, n) }, unsafe { doubles(sy, n) })
-    else {
+    let (Some(d), Some(y), Some(sy)) = (
+        unsafe { doubles(design, len) },
+        unsafe { doubles(y, n) },
+        unsafe { doubles(sy, n) },
+    ) else {
         return FIT_NULL_POINTER;
     };
     if out.is_null() {
@@ -347,7 +363,7 @@ pub unsafe extern "C" fn rm_wasm_fit_gls(
     out: *mut f64,
 ) -> i32 {
     let (Some(len), Some(nn)) = (n.checked_mul(p), n.checked_mul(n)) else {
-        return fit_status(&fit::FitError::DimensionMismatch);
+        return fit_status(fit::FitError::DimensionMismatch);
     };
     // SAFETY: the caller guarantees the buffers.
     let (Some(d), Some(y), Some(cy)) = (
@@ -386,13 +402,15 @@ pub unsafe extern "C" fn rm_wasm_line_predict(
         return FIT_NULL_POINTER;
     }
     let (Ok(p), Ok(c)) = (<&[f64; 2]>::try_from(p), <&[f64; 4]>::try_from(c)) else {
-        return fit_status(&fit::FitError::DimensionMismatch);
+        return fit_status(fit::FitError::DimensionMismatch);
     };
     let (v, s) = fit::line_predict(p, c, x);
     // SAFETY: `out` is writable for 2 doubles.
     unsafe { out.write(v) };
     // SAFETY: as above, the second slot is in range.
-    unsafe { out.add(1).write(s) };
+    let second = unsafe { out.add(1) };
+    // SAFETY: the slot is writable.
+    unsafe { second.write(s) };
     0
 }
 
