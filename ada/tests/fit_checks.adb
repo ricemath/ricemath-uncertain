@@ -22,10 +22,10 @@ package body Fit_Checks with SPARK_Mode => Off is
      (String, String, Ada.Strings.Hash, "=");
 
    --  The text between the first pair of quotes of S after position From.
-   function Quoted (S : String; From : Positive := 1) return String;
-   function Quoted (S : String; From : Positive := 1) return String is
+   function Quoted (S : String) return String;
+   function Quoted (S : String) return String is
       A : constant Natural :=
-        Ada.Strings.Fixed.Index (S (From .. S'Last), """");
+        Ada.Strings.Fixed.Index (S, """");
    begin
       if A = 0 then
          return "";
@@ -127,7 +127,8 @@ package body Fit_Checks with SPARK_Mode => Off is
             Rest : constant String :=
               (if Pos = 0 then "" else Line (Pos + 3 .. Line'Last));
          begin
-            if Ada.Strings.Fixed.Index (Line, "tolerance_rel") /= 0 then
+            if Ada.Strings.Fixed.Index (Line, """tolerance_rel"": ") /= 0
+            then
                Tolerance :=
                  Long_Float'Value (Rest (Rest'First .. Rest'Last - 1));
             elsif Pos /= 0 and then Line (Line'First + 3) = '"' then
