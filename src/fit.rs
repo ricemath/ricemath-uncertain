@@ -6,7 +6,7 @@
 //! values, so that the correlation goes on into later calculations.
 //!
 //! The core uses `f64` only, no allocation and no standard library: the caller gives the
-//! output slices and the work memory. All arithmetic is plain `f64` (no `libm` call is needed).
+//! output slices and the work memory. Square roots go through `libm`.
 //! The equations come from the least-squares condition, derived in `docs/expansion/fit-with-uncertainties-rs.md`.
 //! Method names: weighted least squares, effective-variance straight-line fit with
 //! uncertainties in both coordinates (the York equations), generalised least squares.
@@ -137,7 +137,7 @@ fn cholesky(a: &mut [f64], n: usize) -> bool {
                 if !(s > 0.0 && s.is_finite()) {
                     return false;
                 }
-                a[i * n + i] = s.sqrt();
+                a[i * n + i] = libm::sqrt(s);
             } else {
                 a[i * n + j] = s / a[j * n + j];
             }
@@ -742,7 +742,7 @@ pub fn fit_gls(
 /// use ricemath_uncertain::fit::line_predict;
 /// let (v, s) = line_predict(&[1.0, 2.0], &[0.04, -0.01, -0.01, 0.01], 1.0);
 /// assert_eq!(v, 3.0);
-/// assert!((s - 0.02_f64.sqrt()).abs() < 1e-12);
+/// assert!((s - 0.03_f64.sqrt()).abs() < 1e-12);
 /// ```
 ///
 /// # See also
@@ -752,7 +752,7 @@ pub fn fit_gls(
 #[must_use]
 pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
     let var = cov[0] + x * (cov[1] + cov[2]) + x * x * cov[3];
-    (params[0] + params[1] * x, var.max(0.0).sqrt())
+    (params[0] + params[1] * x, libm::sqrt(var.max(0.0)))
 }
 
 /// Turns fitted parameters and their covariance matrix into correlated [`Uncertain`](crate::Uncertain) values.
@@ -773,7 +773,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 /// use ricemath_uncertain::fit::fit_parameters;
 /// let v = fit_parameters(&[1.0, 2.0], &[0.04, -0.01, -0.01, 0.01])?;
 /// let at_one = &v[0] + &v[1];
-/// assert!((at_one.std_dev() - 0.02_f64.sqrt()).abs() < 1e-12);
+/// assert!((at_one.std_dev() - 0.03_f64.sqrt()).abs() < 1e-12);
 /// # Ok::<(), ricemath_uncertain::UncertainError>(())
 /// ```
 ///

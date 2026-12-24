@@ -1,7 +1,10 @@
 //! Fits with uncertainties: replay of `tests/fixtures/fit.json` (made by `tools/oracle/gen_fit.py`),
 //! the line with and without uncertainty in x, Monte Carlo agreement, and invalid inputs.
 #![cfg(feature = "alloc")]
-#![expect(clippy::too_many_lines, reason = "long list of invalid inputs and fixture kinds")]
+#![expect(
+    clippy::too_many_lines,
+    reason = "long list of invalid inputs and fixture kinds"
+)]
 use ricemath_uncertain::fit::{
     FitError, fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
     fit_polynomial, line_predict, work_len_gls, work_len_normal,
@@ -179,10 +182,11 @@ impl Rng {
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
-        ((self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 + 0.5) / 9_007_199_254_740_992.0
+        let top = u32::try_from(self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32).unwrap();
+        (f64::from(top) + 0.5) / 4_294_967_296.0
     }
     fn normal(&mut self) -> f64 {
-        (-2.0 * self.unit().ln()).sqrt() * (std::f64::consts::TAU * self.unit()).cos()
+        (-2.0 * self.unit().ln()).sqrt() * (core::f64::consts::TAU * self.unit()).cos()
     }
 }
 
