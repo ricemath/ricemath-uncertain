@@ -4905,3 +4905,36 @@ perl/Makefile.PL syntax OK
 perl/t/00-dist.t syntax OK
 perl/t/12-uncertain.t syntax OK
 perl/t/13-mc.t syntax OK
+perl/t/14-fixed.t syntax OK
+perl/t/20-docs.t syntax OK
+perl/t/21-dist.t syntax OK
+perl/t/22-pod.t syntax OK
+perl/t/lib/Fixture.pm syntax OK
+
+== Perl: perlcritic severity 3 with perl/.perlcriticrc
+perl/examples/example.pl source OK
+perl/lib/Math/RiceMath/Uncertain/Error.pm source OK
+perl/lib/Math/RiceMath/Uncertain/Fixed.pm source OK
+perl/lib/Math/RiceMath/Uncertain/Mc.pm source OK
+perl/lib/Math/RiceMath/Uncertain.pm source OK
+perl/lib/Math/RiceMath/Uncertain/Uncertain.pm source OK
+perl/Makefile.PL source OK
+perl/t/00-dist.t source OK
+perl/t/12-uncertain.t source OK
+perl/t/13-mc.t source OK
+perl/t/14-fixed.t source OK
+perl/t/20-docs.t source OK
+perl/t/21-dist.t source OK
+perl/t/22-pod.t source OK
+perl/t/lib/Fixture.pm source OK
+
+== Perl: perltidy 20260826 -st shows no change
+
+== Perl: tests under prove
+perl/t/00-dist.t ....... ok
+# Replayed 417 rows
+perl/t/12-uncertain.t .. ok
+# Replayed 26 rows, plus uniform and normal stream pins and callback edges
+perl/t/13-mc.t ......... ok
+# Replayed 9084 oracle rows, plus fixed constructor and identity edges
+perl/t/14-fixed.t ...... ok
