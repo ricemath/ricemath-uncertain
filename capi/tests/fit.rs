@@ -1,5 +1,10 @@
 //! Fits through the C boundary: replay of `tests/fixtures/fit.json` with the tolerance of
 //! `tests/fit.rs`, one invalid input per limit, and unchanged outputs after an error.
+#![expect(
+    clippy::too_many_lines,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one table of fit kinds; one SAFETY argument covers each group of C calls"
+)]
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
@@ -121,7 +126,11 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
             }
         };
         assert_eq!(code, RM_UNCERTAIN_OK, "{name}");
-        assert_eq!(stats.dof as u64, case["dof"].as_u64().ok_or("dof")?, "{name}");
+        assert_eq!(
+            stats.dof as u64,
+            case["dof"].as_u64().ok_or("dof")?,
+            "{name}"
+        );
         assert!(rel(&params, &want_p) <= tol, "{name} params");
         assert!(rel(&cov, &want_c) <= tol, "{name} cov");
         assert!(rel(&[stats.chi2], &[want_chi2]) <= tol, "{name} chi2");
@@ -191,7 +200,13 @@ fn predict_and_parameters_work() {
     let (mut value, mut sd) = (0.0, 0.0);
     // SAFETY: arrays have 2 and 4 entries.
     let code = unsafe {
-        rm_uncertain_line_predict(params.as_ptr(), cov.as_ptr(), 3.0, &raw mut value, &raw mut sd)
+        rm_uncertain_line_predict(
+            params.as_ptr(),
+            cov.as_ptr(),
+            3.0,
+            &raw mut value,
+            &raw mut sd,
+        )
     };
     assert_eq!(code, RM_UNCERTAIN_OK);
     assert_eq!(value, 7.0);

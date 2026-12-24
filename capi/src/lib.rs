@@ -895,7 +895,12 @@ pub unsafe extern "C" fn rm_uncertain_fit_parameters(
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
     // SAFETY: the caller meets the documented sizes; each helper checks null and size.
-    let (params, cov) = unsafe { (fit_try!(read_slice(params, p)), fit_try!(read_slice(cov, pp))) };
+    let (params, cov) = unsafe {
+        (
+            fit_try!(read_slice(params, p)),
+            fit_try!(read_slice(cov, pp)),
+        )
+    };
     match guarded(|| fit::fit_parameters(params, cov)) {
         Ok(Ok(values)) => {
             for (i, value) in values.into_iter().enumerate() {
