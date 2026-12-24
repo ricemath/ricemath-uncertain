@@ -294,7 +294,12 @@ pub fn fit_line_weighted(
 }
 
 /// Weighted line with weights `1 / sy^2`: returns `a, b, Stt, xbar, sum of weights`.
-fn wline_core(x: &[f64], y: &[f64], sy: &[f64], s: f64) -> Result<(f64, f64, f64, f64, f64), FitError> {
+fn wline_core(
+    x: &[f64],
+    y: &[f64],
+    sy: &[f64],
+    s: f64,
+) -> Result<(f64, f64, f64, f64, f64), FitError> {
     let (mut sw, mut sx, mut sy_) = (0.0, 0.0, 0.0);
     for i in 0..x.len() {
         let w = 1.0 / (sy[i] * sy[i] + s);
@@ -399,7 +404,10 @@ pub fn fit_line_york(
 
 /// The steps of the York fit with the variance `s` added to every `sy^2`; returns chi squared.
 /// The inputs are checked by the caller.
-#[allow(clippy::too_many_arguments, reason = "the arguments of the public fit plus s")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the arguments of the public fit plus s"
+)]
 pub(crate) fn york_core(
     x: &[f64],
     y: &[f64],

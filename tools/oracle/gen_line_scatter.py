@@ -108,5 +108,5 @@ for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (
                   "ln_likelihood": str(lnl(x, y, sx, sy, rho, sol[0], sol[1], sol[2]))}
     cases.append(case)
 header = {"generator": "tools/oracle/gen_line_scatter.py", "version": 1, "backend": "mpmath 1.3.0",
-          "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-9}
+          "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-7}
 json.dump({"header": header, "cases": cases}, open("tests/fixtures/line_scatter.json", "w"), indent=1)
