@@ -5,6 +5,7 @@ with Ada.Strings.Hash;
 with Ada.Text_IO;
 with AUnit.Assertions;
 with Ricemath_Uncertain.Long_Float_Types;
+with Ricemath_Uncertain.Numbers.Fit;
 
 --  Native floating-point validation cannot be proved in SPARK.
 package body Fit_Checks with SPARK_Mode => Off is
@@ -23,7 +24,8 @@ package body Fit_Checks with SPARK_Mode => Off is
    --  The text between the first pair of quotes of S after position From.
    function Quoted (S : String; From : Positive := 1) return String;
    function Quoted (S : String; From : Positive := 1) return String is
-      A : constant Natural := Ada.Strings.Fixed.Index (S (From .. S'Last), """");
+      A : constant Natural :=
+        Ada.Strings.Fixed.Index (S (From .. S'Last), """");
    begin
       if A = 0 then
          return "";
@@ -66,7 +68,8 @@ package body Fit_Checks with SPARK_Mode => Off is
       for I in 0 .. Want'Length - 1 loop
          Worst :=
            Long_Float'Max
-             (Worst, abs (Got (Got'First + I) - Want (Want'First + I)) / Scale);
+             (Worst,
+              abs (Got (Got'First + I) - Want (Want'First + I)) / Scale);
       end loop;
       return Worst;
    end Rel;
@@ -125,7 +128,8 @@ package body Fit_Checks with SPARK_Mode => Off is
               (if Pos = 0 then "" else Line (Pos + 3 .. Line'Last));
          begin
             if Ada.Strings.Fixed.Index (Line, "tolerance_rel") /= 0 then
-               Tolerance := Long_Float'Value (Rest (Rest'First .. Rest'Last - 1));
+               Tolerance :=
+                 Long_Float'Value (Rest (Rest'First .. Rest'Last - 1));
             elsif Pos /= 0 and then Line (Line'First + 3) = '"' then
                --  A key of a case at three spaces of indent.
                declare
@@ -160,7 +164,8 @@ package body Fit_Checks with SPARK_Mode => Off is
             elsif Active and then Line'Length > 4
               and then Line (Line'First + 4) = '"'
             then
-               Lis (Key (1 .. Key_L)).Append (Long_Float'Value (Quoted (Line)));
+               Lis (Key (1 .. Key_L)).Append
+                 (Long_Float'Value (Quoted (Line)));
             end if;
          end;
       end loop;
@@ -191,7 +196,7 @@ package body Fit_Checks with SPARK_Mode => Off is
           ([1.0, 1.0, 1.0, 0.0, 1.0, 2.0], 2, Y,
            [1.0, 2.0, 0.0, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
    begin
-      --  Given a zero sigma, when fitting, then the error is Invalid_Uncertainty.
+      --  Given invalid input, when fitting, then each error kind is named.
       Assert
         (not Zero_Sigma.Success
          and then Zero_Sigma.Error = F.Invalid_Uncertainty,

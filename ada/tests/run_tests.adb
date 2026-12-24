@@ -34,7 +34,8 @@ procedure Run_Tests is
             Doc_Checks.Every_Function_Has_Section'Access));
       Result.Add_Test
         (Fit_Caller.Create
-           ("fit replay of the reference file", Fit_Checks.Replay_Fixture'Access));
+           ("fit replay of the reference file",
+            Fit_Checks.Replay_Fixture'Access));
       Result.Add_Test
         (Fit_Caller.Create
            ("fit invalid input", Fit_Checks.Invalid_Input'Access));
