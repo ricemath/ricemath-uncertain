@@ -784,7 +784,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 pub fn fit_parameters(
     params: &[f64],
     cov: &[f64],
-) -> Result<Vec<crate::Uncertain>, crate::UncertainError> {
+) -> Result<alloc::vec::Vec<crate::Uncertain>, crate::UncertainError> {
     use alloc::vec::Vec;
     let p = params.len();
     if cov.len() != p * p {
