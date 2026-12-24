@@ -8,7 +8,10 @@ with Ricemath_Uncertain.Long_Float_Types;
 with Ricemath_Uncertain.Numbers.Fit;
 
 --  Native floating-point validation cannot be proved in SPARK.
-package body Fit_Checks with SPARK_Mode => Off is
+
+package body Fit_Checks
+  with SPARK_Mode => Off
+is
    use AUnit.Assertions;
    package N renames Ricemath_Uncertain.Long_Float_Types;
    package F is new N.Fit;
@@ -16,16 +19,24 @@ package body Fit_Checks with SPARK_Mode => Off is
    subtype Real_Array is N.Real_Array;
 
    package Num_Vectors is new Ada.Containers.Vectors (Natural, Long_Float);
-   package Lists is new Ada.Containers.Indefinite_Hashed_Maps
-     (String, Num_Vectors.Vector, Ada.Strings.Hash, "=", Num_Vectors."=");
-   package Texts is new Ada.Containers.Indefinite_Hashed_Maps
-     (String, String, Ada.Strings.Hash, "=");
+   package Lists is new
+     Ada.Containers.Indefinite_Hashed_Maps
+       (String,
+        Num_Vectors.Vector,
+        Ada.Strings.Hash,
+        "=",
+        Num_Vectors."=");
+   package Texts is new
+     Ada.Containers.Indefinite_Hashed_Maps
+       (String,
+        String,
+        Ada.Strings.Hash,
+        "=");
 
    --  The text between the first pair of quotes of S after position From.
    function Quoted (S : String) return String;
    function Quoted (S : String) return String is
-      A : constant Natural :=
-        Ada.Strings.Fixed.Index (S, """");
+      A : constant Natural := Ada.Strings.Fixed.Index (S, """");
    begin
       if A = 0 then
          return "";
@@ -133,8 +144,7 @@ package body Fit_Checks with SPARK_Mode => Off is
             Rest : constant String :=
               (if Pos = 0 then "" else Line (Pos + 3 .. Line'Last));
          begin
-            if Ada.Strings.Fixed.Index (Line, """tolerance_rel"": ") /= 0
-            then
+            if Ada.Strings.Fixed.Index (Line, """tolerance_rel"": ") /= 0 then
                Tolerance :=
                  Long_Float'Value (Rest (Rest'First .. Rest'Last - 1));
             elsif Pos /= 0 and then Line (Line'First + 3) = '"' then
@@ -158,17 +168,17 @@ package body Fit_Checks with SPARK_Mode => Off is
                   else
                      declare
                         V : constant String :=
-                          (if Rest (Rest'Last) = ',' then
-                             Rest (Rest'First .. Rest'Last - 1)
+                          (if Rest (Rest'Last) = ','
+                           then Rest (Rest'First .. Rest'Last - 1)
                            else Rest);
                      begin
                         Tex.Include
-                          (K,
-                           (if V (V'First) = '"' then Quoted (V) else V));
+                          (K, (if V (V'First) = '"' then Quoted (V) else V));
                      end;
                   end if;
                end;
-            elsif Active and then Line'Length > 4
+            elsif Active
+              and then Line'Length > 4
               and then Line (Line'First + 4) = '"'
             then
                Lis (Key (1 .. Key_L)).Append
@@ -187,9 +197,9 @@ package body Fit_Checks with SPARK_Mode => Off is
 
    procedure Invalid_Input (T : in out Test) is
       pragma Unreferenced (T);
-      X  : constant Real_Array := [0.0, 1.0, 2.0];
-      Y  : constant Real_Array := [1.0, 3.0, 5.1];
-      Sy : constant Real_Array := [0.1, 0.1, 0.1];
+      X          : constant Real_Array := [0.0, 1.0, 2.0];
+      Y          : constant Real_Array := [1.0, 3.0, 5.1];
+      Sy         : constant Real_Array := [0.1, 0.1, 0.1];
       Zero_Sigma : constant F.Fit_Result :=
         F.Fit_Line_Weighted (X, Y, [0.1, 0.0, 0.1]);
       Short      : constant F.Fit_Result :=
@@ -200,7 +210,9 @@ package body Fit_Checks with SPARK_Mode => Off is
         F.Fit_Line_York (X, Y, Sy, Sy, [0.0, 1.0, 0.0]);
       Not_Pd     : constant F.Fit_Result :=
         F.Fit_Gls
-          ([1.0, 1.0, 1.0, 0.0, 1.0, 2.0], 2, Y,
+          ([1.0, 1.0, 1.0, 0.0, 1.0, 2.0],
+           2,
+           Y,
            [1.0, 2.0, 0.0, 2.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
    begin
       --  Given invalid input, when fitting, then each error kind is named.
