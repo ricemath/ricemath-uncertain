@@ -503,7 +503,7 @@ pub fn line_scatter_at_chi2(
     }
     let (mut lo, mut hi) = (0.0_f64, rss / target_chi2);
     for _ in 0..200 {
-        if hi - lo <= 1e-15 * hi {
+        if hi - lo <= 1e-15 * hi { // exact-ok: stop tolerance of the bisection, relative width
             break;
         }
         let mid = f64::midpoint(lo, hi);
@@ -660,7 +660,7 @@ pub fn fit_line_scatter_ml(
                 step[i] += inv[i][j] * g[j];
             }
         }
-        let small = (0..k).all(|i| step[i].abs() <= 1e-9 * sqrt(inv[i][i].abs()));
+        let small = (0..k).all(|i| step[i].abs() <= 1e-9 * sqrt(inv[i][i].abs())); // exact-ok: convergence tolerance of the Newton steps
         let mut t = 1.0;
         let mut moved = false;
         for _ in 0..60 {
