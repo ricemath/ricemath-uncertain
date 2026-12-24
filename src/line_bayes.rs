@@ -55,7 +55,7 @@ pub struct LineBayesOptions {
     pub samples: usize,
     /// Each `thin`-th sweep is kept (1 or more).
     pub thin: usize,
-    /// Seed of the generator (xoshiro256** with SplitMix64 seeding).
+    /// Seed of the generator (`xoshiro256**` with `SplitMix64` seeding).
     pub seed: u64,
 }
 
@@ -276,8 +276,14 @@ fn validate(
 /// # See also
 /// - [`fit_line_scatter_ml`](crate::line_scatter::fit_line_scatter_ml): maximum likelihood without limits.
 /// - [`line_bayes_work_len`]: the work length.
-#[expect(clippy::too_many_lines, reason = "one function for the sweep")]
-#[expect(clippy::too_many_arguments, reason = "the caller gives all memory")]
+#[expect(
+    clippy::too_many_lines,
+    clippy::cognitive_complexity,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::needless_range_loop,
+    reason = "one function for the sweep; labels and counts are small whole numbers kept as f64"
+)]
 pub fn fit_line_bayes(
     data: &LineBayesData<'_>,
     options: &LineBayesOptions,
@@ -311,11 +317,11 @@ pub fn fit_line_bayes(
     let mx = x.iter().sum::<f64>() / nf;
     let my = yv.iter().sum::<f64>() / nf;
     let sxx0: f64 = x.iter().map(|v| (v - mx) * (v - mx)).sum();
-    let sxy0: f64 = x.iter().zip(yv.iter()).map(|(a, b)| (a - mx) * (b - my)).sum();
-    if !(sxx0 > 0.0) {
+    let cxy0: f64 = x.iter().zip(yv.iter()).map(|(a, b)| (a - mx) * (b - my)).sum();
+    if sxx0 <= 0.0 || sxx0.is_nan() {
         return Err(FitError::Singular);
     }
-    let mut beta = sxy0 / sxx0;
+    let mut beta = cxy0 / sxx0;
     let mut alpha = my - beta * mx;
     let rss: f64 = x
         .iter()
@@ -326,7 +332,7 @@ pub fn fit_line_bayes(
     if sigma2 <= 0.0 {
         sigma2 = sy.iter().map(|s| s * s).sum::<f64>() / nf;
     }
-    if !(sigma2 > 0.0) {
+    if sigma2 <= 0.0 || sigma2.is_nan() {
         return Err(FitError::Singular);
     }
     let v0 = sxx0 / nf;
@@ -416,7 +422,7 @@ pub fn fit_line_bayes(
         let mxi = xi.iter().sum::<f64>() / nf;
         let meta = eta.iter().sum::<f64>() / nf;
         let sxx: f64 = xi.iter().map(|v| (v - mxi) * (v - mxi)).sum();
-        if !(sxx > 0.0) {
+        if sxx <= 0.0 || sxx.is_nan() {
             return Err(FitError::Singular);
         }
         let sxe: f64 = xi.iter().zip(eta.iter()).map(|(a, b)| (a - mxi) * (b - meta)).sum();

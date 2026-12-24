@@ -1,6 +1,6 @@
 //! The private generator shared by `monte_carlo` and the Bayesian line fit.
 //!
-//! xoshiro256** seeded by SplitMix64, with Box-Muller normals (a spare value is kept).
+//! `xoshiro256**` seeded by `SplitMix64`, with Box-Muller normals (a spare value is kept).
 
 /// Correctly rounded `u64` to `f64`, the same bits as an `as` cast: the high half is exact
 /// and the final addition is the only rounding.
