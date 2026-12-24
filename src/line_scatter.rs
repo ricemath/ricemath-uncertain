@@ -75,7 +75,7 @@ pub struct LineScatterMlFit {
     pub ln_likelihood: f64,
 }
 
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "the five data slices plus one more"
 )]
@@ -116,6 +116,10 @@ fn check(
     }
 }
 
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "a slice length is far below 2^53"
+)]
 fn count(n: usize) -> f64 {
     // A slice length is far below 2^53, so the conversion is exact.
     n as f64
@@ -137,7 +141,7 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
     if d * g < 0.0 {
         2.0 * g / (root - g * d)
     } else {
-        (d + g * root) / 2.0
+        f64::midpoint(d, g * root)
     }
 }
 
@@ -168,7 +172,7 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
 /// assert!((p[1] - 2.0).abs() < 0.1);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "the five data slices, the line and two outputs"
 )]
@@ -196,7 +200,10 @@ pub fn fit_line_bces(
     }
     let need1 = !matches!(line, BcesLine::XOnY);
     let need2 = !matches!(line, BcesLine::YOnX);
-    if (need1 && !(s11 > 0.0)) || (need2 && !(s22 > 0.0)) || (need2 && s12 == 0.0) {
+    if (need1 && (s11.is_nan() || s11 <= 0.0))
+        || (need2 && (s22.is_nan() || s22 <= 0.0))
+        || (need2 && s12 == 0.0)
+    {
         return Err(FitError::Singular);
     }
     let (b1, b2) = (
@@ -336,7 +343,12 @@ fn ln_like(x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, p:
 /// Natural logarithm of the likelihood `-(1/2) sum (ln(2 pi V_i) + r_i^2 / V_i)`.
 ///
 /// Derived: `r_i` is normal with the variance `V_i` for a flat distribution of the true `x`.
-/// Same arguments and errors as [`line_chi2`]. Dimensionless; it depends on the unit of `y`
+/// Same arguments as [`line_chi2`].
+///
+/// # Errors
+/// As [`line_chi2`].
+///
+/// Notes:  Dimensionless; it depends on the unit of `y`
 /// through `ln V_i`.
 ///
 /// # Examples
@@ -394,7 +406,7 @@ pub fn line_ln_likelihood(
 /// assert!(fit.intrinsic_sd > 0.0 && (fit.chi2 - 3.0).abs() < 1e-6);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
-#[allow(
+#[expect(
     clippy::too_many_arguments,
     reason = "the five data slices, the target and two outputs"
 )]
@@ -430,7 +442,7 @@ pub fn line_scatter_at_chi2(
         sxx += (x[i] - xm) * (x[i] - xm);
         sxy += (x[i] - xm) * (y[i] - ym);
     }
-    if !(sxx > 0.0) {
+    if sxx.is_nan() || sxx <= 0.0 {
         return Err(FitError::Singular);
     }
     let bo = sxy / sxx;
@@ -444,7 +456,7 @@ pub fn line_scatter_at_chi2(
         if hi - lo <= 1e-15 * hi {
             break;
         }
-        let mid = 0.5 * (lo + hi);
+        let mid = f64::midpoint(lo, hi);
         let m = york_core(x, y, sx, sy, rho, mid, params, cov)?;
         if m <= target_chi2 {
             hi = mid;
@@ -528,6 +540,7 @@ fn invert(m: &Mat, k: usize) -> Option<Mat> {
 /// assert!(fit.intrinsic_sd > 0.1 && (p[1] - 1.0).abs() < 0.2);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+#[expect(clippy::too_many_lines, reason = "one scoring loop")]
 pub fn fit_line_scatter_ml(
     x: &[f64],
     y: &[f64],
