@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 libm = "0.2"
+ricemath-uncertain = { path = ".." }
 ricemath-uncertain-capi = { path = "../capi" }
 
 [dev-dependencies]
