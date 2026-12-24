@@ -49,15 +49,11 @@ is
    is (A (A'First + I));
 
    function Done
-     (Params, Cov : Real_Array;
-      Chi2        : Real;
-      N, P        : Natural;
-      Scale       : Boolean) return Fit_Result;
+     (Params, Cov : Real_Array; Chi2 : Real; N, P : Natural; Scale : Boolean)
+      return Fit_Result;
    function Done
-     (Params, Cov : Real_Array;
-      Chi2        : Real;
-      N, P        : Natural;
-      Scale       : Boolean) return Fit_Result
+     (Params, Cov : Real_Array; Chi2 : Real; N, P : Natural; Scale : Boolean)
+      return Fit_Result
    is
       Dof    : constant Natural := N - P;
       Factor : Real := 1.0;
@@ -79,11 +75,11 @@ is
         (Success => True,
          P       => P,
          Cov_Len => P * P,
-         Params => [for K in 1 .. P => At_I (Params, K - 1)],
-         Cov    => Out_C,
-         Chi2   => Chi2,
-         Dof    => Dof,
-         Scale  => Factor);
+         Params  => [for K in 1 .. P => At_I (Params, K - 1)],
+         Cov     => Out_C,
+         Chi2    => Chi2,
+         Dof     => Dof,
+         Scale   => Factor);
    end Done;
 
    --  Lower Cholesky factor in place (zero-based, n by n).
@@ -275,8 +271,8 @@ is
    end York_Check;
 
    function Fit_Line_York
-     (X, Y, Sx, Sy, Rho     : Real_Array;
-      Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result
+     (X, Y, Sx, Sy, Rho : Real_Array; Scale_By_Reduced_Chi2 : Boolean := False)
+      return Fit_Result
    is
       Check : constant Fit_Result := York_Check (X, Y, Sx, Sy, Rho);
       N     : constant Natural := X'Length;
@@ -284,7 +280,8 @@ is
       function R_Of (I : Natural) return Real
       is (if Rho'Length = 0 then 0.0 else At_I (Rho, I));
       function V_Of (I : Natural; B : Real) return Real
-      is (At_I (Sy, I) * At_I (Sy, I)
+      is (At_I (Sy, I)
+          * At_I (Sy, I)
           + B * B * At_I (Sx, I) * At_I (Sx, I)
           - 2.0 * B * R_Of (I) * At_I (Sx, I) * At_I (Sy, I));
 
@@ -315,7 +312,10 @@ is
             U := At_I (X, I) - Xbar;
             V := At_I (Y, I) - Ybar;
             Res := V - B * U;
-            C := B * At_I (Sx, I) * At_I (Sx, I)
+            C :=
+              B
+              * At_I (Sx, I)
+              * At_I (Sx, I)
               - R_Of (I) * At_I (Sx, I) * At_I (Sy, I);
             Beta := U + W * Res * C;
             Num := Num + W * Beta * V;
@@ -396,13 +396,13 @@ is
       Degree                : Natural;
       Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result
    is
-      N      : constant Natural := X'Length;
-      P      : constant Natural := Degree + 1;
-      A      : Real_Array (0 .. P * P - 1) := [others => 0.0];
-      Params : Real_Array (0 .. P - 1) := [others => 0.0];
-      Cov    : Real_Array (0 .. P * P - 1) := [others => 0.0];
-      Ok     : Boolean;
-      Chi2   : Real := 0.0;
+      N       : constant Natural := X'Length;
+      P       : constant Natural := Degree + 1;
+      A       : Real_Array (0 .. P * P - 1) := [others => 0.0];
+      Params  : Real_Array (0 .. P - 1) := [others => 0.0];
+      Cov     : Real_Array (0 .. P * P - 1) := [others => 0.0];
+      Ok      : Boolean;
+      Chi2    : Real := 0.0;
       W, F, R : Real;
    begin
       if Y'Length /= N or else Sy'Length /= N then
@@ -444,12 +444,12 @@ is
       Y, Sy                 : Real_Array;
       Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result
    is
-      N      : constant Natural := Y'Length;
-      A      : Real_Array (0 .. P * P - 1) := [others => 0.0];
-      Params : Real_Array (0 .. P - 1) := [others => 0.0];
-      Cov    : Real_Array (0 .. P * P - 1) := [others => 0.0];
-      Ok     : Boolean;
-      Chi2   : Real := 0.0;
+      N       : constant Natural := Y'Length;
+      A       : Real_Array (0 .. P * P - 1) := [others => 0.0];
+      Params  : Real_Array (0 .. P - 1) := [others => 0.0];
+      Cov     : Real_Array (0 .. P * P - 1) := [others => 0.0];
+      Ok      : Boolean;
+      Chi2    : Real := 0.0;
       W, F, R : Real;
    begin
       if Sy'Length /= N or else Design'Length /= N * P then
@@ -494,15 +494,15 @@ is
       Y, Cov_Y              : Real_Array;
       Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result
    is
-      N      : constant Natural := Y'Length;
-      L      : Real_Array (0 .. N * N - 1) := [others => 0.0];
-      Z      : Real_Array (0 .. N * P - 1) := [others => 0.0];
-      Zy     : Real_Array (0 .. N - 1) := [others => 0.0];
-      A      : Real_Array (0 .. P * P - 1) := [others => 0.0];
-      Params : Real_Array (0 .. P - 1) := [others => 0.0];
-      Cov    : Real_Array (0 .. P * P - 1) := [others => 0.0];
-      Ok     : Boolean;
-      Chi2   : Real := 0.0;
+      N          : constant Natural := Y'Length;
+      L          : Real_Array (0 .. N * N - 1) := [others => 0.0];
+      Z          : Real_Array (0 .. N * P - 1) := [others => 0.0];
+      Zy         : Real_Array (0 .. N - 1) := [others => 0.0];
+      A          : Real_Array (0 .. P * P - 1) := [others => 0.0];
+      Params     : Real_Array (0 .. P - 1) := [others => 0.0];
+      Cov        : Real_Array (0 .. P * P - 1) := [others => 0.0];
+      Ok         : Boolean;
+      Chi2       : Real := 0.0;
       S, T, F, R : Real;
    begin
       if Cov_Y'Length /= N * N or else Design'Length /= N * P then
@@ -559,8 +559,7 @@ is
       return Done (Params, Cov, Chi2, N, P, Scale_By_Reduced_Chi2);
    end Fit_Gls;
 
-   function Line_Predict
-     (Params, Cov : Real_Array; X : Real) return Prediction
+   function Line_Predict (Params, Cov : Real_Array; X : Real) return Prediction
    is
       Var : constant Real :=
         At_I (Cov, 0)

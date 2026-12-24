@@ -39,8 +39,8 @@ package Ricemath_Uncertain.Numbers.Fit with SPARK_Mode => Off is
    --  Line with standard deviations in x and y; Rho is the correlation
    --  of the errors per point (empty array means zero).
    function Fit_Line_York
-     (X, Y, Sx, Sy, Rho     : Real_Array;
-      Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result;
+     (X, Y, Sx, Sy, Rho : Real_Array; Scale_By_Reduced_Chi2 : Boolean := False)
+      return Fit_Result;
    --  Polynomial of the given degree; Params run from the constant term.
    function Fit_Polynomial
      (X, Y, Sy              : Real_Array;
