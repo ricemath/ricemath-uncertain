@@ -277,7 +277,7 @@ pub fn fit_line_weighted(
     all_finite(x)?;
     all_finite(y)?;
     sy.iter().try_for_each(|&s| positive(s))?;
-    let (a, b, stt, xbar, sw) = wline_core(x, y, sy)?;
+    let (a, b, stt, xbar, sw) = wline_core(x, y, sy, 0.0)?;
     let mut chi2 = 0.0;
     for i in 0..n {
         let r = (y[i] - a - b * x[i]) / sy[i];
@@ -294,10 +294,10 @@ pub fn fit_line_weighted(
 }
 
 /// Weighted line with weights `1 / sy^2`: returns `a, b, Stt, xbar, sum of weights`.
-fn wline_core(x: &[f64], y: &[f64], sy: &[f64]) -> Result<(f64, f64, f64, f64, f64), FitError> {
+fn wline_core(x: &[f64], y: &[f64], sy: &[f64], s: f64) -> Result<(f64, f64, f64, f64, f64), FitError> {
     let (mut sw, mut sx, mut sy_) = (0.0, 0.0, 0.0);
     for i in 0..x.len() {
-        let w = 1.0 / (sy[i] * sy[i]);
+        let w = 1.0 / (sy[i] * sy[i] + s);
         sw += w;
         sx += w * x[i];
         sy_ += w * y[i];
@@ -305,7 +305,7 @@ fn wline_core(x: &[f64], y: &[f64], sy: &[f64]) -> Result<(f64, f64, f64, f64, f
     let (xbar, ybar) = (sx / sw, sy_ / sw);
     let (mut stt, mut sty) = (0.0, 0.0);
     for i in 0..x.len() {
-        let w = 1.0 / (sy[i] * sy[i]);
+        let w = 1.0 / (sy[i] * sy[i] + s);
         let t = x[i] - xbar;
         stt += w * t * t;
         sty += w * t * (y[i] - ybar);
@@ -393,12 +393,29 @@ pub fn fit_line_york(
     cov: &mut [f64; 4],
 ) -> Result<FitStats, FitError> {
     york_check(x, y, sx, sy, rho)?;
+    let chi2 = york_core(x, y, sx, sy, rho, 0.0, params, cov)?;
+    finish(chi2, x.len(), 2, scale_by_reduced_chi2, cov)
+}
+
+/// The steps of the York fit with the variance `s` added to every `sy^2`; returns chi squared.
+/// The inputs are checked by the caller.
+#[allow(clippy::too_many_arguments, reason = "the arguments of the public fit plus s")]
+pub(crate) fn york_core(
+    x: &[f64],
+    y: &[f64],
+    sx: &[f64],
+    sy: &[f64],
+    rho: Option<&[f64]>,
+    s: f64,
+    params: &mut [f64; 2],
+    cov: &mut [f64; 4],
+) -> Result<f64, FitError> {
     let n = x.len();
     let r_of = |i: usize| rho.map_or(0.0, |r| r[i]);
     // Start from the line that ignores the uncertainty in x.
-    let (_, mut b, ..) = wline_core(x, y, sy)?;
+    let (_, mut b, ..) = wline_core(x, y, sy, s)?;
     let v_of = |i: usize, b: f64| {
-        sy[i] * sy[i] + b * b * sx[i] * sx[i] - 2.0 * b * r_of(i) * sx[i] * sy[i]
+        sy[i] * sy[i] + s + b * b * sx[i] * sx[i] - 2.0 * b * r_of(i) * sx[i] * sy[i]
     };
     // Weighted means of x and y for the weights at slope `b`.
     let means = |b: f64| {
@@ -466,7 +483,7 @@ pub fn fit_line_york(
         -2.0 * hab / det,
         2.0 * haa / det,
     ];
-    finish(chi2, n, 2, scale_by_reduced_chi2, cov)
+    Ok(chi2)
 }
 
 /// Fits a polynomial `y = c0 + c1 x + ... + cd x^d` with uncertainty in `y` only.

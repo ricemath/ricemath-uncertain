@@ -49,3 +49,6 @@ pub use batch::{
 
 /// Least-squares fits of data with uncertainties (not re-exported at the crate root).
 pub mod fit;
+
+/// Straight-line fits with intrinsic scatter in y (BCES, chi squared, likelihood).
+pub mod line_scatter;
