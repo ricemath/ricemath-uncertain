@@ -1380,12 +1380,6 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It adds the sizes of the four scratch tables.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
 
 ### fit_line_bces
 
@@ -1460,3 +1454,11 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Result:** `LineScatterMlFit` with `intrinsic_sd`, `intrinsic_variance`, `intrinsic_variance_sd` (`None` at 0) and `ln_likelihood`.
 
 **It fails when:** Fewer than 4 points, the input errors of `fit_line_york`, no settling in 200 steps (`NoConvergence`), or a singular information matrix (`Singular`).
+
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
