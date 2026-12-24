@@ -4738,3 +4738,99 @@ checks: 104, failures: 0.
 
 == Ada: missing-tool and Rust-source regression tests
 TAP version 13
+# Subtest: Given no gprbuild, when Ada steps run, then all skip and finish green
+ok 1 - Given no gprbuild, when Ada steps run, then all skip and finish green
+  ---
+  duration_ms: 21.590721
+  type: 'test'
+  ...
+# Subtest: Given Rust error text, when Ada cases are read, then each is covered
+ok 2 - Given Rust error text, when Ada cases are read, then each is covered
+  ---
+  duration_ms: 24.553128
+  type: 'test'
+  ...
+# Subtest: Given both oracle routes and Go points, when Ada helpers run, then tolerances hold
+ok 3 - Given both oracle routes and Go points, when Ada helpers run, then tolerances hold
+  ---
+  duration_ms: 19336.186466
+  type: 'test'
+  ...
+# Subtest: Given each fixture, when read, then its row count matches Go
+ok 4 - Given each fixture, when read, then its row count matches Go
+  ---
+  duration_ms: 25.451683
+  type: 'test'
+  ...
+# Subtest: Given a malformed row, when read, then the error names its line
+ok 5 - Given a malformed row, when read, then the error names its line
+  ---
+  duration_ms: 2.36225
+  type: 'test'
+  ...
+# Subtest: Given replay values, when compared, then zero and nonfinite rules hold
+ok 6 - Given replay values, when compared, then zero and nonfinite rules hold
+  ---
+  duration_ms: 8.843272
+  type: 'test'
+  ...
+# Subtest: Given math fixtures and Rust tests, when Ada evaluates both types, then results pass
+ok 7 - Given math fixtures and Rust tests, when Ada evaluates both types, then results pass
+  ---
+  duration_ms: 7713.309658
+  type: 'test'
+  ...
+# 2494 rows per route in f64; 2362 in f32 scope
+# Subtest: Given arithmetic and math oracle rows, when Ada propagates both real types, then values and deviations pass
+ok 8 - Given arithmetic and math oracle rows, when Ada propagates both real types, then values and deviations pass
+  ---
+  duration_ms: 4833.12455
+  type: 'test'
+  ...
+# 54551 fixture evaluations
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32115.751503
+
+== Ada: strict compiler checks
+
+== Ada: gnatformat --check
+
+== Ada: gnatcheck
+SKIPPED: gnatcheck
+
+== Ada: gnatprove level 2, silver (absence of run-time errors)
+Phase 1 of 3: generation of data representation information ...
+Phase 2 of 3: generation of Global contracts ...
+Phase 3 of 3: flow analysis and proof ...
+Success: all checks proved (26 checks).
+Summary logged in /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/ada/obj/gnatprove/gnatprove.out
+
+== Ada: AUnit tests
+gprbuild: "run_tests" up to date
+gprbuild: "scalar_probe" up to date
+gprbuild: "value_probe" up to date
+gprbuild: "basic" up to date
+
+OK version and both real types
+OK Rust error text
+OK propagation and Monte Carlo
+OK Ada page example
+OK Ada page functions
+
+Total Tests Run:   5
+Successful Tests:  5
+Failed Assertions: 0
+Unexpected Errors: 0
+
+== Python: ruff check and ruff format --check (python/)
+All checks passed!
+35 files already formatted
+
+== Python: package tests under pytest (ctypes over the C library)
