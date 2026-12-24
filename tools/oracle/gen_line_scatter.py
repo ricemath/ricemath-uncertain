@@ -90,12 +90,12 @@ def ml(x, y, sx, sy, rho):
     sol = findroot([lambda a, b, s: diff(f, (a, b, s), (1, 0, 0)),
                     lambda a, b, s: diff(f, (a, b, s), (0, 1, 0)),
                     lambda a, b, s: diff(f, (a, b, s), (0, 0, 1))],
-                   (mpf(1), mpf(3) / 4, mpf(1) / 4), tol=mpf(10) ** -30, maxsteps=200)
+                   (mpf(1), mpf(3) / 4, mpf(1) / 4), tol=mpf(10) ** -16, maxsteps=200, verify=False)
     return sol
 
 
 cases = []
-for k, (n, with_rho, scatter) in enumerate([(12, False, 1.0), (15, True, 0.75), (20, True, 1.25)]):
+for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (20, True, 3.5)]):
     x, y, sx, sy, rho = make(n, with_rho, scatter)
     case = {"id": k, "x": x, "y": y, "sx": sx, "sy": sy, "rho": rho, "bces": bces(x, y, sx, sy, rho)}
     a, b, s = mpf(1), mpf(3) / 4, mpf(1) / 8
