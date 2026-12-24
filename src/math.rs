@@ -42,7 +42,6 @@ impl Kernels for f32 {}
 
 use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
-pub(crate) use libm::exp;
 #[cfg(feature = "alloc")]
 pub(crate) use libm::hypot;
 pub(crate) use libm::log;
@@ -368,6 +367,12 @@ pub(crate) fn d_gamma<T: Float>(x: T) -> (T, T) {
         },
     )
 }
+
+/// Natural exponential for the Bayesian line fit (the only `libm` call it needs here).
+pub(crate) fn exp_f64(x: f64) -> f64 {
+    libm::exp(x)
+}
+
 
 /// Box-Muller transform: two independent standard normals from two uniforms in (0, 1].
 pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {

@@ -24,7 +24,7 @@
 )]
 
 use crate::fit::FitError;
-use crate::math::{exp, log, sqrt};
+use crate::math::{exp_f64 as exp, log, sqrt};
 use crate::rng::Rng;
 
 /// The data of a Bayesian line fit; all slices have the same length.
