@@ -13,7 +13,7 @@ from pathlib import Path
 
 import mpmath
 
-mpmath.mp.dps = 50
+mpmath.mp.prec = 170  # about 50 decimal digits
 VERSION = "1"
 OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "fit.json"
 
