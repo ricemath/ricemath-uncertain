@@ -16,6 +16,7 @@ import json
 import math
 import random
 from fractions import Fraction
+from operator import itemgetter
 
 rng0 = random.Random(20261224)
 M64 = (1 << 64) - 1
@@ -92,76 +93,130 @@ class Gen:
                 return -v
 
 
-def sweeps(x, y, sx, sy, rho, ul, K, seed, nsweep):
-    n = len(x)
-    g = Gen(seed)
-    mx = sum(x) / n
-    sxx0 = sum((a - mx) ** 2 for a in x)
-    my = sum(y) / n
-    beta = sum((x[i] - mx) * (y[i] - my) for i in range(n)) / sxx0
-    alpha = my - beta * mx
-    s2 = sum((y[i] - alpha - beta * x[i]) ** 2 for i in range(n)) / (n - 2)
-    xi = list(x); eta = list(y); yv = list(y)
-    lab = [i % K for i in range(n)]
-    pi = [1.0 / K] * K; mu = [mx] * K; tau2 = [sxx0 / n] * K
-    mu0 = mx; u2 = sxx0 / n; w2 = sxx0 / n
-    out = []
-    for _ in range(nsweep):
-        for i in range(n):
-            if ul[i]:
-                yv[i] = eta[i] + sy[i] * g.trunc((y[i] - eta[i]) / sy[i])
-        for i in range(n):
+class Sampler:
+    def __init__(self, x, y, sx, sy, rho, ul, K, seed):
+        n = len(x)
+        self.x, self.y, self.sx, self.sy, self.rho, self.ul = x, y, sx, sy, rho, ul
+        self.n, self.K, self.g = n, K, Gen(seed)
+        mx = sum(x) / n
+        sxx0 = sum((a - mx) ** 2 for a in x)
+        my = sum(y) / n
+        self.beta = sum((x[i] - mx) * (y[i] - my) for i in range(n)) / sxx0
+        self.alpha = my - self.beta * mx
+        self.s2 = sum((y[i] - self.alpha - self.beta * x[i]) ** 2 for i in range(n)) / (n - 2)
+        self.xi = list(x)
+        self.eta = list(y)
+        self.yv = list(y)
+        self.lab = [i % K for i in range(n)]
+        self.pi = [1.0 / K] * K
+        self.mu = [mx] * K
+        self.tau2 = [sxx0 / n] * K
+        self.mu0 = mx
+        self.u2 = sxx0 / n
+        self.w2 = sxx0 / n
+
+    def step_limits(self):
+        for i in range(self.n):
+            if self.ul[i]:
+                self.yv[i] = self.eta[i] + self.sy[i] * self.g.trunc(
+                    (self.y[i] - self.eta[i]) / self.sy[i])
+
+    def step_xi(self):
+        x, sx, sy, rho, eta, yv = self.x, self.sx, self.sy, self.rho, self.eta, self.yv
+        for i in range(self.n):
             if sx[i] == 0:
-                xi[i] = x[i]; continue
-            k = lab[i]; sxy = rho[i] * sx[i] * sy[i]; om = 1 - rho[i] ** 2
-            px = 1 / (sx[i] ** 2 * om)
+                self.xi[i] = x[i]
+                continue
+            k = self.lab[i]
+            sxy = rho[i] * sx[i] * sy[i]
+            px = 1 / (sx[i] ** 2 * (1 - rho[i] ** 2))
             xh = x[i] + sxy / sy[i] ** 2 * (eta[i] - yv[i]) if sy[i] > 0 else x[i]
-            S = 1 / (px + beta ** 2 / s2 + 1 / tau2[k])
-            m = S * (xh * px + beta * (eta[i] - alpha) / s2 + mu[k] / tau2[k])
-            xi[i] = m + math.sqrt(S) * g.norm()
-        for i in range(n):
+            S = 1 / (px + self.beta ** 2 / self.s2 + 1 / self.tau2[k])
+            m = S * (xh * px + self.beta * (eta[i] - self.alpha) / self.s2
+                     + self.mu[k] / self.tau2[k])
+            self.xi[i] = m + math.sqrt(S) * self.g.norm()
+
+    def step_eta(self):
+        x, sx, sy, rho, xi, yv = self.x, self.sx, self.sy, self.rho, self.xi, self.yv
+        for i in range(self.n):
             if sy[i] == 0:
-                eta[i] = yv[i]; continue
-            sxy = rho[i] * sx[i] * sy[i]; om = 1 - rho[i] ** 2
-            py = 1 / (sy[i] ** 2 * om)
+                self.eta[i] = yv[i]
+                continue
+            sxy = rho[i] * sx[i] * sy[i]
+            py = 1 / (sy[i] ** 2 * (1 - rho[i] ** 2))
             sh = sxy * (xi[i] - x[i]) / sx[i] ** 2 if sx[i] > 0 else 0.0
-            E = 1 / (py + 1 / s2)
-            m = E * ((yv[i] + sh) * py + (alpha + beta * xi[i]) / s2)
-            eta[i] = m + math.sqrt(E) * g.norm()
-        for i in range(n):
-            lw = [math.log(pi[k]) - 0.5 * math.log(tau2[k]) - 0.5 * (xi[i] - mu[k]) ** 2 / tau2[k] for k in range(K)]
-            b = max(lw); w = [math.exp(l - b) for l in lw]; t = sum(w)
-            u = g.uni(); c = 0.0; pick = K - 1
+            E = 1 / (py + 1 / self.s2)
+            m = E * ((yv[i] + sh) * py + (self.alpha + self.beta * xi[i]) / self.s2)
+            self.eta[i] = m + math.sqrt(E) * self.g.norm()
+
+    def step_labels(self):
+        K, xi = self.K, self.xi
+        for i in range(self.n):
+            lw = [math.log(self.pi[k]) - 0.5 * math.log(self.tau2[k])
+                  - 0.5 * (xi[i] - self.mu[k]) ** 2 / self.tau2[k] for k in range(K)]
+            b = max(lw)
+            w = [math.exp(v - b) for v in lw]
+            t = sum(w)
+            u = self.g.uni()
+            c = 0.0
+            pick = K - 1
             for k in range(K):
                 c += w[k] / t
                 if c >= u:
-                    pick = k; break
-            lab[i] = pick
-        mxi = sum(xi) / n; me = sum(eta) / n
+                    pick = k
+                    break
+            self.lab[i] = pick
+
+    def step_line(self):
+        n, xi, eta, g = self.n, self.xi, self.eta, self.g
+        mxi = sum(xi) / n
+        me = sum(eta) / n
         sxx = sum((a - mxi) ** 2 for a in xi)
         sxe = sum((xi[i] - mxi) * (eta[i] - me) for i in range(n))
-        beta = sxe / sxx + math.sqrt(s2 / sxx) * g.norm()
-        alpha = me + math.sqrt(s2 / n) * g.norm() - beta * mxi
-        r = sum((eta[i] - alpha - beta * xi[i]) ** 2 for i in range(n))
-        s2 = r / g.chi2(n - 2)
-        nk = [0] * K; sk = [0.0] * K
-        for i in range(n):
-            nk[lab[i]] += 1; sk[lab[i]] += xi[i]
+        self.beta = sxe / sxx + math.sqrt(self.s2 / sxx) * g.norm()
+        self.alpha = me + math.sqrt(self.s2 / n) * g.norm() - self.beta * mxi
+        r = sum((eta[i] - self.alpha - self.beta * xi[i]) ** 2 for i in range(n))
+        self.s2 = r / g.chi2(n - 2)
+
+    def step_mixture(self):
+        K, g, xi, lab = self.K, self.g, self.xi, self.lab
+        nk = [0] * K
+        sk = [0.0] * K
+        for i in range(self.n):
+            nk[lab[i]] += 1
+            sk[lab[i]] += xi[i]
         gs = [g.gam(nk[k] + 1) for k in range(K)]
-        pi = [v / sum(gs) for v in gs]
+        self.pi = [v / sum(gs) for v in gs]
         for k in range(K):
-            sm = 1 / (1 / u2 + nk[k] / tau2[k])
-            mu[k] = sm * (mu0 / u2 + sk[k] / tau2[k]) + math.sqrt(sm) * g.norm()
+            sm = 1 / (1 / self.u2 + nk[k] / self.tau2[k])
+            self.mu[k] = (sm * (self.mu0 / self.u2 + sk[k] / self.tau2[k])
+                          + math.sqrt(sm) * g.norm())
         ss = [0.0] * K
-        for i in range(n):
-            ss[lab[i]] += (xi[i] - mu[lab[i]]) ** 2
+        for i in range(self.n):
+            ss[lab[i]] += (xi[i] - self.mu[lab[i]]) ** 2
         for k in range(K):
-            tau2[k] = (w2 + ss[k]) / g.chi2(nk[k] + 1)
-        mu0 = sum(mu) / K + math.sqrt(u2 / K) * g.norm()
-        u2 = (w2 + sum((m - mu0) ** 2 for m in mu)) / g.chi2(K + 1)
-        w2 = g.chi2(K + 3) / (1 / u2 + sum(1 / t for t in tau2))
-        out.append([alpha, beta, s2])
-    return out
+            self.tau2[k] = (self.w2 + ss[k]) / g.chi2(nk[k] + 1)
+
+    def step_hyper(self):
+        K, g = self.K, self.g
+        self.mu0 = sum(self.mu) / K + math.sqrt(self.u2 / K) * g.norm()
+        self.u2 = (self.w2 + sum((m - self.mu0) ** 2 for m in self.mu)) / g.chi2(K + 1)
+        self.w2 = g.chi2(K + 3) / (1 / self.u2 + sum(1 / t for t in self.tau2))
+
+    def sweep(self):
+        self.step_limits()
+        self.step_xi()
+        self.step_eta()
+        self.step_labels()
+        self.step_line()
+        self.step_mixture()
+        self.step_hyper()
+        return [self.alpha, self.beta, self.s2]
+
+
+def sweeps(x, y, sx, sy, rho, ul, K, seed, nsweep):
+    st = Sampler(x, y, sx, sy, rho, ul, K, seed)
+    return [st.sweep() for _ in range(nsweep)]
 
 
 def closed():
@@ -210,7 +265,9 @@ def grid():
         m = sum(math.exp(w[0] - mx_) * f(w) for w in W) / tot
         v = sum(math.exp(w[0] - mx_) * (f(w) - m) ** 2 for w in W) / tot
         return m, math.sqrt(v)
-    ma, sa = mom(lambda w: w[1]); mb, sb = mom(lambda w: w[2]); ms, ss = mom(lambda w: math.sqrt(w[3]))
+    ma, sa = mom(itemgetter(1))
+    mb, sb = mom(itemgetter(2))
+    ms, ss = mom(lambda w: math.sqrt(w[3]))
     return {"x": x, "y": y, "sy": sy, "upper": ul, "alpha": [ma, sa], "beta": [mb, sb], "sigma": [ms, ss]}
 
 
@@ -233,4 +290,5 @@ def chain():
 
 out = {"generator": "gen_line_bayes.py", "version": 1, "precision": "binary64 (Python floats)",
        "date": "2026-12-24", "tolerance_chain_rel": 1e-8, "closed": closed(), "grid": grid(), "chain": chain()}
-json.dump(out, open("tests/fixtures/line_bayes.json", "w"), indent=1)
+with open("tests/fixtures/line_bayes.json", "w") as fh:
+    json.dump(out, fh, indent=1)
