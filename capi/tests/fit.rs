@@ -1,5 +1,10 @@
 //! Fits through the C boundary: replay of `tests/fixtures/fit.json` with the tolerance of
 //! `tests/fit.rs`, one invalid input per limit, and unchanged outputs after an error.
+#![expect(
+    clippy::too_many_lines,
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one table of fit kinds; one SAFETY argument covers each group of C calls"
+)]
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
