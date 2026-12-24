@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- C library, Java and C#: functions for the fits of data with uncertainties (weighted line, York line, polynomial, linear model, generalised least squares, line prediction, fit parameters) and eight new status codes (11 to 18).
+
 - Rust: module `fit` with weighted line, York line (uncertainty in x and y), polynomial, general linear model and generalised least squares fits; results include the covariance matrix and turn into correlated `Uncertain` values.
 
 - C# and .NET: the assembly `RiceMath.Uncertain` in `csharp/` calls the C library, with tests and a user page.

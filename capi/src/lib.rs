@@ -525,6 +525,11 @@ unsafe fn write_slice<'a>(pointer: *mut f64, n: usize) -> Result<&'a mut [f64], 
 }
 
 // Writes the results only after success, so an error leaves every output unchanged.
+#[allow(
+    clippy::multiple_unsafe_ops_per_block,
+    clippy::similar_names,
+    reason = "one SAFETY argument covers the writes of one result"
+)]
 unsafe fn fit_emit(
     outcome: FitOutcome,
     params: *mut f64,
