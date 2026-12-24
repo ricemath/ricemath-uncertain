@@ -49,3 +49,5 @@ pub use batch::{
 
 /// Least-squares fits of data with uncertainties (not re-exported at the crate root).
 pub mod fit;
+
+pub mod line_scatter;
