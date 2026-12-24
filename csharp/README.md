@@ -119,6 +119,24 @@ The batch functions are not in the C library, so C# has no method for them. Use 
 
 Every method below belongs to the class `Uncertain` unless it says otherwise. Methods that need a value from you take it as `Uncertain`. All sizes are in the unit of the value. `rm_uncertain_free` is the method `Dispose`, `rm_uncertain_clone` is `Copy`, and `rm_uncertain_new` is `NewInput`.
 
+### Fits of data with uncertainties
+
+These static methods of `Uncertain` fit a model to points that have uncertainties. They return a `FitResult` with `Parameters`, `Covariance` (row by row), `Chi2`, `Dof` and `Scale`. The plain call has `scale` false; true multiplies the covariance by chi2 / dof. There is no `float` form and no callback. An invalid input throws `UncertainException` with a kind that starts with `Fit` (for example `FitInvalidUncertainty` when an uncertainty is not above zero), or `DimensionMismatch` when the lengths differ.
+
+- `FitLineWeighted(x, y, sy, scale)` fits y = a + b x when only y has an uncertainty. `Parameters` is `[a, b]`.
+- `FitLineYork(x, y, sx, sy, rho, scale)` fits the same line when x and y have uncertainties. Leave `rho` empty for no correlation.
+- `FitPolynomial(x, y, sy, degree, scale)` fits a polynomial; the coefficients start with the lowest power.
+- `FitLinearModel(design, p, y, sy, scale)` fits a model that is linear in its `p` parameters; `design` is n by p, row by row.
+- `FitGls(design, p, y, covY, scale)` does the same when the errors of y are correlated; `covY` is n by n.
+- `LinePredict(parameters, cov, x)` gives the value and standard deviation of a fitted line at `x`.
+- `FitParameters(parameters, cov)` returns one `Uncertain` for each parameter, with the correlation kept.
+- `FitWorkLenNormal(p)` and `FitWorkLenGls(n, p)` give the work lengths of the C library; the methods above allocate the work memory for you.
+
+```csharp
+var r = Uncertain.FitLineWeighted([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1]);
+// r.Parameters is [1.0, 2.0] (to rounding) and r.Dof is 2
+```
+
 ### `NewInput`
 
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.

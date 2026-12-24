@@ -8,6 +8,7 @@ var tests = new (string Name, Action Run)[]
 {
     ("header coverage", () => Tests.HeaderCoverage(root)),
     ("replay of the oracle cases", () => Tests.Replay(root)),
+    ("fits of data with uncertainties", () => Tests.Fits(root)),
     ("errors", Tests.Errors),
     ("callback", Tests.Callback),
     ("threads", Tests.Threads),
@@ -252,6 +253,60 @@ internal static class Tests
         int arith = ReplayFile(root, "cases_arith.json", "arith_o.jsonl");
         int math = ReplayFile(root, "cases_math.json", "math_o.jsonl");
         Require(arith == 2048 && math >= 2400, $"too few cases replayed: {arith} {math}");
+    }
+
+    private static double[] Doubles(System.Text.Json.JsonElement c, string key) =>
+        c.GetProperty(key).EnumerateArray()
+            .Select(v => double.Parse(v.GetString()!, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+
+    private static double Relative(double[] got, double[] want)
+    {
+        double scale = want.Max(Math.Abs);
+        return got.Zip(want, (g, w) => Math.Abs(g - w) / scale).Max();
+    }
+
+    internal static void Fits(string root)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests/fixtures/fit.json")));
+        double tol = doc.RootElement.GetProperty("header").GetProperty("tolerance_rel").GetDouble();
+        int count = 0;
+        foreach (var c in doc.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            string name = c.GetProperty("name").GetString()!;
+            double[] x = Doubles(c, "x"), y = Doubles(c, "y"), want = Doubles(c, "params");
+            int p = want.Length;
+            FitResult r = c.GetProperty("kind").GetString() switch
+            {
+                "weighted_line" => Uncertain.FitLineWeighted(x, y, Doubles(c, "sy")),
+                "york" => Uncertain.FitLineYork(x, y, Doubles(c, "sx"), Doubles(c, "sy"), Doubles(c, "rho")),
+                "polynomial" => Uncertain.FitPolynomial(x, y, Doubles(c, "sy"), p - 1),
+                "linear_model" => Uncertain.FitLinearModel(Doubles(c, "design"), p, y, Doubles(c, "sy")),
+                "gls" => Uncertain.FitGls(Doubles(c, "design"), p, y, Doubles(c, "covy")),
+                _ => throw new InvalidOperationException("kind"),
+            };
+            double chi2 = double.Parse(c.GetProperty("chi2").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+            Require(r.Dof == c.GetProperty("dof").GetInt64(), $"{name} dof");
+            Require(Relative(r.Parameters, want) <= tol, $"{name} parameters");
+            Require(Relative(r.Covariance, Doubles(c, "cov")) <= tol, $"{name} covariance");
+            Require(Relative([r.Chi2], [chi2]) <= tol, $"{name} chi2");
+            count++;
+        }
+
+        Require(count >= 7, $"too few fit cases: {count}");
+        double[] line = [0.0, 1.0, 2.0];
+        var e = Assert<UncertainException>(() => Uncertain.FitLineWeighted(line, [1.0, 2.0, 3.0], [0.0, 1.0, 1.0]));
+        Require(e.Kind == ErrorKind.FitInvalidUncertainty, "zero deviation");
+        var m = Assert<UncertainException>(() => Uncertain.FitLineWeighted(line, [1.0], [1.0, 1.0, 1.0]));
+        Require(m.Kind == ErrorKind.DimensionMismatch, "length mismatch");
+        var (v, sd) = Uncertain.LinePredict([1.0, 2.0], [0.01, 0.0, 0.0, 0.04], 3.0);
+        Require(v == 7.0 && Math.Abs(sd - Math.Sqrt(0.37)) < 1e-15, "predict");
+        Require(Uncertain.FitWorkLenNormal(3) == 9 && Uncertain.FitWorkLenGls(3, 2) == 22, "work lengths");
+        var vals = Uncertain.FitParameters([1.0, 2.0], [0.01, 0.0, 0.0, 0.04]);
+        Require(Math.Abs(vals[1].StdDev() - 0.2) < 1e-15, "fit parameters");
+        foreach (var u in vals)
+        {
+            u.Dispose();
+        }
     }
 
     internal static void Errors()

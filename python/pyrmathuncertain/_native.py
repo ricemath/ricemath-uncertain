@@ -10,6 +10,12 @@ from ._library_error import LibraryNotFoundError
 rm_uncertain_mc_fn = c.CFUNCTYPE(c.c_double, c.POINTER(c.c_double), c.c_size_t, c.c_void_p)
 
 
+class FitStats(c.Structure):
+    """Fit statistics in header field order."""
+
+    _fields_ = [("chi2", c.c_double), ("dof", c.c_size_t), ("scale", c.c_double)]
+
+
 class MonteCarloResult(c.Structure):
     """Monte Carlo output in header field order."""
 
@@ -45,6 +51,7 @@ def load() -> c.CDLL:
         raise LibraryNotFoundError(message) from error
     handle, double, size = c.c_void_p, c.c_double, c.c_size_t
     output, doubles, handles = c.POINTER(handle), c.POINTER(double), c.POINTER(handle)
+    tail = [doubles, doubles, c.POINTER(FitStats)]
     groups = [
         ("new", [double, double, output]),
         ("exact", [double, output]),
@@ -76,6 +83,50 @@ def load() -> c.CDLL:
                 c.POINTER(MonteCarloResult),
             ],
         ),
+        ("fit_work_len_normal", [size, c.POINTER(size)]),
+        ("fit_work_len_gls", [size, size, c.POINTER(size)]),
+        (
+            "fit_line_weighted",
+            [doubles, doubles, doubles, size, c.c_int32, *tail],
+        ),
+        (
+            "fit_line_york",
+            [doubles, doubles, doubles, doubles, doubles, size, c.c_int32, *tail],
+        ),
+        (
+            "fit_polynomial",
+            [
+                doubles,
+                doubles,
+                doubles,
+                size,
+                size,
+                c.c_int32,
+                doubles,
+                doubles,
+                doubles,
+                size,
+                c.POINTER(FitStats),
+            ],
+        ),
+        (
+            "fit_linear_model fit_gls",
+            [
+                doubles,
+                size,
+                doubles,
+                doubles,
+                size,
+                c.c_int32,
+                doubles,
+                doubles,
+                doubles,
+                size,
+                c.POINTER(FitStats),
+            ],
+        ),
+        ("line_predict", [doubles, doubles, double, doubles, doubles]),
+        ("fit_parameters", [doubles, doubles, size, handles]),
     ]
     for names, arguments in groups:
         for name in names.split():

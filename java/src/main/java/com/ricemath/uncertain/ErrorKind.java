@@ -22,6 +22,22 @@ public enum ErrorKind {
     VAR_ID_EXHAUSTED(9),
     /** The value is not exactly one independent input. */
     NOT_AN_INPUT(10),
+    /** A fit has fewer points than parameters. */
+    FIT_TOO_FEW_POINTS(11),
+    /** A fit input is NaN or infinite. */
+    FIT_NON_FINITE(12),
+    /** A fit uncertainty is not above zero, or a correlation is outside (-1, 1). */
+    FIT_INVALID_UNCERTAINTY(13),
+    /** The fit has no unique solution, for example when all x are equal. */
+    FIT_SINGULAR(14),
+    /** The covariance matrix of the data is not positive definite. */
+    FIT_NOT_POSITIVE_DEFINITE(15),
+    /** The work buffer of a fit is too short. */
+    FIT_WORK_TOO_SMALL(16),
+    /** Scaling by the reduced chi squared needs one degree of freedom. */
+    FIT_NO_DEGREES_OF_FREEDOM(17),
+    /** The iteration of the York fit did not converge. */
+    FIT_NO_CONVERGENCE(18),
     /** The C library could not be loaded. */
     LIBRARY_NOT_LOADED(-1);
 
