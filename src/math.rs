@@ -42,6 +42,7 @@ impl Kernels for f32 {}
 
 use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
+pub(crate) use libm::exp;
 #[cfg(feature = "alloc")]
 pub(crate) use libm::hypot;
 pub(crate) use libm::log;

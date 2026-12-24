@@ -24,7 +24,7 @@
 )]
 
 use crate::fit::FitError;
-use crate::math::{log, sqrt};
+use crate::math::{exp, log, sqrt};
 use crate::rng::Rng;
 
 /// The data of a Bayesian line fit; all slices have the same length.
@@ -152,7 +152,7 @@ fn truncated_below(rng: &mut Rng, t: f64) -> f64 {
     loop {
         let v = h - ln_u(rng) / g;
         let u2 = rng.uniform();
-        if u2 <= libm::exp(-(v - g) * (v - g) / 2.0) {
+        if u2 <= exp(-(v - g) * (v - g) / 2.0) {
             return -v;
         }
     }
@@ -407,7 +407,7 @@ pub fn fit_line_bayes(
             }
             let mut tot = 0.0;
             for l in lw.iter_mut() {
-                *l = libm::exp(*l - best);
+                *l = exp(*l - best);
                 tot += *l;
             }
             let u = rng.uniform();
