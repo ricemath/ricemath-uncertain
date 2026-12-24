@@ -283,32 +283,9 @@ func FitLineYork(x, y, sx, sy, rho []float64, scaleByReducedChi2 bool) (*FitResu
 		}
 		return swx / sw, swy / sw
 	}
-	converged := false
-	for range fitMaxIter {
-		xbar, ybar := means(b)
-		var num, den float64
-		for i := range n {
-			w := 1 / vOf(i, b)
-			u, v := x[i]-xbar, y[i]-ybar
-			res := v - float64(b*u)
-			c := float64(b*float64(sx[i]*sx[i])) - float64(rOf(i)*float64(sx[i]*sy[i]))
-			beta := u + float64(float64(w*res)*c)
-			num += float64(float64(w*beta) * v)
-			den += float64(float64(w*beta) * u)
-		}
-		next := num / den
-		if math.IsNaN(next) || math.IsInf(next, 0) {
-			return nil, ErrFitSingular
-		}
-		done := math.Abs(next-b) <= fitTol*(math.Abs(next)+math.Abs(b))
-		b = next
-		if done {
-			converged = true
-			break
-		}
-	}
-	if !converged {
-		return nil, ErrFitNoConvergence
+	b, err = fitYorkSlope(x, y, sx, sy, b, means, vOf, rOf)
+	if err != nil {
+		return nil, err
 	}
 	xbar, ybar := means(b)
 	a := ybar - float64(b*xbar)
@@ -319,9 +296,37 @@ func FitLineYork(x, y, sx, sy, rho []float64, scaleByReducedChi2 bool) (*FitResu
 	return fitFinish(chi2, n, 2, scaleByReducedChi2, []float64{a, b}, cov)
 }
 
+// fitYorkSlope iterates the effective-variance equation for the slope from the start value b.
+func fitYorkSlope(x, y, sx, sy []float64, b float64, means func(float64) (float64, float64),
+	vOf func(int, float64) float64, rOf func(int) float64) (float64, error) {
+	for range fitMaxIter {
+		xbar, ybar := means(b)
+		var num, den float64
+		for i := range x {
+			w := 1 / vOf(i, b)
+			u, v := x[i]-xbar, y[i]-ybar
+			res := v - float64(b*u)
+			c := float64(b*float64(sx[i]*sx[i])) - float64(rOf(i)*float64(sx[i]*sy[i]))
+			beta := u + float64(float64(w*res)*c)
+			num += float64(float64(w*beta) * v)
+			den += float64(float64(w*beta) * u)
+		}
+		next := num / den
+		if math.IsNaN(next) || math.IsInf(next, 0) {
+			return 0, ErrFitSingular
+		}
+		done := math.Abs(next-b) <= fitTol*(math.Abs(next)+math.Abs(b))
+		b = next
+		if done {
+			return b, nil
+		}
+	}
+	return 0, ErrFitNoConvergence
+}
+
 // fitYorkCov returns chi2 and the covariance 2 H^-1 of the York fit at the minimum (a, b).
-func fitYorkCov(x, y, sx, sy []float64, a, b float64, vOf func(int, float64) float64,
-	rOf func(int) float64) (float64, []float64, error) {
+func fitYorkCov(x, y, sx, sy []float64, a, b float64,
+	vOf func(int, float64) float64, rOf func(int) float64) (float64, []float64, error) {
 	var haa, hab, hbb, chi2 float64
 	for i := range x {
 		w := 1 / vOf(i, b)
