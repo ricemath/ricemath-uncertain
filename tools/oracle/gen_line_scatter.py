@@ -11,7 +11,7 @@ import random
 
 from mpmath import diff, findroot, log, mp, mpf, pi, sqrt
 
-mp.dps = 50
+mp.prec = 169  # about 50 digits
 rng = random.Random(20261224)
 
 
