@@ -2588,6 +2588,294 @@ Printed result:
 
 **Method:** It returns the version text of the Rust core.
 
+### Fits of data with uncertainties
+
+These functions fit a model to data points that have uncertainties. They use `double` only: the Rust core has no `float` form. They take no callback. Every function returns a status code; on an error nothing is written. A plain call comes first: pass `scale = 0`. With `scale` not zero, the covariance is multiplied by chi2 / dof (status 17 when dof is 0). Matrices are row by row. `rm_uncertain_fit_stats` holds `chi2`, `dof` and `scale`.
+
+Fit statuses: `RM_UNCERTAIN_FIT_TOO_FEW_POINTS` (11), `RM_UNCERTAIN_FIT_NON_FINITE` (12), `RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY` (13, an uncertainty is not above zero), `RM_UNCERTAIN_FIT_SINGULAR` (14, for example all x equal), `RM_UNCERTAIN_FIT_NOT_POSITIVE_DEFINITE` (15), `RM_UNCERTAIN_FIT_WORK_TOO_SMALL` (16), `RM_UNCERTAIN_FIT_NO_DEGREES_OF_FREEDOM` (17), `RM_UNCERTAIN_FIT_NO_CONVERGENCE` (18). Lengths that do not fit give `RM_UNCERTAIN_DIMENSION_MISMATCH` (2); a null pointer gives `RM_UNCERTAIN_NULL_POINTER` (5).
+
+### `rm_uncertain_fit_line_weighted`
+
+**In plain words:** Fits the line y = a + b x to points where only y has an uncertainty.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_line_weighted(const double *x, const double *y, const double *sy, size_t n, int32_t scale, double *params, double *cov, rm_uncertain_fit_stats *stats);
+```
+
+**Inputs:** `x`, `y` (any unit), `sy` (unit of y, above zero), each `n` values, `n >= 2`; `scale` 0 or 1; `params` (2 doubles, a then b); `cov` (4 doubles, row by row); `stats`.
+
+**Result:** `params` = `{a, b}`, `cov` = covariance of `a` and `b`, `stats` = chi2, dof, scale.
+
+**Errors:** statuses 2, 5, 11, 12, 13, 14, 17, 6 (see above).
+
+**Example:**
+
+<!-- example -->
+```c
+double x[4] = {0, 1, 2, 3}, y[4] = {1, 3, 5, 7}, sy[4] = {0.1, 0.1, 0.1, 0.1};
+double p[2], c[4];
+rm_uncertain_fit_stats st;
+rm_uncertain_fit_line_weighted(x, y, sy, 4, 0, p, c, &st);
+printf("%.4f %.4f %zu\n", p[0], p[1], st.dof);
+```
+
+Printed result:
+
+```text
+1.0000 2.0000 2
+```
+
+### `rm_uncertain_fit_line_york`
+
+**In plain words:** Fits y = a + b x when x and y both have uncertainties. `rho` holds the correlation of each pair of errors; pass `NULL` for none.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_line_york(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, int32_t scale, double *params, double *cov, rm_uncertain_fit_stats *stats);
+```
+
+**Inputs:** as `rm_uncertain_fit_line_weighted`, plus `sx` (unit of x, zero or above) and `rho` (`NULL` or `n` values inside (-1, 1)).
+
+**Result:** as `rm_uncertain_fit_line_weighted`.
+
+**Errors:** as `rm_uncertain_fit_line_weighted`, and 18 when the iteration does not converge.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[4] = {0, 1, 2, 3}, y[4] = {1, 3, 5, 7};
+double sx[4] = {0.1, 0.1, 0.1, 0.1}, sy[4] = {0.2, 0.2, 0.2, 0.2};
+double p[2], c[4];
+rm_uncertain_fit_stats st;
+rm_uncertain_fit_line_york(x, y, sx, sy, NULL, 4, 0, p, c, &st);
+printf("%.4f %.4f\n", p[0], p[1]);
+```
+
+Printed result:
+
+```text
+1.0000 2.0000
+```
+
+### `rm_uncertain_fit_polynomial`
+
+**In plain words:** Fits a polynomial of the given degree to points with an uncertainty in y.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_polynomial(const double *x, const double *y, const double *sy, size_t n, size_t degree, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats);
+```
+
+**Inputs:** as `rm_uncertain_fit_line_weighted`, plus `degree`; `params` has `degree + 1` doubles (lowest power first); `cov` has `(degree + 1)^2`; `work` has at least `rm_uncertain_fit_work_len_normal(degree + 1)` doubles. Shift x to its mean when the degree is above 4.
+
+**Result:** coefficients, their covariance and the statistics.
+
+**Errors:** as `rm_uncertain_fit_line_weighted`, and 16 when `work` is too short.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[4] = {0, 1, 2, 3}, y[4] = {1, 3, 7, 13}, sy[4] = {0.1, 0.1, 0.1, 0.1};
+double p[3], c[9], w[9];
+rm_uncertain_fit_stats st;
+rm_uncertain_fit_polynomial(x, y, sy, 4, 2, 0, p, c, w, 9, &st);
+printf("%.4f %.4f %.4f\n", p[0], p[1], p[2]);
+```
+
+Printed result:
+
+```text
+1.0000 1.0000 1.0000
+```
+
+### `rm_uncertain_fit_linear_model`
+
+**In plain words:** Fits any model that is linear in its parameters. You give the design matrix (row `i` holds the basis functions at point `i`).
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_linear_model(const double *design, size_t p, const double *y, const double *sy, size_t n, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats);
+```
+
+**Inputs:** `design` (`n` by `p`, row by row), `p` parameters, `y`, `sy`, `n`; `params` (`p`), `cov` (`p * p`), `work` (at least `rm_uncertain_fit_work_len_normal(p)`).
+
+**Result:** parameters, covariance, statistics.
+
+**Errors:** as `rm_uncertain_fit_polynomial`.
+
+**Example:**
+
+<!-- example -->
+```c
+double d[8] = {1, 0, 1, 1, 1, 2, 1, 3}, y[4] = {1, 3, 5, 7}, sy[4] = {0.1, 0.1, 0.1, 0.1};
+double p[2], c[4], w[4];
+rm_uncertain_fit_stats st;
+rm_uncertain_fit_linear_model(d, 2, y, sy, 4, 0, p, c, w, 4, &st);
+printf("%.4f %.4f\n", p[0], p[1]);
+```
+
+Printed result:
+
+```text
+1.0000 2.0000
+```
+
+### `rm_uncertain_fit_gls`
+
+**In plain words:** Fits a linear model when the errors of the data points are correlated. You give the covariance matrix of the data.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_gls(const double *design, size_t p, const double *y, const double *cov_y, size_t n, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats);
+```
+
+**Inputs:** as `rm_uncertain_fit_linear_model`, with `cov_y` (`n` by `n`, symmetric, positive definite) in place of `sy`; `work` has at least `rm_uncertain_fit_work_len_gls(n, p)` doubles.
+
+**Result:** parameters, covariance, statistics.
+
+**Errors:** as `rm_uncertain_fit_polynomial`, and 15 when `cov_y` is not positive definite.
+
+**Example:**
+
+<!-- example -->
+```c
+double d[8] = {1, 0, 1, 1, 1, 2, 1, 3}, y[4] = {1, 3, 5, 7};
+double cy[16] = {0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01, 0, 0, 0, 0, 0.01};
+double p[2], c[4], w[64];
+size_t need;
+rm_uncertain_fit_stats st;
+rm_uncertain_fit_work_len_gls(4, 2, &need);
+rm_uncertain_fit_gls(d, 2, y, cy, 4, 0, p, c, w, need, &st);
+printf("%zu %.4f %.4f\n", need, p[0], p[1]);
+```
+
+Printed result:
+
+```text
+32 1.0000 2.0000
+```
+
+### `rm_uncertain_fit_work_len_normal`
+
+**In plain words:** Gives the work length (`p * p` doubles) for the polynomial and linear-model fits.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_work_len_normal(size_t p, size_t *out);
+```
+
+**Inputs:** `p` (count), `out` (not null). **Result:** `*out = p * p`. **Errors:** 5 for a null `out`; 2 when `p * p` is too large.
+
+**Example:**
+
+<!-- example -->
+```c
+size_t len;
+rm_uncertain_fit_work_len_normal(3, &len);
+printf("%zu\n", len);
+```
+
+Printed result:
+
+```text
+9
+```
+
+### `rm_uncertain_fit_work_len_gls`
+
+**In plain words:** Gives the work length of `rm_uncertain_fit_gls`: `n*n + n*p + n + p*p` doubles.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_work_len_gls(size_t n, size_t p, size_t *out);
+```
+
+**Inputs:** `n`, `p` (counts), `out` (not null). **Result:** the length in `*out`. **Errors:** 5 for a null `out`; 2 on overflow.
+
+**Example:**
+
+<!-- example -->
+```c
+size_t len;
+rm_uncertain_fit_work_len_gls(3, 2, &len);
+printf("%zu\n", len);
+```
+
+Printed result:
+
+```text
+22
+```
+
+### `rm_uncertain_line_predict`
+
+**In plain words:** Gives the value and standard deviation of a fitted line at a new x, from `params` and `cov` of a line fit.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_line_predict(const double *params, const double *cov, double x, double *value, double *std_dev);
+```
+
+**Inputs:** `params` (2), `cov` (4), `x`, `value`, `std_dev` (not null). **Result:** `a + b x` and its first-order standard deviation. **Errors:** 5 for a null pointer.
+
+**Example:**
+
+<!-- example -->
+```c
+double p[2] = {1.0, 2.0}, c[4] = {0.01, 0, 0, 0.04}, v, s;
+rm_uncertain_line_predict(p, c, 3.0, &v, &s);
+printf("%.4f %.4f\n", v, s);
+```
+
+Printed result:
+
+```text
+7.0000 0.6083
+```
+
+### `rm_uncertain_fit_parameters`
+
+**In plain words:** Turns fitted parameters and their covariance into `p` handles that know how they move together, so later arithmetic keeps the correlation. Free each handle once.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_parameters(const double *params, const double *cov, size_t p, rm_uncertain **out);
+```
+
+**Inputs:** `params` (`p`), `cov` (`p * p`, symmetric, positive semidefinite), `p`, `out` (`p` slots). **Result:** `p` new handles. **Errors:** 2, 3, 4, 5, 8 as `rm_uncertain_correlated_values`.
+
+**Example:**
+
+<!-- example -->
+```c
+double p[2] = {1.0, 2.0}, c[4] = {0.01, 0, 0, 0.04};
+rm_uncertain *v[2];
+double s;
+rm_uncertain_fit_parameters(p, c, 2, v);
+rm_uncertain_std_dev(v[1], &s);
+printf("%.4f\n", s);
+rm_uncertain_free(v[0]);
+rm_uncertain_free(v[1]);
+```
+
+Printed result:
+
+```text
+0.2000
+```
+
 ## Prebuilt archives
 
 Prebuilt archives are on the release page: https://github.com/ricemath/ricemath-uncertain/releases

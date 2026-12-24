@@ -38,6 +38,46 @@ public enum ErrorKind
 
     /// <summary>The C library file was not found.</summary>
     LibraryNotLoaded,
+
+    /// <summary>A fit has fewer points than parameters.</summary>
+    FitTooFewPoints,
+
+    /// <summary>A fit input is NaN or infinite.</summary>
+    FitNonFinite,
+
+    /// <summary>A fit uncertainty is not above zero, or a correlation is outside (-1, 1).</summary>
+    FitInvalidUncertainty,
+
+    /// <summary>The fit has no unique solution, for example when all x are equal.</summary>
+    FitSingular,
+
+    /// <summary>The covariance table of the data is not positive definite.</summary>
+    FitNotPositiveDefinite,
+
+    /// <summary>The work buffer of a fit is too short.</summary>
+    FitWorkTooSmall,
+
+    /// <summary>Scaling by the reduced chi squared needs one degree of freedom.</summary>
+    FitNoDegreesOfFreedom,
+
+    /// <summary>The iteration of the York fit did not converge.</summary>
+    FitNoConvergence,
+}
+
+/// <summary>The result of a fit of data with uncertainties.</summary>
+/// <param name="Parameters">The fitted parameters, lowest power first for a polynomial.</param>
+/// <param name="Covariance">The row-major covariance table of the parameters.</param>
+/// <param name="Chi2">The weighted sum of squared residuals.</param>
+/// <param name="Dof">The number of data points minus the number of parameters.</param>
+/// <param name="Scale">The factor applied to the covariance; 1 unless scaling was asked for.</param>
+public sealed record FitResult(double[] Parameters, double[] Covariance, double Chi2, long Dof, double Scale);
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct FitNative
+{
+    public double Chi2;
+    public nuint Dof;
+    public double Scale;
 }
 
 /// <summary>The error of a call of the C library.</summary>

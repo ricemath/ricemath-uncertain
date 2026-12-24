@@ -621,6 +621,94 @@ invalid deviation: standard deviation must be nonnegative and not NaN
 
 **Example:** `Ok := Agrees_With (R, Y, 0.1);`
 
+### Fits of data with uncertainties
+
+These functions are in the generic child package `Ricemath_Uncertain.Numbers.Fit`. A fit returns a `Fit_Result` record. When `Success` is true it holds `Params`, the flat row-major `Cov`, `Chi2`, `Dof` and `Scale`. When `Success` is false it holds `Error`: `Too_Few_Points`, `Dimension_Mismatch`, `Non_Finite`, `Invalid_Uncertainty`, `Singular`, `Not_Positive_Definite`, `No_Degrees_Of_Freedom` or `No_Convergence`. `Scale_By_Reduced_Chi2` is `False` in the plain call.
+
+### Fit_Line_Weighted
+
+**In plain words:** Fits the straight line y = a + b x to data with y uncertainties.
+
+**Call:** `function Fit_Line_Weighted (X, Y, Sy : Real_Array; Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `R := Fit.Fit_Line_Weighted (X, Y, Sy);`
+
+### Fit_Line_York
+
+**In plain words:** Fits a straight line when x and y both have uncertainties. Pass an empty `Rho` for no correlation.
+
+**Call:** `function Fit_Line_York (X, Y, Sx, Sy, Rho : Real_Array; Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `R := Fit.Fit_Line_York (X, Y, Sx, Sy, Rho);`
+
+### Fit_Polynomial
+
+**In plain words:** Fits a polynomial of the degree you choose. `Params` run from the constant term.
+
+**Call:** `function Fit_Polynomial (X, Y, Sy : Real_Array; Degree : Natural; Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `R := Fit.Fit_Polynomial (X, Y, Sy, 2);`
+
+### Fit_Linear_Model
+
+**In plain words:** Fits any model that is linear in its parameters. The design is flat, row-major, with `P` columns.
+
+**Call:** `function Fit_Linear_Model (Design : Real_Array; P : Positive; Y, Sy : Real_Array; Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `R := Fit.Fit_Linear_Model (Design, 2, Y, Sy);`
+
+### Fit_Gls
+
+**In plain words:** Fits a linear model when the y errors are correlated. `Cov_Y` is flat, row-major.
+
+**Call:** `function Fit_Gls (Design : Real_Array; P : Positive; Y, Cov_Y : Real_Array; Scale_By_Reduced_Chi2 : Boolean := False) return Fit_Result`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `R := Fit.Fit_Gls (Design, 2, Y, Cov_Y);`
+
+### Line_Predict
+
+**In plain words:** Gives the value and standard deviation of a fitted line at a new x.
+
+**Call:** `function Line_Predict (Params, Cov : Real_Array; X : Real) return Prediction`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `P := Fit.Line_Predict (R.Params, R.Cov, 4.0);`
+
+### Fit_Parameters
+
+**In plain words:** Turns a fit result into correlated `Uncertain` values.
+
+**Call:** `function Fit_Parameters (Params, Cov : Real_Array) return Values_Result`
+
+**Units:** `Params` and `Cov` follow the units of the model. `Chi2` has no unit.
+
+**It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
+
+**Example:** `V := Fit.Fit_Parameters (R.Params, R.Cov);`
+
 ## Release notes
 
 - 0.1.1: the first Ada release. It has every public function of the Rust library except the batch and fixed-size ones. Install it with Alire.

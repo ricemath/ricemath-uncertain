@@ -212,4 +212,40 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int rm_uncertain_monte_carlo(nint* inputs, nuint n, nint f, nint userData, nuint samples, ulong seed, out McNative o);
 
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_work_len_normal(nuint p, out nuint o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_work_len_gls(nuint n, nuint p, out nuint o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_line_weighted(double* x, double* y, double* sy, nuint n, int scale, double* parameters, double* cov, out FitNative stats);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_line_york(double* x, double* y, double* sx, double* sy, double* rho, nuint n, int scale, double* parameters, double* cov, out FitNative stats);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_polynomial(double* x, double* y, double* sy, nuint n, nuint degree, int scale, double* parameters, double* cov, double* work, nuint workLen, out FitNative stats);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_linear_model(double* design, nuint p, double* y, double* sy, nuint n, int scale, double* parameters, double* cov, double* work, nuint workLen, out FitNative stats);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_gls(double* design, nuint p, double* y, double* covY, nuint n, int scale, double* parameters, double* cov, double* work, nuint workLen, out FitNative stats);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_line_predict(double* parameters, double* cov, double x, out double value, out double stdDev);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_parameters(double* parameters, double* cov, nuint p, nint* o);
+
 }

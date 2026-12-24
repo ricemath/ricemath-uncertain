@@ -63,6 +63,15 @@ its mean for polynomial degree above 4. Other checks in the same file: York with
 (1e-12); GLS with a diagonal matrix equals the linear model (1e-12); a fixed-seed Monte Carlo (4000 runs) agrees with
 the reported slope variance within 8 %; one invalid input per limited argument gives an error.
 
+## Languages that have the functions now
+
+* C library (`capi/`, header, `docs/c-api.md`): all nine functions as `rm_uncertain_fit_line_weighted`, `_fit_line_york`,
+  `_fit_polynomial`, `_fit_linear_model`, `_fit_gls`, `_line_predict`, `_fit_parameters`, `_fit_work_len_normal`,
+  `_fit_work_len_gls`. `double` only (Rust has no `f32` form); no callback. Status codes 11 to 18 are new.
+* Java (`java/`) and C# (`csharp/`): all nine, with a `FitResult` record.
+* Not done yet: Python (ctypes and pyo3), Perl, MATLAB and Octave, R, Fortran, COBOL, the Excel XLL, and the Go cgo layer
+  and the wasm export list, which also read the C header.
+
 ## Left out, with the reason
 
 * `_u` versions: the crate has no `_u` function family in `src/`, so none was added. `fit_parameters` is the
@@ -70,5 +79,6 @@ the reported slope variance within 8 %; one invalid input per limited argument g
 * No x-uncertainty for the polynomial and the general model: only the straight line has the effective-variance
   form used here; the general case is a nonlinear fit, which stays in optim-small.
 * No QR or SVD solver: not needed for the accuracy above; the limit is documented.
-* Nothing in `capi/` or another language folder (later tasks). The "later" list of `PLAN.md` holds no fit item, so it
+* Languages with the fit functions now: Go, Ada, WebAssembly and JavaScript, and the Excel add-in. Other language folders and `capi/` are not done.
+* (Older note) Nothing in `capi/` or another language folder at the time of the Rust task. The "later" list of `PLAN.md` holds no fit item, so it
   was not changed.
