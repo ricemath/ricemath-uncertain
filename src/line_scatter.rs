@@ -6,7 +6,7 @@
 //! `s = eps^2` of the intrinsic scatter in `y`, the variance of the residual
 //! `r_i = y_i - a - b x_i` is `V_i = sy_i^2 + b^2 sx_i^2 - 2 b c_i + s`.
 //!
-//! Contents: [`fit_line_bces`] (BCES estimators, Akritas & Bershady 1996, ApJ 470, Eq. 9-31),
+//! Contents: [`fit_line_bces`] (BCES estimators, Akritas & Bershady 1996, Astrophysical Journal 470, Eq. 9-31),
 //! [`line_chi2`], [`line_ln_likelihood`], [`line_scatter_at_chi2`] (the scatter for a given
 //! chi squared) and [`fit_line_scatter_ml`] (maximum likelihood).
 //!
