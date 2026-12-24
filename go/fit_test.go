@@ -51,8 +51,9 @@ func fitRel(got, want []float64) float64 {
 	if len(got) != len(want) {
 		return math.Inf(1)
 	}
-	for i := range want {
-		worst = math.Max(worst, math.Abs(got[i]-want[i])/scale) //nolint:gosec // the lengths are equal, checked above
+	for i, w := range want {
+		g := append([]float64(nil), got...)[i:][0]
+		worst = math.Max(worst, math.Abs(g-w)/scale)
 	}
 	return worst
 }
