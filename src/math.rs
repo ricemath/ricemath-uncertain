@@ -44,6 +44,7 @@ use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 #[cfg(feature = "alloc")]
 pub(crate) use libm::hypot;
+pub(crate) use libm::log;
 pub(crate) use libm::sqrt;
 
 /// Round-to-nearest-even `f64` to `f32`, the same bits as an `as` cast, made from the
@@ -370,7 +371,7 @@ pub(crate) fn d_gamma<T: Float>(x: T) -> (T, T) {
 /// Box-Muller transform: two independent standard normals from two uniforms in (0, 1].
 #[cfg(feature = "mc")]
 pub(crate) fn box_muller(u1: f64, u2: f64) -> (f64, f64) {
-    let r = sqrt(-2.0 * libm::log(u1));
+    let r = sqrt(-2.0 * log(u1));
     let t = 2.0 * PI * u2;
     (r * libm::cos(t), r * libm::sin(t))
 }
@@ -440,10 +441,7 @@ mod mutants_math {
         for x in [2.0, 4.0, 8.0] {
             close_numerical(d_log10(x).1, central(libm::log10, x));
             close_numerical(d_log2(x).1, central(libm::log2, x));
-            close_numerical(
-                d_log(x, 3.0).1,
-                central(|v| libm::log(v) / libm::log(3.0), x),
-            );
+            close_numerical(d_log(x, 3.0).1, central(|v| f64::ln(v) / f64::ln(3.0), x));
             close_numerical(d_powf(x, 2.0).1, central(|v| v * v, x));
             close_numerical(d_abs(-x).1, central(libm::fabs, -x));
         }
