@@ -3,3 +3,4 @@ go/errors.go 1
 src/lib.rs 1
 src/fit.rs 1
 tests/fit.rs 1
+capi/tests/fit.rs 2

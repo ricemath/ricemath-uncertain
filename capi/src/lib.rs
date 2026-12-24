@@ -548,7 +548,7 @@ unsafe fn fit_emit(
             RM_UNCERTAIN_OK
         }
         Ok(Err(error)) => fit_status(error),
-        Err(status) => status,
+        Err(code) => code,
     }
 }
 
@@ -562,9 +562,10 @@ macro_rules! fit_read {
     };
 }
 
-macro_rules! fit_try {
-    ($e:expr) => {
-        match $e {
+macro_rules! fit_write {
+    ($pointer:expr, $n:expr) => {
+        // SAFETY: the caller meets the documented sizes; the helper checks null and size.
+        match unsafe { write_slice($pointer, $n) } {
             Ok(value) => value,
             Err(status) => return status,
         }
@@ -624,13 +625,7 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
     cov: *mut f64,
     stats: *mut RmUncertainFitStats,
 ) -> i32 {
-    let (x, y, sy) = (
-        (
-            fit_read!(x, n),
-            fit_read!(y, n),
-            fit_read!(sy, n),
-        )
-    );
+    let (x, y, sy) = (fit_read!(x, n), fit_read!(y, n), fit_read!(sy, n));
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
@@ -661,17 +656,15 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_york(
     stats: *mut RmUncertainFitStats,
 ) -> i32 {
     let (x, y, sx, sy, rho) = (
-        (
-            fit_read!(x, n),
-            fit_read!(y, n),
-            fit_read!(sx, n),
-            fit_read!(sy, n),
-            if rho.is_null() {
-                None
-            } else {
-                Some(fit_read!(rho, n))
-            },
-        )
+        fit_read!(x, n),
+        fit_read!(y, n),
+        fit_read!(sx, n),
+        fit_read!(sy, n),
+        if rho.is_null() {
+            None
+        } else {
+            Some(fit_read!(rho, n))
+        },
     );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
@@ -710,12 +703,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
     let (x, y, sy, work) = (
-        (
-            fit_read!(x, n),
-            fit_read!(y, n),
-            fit_read!(sy, n),
-            fit_try!(write_slice(work, work_len),
-        )
+        fit_read!(x, n),
+        fit_read!(y, n),
+        fit_read!(sy, n),
+        fit_write!(work, work_len),
     );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
@@ -754,12 +745,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
     let (design, y, sy, work) = (
-        (
-            fit_read!(design, np),
-            fit_read!(y, n),
-            fit_read!(sy, n),
-            fit_try!(write_slice(work, work_len),
-        )
+        fit_read!(design, np),
+        fit_read!(y, n),
+        fit_read!(sy, n),
+        fit_write!(work, work_len),
     );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
@@ -799,12 +788,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_gls(
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
     let (design, y, cov_y, work) = (
-        (
-            fit_read!(design, np),
-            fit_read!(y, n),
-            fit_read!(cov_y, nn),
-            fit_try!(write_slice(work, work_len),
-        )
+        fit_read!(design, np),
+        fit_read!(y, n),
+        fit_read!(cov_y, nn),
+        fit_write!(work, work_len),
     );
     if params.is_null() || cov.is_null() || stats.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
@@ -832,11 +819,9 @@ pub unsafe extern "C" fn rm_uncertain_line_predict(
         return RM_UNCERTAIN_NULL_POINTER;
     }
     // SAFETY: non-null; the caller supplies 2 readable doubles for `params`.
-    let line = unsafe { core::slice::from_raw_parts(params, 2) };
+    let line_params = unsafe { params.cast::<[f64; 2]>().read_unaligned() };
     // SAFETY: non-null; the caller supplies 4 readable doubles for `cov`.
-    let matrix = unsafe { core::slice::from_raw_parts(cov, 4) };
-    let line_params = [line[0], line[1]];
-    let line_cov = [matrix[0], matrix[1], matrix[2], matrix[3]];
+    let line_cov = unsafe { cov.cast::<[f64; 4]>().read_unaligned() };
     match guarded(|| fit::line_predict(&line_params, &line_cov, x)) {
         Ok((v, s)) => {
             // SAFETY: outputs are non-null and writable.
@@ -866,17 +851,15 @@ pub unsafe extern "C" fn rm_uncertain_fit_parameters(
     let Some(pp) = p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS) else {
         return RM_UNCERTAIN_DIMENSION_MISMATCH;
     };
-    let (params, cov) = (
-        (
-            fit_read!(params, p),
-            fit_read!(cov, pp),
-        )
-    );
+    let (params, cov) = (fit_read!(params, p), fit_read!(cov, pp));
     match guarded(|| fit::fit_parameters(params, cov)) {
         Ok(Ok(values)) => {
             for (i, value) in values.into_iter().enumerate() {
+                let new_handle = handle(value);
                 // SAFETY: out has p slots and i is less than p.
-                unsafe { out.add(i).write(handle(value)) };
+                let slot = unsafe { out.add(i) };
+                // SAFETY: the slot is inside the caller's array and writable.
+                unsafe { slot.write(new_handle) };
             }
             RM_UNCERTAIN_OK
         }
