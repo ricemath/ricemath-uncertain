@@ -73,6 +73,13 @@ All functions use double precision. Each function has its own section below.
 | [`UNCERTAIN.ERF`](#erf) | Error function. |
 | [`UNCERTAIN.ERFC`](#erfc) | Complementary error function. |
 | [`UNCERTAIN.GAMMA`](#gamma) | Gamma function. |
+| [`UNCERTAIN.FIT_LINE_WEIGHTED`](#fit_line_weighted) | Straight line through points with y uncertainties. |
+| [`UNCERTAIN.FIT_LINE_YORK`](#fit_line_york) | Straight line when x and y both have uncertainties. |
+| [`UNCERTAIN.FIT_POLYNOMIAL`](#fit_polynomial) | Polynomial of a degree you choose. |
+| [`UNCERTAIN.FIT_LINEAR_MODEL`](#fit_linear_model) | Sum of parameters times basis functions. |
+| [`UNCERTAIN.FIT_GLS`](#fit_gls) | The same, when the errors of y are linked. |
+| [`UNCERTAIN.LINE_PREDICT`](#line_predict) | A y value on a fitted line, with its uncertainty. |
+| [`UNCERTAIN.FIT_PARAMETERS`](#fit_parameters) | Fit parameters as linked uncertain values. |
 
 In each example, `x` and `y` are the correlated inputs of the [example run](#example-run): nominals 1 and 2, deviations 0.1 and 0.2, covariance 0.01.
 
@@ -226,6 +233,174 @@ In each example, `x` and `y` are the correlated inputs of the [example run](#exa
 
 - **Method:** The function of the best guess; the input uncertainty times the derivative.
 
+### `FIT_LINE_WEIGHTED`
+
+**In plain words:** Fits a straight line through points whose y values have known uncertainties. Use it for a calibration line.
+
+- **Call:** `=UNCERTAIN.FIT_LINE_WEIGHTED(x, y, sy, [scaleByReducedChi2])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``scaleByReducedChi2`` | true or false, optional | none | False (default) keeps the covariance. True multiplies it by chi squared over the degrees of freedom. |
+
+- **Result:** Result table: row 1 holds the fitted parameters; the next rows hold the covariance table; the last row holds chi squared, the degrees of freedom and the scale. Cells that a row does not need hold NaN. Parameters are intercept and slope.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
+```
+
+- **Method:** Weighted least squares with weight 1 / sy squared, solved about the weighted mean of x.
+
+### `FIT_LINE_YORK`
+
+**In plain words:** Fits a straight line when both x and y have uncertainties. Pass an empty range for `rho` when the errors of a point are independent.
+
+- **Call:** `=UNCERTAIN.FIT_LINE_YORK(x, y, sx, sy, rho, [scaleByReducedChi2])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. |
+| ``scaleByReducedChi2`` | true or false, optional | none | False (default) keeps the covariance. True multiplies it by chi squared over the degrees of freedom. |
+
+- **Result:** Result table: row 1 holds the fitted parameters; the next rows hold the covariance table; the last row holds chi squared, the degrees of freedom and the scale. Cells that a row does not need hold NaN.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINE_YORK(x,y,sx,sy,{}) | [[1.07997430042,1.94668379972,NaN],[0.0336013006946,-0.0144182374362,NaN],[-0.0144182374362,0.00961215829082,NaN],[1.71671427108,2,1]]
+```
+
+- **Method:** Iterates the slope of the effective-variance fit until it changes by less than 1e-14 relative.
+
+### `FIT_POLYNOMIAL`
+
+**In plain words:** Fits a polynomial of the degree you choose through points with y uncertainties.
+
+- **Call:** `=UNCERTAIN.FIT_POLYNOMIAL(x, y, sy, degree, [scaleByReducedChi2])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``degree`` | whole number | none | Highest power of x. The data needs more points than this. |
+| ``scaleByReducedChi2`` | true or false, optional | none | False (default) keeps the covariance. True multiplies it by chi squared over the degrees of freedom. |
+
+- **Result:** Result table: row 1 holds the fitted parameters; the next rows hold the covariance table; the last row holds chi squared, the degrees of freedom and the scale. Cells that a row does not need hold NaN. The parameters run from the lowest power.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_POLYNOMIAL(x,y,sy,2) | [[1.04,2.09,-0.05],[0.0095,-0.0105,0.0025],[-0.0105,0.0245,-0.0075],[0.0025,-0.0075,0.0025],[7.2,1,1]]
+```
+
+- **Method:** Weighted normal equations solved by a Cholesky factorisation.
+
+### `FIT_LINEAR_MODEL`
+
+**In plain words:** Fits any model that is a sum of parameters times known basis functions.
+
+- **Call:** `=UNCERTAIN.FIT_LINEAR_MODEL(design, y, sy, [scaleByReducedChi2])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``design`` | table of numbers | none | One row per point, one column per parameter: the basis functions at that point. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``scaleByReducedChi2`` | true or false, optional | none | False (default) keeps the covariance. True multiplies it by chi squared over the degrees of freedom. |
+
+- **Result:** Result table: row 1 holds the fitted parameters; the next rows hold the covariance table; the last row holds chi squared, the degrees of freedom and the scale. Cells that a row does not need hold NaN.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINEAR_MODEL(design,y,sy) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
+```
+
+- **Method:** Weighted linear least squares by a Cholesky factorisation.
+
+### `FIT_GLS`
+
+**In plain words:** Fits a linear model when the errors of y are linked.
+
+- **Call:** `=UNCERTAIN.FIT_GLS(design, y, covY, [scaleByReducedChi2])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``design`` | table of numbers | none | One row per point, one column per parameter. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``covY`` | square table of numbers | unit of y squared | Covariance of y, n by n, symmetric, positive definite. |
+| ``scaleByReducedChi2`` | true or false, optional | none | False (default) keeps the covariance. True multiplies it by chi squared over the degrees of freedom. |
+
+- **Result:** Result table: row 1 holds the fitted parameters; the next rows hold the covariance table; the last row holds chi squared, the degrees of freedom and the scale. Cells that a row does not need hold NaN.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_GLS(design,y,covY) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
+```
+
+- **Method:** Generalised least squares: y and the design are whitened with the Cholesky factor of the covariance, then solved.
+
+### `LINE_PREDICT`
+
+**In plain words:** Gives y on a fitted straight line at one x, with its uncertainty.
+
+- **Call:** `=UNCERTAIN.LINE_PREDICT(params, cov, x)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``params`` | column of 2 numbers | unit of y and y per x | Intercept and slope. |
+| ``cov`` | 2 by 2 table | product of those units | Covariance of the two parameters. |
+| ``x`` | number | unit of x | Where to predict. |
+
+- **Result:** One row: the predicted y and its standard deviation, in the unit of y.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.LINE_PREDICT(params,cov,1.5) | [[4,0.05]]
+```
+
+- **Method:** First-order propagation with the full covariance table.
+
+### `FIT_PARAMETERS`
+
+**In plain words:** Turns fit parameters and their covariance table into uncertain values that keep their links.
+
+- **Call:** `=UNCERTAIN.FIT_PARAMETERS(params, cov)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``params`` | column of numbers | own unit of each | Best-fit values. |
+| ``cov`` | square table | product of the units | Covariance of the parameters, symmetric, positive semidefinite. |
+
+- **Result:** A list of uncertain values, one for each parameter.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty, or a singular table: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_PARAMETERS(params,cov) | 0.128387362203
+```
+
+- **Method:** A Cholesky factorisation of the covariance table, as in CORRELATED_VALUES. The example prints the sum of the standard deviations.
+
 ## Errors
 
 The add-in maps each `UncertainError` to a cell error. The hover message says `Input/value: <status name>`.
@@ -373,6 +548,14 @@ Formula | Value (nominal +/- standard deviation for uncertain results)
 =UNCERTAIN.GAMMA(y) | 1 +/- 0.0845568670197
 =UNCERTAIN.COVARIANCE_MATRIX({x,y}) | [[0.01,0.01],[0.01,0.04]]
 =UNCERTAIN.CORRELATED_VALUES({1},{-1}) | #NUM!: Input/value: not_positive_semidefinite
+=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
+=UNCERTAIN.FIT_LINE_YORK(x,y,sx,sy,{}) | [[1.07997430042,1.94668379972,NaN],[0.0336013006946,-0.0144182374362,NaN],[-0.0144182374362,0.00961215829082,NaN],[1.71671427108,2,1]]
+=UNCERTAIN.FIT_POLYNOMIAL(x,y,sy,2) | [[1.04,2.09,-0.05],[0.0095,-0.0105,0.0025],[-0.0105,0.0245,-0.0075],[0.0025,-0.0075,0.0025],[7.2,1,1]]
+=UNCERTAIN.FIT_LINEAR_MODEL(design,y,sy) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
+=UNCERTAIN.FIT_GLS(design,y,covY) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
+=UNCERTAIN.LINE_PREDICT(params,cov,1.5) | [[4,0.05]]
+=UNCERTAIN.FIT_PARAMETERS(params,cov) | 0.128387362203
+=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy with a 0) | #NUM!: Input/value: invalid_uncertainty
 Internal status demonstration | #VALUE!: Input/value: unknown_error
 ```
 
@@ -392,6 +575,15 @@ import {
   erfc,
   gamma,
 } from "../src/functions.ts";
+import {
+  fitGls,
+  fitLineWeighted,
+  fitLineYork,
+  fitLinearModel,
+  fitParameters,
+  fitPolynomial,
+  linePredict,
+} from "../src/fits.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
@@ -446,6 +638,48 @@ async function main(): Promise<void> {
       for (const value of invalid) value.free();
       throw new Error("Expected invalid covariance to fail");
     });
+    const px = [[0], [1], [2], [3]];
+    const py = [[1.1], [2.9], [5.2], [6.8]];
+    const ps = [[0.1], [0.1], [0.1], [0.1]];
+    const line = fitLineWeighted(px, py, ps);
+    const [a = 0, b = 0] = line[0] ?? [];
+    const lineParams = [[a], [b]];
+    const lineCov = line.slice(1, 3).map((row) => row.slice(0, 2));
+    cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy)", (): number[][] => line);
+    cell("=UNCERTAIN.FIT_LINE_YORK(x,y,sx,sy,{})", (): number[][] =>
+      fitLineYork(px, py, ps, ps, []),
+    );
+    cell("=UNCERTAIN.FIT_POLYNOMIAL(x,y,sy,2)", (): number[][] => fitPolynomial(px, py, ps, 2));
+    const design = [
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [1, 3],
+    ];
+    cell("=UNCERTAIN.FIT_LINEAR_MODEL(design,y,sy)", (): number[][] =>
+      fitLinearModel(design, py, ps),
+    );
+    const covY = [
+      [0.01, 0, 0, 0],
+      [0, 0.01, 0, 0],
+      [0, 0, 0.01, 0],
+      [0, 0, 0, 0.01],
+    ];
+    cell("=UNCERTAIN.FIT_GLS(design,y,covY)", (): number[][] => fitGls(design, py, covY));
+    cell("=UNCERTAIN.LINE_PREDICT(params,cov,1.5)", (): number[][] =>
+      linePredict(lineParams, lineCov, 1.5),
+    );
+    cell("=UNCERTAIN.FIT_PARAMETERS(params,cov)", (): number => {
+      const values = fitParameters(lineParams, lineCov);
+      try {
+        return values.reduce((sum, value) => sum + value.stdDev(), 0);
+      } finally {
+        for (const value of values) value.free();
+      }
+    });
+    cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy with a 0)", (): number[][] =>
+      fitLineWeighted(px, py, [[0], [0.1], [0.1], [0.1]]),
+    );
     cell("Internal status demonstration", (): never =>
       call((): never => {
         throw new UncertainError(STATUS.UNKNOWN_ERROR, "unknown_error");
