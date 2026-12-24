@@ -54,7 +54,7 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
             &raw mut stats,
         );
         // SAFETY: every array has the length that the function documents.
-        let status = unsafe {
+        let code = unsafe {
             match case["kind"].as_str().ok_or("kind")? {
                 "weighted_line" => rm_uncertain_fit_line_weighted(
                     x.as_ptr(),
@@ -120,7 +120,7 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
                 other => return Err(other.to_owned().into()),
             }
         };
-        assert_eq!(status, RM_UNCERTAIN_OK, "{name}");
+        assert_eq!(code, RM_UNCERTAIN_OK, "{name}");
         assert_eq!(stats.dof as u64, case["dof"].as_u64().ok_or("dof")?, "{name}");
         assert!(rel(&params, &want_p) <= tol, "{name} params");
         assert!(rel(&cov, &want_c) <= tol, "{name} cov");
@@ -130,7 +130,7 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
 }
 
 #[test]
-fn invalid_input_gives_a_status_and_writes_nothing() {
+fn invalid_input_gives_a_code_and_writes_nothing() {
     let x = [0.0, 1.0, 2.0];
     let y = [1.0, 2.0, 3.0];
     let bad = [0.0, 1.0, 1.0]; // a zero uncertainty
@@ -141,7 +141,7 @@ fn invalid_input_gives_a_status_and_writes_nothing() {
         scale: -7.0,
     };
     // SAFETY: arrays have 3, 2, 4 entries and one stats record.
-    let status = unsafe {
+    let code = unsafe {
         rm_uncertain_fit_line_weighted(
             x.as_ptr(),
             y.as_ptr(),
@@ -153,10 +153,10 @@ fn invalid_input_gives_a_status_and_writes_nothing() {
             &raw mut stats,
         )
     };
-    assert_eq!(status, RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY);
+    assert_eq!(code, RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY);
     assert_eq!((params, cov, stats.dof), ([-7.0; 2], [-7.0; 4], 99));
     // SAFETY: a null input is reported, not read.
-    let status = unsafe {
+    let code = unsafe {
         rm_uncertain_fit_line_weighted(
             core::ptr::null(),
             y.as_ptr(),
@@ -168,9 +168,9 @@ fn invalid_input_gives_a_status_and_writes_nothing() {
             &raw mut stats,
         )
     };
-    assert_eq!(status, RM_UNCERTAIN_NULL_POINTER);
+    assert_eq!(code, RM_UNCERTAIN_NULL_POINTER);
     // SAFETY: one point for a line is too few; the arrays are valid.
-    let status = unsafe {
+    let code = unsafe {
         rm_uncertain_fit_line_weighted(
             x.as_ptr(),
             y.as_ptr(),
@@ -182,7 +182,7 @@ fn invalid_input_gives_a_status_and_writes_nothing() {
             &raw mut stats,
         )
     };
-    assert_eq!(status, RM_UNCERTAIN_FIT_TOO_FEW_POINTS);
+    assert_eq!(code, RM_UNCERTAIN_FIT_TOO_FEW_POINTS);
 }
 
 #[test]
@@ -190,17 +190,17 @@ fn predict_and_parameters_work() {
     let (params, cov) = ([1.0, 2.0], [0.01, 0.0, 0.0, 0.04]);
     let (mut value, mut sd) = (0.0, 0.0);
     // SAFETY: arrays have 2 and 4 entries.
-    let status = unsafe {
+    let code = unsafe {
         rm_uncertain_line_predict(params.as_ptr(), cov.as_ptr(), 3.0, &raw mut value, &raw mut sd)
     };
-    assert_eq!(status, RM_UNCERTAIN_OK);
+    assert_eq!(code, RM_UNCERTAIN_OK);
     assert_eq!(value, 7.0);
     assert!((sd - (0.01_f64 + 9.0 * 0.04).sqrt()).abs() < 1e-15);
     let mut out = [core::ptr::null_mut(); 2];
     // SAFETY: arrays have 2, 4 and 2 entries.
-    let status =
+    let code =
         unsafe { rm_uncertain_fit_parameters(params.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr()) };
-    assert_eq!(status, RM_UNCERTAIN_OK);
+    assert_eq!(code, RM_UNCERTAIN_OK);
     let mut s = 0.0;
     // SAFETY: the handle is live; it is freed once.
     unsafe {

@@ -525,7 +525,7 @@ unsafe fn write_slice<'a>(pointer: *mut f64, n: usize) -> Result<&'a mut [f64], 
 }
 
 // Writes the results only after success, so an error leaves every output unchanged.
-#[allow(
+#[expect(
     clippy::multiple_unsafe_ops_per_block,
     clippy::similar_names,
     reason = "one SAFETY argument covers the writes of one result"
@@ -607,6 +607,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_work_len_gls(n: usize, p: usize, out: 
 /// # Safety
 /// `x`, `y`, `sy` must be readable for `n` doubles; outputs writable for their sizes.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads of the input arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
     x: *const f64,
     y: *const f64,
@@ -642,6 +646,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
 /// # Safety
 /// Inputs readable for `n` doubles (`rho` null or `n`); outputs writable for their sizes.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads of the input arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_fit_line_york(
     x: *const f64,
     y: *const f64,
@@ -685,6 +693,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_york(
 /// # Safety
 /// Inputs readable for `n` doubles; outputs and `work` writable for their sizes.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads of the input arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
     x: *const f64,
     y: *const f64,
@@ -730,6 +742,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
 /// # Safety
 /// Inputs readable for their sizes; outputs and `work` writable for their sizes.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads of the input arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
     design: *const f64,
     p: usize,
@@ -775,6 +791,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
 /// # Safety
 /// Inputs readable for their sizes; outputs and `work` writable for their sizes.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads of the input arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_fit_gls(
     design: *const f64,
     p: usize,
@@ -819,6 +839,10 @@ pub unsafe extern "C" fn rm_uncertain_fit_gls(
 /// # Safety
 /// Inputs readable and outputs writable for one or two doubles as stated.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads and writes of the small arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_line_predict(
     params: *const f64,
     cov: *const f64,
@@ -854,6 +878,10 @@ pub unsafe extern "C" fn rm_uncertain_line_predict(
 /// # Safety
 /// `params` readable for `p`, `cov` for `p * p` doubles; `out` writable for `p` pointers.
 #[unsafe(no_mangle)]
+#[expect(
+    clippy::multiple_unsafe_ops_per_block,
+    reason = "one SAFETY argument covers the reads of the input arrays"
+)]
 pub unsafe extern "C" fn rm_uncertain_fit_parameters(
     params: *const f64,
     cov: *const f64,
