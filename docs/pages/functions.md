@@ -13,6 +13,8 @@ The library measures that spread with a <abbr title="The square root of the vari
 This is not a guaranteed bound on the error.
 The library works in Rust and through the language links above.
 
+R: the package in `r/` offers the single-value, covariance, `correlated_values`, `covariance_matrix`, `erf`, `erfc`, `gamma` and `monte_carlo` functions. The batch functions and the fit functions are not in the R package, because R code can loop over values. Its error is the condition class `uncertain_error`, with the fields `status` and `status_name` (for example `invalid_std_dev`). Example with its real output: [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md).
+
 **What you can do with it:**
 
 - [Enter a measurement and its spread](#uncertainnew), such as a length in metres.
