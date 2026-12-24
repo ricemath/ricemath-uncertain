@@ -258,7 +258,7 @@ fn thin_keeps_every_thin_th_sweep() {
         thin: 1,
         seed: 9,
     };
-    let mut all = vec![0.0; 3 * 4 * 2];
+    let mut all = [0.0; 3 * 4 * 2];
     let thin = LineBayesOptions {
         thin: 2,
         samples: 4,
@@ -275,6 +275,7 @@ fn thin_keeps_every_thin_th_sweep() {
 }
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one list of invalid inputs")]
 fn invalid_inputs_give_errors() {
     let (x, y) = small();
     let (sx, sy) = (vec![0.1; 8], vec![0.2; 8]);
