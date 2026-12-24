@@ -46,3 +46,11 @@ pub use batch::{
     BATCH_CHUNK, BatchError, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
     sub_batch, variance_batch,
 };
+
+mod fit;
+#[cfg(feature = "alloc")]
+pub use fit::fit_parameters;
+pub use fit::{
+    FitError, FitStats, fit_gls, fit_line_weighted, fit_line_york, fit_linear_model,
+    fit_polynomial, line_predict, work_len_gls, work_len_normal,
+};
