@@ -105,5 +105,5 @@ func ExampleFitLineWeighted() {
 	// Output:
 	// a=1.0000 b=2.0000 dof=2
 	// at 4: 9.0000 +/- 0.1225
-	// zero uncertainty: invalid uncertainty
+	// zero uncertainty: invalid standard deviation or correlation
 }

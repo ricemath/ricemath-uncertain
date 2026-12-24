@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Go, Ada, WebAssembly (JavaScript) and the Excel add-in: the fit functions (weighted line, York line, polynomial, linear model, generalised least squares, line prediction and fit parameters).
+
 - Rust: module `fit` with weighted line, York line (uncertainty in x and y), polynomial, general linear model and generalised least squares fits; results include the covariance matrix and turn into correlated `Uncertain` values.
 
 - C# and .NET: the assembly `RiceMath.Uncertain` in `csharp/` calls the C library, with tests and a user page.

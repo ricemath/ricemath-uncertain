@@ -70,5 +70,6 @@ the reported slope variance within 8 %; one invalid input per limited argument g
 * No x-uncertainty for the polynomial and the general model: only the straight line has the effective-variance
   form used here; the general case is a nonlinear fit, which stays in optim-small.
 * No QR or SVD solver: not needed for the accuracy above; the limit is documented.
-* Nothing in `capi/` or another language folder (later tasks). The "later" list of `PLAN.md` holds no fit item, so it
+* Languages with the fit functions now: Go, Ada, WebAssembly and JavaScript, and the Excel add-in. Other language folders and `capi/` are not done.
+* (Older note) Nothing in `capi/` or another language folder at the time of the Rust task. The "later" list of `PLAN.md` holds no fit item, so it
   was not changed.
