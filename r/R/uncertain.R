@@ -2,7 +2,7 @@
 # A status other than 0 from the C library becomes an R error of class "uncertain_error".
 
 .unc_error <- function(status, what) {
-  name <- .Call(C_status_name, as.integer(status))
+  name <- gsub(" ", "_", .Call(C_status_name, as.integer(status)), fixed = TRUE)
   message <- sprintf("%s failed: %s (status %d)", what, name, as.integer(status))
   stop(structure(
     class = c("uncertain_error", "error", "condition"),
