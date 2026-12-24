@@ -80,6 +80,9 @@ async function main(): Promise<void> {
     const py = [[1.1], [2.9], [5.2], [6.8]];
     const ps = [[0.1], [0.1], [0.1], [0.1]];
     const line = fitLineWeighted(px, py, ps);
+    const [a = 0, b = 0] = line[0] ?? [];
+    const lineParams = [[a], [b]];
+    const lineCov = line.slice(1, 3).map((row) => row.slice(0, 2));
     cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy)", (): number[][] => line);
     cell("=UNCERTAIN.FIT_LINE_YORK(x,y,sx,sy,{})", (): number[][] =>
       fitLineYork(px, py, ps, ps, []),
@@ -102,17 +105,17 @@ async function main(): Promise<void> {
     ];
     cell("=UNCERTAIN.FIT_GLS(design,y,covY)", (): number[][] => fitGls(design, py, covY));
     cell("=UNCERTAIN.LINE_PREDICT(params,cov,1.5)", (): number[][] =>
-      linePredict([line[0] ?? []], line.slice(1, 3), 1.5),
+      linePredict(lineParams, lineCov, 1.5),
     );
     cell("=UNCERTAIN.FIT_PARAMETERS(params,cov)", (): number => {
-      const values = fitParameters([line[0] ?? []], line.slice(1, 3));
+      const values = fitParameters(lineParams, lineCov);
       try {
         return values.reduce((sum, value) => sum + value.stdDev(), 0);
       } finally {
         for (const value of values) value.free();
       }
     });
-    cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,{0;0;0;0})", (): number[][] =>
+    cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy with a 0)", (): number[][] =>
       fitLineWeighted(px, py, [[0], [0.1], [0.1], [0.1]]),
     );
     cell("Internal status demonstration", (): never =>

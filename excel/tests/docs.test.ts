@@ -77,7 +77,7 @@ await test("Given the function sections, when each example runs, then its line i
     document.indexOf("\n## Errors\n"),
   );
   const names = [...functions.matchAll(/^### `([A-Z_]+)`$/gm)].map((match) => String(match[1]));
-  assert.equal(names.length, 7);
+  assert.equal(names.length, 14);
   for (const name of names) {
     const start = functions.indexOf(`\n### \`${name}\`\n`);
     const section = functions.slice(start + 1).split("\n### ")[0] ?? "";
