@@ -66,6 +66,14 @@ statuses! {
     RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE = 8, c"not_positive_semidefinite", "Indefinite covariance matrix." => NotPositiveSemidefinite;
     RM_UNCERTAIN_VAR_ID_EXHAUSTED = 9, c"var_id_exhausted", "Input identities exhausted." => VarIdExhausted;
     RM_UNCERTAIN_NOT_AN_INPUT = 10, c"not an input", "Value does not depend on exactly one independent input.";
+    RM_UNCERTAIN_FIT_TOO_FEW_POINTS = 11, c"fit_too_few_points", "A fit has fewer points than parameters.";
+    RM_UNCERTAIN_FIT_NON_FINITE = 12, c"fit_non_finite", "A fit input is NaN or infinite.";
+    RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY = 13, c"fit_invalid_uncertainty", "A fit uncertainty is not positive and finite, or a correlation is outside (-1, 1).";
+    RM_UNCERTAIN_FIT_SINGULAR = 14, c"fit_singular", "The normal equations have no unique solution.";
+    RM_UNCERTAIN_FIT_NOT_POSITIVE_DEFINITE = 15, c"fit_not_positive_definite", "The data covariance matrix is not positive definite.";
+    RM_UNCERTAIN_FIT_WORK_TOO_SMALL = 16, c"fit_work_too_small", "The work buffer is shorter than required.";
+    RM_UNCERTAIN_FIT_NO_DEGREES_OF_FREEDOM = 17, c"fit_no_degrees_of_freedom", "Scaling by reduced chi squared needs one degree of freedom.";
+    RM_UNCERTAIN_FIT_NO_CONVERGENCE = 18, c"fit_no_convergence", "The York iteration did not converge.";
 }
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
