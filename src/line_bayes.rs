@@ -317,7 +317,11 @@ pub fn fit_line_bayes(
     let mx = x.iter().sum::<f64>() / nf;
     let my = yv.iter().sum::<f64>() / nf;
     let sxx0: f64 = x.iter().map(|v| (v - mx) * (v - mx)).sum();
-    let cxy0: f64 = x.iter().zip(yv.iter()).map(|(a, b)| (a - mx) * (b - my)).sum();
+    let cxy0: f64 = x
+        .iter()
+        .zip(yv.iter())
+        .map(|(a, b)| (a - mx) * (b - my))
+        .sum();
     if sxx0 <= 0.0 || sxx0.is_nan() {
         return Err(FitError::Singular);
     }
@@ -425,7 +429,11 @@ pub fn fit_line_bayes(
         if sxx <= 0.0 || sxx.is_nan() {
             return Err(FitError::Singular);
         }
-        let sxe: f64 = xi.iter().zip(eta.iter()).map(|(a, b)| (a - mxi) * (b - meta)).sum();
+        let sxe: f64 = xi
+            .iter()
+            .zip(eta.iter())
+            .map(|(a, b)| (a - mxi) * (b - meta))
+            .sum();
         beta = sxe / sxx + sqrt(sigma2 / sxx) * rng.normal();
         let e = meta + sqrt(sigma2 / nf) * rng.normal();
         alpha = e - beta * mxi;
