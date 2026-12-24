@@ -24,6 +24,16 @@
  *   rm_wasm_free: (pointer: number, size: number) => void,
  *   rm_wasm_monte_carlo: (inputs: number, count: number, callback: number,
  *     samples: number, seed: bigint, out: number) => number,
+ *   rm_wasm_fit_line_weighted: (x: number, y: number, sy: number, n: number, scale: number, out: number) => number,
+ *   rm_wasm_fit_line_york: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     scale: number, out: number) => number,
+ *   rm_wasm_fit_polynomial: (x: number, y: number, sy: number, n: number, degree: number,
+ *     scale: number, out: number) => number,
+ *   rm_wasm_fit_linear_model: (design: number, p: number, y: number, sy: number, n: number,
+ *     scale: number, out: number) => number,
+ *   rm_wasm_fit_gls: (design: number, p: number, y: number, covY: number, n: number,
+ *     scale: number, out: number) => number,
+ *   rm_wasm_line_predict: (params: number, cov: number, x: number, out: number) => number,
  *   rm_wasm_libm_exp: (x: number) => number,
  *   rm_wasm_libm_ln: (x: number) => number,
  *   rm_wasm_libm_sin: (x: number) => number,
@@ -42,6 +52,19 @@ export class UncertainError extends Error {
   constructor(status, statusName) {
     super(`${statusName} (status ${status})`);
     this.name = 'UncertainError';
+    this.status = status;
+    this.statusName = statusName;
+  }
+}
+const FIT_STATUS_NAMES = ['ok', 'too_few_points', 'dimension_mismatch', 'non_finite', 'invalid_uncertainty',
+  'singular', 'not_positive_definite', 'work_too_small', 'no_degrees_of_freedom', 'no_convergence'];
+/** Thrown by the fit functions. `status` 1 to 9 follows the Rust FitError order; 100 is a null pointer. */
+export class FitError extends Error {
+  /** @param {number} status */
+  constructor(status) {
+    const statusName = FIT_STATUS_NAMES[status] ?? 'null_pointer';
+    super(`${statusName} (fit status ${status})`);
+    this.name = 'FitError';
     this.status = status;
     this.statusName = statusName;
   }
@@ -137,6 +160,41 @@ for (const name of ['log', 'powf', 'powi']) {
     return call(this[stateKey], name, [this[handleKey], argument]);
   };
 }
+/** Copy number arrays into module memory, then call use with their pointers (0 for null).
+ * @template T
+ * @param {WasmState} state @param {(ArrayLike<number> | null)[]} arrays
+ * @param {(pointers: number[]) => T} use @returns {T}
+ */
+function withArrays(state, arrays, use, pointers = /** @type {number[]} */ ([])) {
+  const index = pointers.length;
+  if (index === arrays.length) return use(pointers);
+  const values = arrays[index];
+  if (values === null) return withArrays(state, arrays, use, [...pointers, 0]);
+  return area(state, values.length * 8, (pointer) => {
+    const view = new DataView(state.memory.buffer);
+    for (let i = 0; i < values.length; i++) view.setFloat64(pointer + i * 8, Number(values[i]), true);
+    return withArrays(state, arrays, use, [...pointers, pointer]);
+  });
+}
+/** Run an exported fit function and read its result: parameters, covariance rows, chi2, dof, scale.
+ * @param {WasmState} state @param {string} name @param {(ArrayLike<number> | null)[]} arrays
+ * @param {(pointers: number[], out: number) => number} run @param {number} p
+ * @returns {import('./uncertain.d.ts').FitResult}
+ */
+function fitCall(state, name, arrays, run, p) {
+  return withArrays(state, arrays, (pointers) => area(state, (p + p * p + 3) * 8, (out) => {
+    const status = run(pointers, out);
+    if (status !== 0) throw new FitError(status);
+    const v = new Float64Array(state.memory.buffer, out, p + p * p + 3).slice();
+    return {
+      params: Array.from(v.subarray(0, p)),
+      cov: Array.from({ length: p }, (_, i) => Array.from(v.subarray(p + i * p, p + (i + 1) * p))),
+      chi2: v[p + p * p], dof: v[p + p * p + 1], scale: v[p + p * p + 2],
+    };
+  }));
+}
+/** Flatten a list of rows. @param {number[][]} rows @returns {number[]} */
+const flat = (rows) => rows.flat();
 /** File name of the module that the npm package ships next to this file. */
 const packagedModule = 'ricemath_uncertain_wasm.wasm';
 /** Read the packaged module: the file system in Node, fetch in a browser.
@@ -244,6 +302,73 @@ export async function load(source) {
         return Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => new DataView(state.memory.buffer).getFloat64(out + (i * n + j) * 8, true)));
       }));
     },
+    /** Weighted straight line y = a + b x.
+     * @param {number[]} x @param {number[]} y @param {number[]} sy
+     * @param {{ scaleByReducedChi2?: boolean }} [options]
+     * @returns {import('./uncertain.d.ts').FitResult} */
+    fitLineWeighted(x, y, sy, options = {}) {
+      const scale = options.scaleByReducedChi2 ? 1 : 0, n = x.length;
+      return fitCall(state, 'fit_line_weighted', [x, y, sy], ([px, py, ps], out) => {
+        return state.rm_wasm_fit_line_weighted(px, py, ps, n, scale, out);
+      }, 2);
+    },
+    /** Straight line with standard deviations in x and y; rho is the optional correlation per point.
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {{ rho?: number[], scaleByReducedChi2?: boolean }} [options]
+     * @returns {import('./uncertain.d.ts').FitResult} */
+    fitLineYork(x, y, sx, sy, options = {}) {
+      const scale = options.scaleByReducedChi2 ? 1 : 0, n = x.length;
+      return fitCall(state, 'fit_line_york', [x, y, sx, sy, options.rho ?? null], ([px, py, pa, ps, pr], out) => {
+        return state.rm_wasm_fit_line_york(px, py, pa, ps, pr, n, scale, out);
+      }, 2);
+    },
+    /** Polynomial fit; the parameters run from the constant term.
+     * @param {number[]} x @param {number[]} y @param {number[]} sy @param {number} degree
+     * @param {{ scaleByReducedChi2?: boolean }} [options]
+     * @returns {import('./uncertain.d.ts').FitResult} */
+    fitPolynomial(x, y, sy, degree, options = {}) {
+      if (!Number.isInteger(degree) || degree < 0 || degree > 0xffff) throw new RangeError('Degree must be a small non-negative integer');
+      const scale = options.scaleByReducedChi2 ? 1 : 0, n = x.length;
+      return fitCall(state, 'fit_polynomial', [x, y, sy], ([px, py, ps], out) => {
+        return state.rm_wasm_fit_polynomial(px, py, ps, n, degree, scale, out);
+      }, degree + 1);
+    },
+    /** Linear model y = design * params; design is a list of rows of equal length.
+     * @param {number[][]} design @param {number[]} y @param {number[]} sy
+     * @param {{ scaleByReducedChi2?: boolean }} [options]
+     * @returns {import('./uncertain.d.ts').FitResult} */
+    fitLinearModel(design, y, sy, options = {}) {
+      const scale = options.scaleByReducedChi2 ? 1 : 0, p = design[0]?.length ?? 0;
+      if (p === 0 || design.some((row) => row.length !== p)) throw new FitError(2);
+      return fitCall(state, 'fit_linear_model', [flat(design), y, sy], ([pd, py, ps], out) => {
+        return state.rm_wasm_fit_linear_model(pd, p, py, ps, y.length, scale, out);
+      }, p);
+    },
+    /** Generalised least squares with the covariance matrix of y (a list of rows).
+     * @param {number[][]} design @param {number[]} y @param {number[][]} covY
+     * @param {{ scaleByReducedChi2?: boolean }} [options]
+     * @returns {import('./uncertain.d.ts').FitResult} */
+    fitGls(design, y, covY, options = {}) {
+      const scale = options.scaleByReducedChi2 ? 1 : 0, p = design[0]?.length ?? 0;
+      if (p === 0 || design.some((row) => row.length !== p)) throw new FitError(2);
+      return fitCall(state, 'fit_gls', [flat(design), y, flat(covY)], ([pd, py, pc], out) => {
+        return state.rm_wasm_fit_gls(pd, p, py, pc, y.length, scale, out);
+      }, p);
+    },
+    /** Value and standard deviation of a + b x for a fitted line.
+     * @param {number[]} params @param {number[][]} cov @param {number} x
+     * @returns {{ value: number, stdDev: number }} */
+    linePredict(params, cov, x) {
+      return withArrays(state, [params, flat(cov)], ([pp, pc]) => area(state, 16, (out) => {
+        const status = state.rm_wasm_line_predict(pp, pc, x, out);
+        if (status !== 0) throw new FitError(status);
+        const v = new Float64Array(state.memory.buffer, out, 2);
+        return { value: v[0], stdDev: v[1] };
+      }));
+    },
+    /** Fitted parameters and covariance rows as correlated uncertain values; free each one.
+     * @param {number[]} params @param {number[][]} cov @returns {UncertainValue[]} */
+    fitParameters(params, cov) { return this.correlatedValues(params, cov); },
     /** @param {number} status @returns {string} */
     statusName(status) { return stringAt(state, state.rm_uncertain_status_name(status) >>> 0); },
     /** @returns {string} */
