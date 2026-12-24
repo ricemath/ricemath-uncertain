@@ -41,6 +41,26 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
+# Scratch and build files must never be tracked. With git: the index. Without git: the files of this copy, minus target/.
+scratch_list() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files
+  else find . -path ./target -prune -o -path ./.git -prune -o -type f -print | sed 's#^\./##'
+  fi
+}
+scratch_check() {
+  local f bad=0
+  while IFS= read -r f; do
+    case "$f" in
+      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|*/.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|go/internal/docsnip*/*|ricemath_uncertain.o|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc)
+        printf 'gate: ERROR: scratch or build file is tracked: %s\n' "$f" >&2; bad=1 ;;
+    esac
+  done < <(scratch_list)
+  [ "$bad" = 0 ]
+}
+
+step "scratch and build files: none tracked"
+scratch_check || fail "remove the tracked scratch or build files listed above (git rm)"
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
@@ -493,6 +513,18 @@ fortran_before=$(git status --porcelain --untracked-files=all -- fortran)
   nice -n 10 fpm test --flag "-std=f2018 -Wall -Wextra -Werror" --link-flag "-L$PWD/../target/fortran/lib"
 )
 [ "$fortran_before" = "$(git status --porcelain --untracked-files=all -- fortran)" ] || fail "Fortran build changed the source tree"
+
+# R: Rscript and testthat are required (Rscript lives in $HOME/.local/rlang/bin or on PATH).
+step "R: Rscript and testthat are installed"
+require_tool Rscript
+require_tool R
+Rscript -e 'if (!requireNamespace("testthat", quietly = TRUE)) quit(status = 1)' || fail "required R package testthat is not installed"
+step "R: build and install r/ into a temporary library over the C library, run testthat"
+cargo build --offline --locked $J --release -p ricemath-uncertain-capi
+R_LIB="$PWD/target/r/lib"
+mkdir -p "$R_LIB"
+RM_ROOT="$PWD" R CMD INSTALL --no-docs --no-test-load -l "$R_LIB" r > target/r/install.log 2>&1 || { cat target/r/install.log; fail "R CMD INSTALL failed"; }
+(cd r/tests && RICEMATH_REPO_ROOT="$OLDPWD" R_LIBS="$R_LIB" Rscript testthat.R) || fail "R tests failed"
 
 # Ada tools are optional. All generated files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"
