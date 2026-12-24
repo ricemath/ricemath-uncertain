@@ -4681,3 +4681,22 @@ Build succeeded.
 
 Time Elapsed 00:00:01.93
   RiceMath.Uncertain -> /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/csharp/bin/RiceMath.Uncertain/Release/net10.0/RiceMath.Uncertain.dll
+  RiceMath.Uncertain.Tests -> /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/RiceMath.Uncertain.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:07.39
+
+== C#: dotnet format --verify-no-changes
+
+== C#: tests over the shared library (header coverage, replay, errors, callbacks, threads, loader)
+ok   header coverage
+ok   replay of the oracle cases
+ok   errors
+ok   callback
+ok   threads
+ok   loader message
+
+== C#: dotnet pack for this platform, version equal to Cargo.toml, replay against the local package only
