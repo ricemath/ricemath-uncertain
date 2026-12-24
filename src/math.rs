@@ -443,7 +443,7 @@ mod mutants_math {
             close_numerical(d_log2(x).1, central(libm::log2, x));
             close_numerical(
                 d_log(x, 3.0).1,
-                central(|v| libm::log(v) / libm::log(3.0), x),
+                central(|v| f64::ln(v) / f64::ln(3.0), x),
             );
             close_numerical(d_powf(x, 2.0).1, central(|v| v * v, x));
             close_numerical(d_abs(-x).1, central(libm::fabs, -x));

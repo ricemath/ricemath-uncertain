@@ -11,3 +11,4 @@ Start: run gate, find ada-math-validation test compile errors (2), fix.
 - 2026-12-24T19:35:25Z launcher: no commit for 60 s; 636 s elapsed. Files changed so far: docs/worker-notes/demand-ebed70dc29fc437293e455cac3b1a154.md.
 - 2026-12-24T19:36:26Z launcher: no commit for 60 s; 697 s elapsed. Files changed so far: docs/worker-notes/demand-ebed70dc29fc437293e455cac3b1a154.md.
 Fix: src/math.rs:444 use libm::log (harness imports only sqrt). Rerun ada node test + gate.
+use f64::ln in math test; running gate
