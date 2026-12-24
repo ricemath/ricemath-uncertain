@@ -89,9 +89,11 @@ fn matrix_has_ten_entries_with_levels_and_flags() {
     assert_eq!(count("baseline"), 6);
     assert_eq!(count("x86-64-v3"), 2);
     assert_eq!(count("x86-64-v4"), 2);
-    assert!(entries
-        .iter()
-        .any(|e| e.starts_with("aarch64-pc-windows-msvc") && e.contains("os: windows-11-arm")));
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.starts_with("aarch64-pc-windows-msvc") && e.contains("os: windows-11-arm"))
+    );
     assert!(wf.contains("-C target-cpu={0} -C target-feature=-fma"));
     assert!(!wf.contains("target-cpu=native"));
     assert!(wf.contains("test \"${#archives[@]}\" -eq 10"));
