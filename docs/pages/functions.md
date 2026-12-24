@@ -1384,3 +1384,65 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### fit_line_bces
+
+**In plain words:** Fits a straight line `y = a + b x` when x and y have errors, with one of four BCES estimators (y on x, x on y, bisector, orthogonal). The scatter around the line may be larger than the errors.
+
+**More detail:** The estimators are the moment estimators of Akritas and Bershady (1996): the variances and the covariance of the data are corrected by the sums of the error variances. The variances of slope and intercept are for large `n`. The orthogonal line changes with the scale of the axes. Module `line_scatter`.
+
+**How it fits:** Use [fit_line_scatter_ml](#fit_line_scatter_ml) when the scatter itself is wanted with a likelihood.
+
+**Example:** `fit_line_bces(&x, &y, &[0.1; 5], &[0.2; 5], None, BcesLine::YOnX, &mut p, &mut c)` gives `p = [a, b]` and `c = [var a, cov ab, cov ab, var b]`.
+
+**Inputs:** `x`, `y`; `sx`, `sy` (0 or more); `rho` (`None` or one correlation per point); `line`; outputs `params`, `cov`.
+
+**Result:** `BcesStats` with `mean_x`, `mean_y` and `intrinsic_variance` (can be negative).
+
+**It fails when:** Fewer than 3 points (`TooFewPoints`), different lengths (`DimensionMismatch`), a non-finite value (`NonFinite`), a negative error or a correlation outside (-1, 1) (`InvalidUncertainty`), or a corrected variance or covariance that is not above 0 where the line needs it (`Singular`).
+
+### line_chi2
+
+**In plain words:** Chi squared of a given line when the points have errors in both variables and the scatter in y is known.
+
+**Example:** `line_chi2(&x, &y, &sx, &sy, None, &[0.0, 1.0], 0.0)` is the sum of squared residuals over `sy^2 + b^2 sx^2`.
+
+**Inputs:** the data, `params = [a, b]`, `intrinsic_sd` (0 or more, unit of y).
+
+**Result:** Chi squared (no unit).
+
+**It fails when:** The input errors of `fit_line_york`, a negative `intrinsic_sd` (`InvalidUncertainty`), or a non-finite parameter (`NonFinite`).
+
+### line_ln_likelihood
+
+**In plain words:** Natural logarithm of the likelihood of a line with scatter in y, for a flat distribution of the true x.
+
+**Example:** `line_ln_likelihood(&x, &y, &sx, &sy, None, &[0.0, 1.0], 0.0)`.
+
+**Inputs and failures:** As [line_chi2](#line_chi2).
+
+**Result:** `-(1/2) sum (ln(2 pi V) + r^2 / V)`.
+
+### line_scatter_at_chi2
+
+**In plain words:** Finds the smallest scatter in y for which the best line has a chi squared not above a target.
+
+**More detail:** The minimum chi squared falls when the scatter grows, so the scatter is found by bisection between 0 and the least-squares residual sum divided by the target. With scatter 0 the result equals `fit_line_york`. The targets `nu + sqrt(2 nu)` and `nu - sqrt(2 nu)` (`nu = n - 2`) give the lower and upper limit of the scatter. The scatter is in y: an exchange of x and y gives a different line; subtract a pivot from x first.
+
+**Example:** `line_scatter_at_chi2(&x, &y, &sx, &sy, None, 3.0, &mut p, &mut c)`.
+
+**Result:** `LineScatterFit` with `intrinsic_sd`, `chi2` and `dof = n - 2`; `cov` is the covariance of the York fit with the scatter taken as known.
+
+**It fails when:** Fewer than 3 points, a target that is not above 0 (`InvalidUncertainty`), and the errors of `fit_line_york`.
+
+### fit_line_scatter_ml
+
+**In plain words:** Fits the line and the scatter in y together by maximum likelihood.
+
+**More detail:** Fisher scoring from the result of the chi-squared fit with reduced chi squared 1. A negative variance of the scatter is set to 0. The covariance is the block of the inverse information matrix.
+
+**Example:** `fit_line_scatter_ml(&x, &y, &sx, &sy, None, &mut p, &mut c)`.
+
+**Result:** `LineScatterMlFit` with `intrinsic_sd`, `intrinsic_variance`, `intrinsic_variance_sd` (`None` at 0) and `ln_likelihood`.
+
+**It fails when:** Fewer than 4 points, the input errors of `fit_line_york`, no settling in 200 steps (`NoConvergence`), or a singular information matrix (`Singular`).
