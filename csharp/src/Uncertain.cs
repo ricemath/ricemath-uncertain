@@ -59,6 +59,14 @@ public sealed unsafe class Uncertain : IDisposable
         8 => ErrorKind.NotPositiveSemidefinite,
         9 => ErrorKind.VarIdExhausted,
         10 => ErrorKind.NotAnInput,
+        11 => ErrorKind.FitTooFewPoints,
+        12 => ErrorKind.FitNonFinite,
+        13 => ErrorKind.FitInvalidUncertainty,
+        14 => ErrorKind.FitSingular,
+        15 => ErrorKind.FitNotPositiveDefinite,
+        16 => ErrorKind.FitWorkTooSmall,
+        17 => ErrorKind.FitNoDegreesOfFreedom,
+        18 => ErrorKind.FitNoConvergence,
         _ => ErrorKind.UnknownError,
     };
 
@@ -123,6 +131,242 @@ public sealed unsafe class Uncertain : IDisposable
         fixed (nint* o = raw)
         {
             Check(Native.rm_uncertain_correlated_values(nom, cov, (nuint)n, o), "rm_uncertain_correlated_values");
+        }
+
+        var result = new Uncertain[n];
+        for (int i = 0; i < n; i++)
+        {
+            result[i] = new Uncertain(raw[i]);
+        }
+
+        return result;
+    }
+
+    private static void SameLength(string function, int n, params int[] lengths)
+    {
+        foreach (int length in lengths)
+        {
+            if (length != n)
+            {
+                throw new UncertainException(ErrorKind.DimensionMismatch, function, "dimension_mismatch");
+            }
+        }
+    }
+
+    private static FitResult MakeFit(double[] parameters, double[] cov, FitNative s) =>
+        new(parameters, cov, s.Chi2, (long)s.Dof, s.Scale);
+
+    /// <summary>Gives the work length, in numbers, of the polynomial and linear-model fits.</summary>
+    /// <param name="p">The number of parameters.</param>
+    /// <returns>p times p.</returns>
+    public static long FitWorkLenNormal(int p)
+    {
+        Check(Native.rm_uncertain_fit_work_len_normal((nuint)p, out nuint o), "rm_uncertain_fit_work_len_normal");
+        return (long)o;
+    }
+
+    /// <summary>Gives the work length, in numbers, of the generalised least squares fit.</summary>
+    /// <param name="n">The number of data points.</param>
+    /// <param name="p">The number of parameters.</param>
+    /// <returns>n*n + n*p + n + p*p.</returns>
+    public static long FitWorkLenGls(int n, int p)
+    {
+        Check(Native.rm_uncertain_fit_work_len_gls((nuint)n, (nuint)p, out nuint o), "rm_uncertain_fit_work_len_gls");
+        return (long)o;
+    }
+
+    /// <summary>Fits the line y = a + b x to points that have an uncertainty in y only.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sy">The standard deviations of y; each above zero.</param>
+    /// <param name="scale">True to multiply the covariance by chi2 / dof; false for the plain call.</param>
+    /// <returns>The parameters [a, b], their covariance and the statistics.</returns>
+    public static FitResult FitLineWeighted(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sy, bool scale = false)
+    {
+        SameLength("rm_uncertain_fit_line_weighted", x.Length, y.Length, sy.Length);
+        double[] p = new double[2];
+        double[] c = new double[4];
+        FitNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* ps = sy)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        {
+            Check(Native.rm_uncertain_fit_line_weighted(px, py, ps, (nuint)x.Length, scale ? 1 : 0, pp, pc, out s), "rm_uncertain_fit_line_weighted");
+        }
+
+        return MakeFit(p, c, s);
+    }
+
+    /// <summary>Fits the line y = a + b x to points that have uncertainty in both coordinates.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x; zero or above.</param>
+    /// <param name="sy">The standard deviations of y; above zero.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <param name="scale">True to multiply the covariance by chi2 / dof; false for the plain call.</param>
+    /// <returns>The parameters [a, b], their covariance and the statistics.</returns>
+    public static FitResult FitLineYork(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default, bool scale = false)
+    {
+        SameLength("rm_uncertain_fit_line_york", x.Length, y.Length, sx.Length, sy.Length);
+        if (rho.Length != 0)
+        {
+            SameLength("rm_uncertain_fit_line_york", x.Length, rho.Length);
+        }
+
+        double[] p = new double[2];
+        double[] c = new double[4];
+        FitNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* psx = sx)
+        fixed (double* psy = sy)
+        fixed (double* pr = rho)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        {
+            Check(Native.rm_uncertain_fit_line_york(px, py, psx, psy, rho.Length == 0 ? null : pr, (nuint)x.Length, scale ? 1 : 0, pp, pc, out s), "rm_uncertain_fit_line_york");
+        }
+
+        return MakeFit(p, c, s);
+    }
+
+    /// <summary>Fits a polynomial to points that have an uncertainty in y.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sy">The standard deviations of y; each above zero.</param>
+    /// <param name="degree">The degree; the result has degree + 1 parameters, lowest power first.</param>
+    /// <param name="scale">True to multiply the covariance by chi2 / dof; false for the plain call.</param>
+    /// <returns>The parameters, their covariance and the statistics.</returns>
+    public static FitResult FitPolynomial(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sy, int degree, bool scale = false)
+    {
+        SameLength("rm_uncertain_fit_polynomial", x.Length, y.Length, sy.Length);
+        if (degree < 0)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, "rm_uncertain_fit_polynomial", "dimension_mismatch");
+        }
+
+        int k = degree + 1;
+        double[] p = new double[k];
+        double[] c = new double[k * k];
+        double[] w = new double[k * k];
+        FitNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* ps = sy)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        fixed (double* pw = w)
+        {
+            Check(Native.rm_uncertain_fit_polynomial(px, py, ps, (nuint)x.Length, (nuint)degree, scale ? 1 : 0, pp, pc, pw, (nuint)w.Length, out s), "rm_uncertain_fit_polynomial");
+        }
+
+        return MakeFit(p, c, s);
+    }
+
+    /// <summary>Fits a model that is linear in its parameters.</summary>
+    /// <param name="design">The row-major design table, n by p.</param>
+    /// <param name="p">The number of parameters.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sy">The standard deviations of y; each above zero.</param>
+    /// <param name="scale">True to multiply the covariance by chi2 / dof; false for the plain call.</param>
+    /// <returns>The parameters, their covariance and the statistics.</returns>
+    public static FitResult FitLinearModel(ReadOnlySpan<double> design, int p, ReadOnlySpan<double> y, ReadOnlySpan<double> sy, bool scale = false)
+    {
+        SameLength("rm_uncertain_fit_linear_model", y.Length, sy.Length);
+        if (p < 1 || design.Length != y.Length * p)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, "rm_uncertain_fit_linear_model", "dimension_mismatch");
+        }
+
+        double[] r = new double[p];
+        double[] c = new double[p * p];
+        double[] w = new double[p * p];
+        FitNative s;
+        fixed (double* pd = design)
+        fixed (double* py = y)
+        fixed (double* ps = sy)
+        fixed (double* pr = r)
+        fixed (double* pc = c)
+        fixed (double* pw = w)
+        {
+            Check(Native.rm_uncertain_fit_linear_model(pd, (nuint)p, py, ps, (nuint)y.Length, scale ? 1 : 0, pr, pc, pw, (nuint)w.Length, out s), "rm_uncertain_fit_linear_model");
+        }
+
+        return MakeFit(r, c, s);
+    }
+
+    /// <summary>Fits a linear model when the errors of the data points are correlated.</summary>
+    /// <param name="design">The row-major design table, n by p.</param>
+    /// <param name="p">The number of parameters.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="covY">The row-major covariance table of y, n by n.</param>
+    /// <param name="scale">True to multiply the covariance by chi2 / dof; false for the plain call.</param>
+    /// <returns>The parameters, their covariance and the statistics.</returns>
+    public static FitResult FitGls(ReadOnlySpan<double> design, int p, ReadOnlySpan<double> y, ReadOnlySpan<double> covY, bool scale = false)
+    {
+        int n = y.Length;
+        if (p < 1 || design.Length != n * p || covY.Length != n * n)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, "rm_uncertain_fit_gls", "dimension_mismatch");
+        }
+
+        double[] r = new double[p];
+        double[] c = new double[p * p];
+        double[] w = new double[FitWorkLenGls(n, p)];
+        FitNative s;
+        fixed (double* pd = design)
+        fixed (double* py = y)
+        fixed (double* pv = covY)
+        fixed (double* pr = r)
+        fixed (double* pc = c)
+        fixed (double* pw = w)
+        {
+            Check(Native.rm_uncertain_fit_gls(pd, (nuint)p, py, pv, (nuint)n, scale ? 1 : 0, pr, pc, pw, (nuint)w.Length, out s), "rm_uncertain_fit_gls");
+        }
+
+        return MakeFit(r, c, s);
+    }
+
+    /// <summary>Predicts the value of a fitted line and its standard deviation at a new x.</summary>
+    /// <param name="parameters">The parameters [a, b] of a line fit.</param>
+    /// <param name="cov">The row-major 2 by 2 covariance of the parameters.</param>
+    /// <param name="x">The new x.</param>
+    /// <returns>The value and its standard deviation.</returns>
+    public static (double Value, double StdDev) LinePredict(ReadOnlySpan<double> parameters, ReadOnlySpan<double> cov, double x)
+    {
+        if (parameters.Length != 2 || cov.Length != 4)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, "rm_uncertain_line_predict", "dimension_mismatch");
+        }
+
+        fixed (double* pp = parameters)
+        fixed (double* pc = cov)
+        {
+            Check(Native.rm_uncertain_line_predict(pp, pc, x, out double v, out double sd), "rm_uncertain_line_predict");
+            return (v, sd);
+        }
+    }
+
+    /// <summary>Turns fitted parameters and their covariance into correlated values.</summary>
+    /// <param name="parameters">The fitted parameters.</param>
+    /// <param name="cov">The row-major covariance table, p by p.</param>
+    /// <returns>One value for each parameter; later arithmetic keeps the correlation.</returns>
+    public static Uncertain[] FitParameters(ReadOnlySpan<double> parameters, ReadOnlySpan<double> cov)
+    {
+        int n = parameters.Length;
+        if ((long)n * n != cov.Length)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, "rm_uncertain_fit_parameters", "dimension_mismatch");
+        }
+
+        nint[] raw = new nint[n];
+        fixed (double* pp = parameters)
+        fixed (double* pc = cov)
+        fixed (nint* o = raw)
+        {
+            Check(Native.rm_uncertain_fit_parameters(pp, pc, (nuint)n, o), "rm_uncertain_fit_parameters");
         }
 
         var result = new Uncertain[n];

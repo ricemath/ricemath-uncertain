@@ -402,7 +402,7 @@ mkdir -p "$JAVA_OUT/main" "$JAVA_OUT/test" "$JAVA_OUT/doc"
 javac --release 22 -Xlint:all -Werror -d "$JAVA_OUT/main" $(find java/src/main/java -name '*.java' | sort)
 javac --release 22 -Xlint:all -Werror -cp "$JAVA_OUT/main" -d "$JAVA_OUT/test" $(find java/src/test/java -name '*.java' | sort)
 step "Java: tests over the shared library (replay, errors, threads, callbacks, header coverage, page)"
-for java_test in ReplayTest BindingTest; do
+for java_test in ReplayTest BindingTest FitTest; do
   java --enable-native-access=ALL-UNNAMED -Dricemath.uncertain.lib="$PWD/target/release/libricemath_uncertain_capi.so" \
     -cp "$JAVA_OUT/main:$JAVA_OUT/test" "com.ricemath.uncertain.$java_test"
 done
