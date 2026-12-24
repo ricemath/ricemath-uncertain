@@ -9,6 +9,7 @@
 
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
+use ricemath_uncertain::fit::{self, FitError, FitStats};
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
@@ -464,6 +465,414 @@ pub unsafe extern "C" fn rm_uncertain_monte_carlo(
             RM_UNCERTAIN_OK
         }
         Ok(Err(status)) | Err(status) => status,
+    }
+}
+
+/// Chi squared, degrees of freedom and covariance scale factor of one fit.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainFitStats {
+    /// Weighted sum of squared residuals.
+    pub chi2: f64,
+    /// Number of data points minus number of parameters.
+    pub dof: usize,
+    /// Factor applied to the covariance (1 unless scaling was asked for).
+    pub scale: f64,
+}
+
+fn fit_status(error: FitError) -> i32 {
+    match error {
+        FitError::TooFewPoints => RM_UNCERTAIN_FIT_TOO_FEW_POINTS,
+        FitError::DimensionMismatch => RM_UNCERTAIN_DIMENSION_MISMATCH,
+        FitError::NonFinite => RM_UNCERTAIN_FIT_NON_FINITE,
+        FitError::InvalidUncertainty => RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY,
+        FitError::Singular => RM_UNCERTAIN_FIT_SINGULAR,
+        FitError::NotPositiveDefinite => RM_UNCERTAIN_FIT_NOT_POSITIVE_DEFINITE,
+        FitError::WorkTooSmall => RM_UNCERTAIN_FIT_WORK_TOO_SMALL,
+        FitError::NoDegreesOfFreedom => RM_UNCERTAIN_FIT_NO_DEGREES_OF_FREEDOM,
+        FitError::NoConvergence => RM_UNCERTAIN_FIT_NO_CONVERGENCE,
+        _ => RM_UNCERTAIN_UNKNOWN_ERROR,
+    }
+}
+
+type FitOutcome = Result<Result<(FitStats, Vec<f64>, Vec<f64>), FitError>, i32>;
+
+// Largest element count of a caller array that can be a slice.
+const MAX_ELEMENTS: usize = isize::MAX as usize / size_of::<f64>();
+
+// Caller supplies a readable array of `n` doubles; null and oversize are checked here.
+unsafe fn read_slice<'a>(pointer: *const f64, n: usize) -> Result<&'a [f64], i32> {
+    if pointer.is_null() {
+        return Err(RM_UNCERTAIN_NULL_POINTER);
+    }
+    if n > MAX_ELEMENTS {
+        return Err(RM_UNCERTAIN_DIMENSION_MISMATCH);
+    }
+    // SAFETY: non-null, size checked; the caller guarantees alignment and readability.
+    Ok(unsafe { core::slice::from_raw_parts(pointer, n) })
+}
+
+// Caller supplies a writable array of `n` doubles.
+unsafe fn write_slice<'a>(pointer: *mut f64, n: usize) -> Result<&'a mut [f64], i32> {
+    if pointer.is_null() {
+        return Err(RM_UNCERTAIN_NULL_POINTER);
+    }
+    if n > MAX_ELEMENTS {
+        return Err(RM_UNCERTAIN_DIMENSION_MISMATCH);
+    }
+    // SAFETY: non-null, size checked; the caller guarantees alignment and writability.
+    Ok(unsafe { core::slice::from_raw_parts_mut(pointer, n) })
+}
+
+// Writes the results only after success, so an error leaves every output unchanged.
+unsafe fn fit_emit(
+    outcome: FitOutcome,
+    params: *mut f64,
+    cov: *mut f64,
+    stats: *mut RmUncertainFitStats,
+) -> i32 {
+    match outcome {
+        Ok(Ok((s, p, c))) => {
+            // SAFETY: the callers checked these buffers for the lengths of `p` and `c`.
+            unsafe {
+                core::ptr::copy_nonoverlapping(p.as_ptr(), params, p.len());
+                core::ptr::copy_nonoverlapping(c.as_ptr(), cov, c.len());
+                stats.write(RmUncertainFitStats {
+                    chi2: s.chi2,
+                    dof: s.dof,
+                    scale: s.scale,
+                });
+            }
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => fit_status(error),
+        Err(status) => status,
+    }
+}
+
+macro_rules! fit_try {
+    ($e:expr) => {
+        match $e {
+            Ok(value) => value,
+            Err(status) => return status,
+        }
+    };
+}
+
+/// Work length in doubles that the polynomial and linear-model fits need for `p` parameters.
+/// # Safety
+/// `out` must be null or aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_work_len_normal(p: usize, out: *mut usize) -> i32 {
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let Some(len) = p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: out is non-null, aligned and writable.
+    unsafe { out.write(len) };
+    RM_UNCERTAIN_OK
+}
+
+/// Work length in doubles that the generalised least squares fit needs.
+/// # Safety
+/// `out` must be null or aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_work_len_gls(n: usize, p: usize, out: *mut usize) -> i32 {
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let len = n
+        .checked_mul(n)
+        .and_then(|nn| nn.checked_add(n.checked_mul(p)?))
+        .and_then(|s| s.checked_add(n))
+        .and_then(|s| s.checked_add(p.checked_mul(p)?))
+        .filter(|&l| l <= MAX_ELEMENTS);
+    let Some(len) = len else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: out is non-null, aligned and writable.
+    unsafe { out.write(len) };
+    RM_UNCERTAIN_OK
+}
+
+/// Weighted straight-line fit `y = a + b x`; `params` has 2, `cov` has 4 (row-major) doubles.
+/// `scale` nonzero multiplies `cov` by chi2 / dof. Errors leave all outputs unchanged.
+/// # Safety
+/// `x`, `y`, `sy` must be readable for `n` doubles; outputs writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_line_weighted(
+    x: *const f64,
+    y: *const f64,
+    sy: *const f64,
+    n: usize,
+    scale: i32,
+    params: *mut f64,
+    cov: *mut f64,
+    stats: *mut RmUncertainFitStats,
+) -> i32 {
+    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
+    let (x, y, sy) = unsafe {
+        (
+            fit_try!(read_slice(x, n)),
+            fit_try!(read_slice(y, n)),
+            fit_try!(read_slice(sy, n)),
+        )
+    };
+    if params.is_null() || cov.is_null() || stats.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        fit::fit_line_weighted(x, y, sy, scale != 0, &mut p, &mut c)
+            .map(|s| (s, p.to_vec(), c.to_vec()))
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { fit_emit(outcome, params, cov, stats) }
+}
+
+/// Straight-line fit with uncertainty in both coordinates (York). `rho` may be null
+/// (no correlation) or hold `n` correlations. Outputs as `rm_uncertain_fit_line_weighted`.
+/// # Safety
+/// Inputs readable for `n` doubles (`rho` null or `n`); outputs writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_line_york(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    scale: i32,
+    params: *mut f64,
+    cov: *mut f64,
+    stats: *mut RmUncertainFitStats,
+) -> i32 {
+    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
+    let (x, y, sx, sy, rho) = unsafe {
+        (
+            fit_try!(read_slice(x, n)),
+            fit_try!(read_slice(y, n)),
+            fit_try!(read_slice(sx, n)),
+            fit_try!(read_slice(sy, n)),
+            if rho.is_null() {
+                None
+            } else {
+                Some(fit_try!(read_slice(rho, n)))
+            },
+        )
+    };
+    if params.is_null() || cov.is_null() || stats.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        fit::fit_line_york(x, y, sx, sy, rho, scale != 0, &mut p, &mut c)
+            .map(|s| (s, p.to_vec(), c.to_vec()))
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { fit_emit(outcome, params, cov, stats) }
+}
+
+/// Polynomial fit of `degree`: `params` has `degree + 1`, `cov` has `(degree + 1)^2` doubles,
+/// `work` has `work_len` doubles (at least `rm_uncertain_fit_work_len_normal(degree + 1)`).
+/// # Safety
+/// Inputs readable for `n` doubles; outputs and `work` writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_polynomial(
+    x: *const f64,
+    y: *const f64,
+    sy: *const f64,
+    n: usize,
+    degree: usize,
+    scale: i32,
+    params: *mut f64,
+    cov: *mut f64,
+    work: *mut f64,
+    work_len: usize,
+    stats: *mut RmUncertainFitStats,
+) -> i32 {
+    let Some(p) = degree.checked_add(1) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    let Some(pp) = p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
+    let (x, y, sy, work) = unsafe {
+        (
+            fit_try!(read_slice(x, n)),
+            fit_try!(read_slice(y, n)),
+            fit_try!(read_slice(sy, n)),
+            fit_try!(write_slice(work, work_len)),
+        )
+    };
+    if params.is_null() || cov.is_null() || stats.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut pv, mut cv) = (vec![0.0; p], vec![0.0; pp]);
+        fit::fit_polynomial(x, y, sy, degree, scale != 0, &mut pv, &mut cv, work)
+            .map(|s| (s, pv, cv))
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { fit_emit(outcome, params, cov, stats) }
+}
+
+/// Linear-model fit: `design` is row-major `n` by `p`; `params` has `p`, `cov` `p * p`,
+/// `work` at least `rm_uncertain_fit_work_len_normal(p)` doubles.
+/// # Safety
+/// Inputs readable for their sizes; outputs and `work` writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_linear_model(
+    design: *const f64,
+    p: usize,
+    y: *const f64,
+    sy: *const f64,
+    n: usize,
+    scale: i32,
+    params: *mut f64,
+    cov: *mut f64,
+    work: *mut f64,
+    work_len: usize,
+    stats: *mut RmUncertainFitStats,
+) -> i32 {
+    let (Some(np), Some(pp)) = (
+        n.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS),
+        p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS),
+    ) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
+    let (design, y, sy, work) = unsafe {
+        (
+            fit_try!(read_slice(design, np)),
+            fit_try!(read_slice(y, n)),
+            fit_try!(read_slice(sy, n)),
+            fit_try!(write_slice(work, work_len)),
+        )
+    };
+    if params.is_null() || cov.is_null() || stats.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut pv, mut cv) = (vec![0.0; p], vec![0.0; pp]);
+        fit::fit_linear_model(design, p, y, sy, scale != 0, &mut pv, &mut cv, work)
+            .map(|s| (s, pv, cv))
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { fit_emit(outcome, params, cov, stats) }
+}
+
+/// Generalised least squares: `cov_y` is the row-major `n` by `n` data covariance;
+/// `work` has at least `rm_uncertain_fit_work_len_gls(n, p)` doubles.
+/// # Safety
+/// Inputs readable for their sizes; outputs and `work` writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_gls(
+    design: *const f64,
+    p: usize,
+    y: *const f64,
+    cov_y: *const f64,
+    n: usize,
+    scale: i32,
+    params: *mut f64,
+    cov: *mut f64,
+    work: *mut f64,
+    work_len: usize,
+    stats: *mut RmUncertainFitStats,
+) -> i32 {
+    let (Some(np), Some(nn), Some(pp)) = (
+        n.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS),
+        n.checked_mul(n).filter(|&l| l <= MAX_ELEMENTS),
+        p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS),
+    ) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
+    let (design, y, cov_y, work) = unsafe {
+        (
+            fit_try!(read_slice(design, np)),
+            fit_try!(read_slice(y, n)),
+            fit_try!(read_slice(cov_y, nn)),
+            fit_try!(write_slice(work, work_len)),
+        )
+    };
+    if params.is_null() || cov.is_null() || stats.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut pv, mut cv) = (vec![0.0; p], vec![0.0; pp]);
+        fit::fit_gls(design, p, y, cov_y, scale != 0, &mut pv, &mut cv, work).map(|s| (s, pv, cv))
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { fit_emit(outcome, params, cov, stats) }
+}
+
+/// Predicts `a + b x` and its standard deviation from a line fit (`params` 2, `cov` 4 doubles).
+/// # Safety
+/// Inputs readable and outputs writable for one or two doubles as stated.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_line_predict(
+    params: *const f64,
+    cov: *const f64,
+    x: f64,
+    value: *mut f64,
+    std_dev: *mut f64,
+) -> i32 {
+    if params.is_null() || cov.is_null() || value.is_null() || std_dev.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: non-null; the caller supplies 2 and 4 readable doubles.
+    let (p, c) = unsafe {
+        (
+            [*params, *params.add(1)],
+            [*cov, *cov.add(1), *cov.add(2), *cov.add(3)],
+        )
+    };
+    match guarded(|| fit::line_predict(&p, &c, x)) {
+        Ok((v, s)) => {
+            // SAFETY: outputs are non-null and writable.
+            unsafe {
+                value.write(v);
+                std_dev.write(s);
+            }
+            RM_UNCERTAIN_OK
+        }
+        Err(status) => status,
+    }
+}
+
+/// Turns `p` fitted parameters and their row-major covariance into `p` correlated handles.
+/// Status codes as `rm_uncertain_correlated_values`. The caller frees each handle once.
+/// # Safety
+/// `params` readable for `p`, `cov` for `p * p` doubles; `out` writable for `p` pointers.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_parameters(
+    params: *const f64,
+    cov: *const f64,
+    p: usize,
+    out: *mut *mut RmUncertain,
+) -> i32 {
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let Some(pp) = p.checked_mul(p).filter(|&l| l <= MAX_ELEMENTS) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: the caller meets the documented sizes; each helper checks null and size.
+    let (params, cov) = unsafe { (fit_try!(read_slice(params, p)), fit_try!(read_slice(cov, pp))) };
+    match guarded(|| fit::fit_parameters(params, cov)) {
+        Ok(Ok(values)) => {
+            for (i, value) in values.into_iter().enumerate() {
+                // SAFETY: out has p slots and i is less than p.
+                unsafe { out.add(i).write(handle(value)) };
+            }
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => error_status(error),
+        Err(status) => status,
     }
 }
 

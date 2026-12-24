@@ -105,6 +105,26 @@ int32_t rm_uncertain_covariance_matrix(rm_uncertain *const *values, size_t n, do
  * x has n doubles, valid only during the callback. f must not unwind and may call
  * this library. user_data passes unchanged; the library never reads it. */
 int32_t rm_uncertain_monte_carlo(rm_uncertain *const *inputs, size_t n, rm_uncertain_mc_fn f, void *user_data, size_t samples, uint64_t seed, rm_uncertain_mc_result *out);
+/* Fits of data with uncertainties (all double; Rust has no float form).
+ * Status 11 fit_too_few_points; 12 fit_non_finite; 13 fit_invalid_uncertainty;
+ * 14 fit_singular; 15 fit_not_positive_definite; 16 fit_work_too_small;
+ * 17 fit_no_degrees_of_freedom; 18 fit_no_convergence; length mismatch gives 2.
+ * scale nonzero multiplies cov by chi2/dof. Matrices are row-major. On an error
+ * no output is written. Fits take no callback. */
+typedef struct rm_uncertain_fit_stats {
+    double chi2;
+    size_t dof;
+    double scale;
+} rm_uncertain_fit_stats;
+int32_t rm_uncertain_fit_work_len_normal(size_t p, size_t *out); /* p*p doubles of work. */
+int32_t rm_uncertain_fit_work_len_gls(size_t n, size_t p, size_t *out); /* n*n + n*p + n + p*p doubles. */
+int32_t rm_uncertain_fit_line_weighted(const double *x, const double *y, const double *sy, size_t n, int32_t scale, double *params, double *cov, rm_uncertain_fit_stats *stats); /* params 2, cov 4. */
+int32_t rm_uncertain_fit_line_york(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, int32_t scale, double *params, double *cov, rm_uncertain_fit_stats *stats); /* rho may be NULL. */
+int32_t rm_uncertain_fit_polynomial(const double *x, const double *y, const double *sy, size_t n, size_t degree, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats); /* params degree+1, cov (degree+1)^2. */
+int32_t rm_uncertain_fit_linear_model(const double *design, size_t p, const double *y, const double *sy, size_t n, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats); /* design n by p. */
+int32_t rm_uncertain_fit_gls(const double *design, size_t p, const double *y, const double *cov_y, size_t n, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats); /* cov_y n by n. */
+int32_t rm_uncertain_line_predict(const double *params, const double *cov, double x, double *value, double *std_dev); /* Line value and deviation at x. */
+int32_t rm_uncertain_fit_parameters(const double *params, const double *cov, size_t p, rm_uncertain **out); /* p correlated handles. */
 const char *rm_uncertain_version(void); /* Core version text. */
 
 #ifdef __cplusplus
