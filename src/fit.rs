@@ -15,6 +15,8 @@
     reason = "every slice length is checked once at the top of each function"
 )]
 
+#[cfg(feature = "alloc")]
+use alloc::vec::Vec;
 use core::fmt;
 
 /// Error of a fit.
@@ -784,8 +786,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 pub fn fit_parameters(
     params: &[f64],
     cov: &[f64],
-) -> Result<alloc::vec::Vec<crate::Uncertain>, crate::UncertainError> {
-    use alloc::vec::Vec;
+) -> Result<Vec<crate::Uncertain>, crate::UncertainError> {
     let p = params.len();
     if cov.len() != p * p {
         return Err(crate::UncertainError::DimensionMismatch);
