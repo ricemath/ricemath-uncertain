@@ -168,6 +168,10 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
 /// assert!((p[1] - 2.0).abs() < 0.1);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+///
+/// # See also
+/// - [`fit_line_scatter_ml`]: a likelihood fit with intrinsic scatter.
+/// - [`line_chi2`]: chi squared of a line.
 #[expect(clippy::too_many_lines, reason = "one pass per estimator")]
 pub fn fit_line_bces(
     x: &[f64],
@@ -284,8 +288,11 @@ fn check_line(params: &[f64; 2], intrinsic_sd: f64) -> Result<(), FitError> {
 /// Chi squared `sum r_i^2 / V_i` of the line `params = [a, b]` with intrinsic scatter `intrinsic_sd`.
 ///
 /// `V_i = sy_i^2 + b^2 sx_i^2 - 2 b c_i + intrinsic_sd^2` (Tremaine et al. 2002 add the scatter to
-/// `sy^2`; the term with `c_i = rho_i sx_i sy_i` is derived). Dimensionless. Valid for 2 or more
-/// points, `sy` above 0, `intrinsic_sd >= 0`.
+/// `sy^2`: cited by name only, locator missing, read: none; the term with
+/// `c_i = rho_i sx_i sy_i` is derived). Dimensionless.
+///
+/// # Usage
+/// Plain call: `rho = None`. Valid for 2 or more points, `sy` above 0, `intrinsic_sd >= 0`.
 ///
 /// # Errors
 /// As [`fit_line_york`](crate::fit::fit_line_york); a negative or non-finite `intrinsic_sd`
@@ -300,6 +307,10 @@ fn check_line(params: &[f64; 2], intrinsic_sd: f64) -> Result<(), FitError> {
 /// assert!((chi2 - 1.0).abs() < 1e-12);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+///
+/// # See also
+/// - [`line_ln_likelihood`]: the likelihood of the same model.
+/// - [`line_scatter_at_chi2`]: the scatter for a given chi squared.
 pub fn line_chi2(
     x: &[f64],
     y: &[f64],
@@ -336,13 +347,13 @@ fn ln_like(x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, p:
 /// Natural logarithm of the likelihood `-(1/2) sum (ln(2 pi V_i) + r_i^2 / V_i)`.
 ///
 /// Derived: `r_i` is normal with the variance `V_i` for a flat distribution of the true `x`.
-/// Same arguments as [`line_chi2`].
+///
+/// # Usage
+/// Same arguments as [`line_chi2`]. Dimensionless; it depends on the unit of `y`
+/// through `ln V_i`.
 ///
 /// # Errors
 /// As [`line_chi2`].
-///
-/// Notes:  Dimensionless; it depends on the unit of `y`
-/// through `ln V_i`.
 ///
 /// # Examples
 /// ```
@@ -351,6 +362,10 @@ fn ln_like(x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, p:
 /// assert!((ll + (2.0 * core::f64::consts::PI).ln()).abs() < 1e-12);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+///
+/// # See also
+/// - [`line_chi2`]: chi squared of the same model.
+/// - [`fit_line_scatter_ml`]: the maximum of this function.
 pub fn line_ln_likelihood(
     x: &[f64],
     y: &[f64],
@@ -399,6 +414,10 @@ pub fn line_ln_likelihood(
 /// assert!(fit.intrinsic_sd > 0.0 && (fit.chi2 - 3.0).abs() < 1e-6);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+///
+/// # See also
+/// - [`fit_line_scatter_ml`]: the maximum-likelihood scatter.
+/// - [`line_chi2`]: chi squared at a given scatter.
 pub fn line_scatter_at_chi2(
     x: &[f64],
     y: &[f64],
@@ -529,6 +548,10 @@ fn invert(m: &Mat, k: usize) -> Option<Mat> {
 /// assert!(fit.intrinsic_sd > 0.1 && (p[1] - 1.0).abs() < 0.2);
 /// # Ok::<(), ricemath_uncertain::fit::FitError>(())
 /// ```
+///
+/// # See also
+/// - [`line_scatter_at_chi2`]: the scatter at a given chi squared.
+/// - [`line_ln_likelihood`]: the function that is maximised.
 #[expect(clippy::too_many_lines, reason = "one scoring loop")]
 pub fn fit_line_scatter_ml(
     x: &[f64],
