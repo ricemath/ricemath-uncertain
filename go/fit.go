@@ -298,7 +298,8 @@ func FitLineYork(x, y, sx, sy, rho []float64, scaleByReducedChi2 bool) (*FitResu
 
 // fitYorkSlope iterates the effective-variance equation for the slope from the start value b.
 func fitYorkSlope(x, y, sx, sy []float64, b float64, means func(float64) (float64, float64),
-	vOf func(int, float64) float64, rOf func(int) float64) (float64, error) {
+	vOf func(int, float64) float64, rOf func(int) float64,
+) (float64, error) {
 	for range fitMaxIter {
 		xbar, ybar := means(b)
 		var num, den float64
@@ -326,7 +327,8 @@ func fitYorkSlope(x, y, sx, sy []float64, b float64, means func(float64) (float6
 
 // fitYorkCov returns chi2 and the covariance 2 H^-1 of the York fit at the minimum (a, b).
 func fitYorkCov(x, y, sx, sy []float64, a, b float64,
-	vOf func(int, float64) float64, rOf func(int) float64) (float64, []float64, error) {
+	vOf func(int, float64) float64, rOf func(int) float64,
+) (float64, []float64, error) {
 	var haa, hab, hbb, chi2 float64
 	for i := range x {
 		w := 1 / vOf(i, b)
