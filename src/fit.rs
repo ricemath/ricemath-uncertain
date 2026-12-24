@@ -742,7 +742,7 @@ pub fn fit_gls(
 /// use ricemath_uncertain::fit::line_predict;
 /// let (v, s) = line_predict(&[1.0, 2.0], &[0.04, -0.01, -0.01, 0.01], 1.0);
 /// assert_eq!(v, 3.0);
-/// assert!((s - 0.03_f64.sqrt()).abs() < 1e-12);
+/// assert!((s * s - 0.03).abs() < 1e-12);
 /// ```
 ///
 /// # See also
@@ -773,7 +773,7 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 /// use ricemath_uncertain::fit::fit_parameters;
 /// let v = fit_parameters(&[1.0, 2.0], &[0.04, -0.01, -0.01, 0.01])?;
 /// let at_one = &v[0] + &v[1];
-/// assert!((at_one.std_dev() - 0.03_f64.sqrt()).abs() < 1e-12);
+/// assert!((at_one.variance() - 0.03).abs() < 1e-12);
 /// # Ok::<(), ricemath_uncertain::UncertainError>(())
 /// ```
 ///
