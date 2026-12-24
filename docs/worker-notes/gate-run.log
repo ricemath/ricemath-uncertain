@@ -4700,3 +4700,41 @@ ok   threads
 ok   loader message
 
 == C#: dotnet pack for this platform, version equal to Cargo.toml, replay against the local package only
+  RiceMath.Uncertain -> /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/csharp/bin/RiceMath.Uncertain/Release/net10.0/RiceMath.Uncertain.dll
+  Successfully created package '/home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/csharp/src/../../target/csharp/pack/RiceMath.Uncertain.0.1.2.nupkg'.
+  Determining projects to restore...
+  Restored /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/csharp/package-test/RiceMath.Uncertain.PackageTests.csproj (in 533 ms).
+  RiceMath.Uncertain.PackageTests -> /home/kevin/.cache/skybuild-keeper-runs/run-156553-536d0c85df534b76aa5b9df409f56601/demand-14289aa08a75455187803dfa2cea0db0-20261223-235528/work/target/csharp/bin/RiceMath.Uncertain.PackageTests/Release/net10.0/RiceMath.Uncertain.PackageTests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.86
+ok   header coverage
+ok   replay of the oracle cases
+ok   errors
+ok   callback
+ok   threads
+ok   loader message
+
+== Fortran: gfortran and fpm are installed
+
+== Fortran: fpm build and fpm test (fortran/), replay of the case files, static C library
+replay file: 3179 cases
+ + mkdir -p build/dependencies
+[  0%]         ricemath_uncertain.f90
+[ 50%]         ricemath_uncertain.f90  done.
+[ 50%]        libricemath-uncertain.a
+[100%]        libricemath-uncertain.a  done.
+[100%] Project compiled successfully.
+[  0%]                      check.f90
+[ 50%]                      check.f90  done.
+[ 50%]                          check
+[100%]                          check  done.
+[100%] Project compiled successfully.
+replayed 3179 cases, 0 differ.
+checks: 104, failures: 0.
+
+== Ada: missing-tool and Rust-source regression tests
+TAP version 13
