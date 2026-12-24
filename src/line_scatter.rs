@@ -23,7 +23,7 @@
 )]
 
 use crate::fit::{FitError, york_check, york_core};
-use crate::math::sqrt;
+use crate::math::{log, sqrt};
 
 /// Which BCES line to compute.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -339,7 +339,7 @@ fn ln_like(x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, p:
         let c = rho.map_or(0.0, |r| r[i] * sx[i] * sy[i]);
         let v = sy[i] * sy[i] + p[1] * p[1] * sx[i] * sx[i] - 2.0 * p[1] * c + p[2];
         let r = y[i] - p[0] - p[1] * x[i];
-        sum += libm::log(2.0 * core::f64::consts::PI * v) + r * r / v;
+        sum += log(2.0 * core::f64::consts::PI * v) + r * r / v;
     }
     -0.5 * sum
 }
@@ -582,7 +582,7 @@ pub fn fit_line_scatter_ml(
         for i in 0..n {
             let v = sy[i] * sy[i] + q[1] * q[1] * sx[i] * sx[i] - 2.0 * q[1] * c_of(i) + q[2];
             let r = y[i] - q[0] - q[1] * xc(i);
-            sum += libm::log(2.0 * core::f64::consts::PI * v) + r * r / v;
+            sum += log(2.0 * core::f64::consts::PI * v) + r * r / v;
         }
         -0.5 * sum
     };

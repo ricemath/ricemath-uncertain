@@ -44,6 +44,7 @@ use core::f64::consts::{LN_2, LN_10, PI};
 use core::ops::{Add, Div, Mul, Neg, Sub};
 #[cfg(feature = "alloc")]
 pub(crate) use libm::hypot;
+pub(crate) use libm::log;
 pub(crate) use libm::sqrt;
 
 /// Round-to-nearest-even `f64` to `f32`, the same bits as an `as` cast, made from the
@@ -440,10 +441,7 @@ mod mutants_math {
         for x in [2.0, 4.0, 8.0] {
             close_numerical(d_log10(x).1, central(libm::log10, x));
             close_numerical(d_log2(x).1, central(libm::log2, x));
-            close_numerical(
-                d_log(x, 3.0).1,
-                central(|v| libm::log(v) / libm::log(3.0), x),
-            );
+            close_numerical(d_log(x, 3.0).1, central(|v| log(v) / log(3.0), x));
             close_numerical(d_powf(x, 2.0).1, central(|v| v * v, x));
             close_numerical(d_abs(-x).1, central(libm::fabs, -x));
         }
