@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Rust: module `line_bayes` with `fit_line_bayes` (Gibbs sampler for a line with errors in x and y, scatter and upper limits in y) and `line_bayes_work_len`.
 - Rust: module `line_scatter` with BCES line fits, `line_chi2`, `line_ln_likelihood`, `line_scatter_at_chi2`, `fit_line_scatter` and `fit_line_scatter_ml` (line fits with errors in both variables and intrinsic scatter in y).
 - Rust: module `fit` with weighted line, York line (uncertainty in x and y), polynomial, general linear model and generalised least squares fits; results include the covariance matrix and turn into correlated `Uncertain` values.
 
