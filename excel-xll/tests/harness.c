@@ -24,8 +24,23 @@ static unsigned registrations;
 static unsigned frees;
 static unsigned failures;
 static int reject_coercion;
+#define type_pair "QQQ$"
+#define type_unary "QQ$"
+#define type_matrix "QQ$"
+#define type_correlated "QQQ$"
+#define type_binary "QQQ$"
+#define type_real_power "QQQ$"
+#define type_whole_power "QQQ$"
+#define type_scalar "QQ$"
+#define type_combine "QQQ$"
+#define type_agree "QQQ$"
 static const char *const ids[] = {
 #define UDF(name, id, shape, help) "UNCERTAIN." #id,
+#include "udf_list.h"
+#undef UDF
+};
+static const char *const types[] = {
+#define UDF(name, id, shape, help) type_##shape,
 #include "udf_list.h"
 #undef UDF
 };
@@ -48,7 +63,7 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12
     if (fn == xlfRegister) {
         check(count == 12);
         if (count != 12 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
-        check(equal_text(args[2], registrations == 2 || registrations >= 4 ? "QQ$" : "QQQ$")); check(equal_text(args[3], ids[registrations]));
+        check(equal_text(args[2], types[registrations])); check(equal_text(args[3], ids[registrations]));
         check(equal_text(args[4], "a,b")); check(equal_text(args[6], "ricemath uncertain"));
         check(args[9]->xltype == xltypeStr && args[9]->val.str[0] != 0); ++registrations;
         result->xltype = xltypeNum; result->val.num = (double)registrations; return xlretSuccess;
@@ -97,7 +112,9 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
 }
 /* Given any scoped C export, when its UDF row is absent, then name it and fail. */
 static void coverage(HMODULE module) {
-    const char *const expected[] = {"covariance", "correlation", "covariance_matrix", "correlated_values", "erf", "erfc", "gamma"};
+    const char *const expected[] = {"covariance", "correlation", "covariance_matrix", "correlated_values", "erf", "erfc", "gamma",
+        "abs", "acos", "acosh", "agrees_within", "asinh", "atan", "atan2", "atanh", "cbrt", "cos", "cosh", "div", "exp2", "exp_m1",
+        "hypot", "ln_1p", "log", "log10", "log2", "neg", "pow", "powf", "powi", "sinh", "std_dev", "sub", "tan", "tanh", "weighted_mean", "asin", "exp", "ln", "sin", "sqrt", "add", "mul"};
     const char *const rows[] = {
 #define UDF(name, id, shape, help) #name,
 #include "udf_list.h"
@@ -128,6 +145,53 @@ static void new_shapes(HMODULE module) {
     if (correlated.raw != NULL) { const XLOPER12 *out=correlated.call(&nom,&cov); check(out->xltype==xltypeMulti && bits(out->val.array.lparray[3].val.num)==bits(expected)); }
     rm_uncertain_free(x); rm_uncertain_free(y);
 }
+/* Given an empty range, when any scoped UDF runs, then the caller gets an Excel error. */
+static void invalid_inputs(HMODULE module) {
+    const char *const names[] = {
+#define UDF(name, id, shape, help) #name,
+#include "udf_list.h"
+#undef UDF
+    };
+    XLOPER12 cell = {.val.num = 1, .xltype = xltypeNum};
+    XLOPER12 empty = {.val.array = {&cell, 0, 0}, .xltype = xltypeMulti};
+    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
+        char symbol[100]; (void)snprintf(symbol, sizeof(symbol), "xll_%s", names[i]);
+        union { FARPROC raw; udf_fn call; } udf = {.raw = GetProcAddress(module, symbol)};
+        check(udf.raw != NULL); if (udf.raw == NULL) { continue; }
+        const XLOPER12 *out = udf.call(&empty, &empty);
+        check(out->xltype == xltypeErr);
+        if (out->xltype != xltypeErr) { printf("Invalid input accepted: %s\n", names[i]); }
+    }
+}
+/* Given plain numbers and a valid affine value, when the new scalar UDFs run, then C bits match. */
+static void scalar_functions(HMODULE module) {
+    XLOPER12 cells[] = {{.val.num=3,.xltype=xltypeNum},{.val.num=0,.xltype=xltypeNum},{.val.num=1,.xltype=xltypeNum},{.val.num=2,.xltype=xltypeNum}};
+    XLOPER12 value = {.val.array={cells,1,4},.xltype=xltypeMulti}; rm_uncertain *x = NULL; double expected = 0;
+    check(rm_uncertain_new(3,2,&x) == 0); check(rm_uncertain_std_dev(x,&expected) == 0);
+    union { FARPROC raw; udf_fn call; } deviation = {.raw=GetProcAddress(module,"xll_std_dev")};
+    if (deviation.raw != NULL) { const XLOPER12 *out=deviation.call(&value,NULL); check(out->xltype==xltypeNum && bits(out->val.num)==bits(expected)); }
+    rm_uncertain_free(x);
+    XLOPER12 v[] = {{.val.num=1,.xltype=xltypeNum},{.val.num=2,.xltype=xltypeNum},{.val.num=4,.xltype=xltypeNum}};
+    XLOPER12 u[] = {{.val.num=0.5,.xltype=xltypeNum},{.val.num=1,.xltype=xltypeNum},{.val.num=2,.xltype=xltypeNum}};
+    XLOPER12 values = {.val.array={v,1,3},.xltype=xltypeMulti}; XLOPER12 sigmas = {.val.array={u,1,3},.xltype=xltypeMulti};
+    const double plain_v[] = {1, 2, 4}; const double plain_u[] = {0.5, 1, 2}; rm_uncertain_combine_result fit = {0};
+    check(rm_uncertain_weighted_mean(plain_v, plain_u, 3, &fit) == 0);
+    union { FARPROC raw; udf_fn call; } mean = {.raw=GetProcAddress(module,"xll_weighted_mean")};
+    if (mean.raw != NULL) {
+        const XLOPER12 *out = mean.call(&values, &sigmas);
+        check(out->xltype==xltypeMulti && out->val.array.columns==6 && bits(out->val.array.lparray[0].val.num)==bits(fit.mean) && bits(out->val.array.lparray[5].val.num)==bits(fit.u_external));
+        sigmas.val.array.columns = 2; out = mean.call(&values, &sigmas); check(out->xltype==xltypeErr);
+    }
+    XLOPER12 left[] = {{.val.num=1,.xltype=xltypeNum},{.val.num=0.1,.xltype=xltypeNum},{.val.num=1.05,.xltype=xltypeNum},{.val.num=0.1,.xltype=xltypeNum}};
+    XLOPER12 right[] = {{.val.num=0,.xltype=xltypeNum},{.val.num=2,.xltype=xltypeNum}};
+    XLOPER12 first = {.val.array={left,1,4},.xltype=xltypeMulti}; XLOPER12 second = {.val.array={right,1,2},.xltype=xltypeMulti};
+    int32_t flag = -1; check(rm_uncertain_agrees_within(1,0.1,1.05,0.1,0,2,&flag) == 0);
+    union { FARPROC raw; udf_fn call; } agrees = {.raw=GetProcAddress(module,"xll_agrees_within")};
+    if (agrees.raw != NULL) {
+        const XLOPER12 *out = agrees.call(&first, &second); check(out->xltype==xltypeNum && out->val.num==(double)flag && flag == 1);
+        right[1].val.num = -1; out = agrees.call(&first, &second); check(out->xltype==xltypeErr);
+    }
+}
 static void lifecycle(HMODULE module) {
     union { FARPROC raw; XLOPER12 *(WINAPI *call)(const XLOPER12 *); } info = {.raw = GetProcAddress(module, "xlAddInManagerInfo12")};
     union { FARPROC raw; int (WINAPI *call)(void); } close = {.raw = GetProcAddress(module, "xlAutoClose")};
@@ -155,11 +219,17 @@ int main(int argc, char **argv) {
 #define exercise_unary(name)
 #define exercise_matrix(name)
 #define exercise_correlated(name)
+#define exercise_binary(name)
+#define exercise_real_power(name)
+#define exercise_whole_power(name)
+#define exercise_scalar(name)
+#define exercise_combine(name)
+#define exercise_agree(name)
 #define UDF(name, id, shape, help) exercise_##shape(name);
 #include "udf_list.h"
 #undef UDF
     check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
-    new_shapes(module); check(docs_check(module) == 0); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
+    new_shapes(module); scalar_functions(module); invalid_inputs(module); check(docs_check(module) == 0); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
 }
