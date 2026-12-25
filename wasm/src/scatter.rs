@@ -123,7 +123,7 @@ pub unsafe extern "C" fn rm_wasm_line_chi2(
     eps: f64,
     out: *mut f64,
 ) -> i32 {
-    let f = |(x, y, sx, sy, rho)| line_chi2(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v]);
+    let f = hr(|(x, y, sx, sy, rho)| line_chi2(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v]));
     // SAFETY: the caller guarantees the buffers.
     unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
@@ -145,8 +145,9 @@ pub unsafe extern "C" fn rm_wasm_line_ln_likelihood(
     eps: f64,
     out: *mut f64,
 ) -> i32 {
-    let f =
-        |(x, y, sx, sy, rho)| line_ln_likelihood(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v]);
+    let f = hr(|(x, y, sx, sy, rho)| {
+        line_ln_likelihood(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v])
+    });
     // SAFETY: the caller guarantees the buffers.
     unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
