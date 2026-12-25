@@ -6,6 +6,15 @@
 //! digits of a float stay in a fixed array on the stack. The rules are in
 //! `docs/expansion/format-and-parse-rs.md`.
 
+#![expect(
+    clippy::indexing_slicing,
+    clippy::too_many_lines,
+    clippy::trivially_copy_pass_by_ref,
+    reason = "digit arrays have a fixed size and every index is bounded by `len`; the options are public by-reference arguments"
+)]
+
+#[cfg(feature = "alloc")]
+use alloc::string::String;
 use core::fmt::{self, Write};
 
 /// Digits of the exact decimal value of a float: at most 767 are needed; 800 are held.
@@ -669,8 +678,8 @@ pub fn format_uncertain(
     value: f64,
     uncertainty: f64,
     options: &FormatOptions,
-) -> Result<alloc::string::String, FormatError> {
-    let mut s = alloc::string::String::new();
+) -> Result<String, FormatError> {
+    let mut s = String::new();
     write_uncertain(&mut s, value, uncertainty, options)?;
     Ok(s)
 }
@@ -700,8 +709,8 @@ pub fn format_uncertain_f32(
     value: f32,
     uncertainty: f32,
     options: &FormatOptions,
-) -> Result<alloc::string::String, FormatError> {
-    let mut s = alloc::string::String::new();
+) -> Result<String, FormatError> {
+    let mut s = String::new();
     write_uncertain_f32(&mut s, value, uncertainty, options)?;
     Ok(s)
 }
