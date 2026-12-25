@@ -10,6 +10,29 @@ DEST = ROOT / "matlab/generated"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
 
+# Data-array functions: name -> MATLAB argument names. mex_stats.h implements them by hand.
+STATS = {
+    "fit_line_weighted": ["x", "y", "sy", "scale"],
+    "fit_line_york": ["x", "y", "sx", "sy", "rho", "scale"],
+    "fit_polynomial": ["x", "y", "sy", "degree", "scale"],
+    "fit_linear_model": ["design", "y", "sy", "scale"],
+    "fit_gls": ["design", "y", "cov_y", "scale"],
+    "line_predict": ["params", "cov", "x"],
+    "fit_line_bces": ["x", "y", "sx", "sy", "rho", "line"],
+    "line_chi2": ["x", "y", "sx", "sy", "rho", "params", "intrinsic_sd"],
+    "line_ln_likelihood": ["x", "y", "sx", "sy", "rho", "params", "intrinsic_sd"],
+    "fit_line_scatter": ["x", "y", "sx", "sy", "rho"],
+    "line_scatter_at_chi2": ["x", "y", "sx", "sy", "rho", "target_chi2"],
+    "fit_line_scatter_ml": ["x", "y", "sx", "sy", "rho"],
+    "fit_line_bayes": ["x", "y", "sx", "sy", "rho", "upper_limit", "options"],
+    "weighted_mean": ["values", "u"],
+    "weighted_mean_scaled": ["values", "u"],
+    "weighted_mean_correlated": ["values", "cov"],
+    "weights_of_mean": ["u"],
+    "weighted_mean_of": ["values"],
+}
+
+
 def adapter(name: str, params: list[str]) -> str:
     """Emit a typed C adapter; opaque handles never cross the MEX boundary."""
     output = params[-1]

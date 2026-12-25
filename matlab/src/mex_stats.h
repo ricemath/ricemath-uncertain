@@ -55,7 +55,9 @@ static mxArray *square(const double *row_values, size_t n)
 static mxArray *number(double value) { return mxCreateDoubleScalar(value); }
 static mxArray *record(const char *const *names, mxArray *const *values, int count)
 {
-    mxArray *result = mxCreateStructMatrix(1, 1, count, names);
+    const char *keys[8] = {NULL};
+    for (int index = 0; index < count && index < 8; ++index) { keys[index] = names[index]; }
+    mxArray *result = mxCreateStructMatrix(1, 1, count, keys);
     for (int index = 0; index < count; ++index) { mxSetFieldByNumber(result, 0, index, values[index]); }
     return result;
 }
