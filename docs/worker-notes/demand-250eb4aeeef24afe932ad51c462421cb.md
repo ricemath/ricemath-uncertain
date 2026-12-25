@@ -1,0 +1,1 @@
+Start: Go sites in format/fit/line_bayes/tests done by prior commit. Now: go/combine.go nolintlint, line_scatter.go/test, then JS, then Python files.
