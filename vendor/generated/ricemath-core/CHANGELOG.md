@@ -1,0 +1,29 @@
+# Changelog
+
+All notable changes to this crate are recorded here. The format follows Keep a Changelog, and the
+crate follows Semantic Versioning.
+
+## Unreleased
+
+## 0.1.3 - unreleased
+
+- New type `Fraction`: one exact fraction of two `i128` integers, always reduced, with checked arithmetic, an exact order, `to_float` (one rounding, ties to even) and `from_float_exact`. No operator traits. No change to existing functions or their results.
+- New module `measured`: `Measured`, `Uncertain`, `Unavailable`, `Field` and `UncertainError` for numbers with a standard deviation.
+- `Measured::from_fraction` makes an input with deviation 0 from a `Fraction`, rounded once to nearest; it returns `None` when the value cannot be a float.
+
+## 0.1.2 - 2026-12-14
+
+- New pages. Each function has a section in plain words with its inputs, its result, its errors and an example.
+- No change to the functions or their results.
+
+## 0.1.1 - 2026-12-08
+
+- Package and release fixes. No result bits changed.
+
+## 0.1.0 - 2026-12-07
+
+- Sealed `Scalar`, `BaseFloat`, `Real` and `Float` bounds for f32 and f64.
+- Fixed-size dual numbers with arithmetic and elementary functions, checked against independent
+  value and derivative fixtures.
+- Always `no_std`, no allocation, MSRV 1.85 and only libm with its default features.
+- Offline package validation, both libm feature choices and compatibility guidance.
