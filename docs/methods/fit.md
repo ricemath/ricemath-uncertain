@@ -2,17 +2,17 @@
 
 ## work_len_normal
 
-Definition: the work length `p*p` (numbers of `f64`) for the normal equations of a fit with `p` parameters. It holds the `p` by `p` matrix `A` of the normal equations and its Cholesky factor. `const fn`, no error.
+Definition: the work length `p*p` (numbers of `f64`) for the normal equations of a fit with `p` parameters. It holds the `p` by `p` matrix `A` of the normal equations, which the Cholesky factorisation overwrites with its factor. `const fn`, no error.
 
 ## work_len_gls
 
-Definition: the work length `n*n + n*p + n + p*p` (numbers of `f64`) of `fit_gls` for `n` points and `p` parameters: the Cholesky factor of the data covariance, the whitened design matrix, the whitened data and the matrix of the normal equations. `const fn`, no error.
+Definition: the work length `n*n + n*p + n + p*p` (numbers of `f64`) of `fit_gls` for `n` points and `p` parameters: the Cholesky factor of the data covariance (`n*n`), the whitened design matrix (`n*p`), the whitened data (`n`) and the matrix of the normal equations (`p*p`). `const fn`, no error.
 
 ## fit_line_weighted
 
 Model `y_i = a + b x_i`, errors in `y` only, independent, `sy_i > 0`.
 
-Derivation. `S(a,b) = sum w_i (y_i - a - b x_i)^2`, `w_i = 1/sy_i^2`. With `S_w = sum w`, `S_x = sum w x`, `S_y = sum w y`, `S_xx = sum w x^2`, `S_xy = sum w x y` and `D = S_w S_xx - S_x^2`, the equations `dS/da = 0` and `dS/db = 0` give `a = (S_xx S_y - S_x S_xy)/D` and `b = (S_w S_xy - S_x S_y)/D`. The covariance matrix of the parameters is the inverse of the matrix `[[S_w, S_x], [S_x, S_xx]]` (half the matrix of second derivatives of `S`): `var a = S_xx/D`, `var b = S_w/D`, `cov ab = -S_x/D`. With `scale_by_reduced_chi2` the covariance is multiplied by `chi2/dof`, `dof = n - 2`.
+Derivation. `S(a,b) = sum w_i (y_i - a - b x_i)^2`, `w_i = 1/sy_i^2`. Let `sw = sum w`, `xbar = sum w x / sw`, `ybar = sum w y / sw`, `stt = sum w (x - xbar)^2` and `sty = sum w (x - xbar)(y - ybar)`. The equation `dS/da = 0` gives `a = ybar - b xbar`; with it `dS/db = 0` gives `b = sty / stt`. The estimates are linear in `y`, so the covariance follows from the weights: `var b = 1/stt`, `var a = 1/sw + xbar^2/stt`, `cov ab = -xbar/stt`. The code computes `chi2 = sum ((y_i - a - b x_i)/sy_i)^2` and, with `scale_by_reduced_chi2`, multiplies the covariance by `chi2/dof`, `dof = n - 2`.
 
 Range and errors: fewer than 2 points `TooFewPoints`; lengths `DimensionMismatch`; `NonFinite`; `InvalidUncertainty`; all `x` equal `Singular` (`D = 0`); scaling with 2 points `NoDegreesOfFreedom`.
 
@@ -30,7 +30,7 @@ Model `y_i = sum_j p_j G_ij` with the design matrix `G` (`n` by `p`) and weights
 
 Derivation. `S(p) = (y - G p)' W (y - G p)`, `W = diag(w)`. `dS/dp = -2 G' W (y - G p) = 0` gives the normal equations `A p = G' W y` with `A = G' W G`. The estimate is linear in `y`, `p = A^-1 G' W y`, so `cov p = A^-1 G' W W^-1 W G A^-1 = A^-1`. With `scale_by_reduced_chi2` the covariance is multiplied by `chi2/dof`, `dof = n - p`.
 
-Steps of the code: form `A` and `G' W y` in the work slice, factor `A` by Cholesky, solve for `p`, invert for `cov`. Dependent columns give `Singular`. Errors as `fit_polynomial`.
+Steps of the code: sum `A` in the work slice and `G' W y` in `params`, factor `A` by Cholesky in place (a failure gives `Singular`), solve for `params`, then solve against each unit vector for the rows of `cov`; a non-finite result gives `Singular`. Dependent columns give `Singular`. Errors as `fit_polynomial`.
 
 ## fit_gls
 

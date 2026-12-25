@@ -6,7 +6,7 @@ Inputs: values `x_i` and standard uncertainties `u_i > 0` of one unit, `n >= 1`,
 
 Derivation. Take the model `x_i = m + e_i` with independent errors of variance `u_i^2`. The chi squared is `S(m) = sum w_i (x_i - m)^2` with `w_i = 1/u_i^2`. Setting `dS/dm = -2 sum w_i (x_i - m) = 0` gives `m = sum w_i x_i / sum w_i`. The mean is a linear combination `sum c_i x_i` with `c_i = w_i / sum w`, so its variance is `sum c_i^2 u_i^2 = sum w_i / (sum w)^2 = 1/sum w`. Hence `u_internal = 1/sqrt(sum w_i)`.
 
-Steps of the code: check the inputs (errors below), sum the weights, compute the mean, `chi2 = sum w_i (x_i - m)^2`, `dof = n - 1`, `birge_ratio = sqrt(chi2/dof)` and `u_external = u_internal * birge_ratio`. For `n = 1` there is no degree of freedom; see the code for the values then. The Birge ratio and its use as a scale factor follow the practice of data groups; the documents of those groups were not read, so the section does not cite them. The ratio is a definition of this library.
+Steps of the code: check the inputs (errors below), sum the weights, compute the mean, `chi2 = sum w_i (x_i - m)^2`, `dof = n - 1`, `birge_ratio = sqrt(chi2/dof)` and `u_external = u_internal * birge_ratio`. For `n = 1` there is no degree of freedom (`dof = 0`) and the code sets the ratio to 1. The Birge ratio and its use as a scale factor follow the practice of data groups; the documents of those groups were not read, so the section does not cite them. The ratio is a definition of this library.
 
 Range and errors: `Empty` for `n = 0`, `DimensionMismatch` for different lengths, `NonFinite` for a value that is not finite, `InvalidUncertainty` for an uncertainty that is not finite or not above 0.
 
@@ -16,7 +16,7 @@ Definition: the result of `weighted_mean` with `u_external = u_internal * max(1,
 
 ## work_len_correlated
 
-Definition: the length of the work slice, `n*n + 2*n` numbers of `f64`, for `n` inputs. `n*n` holds the Cholesky factor of the covariance matrix, and `2*n` holds two vectors of length `n` (see `weighted_mean_correlated`). It is a `const fn` and has no error.
+Definition: the length of the work slice, `n*n + 2*n` numbers of `f64`, for `n` inputs. `n*n` holds the Cholesky factor of the covariance matrix, and `2*n` holds two vectors of length `n`, the solves of `V y = 1` and `V z = x` (see `weighted_mean_correlated`). It is a `const fn` and has no error.
 
 ## weighted_mean_correlated
 
@@ -24,7 +24,7 @@ Inputs: values `x` (length `n`) and the row-major covariance matrix `V` (`n` by 
 
 Derivation. Generalised least squares for a constant: `S(m) = (x - m 1)' V^-1 (x - m 1)`. `dS/dm = -2 1' V^-1 (x - m 1) = 0` gives `m = (1' V^-1 x) / (1' V^-1 1)`. The mean is linear in `x`, `m = c' x` with `c' = 1' V^-1 / (1' V^-1 1)`, so `var m = c' V c = 1 / (1' V^-1 1)`. `chi2` is `S(m)` and `dof = n - 1`.
 
-Steps of the code: factor `V` by a Cholesky factorisation in the work slice (a matrix that is not positive definite gives `NotPositiveDefinite`), solve `V z = 1` and `V y = x` by substitution, form `1'z` and `1'y`, then the mean, `u_internal = 1/sqrt(1'z)`, `chi2`, `birge_ratio = sqrt(chi2/dof)` and `u_external = u_internal * birge_ratio`.
+Steps of the code: factor `V` by a Cholesky factorisation in the work slice (a matrix that is not positive definite gives `NotPositiveDefinite`), solve `V y = 1` and `V z = x` by substitution, form `sy = sum y` (this is `1' V^-1 1`) and `sz = sum z`, then the mean `sz/sy`, `u_internal = 1/sqrt(sy)`, `chi2`, `birge_ratio = sqrt(chi2/dof)` and `u_external = u_internal * birge_ratio`.
 
 Range and errors: `Empty`, `DimensionMismatch` (covariance length not `n*n`), `NonFinite`, `WorkTooSmall`, `NotPositiveDefinite`.
 
