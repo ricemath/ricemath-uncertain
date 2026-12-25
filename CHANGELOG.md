@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- JavaScript and TypeScript (wasm): `derivative`, `weightedMean`, `weightedMeanScaled`, `weightedMeanCorrelated`, `weightsOfMean`, `agreesWithin` and `weightedMeanOf`, with a test that reads the C header and names each function that the wrapper lacks.
+- Ada: the child package `Numbers.Combine` with `Weighted_Mean`, `Weighted_Mean_Scaled`, `Weighted_Mean_Correlated`, `Weights_Of_Mean`, `Agrees_Within` and `Weighted_Mean_Of`; the C function `div` is the operator `/`.
 - Python: module `interop` (values of `uncertainties`, `pint` and NumPy in and out) and notebook display and format letters (`.1u`, `S`, `L`, `P`, `e`) on the ctypes value type; see `docs/pages/python-interop.md`.
 - Go: native ports of the text forms of a value with uncertainty (`FormatUncertain`, `ParseUncertain`) and of the weighted mean functions (`WeightedMean`, `WeightedMeanCorrelated`, `WeightedMeanOf` and more); Ada, WebAssembly/JavaScript and the Excel add-in follow.
 - C library, C#, Java and Python (ctypes): text forms of a value with uncertainty (`format`, `parse`) and the weighted mean with its checks; Perl, MATLAB, R, Fortran, COBOL, the XLL and the compiled Python module name them as not yet offered.

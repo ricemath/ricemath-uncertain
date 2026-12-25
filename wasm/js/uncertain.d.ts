@@ -74,6 +74,14 @@ export interface McResult {
   low: number;
   high: number;
 }
+export interface CombineResult {
+  mean: number;
+  uInternal: number;
+  chi2: number;
+  dof: number;
+  birgeRatio: number;
+  uExternal: number;
+}
 export interface FitResult {
   params: number[];
   cov: number[][];
@@ -139,6 +147,13 @@ export interface UncertainModule {
   covariance(a: Uncertain, b: Uncertain): number;
   correlation(a: Uncertain, b: Uncertain): number;
   covarianceMatrix(values: Uncertain[]): number[][];
+  derivative(value: Uncertain, input: Uncertain): number;
+  weightedMean(values: number[], u: number[]): CombineResult;
+  weightedMeanScaled(values: number[], u: number[]): CombineResult;
+  weightedMeanCorrelated(values: number[], covariance: number[][]): CombineResult;
+  weightsOfMean(u: number[]): number[];
+  agreesWithin(a: number, uA: number, b: number, uB: number, correlation: number, k: number): boolean;
+  weightedMeanOf(values: Uncertain[]): { mean: Uncertain; stats: CombineResult };
   fitLineWeighted(x: number[], y: number[], sy: number[], options?: FitOptions): FitResult;
   fitLineYork(x: number[], y: number[], sx: number[], sy: number[], options?: FitOptions & { rho?: number[] }): FitResult;
   fitPolynomial(x: number[], y: number[], sy: number[], degree: number, options?: FitOptions): FitResult;

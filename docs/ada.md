@@ -32,6 +32,8 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 Rust batch functions and fixed-size values have no Ada counterpart. Loop over scalar values.
 
+The text functions `format`, `format_f32` and `parse` of the C library have no Ada function yet. Use `Ada.Text_IO` with the values `Nominal` and `Std_Dev`. The C names `sub`, `mul`, `div` and `neg` are the operators `-`, `*`, `/` and unary `-`.
+
 ## Example
 
 This program uses the main functions and one error case. The test `Ada page example` checks that the code and the output below equal `ada/examples/doc_example.adb` and its output.
@@ -708,6 +710,82 @@ These functions are in the generic child package `Ricemath_Uncertain.Numbers.Fit
 **It fails when:** A `Fit_Result` with `Success` false names the error, for example `Invalid_Uncertainty` for a zero uncertainty.
 
 **Example:** `V := Fit.Fit_Parameters (R.Params, R.Cov);`
+
+### Weighted mean and checks
+
+These functions are in the generic child package `Numbers.Combine`, which has no parameter: `package C is new N.Combine;`. The plain forms take the inputs as independent. A result record has a `Success` flag. Read `Stats` when it is true and `Error` when it is false. The function `div` of the C library is the operator `/`.
+
+### Weighted_Mean
+
+**In plain words:** Combines several measurements of one quantity with weights 1/u^2 and checks that they agree.
+
+**Call:** `function Weighted_Mean (Values, U : Real_Array) return Combine_Result`
+
+**Units:** Values and uncertainties in one unit. `Chi2` and `Birge_Ratio` have no unit.
+
+**It fails when:** A result with `Success` false names the error: `Empty` (no input), `Dimension_Mismatch` (lists of different length), `Non_Finite` (a value is NaN or infinite) or `Invalid_Uncertainty` (an uncertainty is not above 0).
+
+**Example:** `R := C.Weighted_Mean ([10.0, 12.0], [1.0, 2.0]);`
+
+### Weighted_Mean_Scaled
+
+**In plain words:** The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say.
+
+**Call:** `function Weighted_Mean_Scaled (Values, U : Real_Array) return Combine_Result`
+
+**Units:** As `Weighted_Mean`; `U_External` is `U_Internal * max (1, Birge_Ratio)`.
+
+**It fails when:** As `Weighted_Mean`.
+
+**Example:** `R := C.Weighted_Mean_Scaled ([10.0, 12.0], [1.0, 2.0]);`
+
+### Weighted_Mean_Correlated
+
+**In plain words:** Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant).
+
+**Call:** `function Weighted_Mean_Correlated (Values, Cov : Real_Array) return Combine_Result`
+
+**Units:** `Cov` is a flat, row-major n by n matrix in the unit of the values squared.
+
+**It fails when:** A result with `Success` false names the error: `Empty` (no input), `Dimension_Mismatch` (lists of different length), `Non_Finite` (a value is NaN or infinite) or `Invalid_Uncertainty` (an uncertainty is not above 0). `Not_Positive_Definite` means that the matrix is not positive definite, for example full correlation.
+
+**Example:** `R := C.Weighted_Mean_Correlated ([10.0, 12.0], [1.0, 0.0, 0.0, 4.0]);`
+
+### Weights_Of_Mean
+
+**In plain words:** Shows which input dominates: the weights w_i / sum w.
+
+**Call:** `function Weights_Of_Mean (U : Real_Array) return Weights_Result`
+
+**Units:** The weights have no unit and add up to 1.
+
+**It fails when:** `Success` is false with `Empty` or `Invalid_Uncertainty`.
+
+**Example:** `W := C.Weights_Of_Mean ([1.0, 2.0]);`
+
+### Agrees_Within
+
+**In plain words:** Tells whether two measurements agree within k standard deviations of their difference.
+
+**Call:** `function Agrees_Within (A, U_A, B, U_B, Correlation, K : Real) return Agree_Result`
+
+**Units:** `A`, `B`, `U_A` and `U_B` in one unit; `Correlation` and `K` have no unit.
+
+**It fails when:** `Success` is false with `Non_Finite` for a value that is not finite, or `Invalid_Uncertainty` for `U <= 0`, a correlation outside -1 to 1 or `K < 0`.
+
+**Example:** `G := C.Agrees_Within (10.0, 1.0, 12.0, 1.0, 0.0, 2.0);`
+
+### Weighted_Mean_Of
+
+**In plain words:** Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation.
+
+**Call:** `function Weighted_Mean_Of (Values : Value_Vectors.Vector) return Mean_Of_Result`
+
+**Units:** `Mean` is a vector with one `Uncertain` (the mean); `Stats` is as for `Weighted_Mean`.
+
+**It fails when:** `Success` is false as for `Weighted_Mean_Correlated`; inputs that are fully correlated or exact give `Not_Positive_Definite`.
+
+**Example:** `M := C.Weighted_Mean_Of (Values);`
 
 ### Line fits with intrinsic scatter and upper limits
 
