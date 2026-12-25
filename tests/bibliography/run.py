@@ -36,14 +36,13 @@ def sample(tmp, src=SRC, works=WORKS, funcs=FUNCS, methods=METHODS, gaps="", fir
 
 
 def run(tmp, flag):
-    return subprocess.run([sys.executable, "-I", str(TOOL), flag, f"--root={tmp}"], capture_output=True, text=True)
+    return subprocess.run([sys.executable, "-I", str(TOOL), flag, f"--root={tmp}"], capture_output=True, text=True, check=False)
 
 
 def case(name, expect_ok, needle=None, **kw):
     tmp = Path(tempfile.mkdtemp())
     try:
         sample(tmp, **kw)
-        after = kw.pop("after", None)
         result = run(tmp, "--check")
         ok = (result.returncode == 0) == expect_ok and (needle is None or needle in result.stderr)
         print(("ok   " if ok else "FAIL ") + name)

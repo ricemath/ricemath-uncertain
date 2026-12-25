@@ -48,8 +48,7 @@ def scan(root):
 
 
 def slug(heading):
-    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
-    return text.replace(" ", "-")
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
 
 def headings(root, ref):
@@ -57,7 +56,7 @@ def headings(root, ref):
     path = root / ref.split("#", 1)[0]
     if not path.is_file():
         return None
-    return {slug(m.group(1)) for m in re.finditer(r"^#{1,6} (.+)$", path.read_text(), re.M)}
+    return {slug(m.group(1)) for m in re.finditer(r"^#{1,6} (.+)$", path.read_text(), re.MULTILINE)}
 
 
 def load(root):
@@ -91,49 +90,76 @@ def complete(root, name, funcs, seen=()):
     return any(ref_ok(r) for r in entry.get("refs", []))
 
 
+def ref_faults(name, ref, works):
+    faults = []
+    read = ref.get("read")
+    if ref.get("work") not in works:
+        faults.append(f"{name}: ref names work '{ref.get('work')}' that is not in works.toml")
+    if read not in READS:
+        faults.append(f"{name}: read must be direct, via or none")
+    if ref.get("role") not in ROLES:
+        faults.append(f"{name}: role must be one of {sorted(ROLES)}")
+    if read == "via" and ref.get("via") not in works:
+        faults.append(f"{name}: read = via needs `via` = the key of the work that was read")
+    if read in ("direct", "via") and ref.get("locator", "missing") in ("", "missing"):
+        faults.append(f"{name}: a {read} ref needs a locator, or read = none with locator = missing")
+    return faults
+
+
+def method_faults(root, name, entry):
+    if "method" not in entry:
+        if entry.get("kind") == "same-as":
+            return []
+        return [f'{name}: write method = "docs/methods/<module>.md#<heading>"']
+    anchors = headings(root, entry["method"])
+    if anchors is None or slug(entry["method"].split("#", 1)[-1]) not in anchors:
+        return [f"{name}: heading missing for {entry['method']}. Write the section"]
+    return []
+
+
+def entry_faults(root, name, entry, works, funcs):
+    faults = []
+    if entry.get("kind") not in KINDS:
+        faults.append(f"{name}: kind must be one of {sorted(KINDS)}")
+    faults += method_faults(root, name, entry)
+    if entry.get("kind") == "same-as" and entry.get("of") not in funcs:
+        faults.append(f"{name}: same-as names '{entry.get('of')}', which has no entry")
+    for ref in entry.get("refs", []):
+        faults += ref_faults(name, ref, works)
+    return faults
+
+
+def gap_faults(root, name, names, funcs, gaps):
+    if name not in names:
+        return []
+    done = complete(root, name, funcs)
+    if name in gaps and done:
+        return [f"{name}: is complete. Remove it from {GAP_FILE}"]
+    if name not in gaps and not done:
+        return [f"{name}: is not complete. Add `{name}<TAB>reason` to {GAP_FILE}"]
+    return []
+
+
 def check(root):
     works, funcs, gaps, first = load(root)
     names = {n for _, n, _ in scan(root)}
     wild = {n.split("::")[0] for n in funcs if n.endswith("::*")}
-    faults = []
-    for name in sorted(names):
-        if name not in funcs and name.split("::")[0] + "::*" not in funcs and name not in gaps:
-            faults.append(f"{name}: no entry. Add it to docs/bibliography/functions.toml or a line to {GAP_FILE}")
+    faults = [
+        f"{name}: no entry. Add it to docs/bibliography/functions.toml or a line to {GAP_FILE}"
+        for name in sorted(names)
+        if name not in funcs and name.split("::")[0] + "::*" not in funcs and name not in gaps
+    ]
     for name, entry in sorted(funcs.items()):
         if name not in names and name.split("::")[0] not in wild:
             faults.append(f"{name}: not a public function of src/. Remove it from functions.toml")
-        if entry.get("kind") not in KINDS:
-            faults.append(f"{name}: kind must be one of {sorted(KINDS)}")
-        if entry.get("kind") != "same-as" and "method" not in entry:
-            faults.append(f"{name}: write method = \"docs/methods/<module>.md#<heading>\"")
-        if "method" in entry:
-            anchors = headings(root, entry["method"])
-            if anchors is None or slug(entry["method"].split("#", 1)[-1]) not in anchors:
-                faults.append(f"{name}: heading missing for {entry['method']}. Write the section")
-        if entry.get("kind") == "same-as" and entry.get("of") not in funcs:
-            faults.append(f"{name}: same-as names '{entry.get('of')}', which has no entry")
-        for ref in entry.get("refs", []):
-            if ref.get("work") not in works:
-                faults.append(f"{name}: ref names work '{ref.get('work')}' that is not in works.toml")
-            if ref.get("read") not in READS:
-                faults.append(f"{name}: read must be direct, via or none")
-            if ref.get("role") not in ROLES:
-                faults.append(f"{name}: role must be one of {sorted(ROLES)}")
-            if ref.get("read") == "via" and ref.get("via") not in works:
-                faults.append(f"{name}: read = via needs `via` = the key of the work that was read")
-            if ref.get("read") in ("direct", "via") and ref.get("locator", "missing") in ("", "missing"):
-                faults.append(f"{name}: a {ref.get('read')} ref needs a locator, or read = none with locator = missing")
-        if name in gaps and name in names and complete(root, name, funcs):
-            faults.append(f"{name}: is complete. Remove it from {GAP_FILE}")
-        if name not in gaps and name in names and not complete(root, name, funcs):
-            faults.append(f"{name}: is not complete. Add `{name}<TAB>reason` to {GAP_FILE}")
+        faults += entry_faults(root, name, entry, works, funcs)
+        faults += gap_faults(root, name, names, funcs, gaps)
     for name in sorted(gaps):
         if name not in first:
             faults.append(f"{name}: in {GAP_FILE} but not in {FIRST_FILE}. The gap list may only get shorter")
         if name not in names:
             faults.append(f"{name}: in {GAP_FILE} but not a public function of src/")
-    faults += stale(root)
-    return faults
+    return faults + stale(root)
 
 
 def work_text(work):
@@ -198,7 +224,7 @@ def bibliography_page(works, funcs):
 def references_block(works, entry):
     kind = entry.get("kind")
     if kind == "same-as":
-        return [f"# References", f"Same method and sources as [`{entry['of']}`]."]
+        return ["# References", f"Same method and sources as [`{entry['of']}`]."]
     lines = ["# References", f"Method: `{entry['method']}` (kind: {kind})."]
     lines += [f"- {ref_line(works, r)}." for r in entry.get("refs", [])]
     if kind in NO_REF_KINDS and not entry.get("refs"):
@@ -218,7 +244,7 @@ def doc_edit(text, number, block):
     start += 1
     if end < start:
         return text
-    indent = re.match(r"\s*", lines[end]).group(0)
+    indent = lines[end][: len(lines[end]) - len(lines[end].lstrip())]
     doc = lines[start:end + 1]
     for i, line in enumerate(doc):
         if line.strip() == "/// # References":
