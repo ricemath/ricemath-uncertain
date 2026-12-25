@@ -57,7 +57,10 @@ PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULT
 
 def norm(name: str) -> str:
     """Compare names without case, underscore, Go New prefix or C rm_uncertain_ prefix."""
-    name = name.replace("`", "").rpartition("::")[2].replace("_", "").lower()
+    name = name.replace("`", "")
+    if name.startswith("UncertainN::"):
+        return "uncertainn" + name[12:].replace("_", "").lower()
+    name = name.rpartition("::")[2].replace("_", "").lower()
     if name.startswith("rmuncertain") and len(name) > 11:
         name = name[11:]
     return name[3:] if name.startswith("new") and len(name) > 3 else name
@@ -74,6 +77,17 @@ def root_functions(lib_text: str) -> list[str]:
 
 
 STRICT = ("cobol/README.md", "csharp/README.md")
+# A function that a strict page has under another name: page, then name in functions.md -> heading.
+ALIASES = {
+    "csharp/README.md": {
+        "Uncertain::new": "NewInput", "Uncertain::derivatives": "Derivative",
+        "format_uncertain": "Format", "format_uncertain_f32": "FormatF32",
+        "parse_uncertain": "Parse", "work_len_normal": "FitWorkLenNormal",
+        "work_len_gls": "FitWorkLenGls", "line_bayes_work_len": "LineBayesWorkLen",
+        "work_len_correlated": "CombineWorkLen",
+    },
+    "cobol/README.md": {"Uncertain::derivatives": "rm_uncertain_derivative"},
+}
 
 
 def doc_functions(text: str) -> list[str]:
@@ -91,7 +105,9 @@ def sections(text: str) -> dict[str, str | None]:
     return found
 
 
-def check_functions(body: str, functions: list[str], truth: dict[str, str | None]) -> list[str]:
+def check_functions(
+    body: str, functions: list[str], truth: dict[str, str | None], alias: dict[str, str] | None = None
+) -> list[str]:
     """Return faults in the function sections of one page."""
     faults = []
     have = sections(body)
@@ -100,6 +116,12 @@ def check_functions(body: str, functions: list[str], truth: dict[str, str | None
         left_out.update(norm(n) for n in re.split(r"[,\s]+", line) if n)
     for fn in functions:
         key = norm(fn)
+        if alias and fn in alias and norm(alias[fn]) in have:
+            if not have[norm(alias[fn])]:
+                faults.append(f"{fn}: In plain words paragraph missing")
+            elif key in truth and have[norm(alias[fn])] != truth[key]:
+                faults.append(f"{fn}: plain words differ from functions.md")
+            continue
         if key not in have:
             if key not in left_out:
                 faults.append(f"{fn}: no section and not named in 'Not in this language'")
@@ -111,7 +133,8 @@ def check_functions(body: str, functions: list[str], truth: dict[str, str | None
 
 
 def check_page(
-    path: str, text: str, functions: list[str], truth: dict[str, str | None]
+    path: str, text: str, functions: list[str], truth: dict[str, str | None],
+    alias: dict[str, str] | None = None,
 ) -> list[str]:
     """Return a list of faults for one page. Only a page with the user-page line is checked."""
     if MARK not in text:
@@ -127,7 +150,7 @@ def check_page(
     body = text.partition("\n## Technical notes")[0]
     faults += [f"banned text: {word}" for word in BANNED if word in body]
     if name != "under-construction.md":
-        faults += check_functions(body, functions, {} if name == "functions.md" else truth)
+        faults += check_functions(body, functions, {} if name == "functions.md" else truth, alias)
     return faults
 
 
@@ -144,7 +167,9 @@ def run(root: str) -> int:
         if page.is_file():
             rel = page.relative_to(base).as_posix()
             wanted = sorted(set(functions) | set(names)) if rel in STRICT else functions
-            for fault in check_page(page.name, page.read_text(), wanted, truth):
+            for fault in check_page(
+                page.name, page.read_text(), wanted, truth, ALIASES.get(rel)
+            ):
                 print(f"FAIL {page.relative_to(base)}: {fault}")
                 bad += 1
     return bad
