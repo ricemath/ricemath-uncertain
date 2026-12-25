@@ -221,9 +221,15 @@ pub fn ratio_interval<T: Float>(
     let r2 = if t == zero { zero } else { big_c / t };
     let (lo, hi) = pair(back(r1), back(r2));
     Ok(if big_a > zero {
-        RatioInterval::Bounded { lower: lo, upper: hi }
+        RatioInterval::Bounded {
+            lower: lo,
+            upper: hi,
+        }
     } else {
-        RatioInterval::Outside { at_most: lo, at_least: hi }
+        RatioInterval::Outside {
+            at_most: lo,
+            at_least: hi,
+        }
     })
 }
 

@@ -23,7 +23,7 @@ OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "ratio.json"
 
 # (a, u_a, b, u_b): ordinary, large-uncertainty-of-b, tiny-uncertainty and sign-change cases.
 BASES = [
-    (F(10), F(1, 2), F(4), F(4, 5) * 0 + F(13, 16)),
+    (F(10), F(1, 2), F(4), F(13, 16)),
     (F(10), F(1, 2), F(4), F(5, 2)),
     (F(1), F(1), F(1), F(1)),
     (F(3), F(1, 4), F(-5), F(1, 2)),
@@ -32,7 +32,7 @@ BASES = [
     (F(5), F(0), F(4), F(1, 2)),
     (F(5), F(1, 2), F(0), F(1, 2)),
     (F(5), F(1, 2), F(1, 2), F(1, 2)),
-    (F(2), F(1, 4), F(1), F(2, 3) * 0 + F(3, 4)),
+    (F(2), F(1, 4), F(1), F(3, 4)),
     (F(12), F(1, 2 ** 30), F(7), F(1, 2 ** 30)),
     (F(12), F(3, 2 ** 20), F(-7), F(5, 2 ** 24)),
     (F(9), F(0), F(3), F(0)),
