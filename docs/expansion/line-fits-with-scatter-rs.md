@@ -33,3 +33,7 @@ Akritas & Bershady 1996 (`docs/sources/arxiv-astro-ph-9605002.pdf`), Eq. 9-14 an
 ## Accuracy
 
 `tools/oracle/gen_line_scatter.py` (mpmath, 50 digits, own equations; the maximum is found from numerical derivatives of the log-likelihood) writes `tests/fixtures/line_scatter.json`. `tests/line_scatter.rs` replays it with the relative tolerance in the fixture header (1e-7, scaled by the largest entry of a group); chi squared and likelihood agree within 1e-12.
+
+## Other languages
+
+Go, Ada (package `Line_Scatter`), WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. No function is missing in these languages.

@@ -47,3 +47,7 @@ from the model (no source). The rate of `w^2` follows the task text (`b` is a ra
   posterior with its own covariance; there is no first-order rule. No `docs/uncertainty-scope.md` exists.
 - More than one covariate (Inv-Wishart steps), upper limits in `x`, selection effects.
 - Language pages: nothing is re-exported at the crate root, so the page check needs no new line in other languages.
+
+## Other languages
+
+Go, Ada (package `Line_Scatter`), WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. No function is missing in these languages.

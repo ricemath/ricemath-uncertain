@@ -111,5 +111,5 @@ test("Given the Ada page example, when Ada runs it, then the output equals the p
   const [row] = probe([{cmd: 5, x: [0, 1, 2, 3, 4], y: [0, 1.5, 1.5, 3.5, 3], sx: [0, 0, 0, 0, 0], sy: [0.1, 0.1, 0.1, 0.1, 0.1]}]);
   assert.equal(row[0], "ok");
   const v = values(row);
-  assert.equal([v[0], v[1], v[6], v[7], v[8]].map(n => n.toFixed(3)).join(" ").replace(/\.000$/, ""), want.replace(/3\.000 3$/, "3.000 3"));
+  assert.equal([...[v[0], v[1], v[6], v[7]].map(n => n.toFixed(3)), String(v[8])].join(" "), want);
 });
