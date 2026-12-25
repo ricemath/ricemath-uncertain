@@ -80,6 +80,19 @@ internal struct FitNative
     public double Scale;
 }
 
+/// <summary>The line of the BCES method.</summary>
+public enum BcesLine
+{
+    /// <summary>The line of y on x.</summary>
+    YOnX = 0,
+    /// <summary>The line of x on y.</summary>
+    XOnY = 1,
+    /// <summary>The bisector of the two lines.</summary>
+    Bisector = 2,
+    /// <summary>The orthogonal line.</summary>
+    Orthogonal = 3,
+}
+
 /// <summary>The result of a line fit by the BCES method.</summary>
 /// <param name="Parameters">The parameters [a, b] of y = a + b x.</param>
 /// <param name="Covariance">The row-major 2 by 2 covariance of the parameters.</param>
