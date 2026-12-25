@@ -303,6 +303,8 @@ contains
     real(c_double), allocatable, target :: v(:)
     real(c_double) :: tol
     integer :: unit, ios, length, slash, ni, ne, k, count, bad
+    allocate (character(len=20000) :: line)
+    allocate (v(4000))
     call get_environment_variable("RM_REPLAY", path, length)
     slash = index(path(1:length), "/", back=.true.)
     open (newunit=unit, file=path(1:slash) // "replay_stats.txt", status="old", action="read", iostat=ios)
@@ -555,15 +557,17 @@ contains
       1_c_size_t, fs)
     call expect(st == RM_FIT_WORK_TOO_SMALL, "fit_polynomial: short work")
     st = rm_uncertain_fit_work_len_normal(2_c_size_t, wl)
-    st = rm_uncertain_fit_linear_model([1.0_c_double, 1.0_c_double, 1.0_c_double], 2_c_size_t, y, sy, &
+    st = rm_uncertain_fit_linear_model([1.0_c_double, 1.0_c_double, 1.0_c_double, 1.0_c_double, &
+      1.0_c_double, 1.0_c_double], 2_c_size_t, y, sy, &
       3_c_size_t, 0_c_int32_t, p, cov, work, wl, fs)
     call expect(st /= RM_OK, "fit_linear_model: design too short or singular")
     st = rm_uncertain_fit_gls([1.0_c_double, 1.0_c_double, 1.0_c_double], 1_c_size_t, y, work(1:9), &
       3_c_size_t, 0_c_int32_t, p, cov, work(10:64), 1_c_size_t, fs)
     call expect(st /= RM_OK, "fit_gls: short work")
+    ! line_predict has no error case in Rust (the C status is only for null pointers).
     st = rm_uncertain_line_predict([1.0_c_double, 2.0_c_double], [0.0_c_double, 0.0_c_double, 0.0_c_double, &
-      -1.0_c_double], 1.0_c_double, a, out)
-    call expect(st /= RM_OK, "line_predict: negative variance")
+      0.0_c_double], 1.0_c_double, a, out)
+    call expect(st == RM_OK .and. near(a, 3.0_c_double, 1.0e-15_c_double), "line_predict: value")
     st = rm_uncertain_fit_parameters(p, [1.0_c_double, 2.0_c_double, 3.0_c_double, 4.0_c_double], &
       2_c_size_t, hh)
     call expect(st /= RM_OK, "fit_parameters: covariance not symmetric")
