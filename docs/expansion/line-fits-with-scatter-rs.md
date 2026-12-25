@@ -40,4 +40,4 @@ C library (`capi/`, `docs/c-api.md`): `rm_uncertain_fit_line_bces`, `_line_chi2`
 
 ## Other languages
 
-Go, Ada (package `Line_Scatter`), WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. No function is missing in these languages.
+Go, WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. Ada follows in a later task (UNCERTAIN-SCATTER-FITS-ADA-PORT); until then the Ada package has none of them.

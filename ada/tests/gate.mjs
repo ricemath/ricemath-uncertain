@@ -82,5 +82,3 @@ test("Given replay values, when compared, then zero and nonfinite rules hold", (
 await import("./math_replay.mjs");
 
 await import("./value_replay.mjs");
-
-await import("./scatter_replay.mjs");
