@@ -17,6 +17,7 @@ import mpmath
 
 F = Fraction
 Matrix = list[list[Fraction]]
+MP = Any  # mpmath has no type stubs
 
 mpmath.mp.prec = 170  # about 50 decimal digits
 VERSION = "1"
@@ -31,7 +32,7 @@ def dec(f: Fraction) -> str:
 def solve_inv(a: Matrix) -> Matrix:
     """Inverse of a square Fraction matrix by Gauss-Jordan."""
     n = len(a)
-    m = [row[:] + [F(int(i == j)) for j in range(n)] for i, row in enumerate(a)]
+    m = [row.copy() + [F(int(i == j)) for j in range(n)] for i, row in enumerate(a)]
     for c in range(n):
         p = next(r for r in range(c, n) if m[r][c] != 0)
         m[c], m[p] = m[p], m[c]
@@ -51,18 +52,25 @@ def wls(
     n, p = len(design), len(design[0])
     a = [
         [
-            sum(design[i][j] * winv[i][k] * design[k][m] for i in range(n) for k in range(n))
+            F(
+                sum(
+                    design[i][j] * winv[i][k] * design[k][m]
+                    for i in range(n)
+                    for k in range(n)
+                )
+            )
             for m in range(p)
         ]
         for j in range(p)
     ]
     b = [
-        sum(design[i][j] * winv[i][k] * y[k] for i in range(n) for k in range(n)) for j in range(p)
+        F(sum(design[i][j] * winv[i][k] * y[k] for i in range(n) for k in range(n)))
+        for j in range(p)
     ]
     cov = solve_inv(a)
-    beta = [sum(cov[j][m] * b[m] for m in range(p)) for j in range(p)]
-    r = [y[i] - sum(design[i][j] * beta[j] for j in range(p)) for i in range(n)]
-    chi2 = sum(r[i] * winv[i][k] * r[k] for i in range(n) for k in range(n))
+    beta = [F(sum(cov[j][m] * b[m] for m in range(p))) for j in range(p)]
+    r = [F(y[i] - sum(design[i][j] * beta[j] for j in range(p))) for i in range(n)]
+    chi2 = F(sum(r[i] * winv[i][k] * r[k] for i in range(n) for k in range(n)))
     return beta, cov, chi2, n - p
 
 
@@ -83,7 +91,12 @@ def lin_case(
     x, y, sy = data
     opts = opts or {}
     extra, covy = opts.get("extra"), opts.get("covy")
-    winv = opts.get("winv") or diag_inv(sy)
+    winv = opts.get("winv")
+    if not winv:
+        if sy is None:
+            msg = "sy or winv is required"
+            raise ValueError(msg)
+        winv = diag_inv(sy)
     beta, cov, chi2, dof = wls(design, y, winv)
     case = {
         "name": name,
@@ -95,9 +108,9 @@ def lin_case(
         "cov": [dec(v) for row in cov for v in row],
         "chi2": dec(chi2),
     }
-    if covy is None:
+    if covy is None and sy is not None:
         case["sy"] = [dec(v) for v in sy]
-    else:
+    elif covy is not None:
         case["covy"] = [dec(v) for row in covy for v in row]
     if kind in ("linear_model", "gls"):
         case["design"] = [dec(v) for row in design for v in row]
@@ -107,7 +120,7 @@ def lin_case(
     return case
 
 
-def mp(v: Fraction) -> mpmath.mpf:
+def mp(v: Fraction) -> MP:
     """Exact mpmath value of a fraction."""
     return mpmath.mpf(v.numerator) / v.denominator
 
@@ -119,7 +132,7 @@ def york_case(name: str, data: tuple[list[Fraction], ...]) -> dict[str, Any]:
     SX, SY, R = [mp(v) for v in sx], [mp(v) for v in sy], [mp(v) for v in rho]
     n = len(X)
 
-    def total(a: mpmath.mpf, b: mpmath.mpf) -> mpmath.mpf:
+    def total(a: MP, b: MP) -> MP:
         t = 0
         for i in range(n):
             v = SY[i] ** 2 + b * b * SX[i] ** 2 - 2 * b * R[i] * SX[i] * SY[i]
@@ -128,10 +141,15 @@ def york_case(name: str, data: tuple[list[Fraction], ...]) -> dict[str, Any]:
 
     # Start from an unweighted straight line.
     mx, my = sum(X) / n, sum(Y) / n
-    b0 = sum((X[i] - mx) * (Y[i] - my) for i in range(n)) / sum((v - mx) ** 2 for v in X)
+    b0 = sum((X[i] - mx) * (Y[i] - my) for i in range(n)) / sum(
+        (v - mx) ** 2 for v in X
+    )
     a0 = my - b0 * mx
     sol = mpmath.findroot(
-        lambda a, b: [mpmath.diff(total, (a, b), (1, 0)), mpmath.diff(total, (a, b), (0, 1))],
+        lambda a, b: [
+            mpmath.diff(total, (a, b), (1, 0)),
+            mpmath.diff(total, (a, b), (0, 1)),
+        ],
         (a0, b0),
         tol=mpmath.mpf(10) ** -40,
         maxsteps=100,
@@ -139,12 +157,15 @@ def york_case(name: str, data: tuple[list[Fraction], ...]) -> dict[str, Any]:
     a, b = sol[0], sol[1]
     h01 = mpmath.diff(total, (a, b), (1, 1))
     h = mpmath.matrix(
-        [[mpmath.diff(total, (a, b), (2, 0)), h01], [h01, mpmath.diff(total, (a, b), (0, 2))]]
+        [
+            [mpmath.diff(total, (a, b), (2, 0)), h01],
+            [h01, mpmath.diff(total, (a, b), (0, 2))],
+        ]
     )
     cov = 2 * h**-1
 
-    def s(v: mpmath.mpf) -> str:
-        return mpmath.nstr(v, 45)
+    def s(v: MP) -> str:
+        return str(mpmath.nstr(v, 45))
 
     return {
         "name": name,
@@ -171,27 +192,29 @@ def main() -> None:
     x = [f(i, 2) for i in range(8)]
     y = [f(3, 1) + f(5, 4) * v + f((-1) ** i * (i + 1), 16) for i, v in enumerate(x)]
     sy = [f(1, 4) + f(i, 16) for i in range(8)]
-    cases.append(lin_case("weighted_line", "weighted_line", (x, y, sy), [[f(1), v] for v in x]))
+    cases.append(
+        lin_case("weighted_line", "weighted_line", (x, y, sy), [[f(1), v] for v in x])
+    )
     y2 = [
         f(1) - f(1, 2) * v + f(1, 4) * v * v + f((-1) ** i, 8) * (1 + f(i % 3, 4))
         for i, v in enumerate(x)
     ]
-    cases.append(
-        lin_case(
-            "poly3",
-            "polynomial",
-            (x, y2, sy),
-            [[v**k for k in range(4)] for v in x],
-            {"extra": {"degree": 3}},
-        )
-    )
-    cases.append(
-        lin_case(
-            "poly2",
-            "polynomial",
-            (x, y2, sy),
-            [[v**k for k in range(3)] for v in x],
-            {"extra": {"degree": 2}},
+    cases.extend(
+        (
+            lin_case(
+                "poly3",
+                "polynomial",
+                (x, y2, sy),
+                [[v**k for k in range(4)] for v in x],
+                {"extra": {"degree": 3}},
+            ),
+            lin_case(
+                "poly2",
+                "polynomial",
+                (x, y2, sy),
+                [[v**k for k in range(3)] for v in x],
+                {"extra": {"degree": 2}},
+            ),
         )
     )
     d = [[f(1), v, f(1) / (1 + v), v * v] for v in x]
@@ -202,7 +225,8 @@ def main() -> None:
     g = [[f((i * 3 + j * 5) % 7 - 3, 8) for j in range(2)] for i in range(n)]
     cov_y = [
         [
-            sum(g[i][k] * g[j][k] for k in range(2)) + (f(1, 4) + f(i, 16) if i == j else 0)
+            f(sum(g[i][k] * g[j][k] for k in range(2)))
+            + (f(1, 4) + f(i, 16) if i == j else f(0))
             for j in range(n)
         ]
         for i in range(n)
