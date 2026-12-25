@@ -1,5 +1,8 @@
 package Math::RiceMath::Uncertain::Fit;
-## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitExcessComplexity, Variables::ProhibitReusedNames, BuiltinFunctions::ProhibitComplexMappings) -- the functions keep the argument lists and the algorithm of the Rust module fit.
+## no critic (Subroutines::ProhibitManyArgs) -- the functions keep the argument lists and the algorithm of the Rust module fit.
+## no critic (Subroutines::ProhibitExcessComplexity) -- the functions keep the argument lists and the algorithm of the Rust module fit.
+## no critic (Variables::ProhibitReusedNames) -- the functions keep the argument lists and the algorithm of the Rust module fit.
+## no critic (BuiltinFunctions::ProhibitComplexMappings) -- the functions keep the argument lists and the algorithm of the Rust module fit.
 use strict;
 use warnings;
 use Exporter 'import';
