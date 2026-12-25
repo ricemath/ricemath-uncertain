@@ -23,7 +23,7 @@ def dy(k: int, d: int) -> float:
 
 
 def make(
-    n: int, with_rho: bool, scatter: float
+    n: int, scatter: float, *, with_rho: bool
 ) -> tuple[list[float], list[float], list[float], list[float], list[float] | None]:
     """Return x, y, sx, sy and rho of one case."""
     x = [i * 0.5 + dy(3, 8) for i in range(n)]
@@ -118,7 +118,7 @@ def ml(
 ) -> mpf:
     """Return the maximum-likelihood point (a, b, s) found by findroot."""
     def f(a: mpf, b: mpf, s: mpf) -> mpf:
-        return lnl(x, y, sx, sy, rho, a, b, s)
+        return lnl((x, y, sx, sy, rho), a, b, s)
 
     return findroot([lambda a, b, s: diff(f, (a, b, s), (1, 0, 0)),
                      lambda a, b, s: diff(f, (a, b, s), (0, 1, 0)),
@@ -129,18 +129,19 @@ def ml(
 
 cases = []
 for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (20, True, 3.5)]):
-    x, y, sx, sy, rho = make(n, with_rho, scatter)
+    x, y, sx, sy, rho = make(n, scatter, with_rho=with_rho)
+    data = (x, y, sx, sy, rho)
     case = {"id": k, "x": x, "y": y, "sx": sx, "sy": sy, "rho": rho,
             "bces": bces(x, y, sx, sy, rho)}
     a, b, s = mpf(1), mpf(3) / 4, mpf(1) / 8
     case["eval"] = {"a": 1.0, "b": 0.75, "eps": float(sqrt(s)),
                     "eps_exact": "0.35355339059327376220042218105242451964241796884424",
-                    "chi2": str(chi2(x, y, sx, sy, rho, a, b, mpf(sqrt(s)) ** 2)),
-                    "ln_likelihood": str(lnl(x, y, sx, sy, rho, a, b, mpf(sqrt(s)) ** 2))}
+                    "chi2": str(chi2(data, a, b, mpf(sqrt(s)) ** 2)),
+                    "ln_likelihood": str(lnl(data, a, b, mpf(sqrt(s)) ** 2))}
     case["eval"]["eps"] = float(sqrt(s))
     sol = ml(x, y, sx, sy, rho)
     case["ml"] = {"a": str(sol[0]), "b": str(sol[1]), "s": str(sol[2]),
-                  "ln_likelihood": str(lnl(x, y, sx, sy, rho, sol[0], sol[1], sol[2]))}
+                  "ln_likelihood": str(lnl(data, sol[0], sol[1], sol[2]))}
     cases.append(case)
 header = {"generator": "tools/oracle/gen_line_scatter.py", "version": 1, "backend": "mpmath 1.3.0",
           "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-7}

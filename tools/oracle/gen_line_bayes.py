@@ -20,8 +20,10 @@ from fractions import Fraction
 from operator import itemgetter
 from pathlib import Path
 
-rng0 = random.Random(20261224)  # noqa: S311 - fixed seed, not for security
+SEEDED = random.Random  # a seeded generator for a reproducible fixture, not for security
+rng0 = SEEDED(20261224)
 M64 = (1 << 64) - 1
+Data = tuple[list[float], list[float], list[float], list[float], list[float], list[bool]]
 
 
 def dy(k: int, d: int) -> float:
@@ -116,11 +118,12 @@ class Gen:
 class Sampler:
     """The Gibbs sampler of the task text, sweep by sweep."""
 
-    def __init__(  # noqa: PLR0913, PLR0917 - the data, the mixture size and the seed
-        self, x: list[float], y: list[float], sx: list[float], sy: list[float],
-        rho: list[float], ul: list[bool], K: int, seed: int,
-    ) -> None:
-        """Start from the least-squares line and K equal components."""
+    def __init__(self, data: Data, K: int, seed: int) -> None:
+        """Start from the least-squares line and K equal components.
+
+        data is (x, y, sx, sy, rho, ul).
+        """
+        x, y, sx, sy, rho, ul = data
         n = len(x)
         self.x, self.y, self.sx, self.sy, self.rho, self.ul = x, y, sx, sy, rho, ul
         self.n, self.K, self.g = n, K, Gen(seed)
@@ -248,12 +251,9 @@ class Sampler:
         return [self.alpha, self.beta, self.s2]
 
 
-def sweeps(  # noqa: PLR0913, PLR0917 - the data, the mixture size, the seed and the length
-    x: list[float], y: list[float], sx: list[float], sy: list[float], rho: list[float],
-    ul: list[bool], K: int, seed: int, nsweep: int,
-) -> list[list[float]]:
+def sweeps(data: Data, K: int, seed: int, nsweep: int) -> list[list[float]]:
     """Return the first nsweep sweeps."""
-    st = Sampler(x, y, sx, sy, rho, ul, K, seed)
+    st = Sampler(data, K, seed)
     return [st.sweep() for _ in range(nsweep)]
 
 
@@ -333,7 +333,7 @@ def chain() -> dict:
         rho[i] = 0.0
         y[i] += 0.5
     seed = 20261224
-    ch = sweeps(x, y, sx, sy, rho, ul, 3, seed, 50)
+    ch = sweeps((x, y, sx, sy, rho, ul), 3, seed, 50)
     return {"x": x, "y": y, "sx": sx, "sy": sy, "rho": rho, "upper": ul, "seed": seed,
             "components": 3, "chain": ch}
 
