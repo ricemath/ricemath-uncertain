@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 namespace RiceMath.Uncertain;
 
 /// <summary>A measured value with its uncertainty. It owns one handle of the C library.</summary>
-public sealed unsafe class Uncertain : IDisposable
+public sealed unsafe partial class Uncertain : IDisposable
 {
     private nint handle;
 
@@ -39,6 +39,8 @@ public sealed unsafe class Uncertain : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    internal static ErrorKind KindOf(int status) => ErrorKindOf(status);
+
     internal static void Check(int status, string function)
     {
         if (status != 0)
@@ -59,6 +61,15 @@ public sealed unsafe class Uncertain : IDisposable
         8 => ErrorKind.NotPositiveSemidefinite,
         9 => ErrorKind.VarIdExhausted,
         10 => ErrorKind.NotAnInput,
+        19 => ErrorKind.FormatNegativeUncertainty,
+        20 => ErrorKind.FormatFailed,
+        21 => ErrorKind.ParseError,
+        22 => ErrorKind.CombineEmpty,
+        23 => ErrorKind.CombineNonFinite,
+        24 => ErrorKind.CombineInvalidUncertainty,
+        25 => ErrorKind.CombineNotPositiveDefinite,
+        26 => ErrorKind.CombineWorkTooSmall,
+        27 => ErrorKind.InvalidOption,
         11 => ErrorKind.FitTooFewPoints,
         12 => ErrorKind.FitNonFinite,
         13 => ErrorKind.FitInvalidUncertainty,

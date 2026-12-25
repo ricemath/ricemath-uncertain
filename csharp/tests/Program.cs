@@ -9,6 +9,7 @@ var tests = new (string Name, Action Run)[]
     ("header coverage", () => Tests.HeaderCoverage(root)),
     ("replay of the oracle cases", () => Tests.Replay(root)),
     ("fits of data with uncertainties", () => Tests.Fits(root)),
+    ("text forms and weighted mean", () => Tests.TextAndMean(root)),
     ("line fits with scatter and upper limits", () => Tests.ScatterFits(root)),
     ("errors", Tests.Errors),
     ("callback", Tests.Callback),
@@ -264,6 +265,80 @@ internal static class Tests
     {
         double scale = want.Max(Math.Abs);
         return got.Zip(want, (g, w) => Math.Abs(g - w) / scale).Max();
+    }
+
+    private static bool Close(double got, double want, double tol) =>
+        want == 0.0 ? Math.Abs(got) <= tol : Math.Abs(got - want) <= tol * Math.Abs(want);
+
+    private static double Scalar(System.Text.Json.JsonElement c, string key) =>
+        double.Parse(c.GetProperty(key).GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+
+    internal static void TextAndMean(string root)
+    {
+        string[] styles = ["PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"];
+        string[] exps = ["Auto", "Never", "Always", "Engineering"];
+        string[] lines = File.ReadAllLines(Path.Combine(root, "tests/fixtures/format.json"));
+        int count = 0, parsed = 0;
+        foreach (string line in lines.Skip(1))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(line);
+            var c = doc.RootElement;
+            var o = new TextOptions(c.GetProperty("digits").GetInt32(), (TextStyle)Array.IndexOf(styles, c.GetProperty("style").GetString()),
+                (TextExponent)Array.IndexOf(exps, c.GetProperty("exponent").GetString()), c.GetProperty("always_sign").GetBoolean());
+            string want = c.GetProperty("text").GetString()!;
+            Require(Uncertain.Format(c.GetProperty("v").GetDouble(), c.GetProperty("u").GetDouble(), o) == want, $"format {line}");
+            count++;
+            if (o.Style != TextStyle.Percent)
+            {
+                var (v, u) = Uncertain.Parse(want);
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                Require(v == double.Parse(c.GetProperty("rv").GetString()!, inv) && u == double.Parse(c.GetProperty("ru").GetString()!, inv), $"parse {want}");
+                parsed++;
+            }
+        }
+
+        Require(count >= 700 && parsed > 500, "too few text cases");
+        using (var x = Uncertain.NewInput(0.2, 0.01))
+        {
+            Require(x.ToString() == "0.200+/-0.010" && x.ToString("1b") == "0.20(1)", "ToString");
+        }
+
+        var bad = Assert<UncertainException>(() => Uncertain.Parse("1.2(3"));
+        Require(bad.Kind == ErrorKind.ParseError && bad.Position == 5, "parse error position");
+        Require(Assert<UncertainException>(() => Uncertain.Format(1.0, -1.0)).Kind == ErrorKind.FormatNegativeUncertainty, "negative");
+
+        using var cdoc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests/fixtures/combine.json")));
+        double tol = cdoc.RootElement.GetProperty("header").GetProperty("tolerance_rel").GetDouble();
+        foreach (var c in cdoc.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            double[] x = Doubles(c, "x");
+            CombineResult r;
+            if (c.GetProperty("kind").GetString() == "plain")
+            {
+                double[] u = Doubles(c, "u");
+                r = Uncertain.WeightedMean(x, u);
+                Require(Close(Uncertain.WeightedMeanScaled(x, u).UExternal, Scalar(c, "u_scaled"), tol), "scaled");
+                Require(Uncertain.WeightsOfMean(u).Zip(Doubles(c, "weights"), (g, h) => Close(g, h, tol)).All(b => b), "weights");
+            }
+            else
+            {
+                r = Uncertain.WeightedMeanCorrelated(x, Doubles(c, "cov"));
+            }
+
+            string name = c.GetProperty("name").GetString()!;
+            Require(Close(r.Mean, Scalar(c, "mean"), tol) && Close(r.UInternal, Scalar(c, "u_internal"), tol), $"{name} mean");
+            Require(Close(r.Chi2, Scalar(c, "chi2"), tol) && Close(r.UExternal, Scalar(c, "u_external"), tol), $"{name} chi2");
+            Require(r.Dof == c.GetProperty("dof").GetInt64(), $"{name} dof");
+        }
+
+        Require(Assert<UncertainException>(() => Uncertain.WeightedMean([1.0, 2.0], [1.0, 0.0])).Kind == ErrorKind.CombineInvalidUncertainty, "zero deviation");
+        Require(Assert<UncertainException>(() => Uncertain.WeightedMean([1.0, 2.0], [1.0])).Kind == ErrorKind.DimensionMismatch, "lengths");
+        Require(Uncertain.AgreesWithin(1.0, 1.0, 2.0, 1.0, 0.0, 1.0) && Uncertain.CombineWorkLen(3) == 15, "agrees");
+        using var a = Uncertain.NewInput(10.0, 1.0);
+        using var b = Uncertain.NewInput(12.0, 2.0);
+        var (mean, _) = Uncertain.WeightedMeanOf([a, b]);
+        Require(Math.Abs(mean.Nominal() - 10.4) < 1e-13, "mean of handles");
+        mean.Dispose();
     }
 
     private static double[] Nums(System.Text.Json.JsonElement c, string key) =>

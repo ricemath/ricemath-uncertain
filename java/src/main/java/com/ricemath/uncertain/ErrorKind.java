@@ -38,6 +38,24 @@ public enum ErrorKind {
     FIT_NO_DEGREES_OF_FREEDOM(17),
     /** The iteration of the York fit did not converge. */
     FIT_NO_CONVERGENCE(18),
+    /** The uncertainty to format is negative. */
+    FORMAT_NEGATIVE_UNCERTAINTY(19),
+    /** The number has too many digits or the writer failed. */
+    FORMAT_FAILED(20),
+    /** The text is not a value with an uncertainty. */
+    PARSE_ERROR(21),
+    /** A combination has no input. */
+    COMBINE_EMPTY(22),
+    /** A value to combine is NaN or infinite. */
+    COMBINE_NON_FINITE(23),
+    /** A standard deviation, correlation or factor to combine is invalid. */
+    COMBINE_INVALID_UNCERTAINTY(24),
+    /** The covariance matrix is not positive definite. */
+    COMBINE_NOT_POSITIVE_DEFINITE(25),
+    /** The work buffer of a combination is too short. */
+    COMBINE_WORK_TOO_SMALL(26),
+    /** An option code is outside its range. */
+    INVALID_OPTION(27),
     /** The C library could not be loaded. */
     LIBRARY_NOT_LOADED(-1);
 

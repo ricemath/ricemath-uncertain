@@ -3,11 +3,12 @@ use core::sync::atomic::AtomicPtr;
 
 /// Pointers to the exported C functions; the linker keeps what they name.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 68] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 78] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_abs as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_acos as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_acosh as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_add as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_agrees_within as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_asin as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_asinh as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_atan as *mut ()),
@@ -15,6 +16,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 68] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_atanh as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_cbrt as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_clone as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_combine_work_len as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_correlated_values as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_correlation as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_cos as *mut ()),
@@ -41,6 +43,8 @@ pub(crate) static KEEP: [AtomicPtr<()>; 68] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_polynomial as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_work_len_gls as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_work_len_normal as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_format as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_format_f32 as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_free as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_gamma as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_hypot as *mut ()),
@@ -59,6 +63,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 68] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_neg as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_new as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_nominal as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_parse as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_pow as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_powf as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_powi as *mut ()),
@@ -72,4 +77,9 @@ pub(crate) static KEEP: [AtomicPtr<()>; 68] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_tanh as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_variance as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_version as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_weighted_mean as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_weighted_mean_correlated as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_weighted_mean_of as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_weighted_mean_scaled as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_weights_of_mean as *mut ()),
 ];

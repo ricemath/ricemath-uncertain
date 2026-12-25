@@ -123,6 +123,9 @@ final class Native {
         if (arg instanceof Double) {
             return ValueLayout.JAVA_DOUBLE;
         }
+        if (arg instanceof Float) {
+            return ValueLayout.JAVA_FLOAT;
+        }
         if (arg instanceof Integer) {
             return ValueLayout.JAVA_INT;
         }
@@ -157,19 +160,29 @@ final class Native {
      * @param args the arguments: Double, Integer, Long or MemorySegment
      */
     static void call(String function, Object... args) {
+        int status = callStatus(function, args);
+        if (status != 0) {
+            throw new UncertainException(ErrorKind.fromStatus(status), "rm_uncertain_" + function, statusName(status));
+        }
+    }
+
+    /**
+     * Calls a C function that returns a status, and gives the status back.
+     *
+     * @param function the C function name without the prefix {@code rm_uncertain_}
+     * @param args the arguments: Double, Float, Integer, Long or MemorySegment
+     * @return the status; 0 is success
+     */
+    static int callStatus(String function, Object... args) {
         String name = "rm_uncertain_" + function;
         MemoryLayout[] layouts = new MemoryLayout[args.length];
         for (int i = 0; i < args.length; i++) {
             layouts[i] = layoutOf(args[i]);
         }
-        int status;
         try {
-            status = (int) handle(name, FunctionDescriptor.of(ValueLayout.JAVA_INT, layouts)).invokeWithArguments(args);
+            return (int) handle(name, FunctionDescriptor.of(ValueLayout.JAVA_INT, layouts)).invokeWithArguments(args);
         } catch (Throwable t) {
             throw unchecked(name, t);
-        }
-        if (status != 0) {
-            throw new UncertainException(ErrorKind.fromStatus(status), name, statusName(status));
         }
     }
 

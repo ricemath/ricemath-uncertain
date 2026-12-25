@@ -62,6 +62,33 @@ public enum ErrorKind
 
     /// <summary>The iteration of the York fit did not converge.</summary>
     FitNoConvergence,
+
+    /// <summary>The uncertainty to write as text is negative.</summary>
+    FormatNegativeUncertainty,
+
+    /// <summary>The text of a number could not be written.</summary>
+    FormatFailed,
+
+    /// <summary>The text is not a value with an uncertainty; see the position of the exception.</summary>
+    ParseError,
+
+    /// <summary>A weighted mean has no input.</summary>
+    CombineEmpty,
+
+    /// <summary>A value of a weighted mean is NaN or infinite.</summary>
+    CombineNonFinite,
+
+    /// <summary>A standard deviation, correlation or factor is not valid.</summary>
+    CombineInvalidUncertainty,
+
+    /// <summary>The covariance table of a weighted mean is not positive definite.</summary>
+    CombineNotPositiveDefinite,
+
+    /// <summary>The work buffer of a weighted mean is too short.</summary>
+    CombineWorkTooSmall,
+
+    /// <summary>An option code is out of range.</summary>
+    InvalidOption,
 }
 
 /// <summary>The result of a fit of data with uncertainties.</summary>
@@ -203,6 +230,9 @@ public sealed class UncertainException : Exception
         Function = string.Empty;
         StatusName = string.Empty;
     }
+
+    /// <summary>Gets the byte position of a parse error; -1 for other errors.</summary>
+    public int Position { get; init; } = -1;
 
     /// <summary>Gets the kind of error.</summary>
     public ErrorKind Kind { get; }

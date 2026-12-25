@@ -583,6 +583,10 @@ Newest first. Only changes that a Perl user can see are listed.
 
 The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md).
 
+## Not offered yet: text forms and the weighted mean
+
+This dist is pure Perl and does not call the C library. The functions `format_uncertain`, `parse_uncertain`, `weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within` and `weighted_mean_of` need a port of the exact decimal writer and of the matrix code of the Rust core. That port is not done. A later task adds it with `sprintf`-like `format` as the method of the value.
+
 ## Help
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).

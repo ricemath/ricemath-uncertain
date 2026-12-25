@@ -40,6 +40,13 @@ The crate has no `spec/` folder, so the citations are here.
 
 Every case of the fixture agrees with the exact reference within 1e-13 relative (mean, `u_internal`, `chi2`, `birge_ratio`, `u_external`, weights). For equal inputs, `chi2` is 0 up to rounding of the mean (about 1e-28; the test accepts an absolute 1e-13). With a diagonal covariance the correlated form equals the plain form (1e-12 in the test). For two inputs with r = 1 - 1e-9 and equal u, u of the mean is near u, not u/sqrt(2); with r = 1 exactly the matrix is not positive definite and gives `NotPositiveDefinite`.
 
+## Languages that have the functions now (task UNCERTAIN-FORMAT-AND-WEIGHTED-MEAN-C-BINDINGS)
+
+- C library (`rm_uncertain_weighted_mean`, `_scaled`, `_correlated`, `rm_uncertain_combine_work_len`, `rm_uncertain_weights_of_mean`, `rm_uncertain_agrees_within`, `rm_uncertain_weighted_mean_of`), C#, Java and Python over ctypes (`weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within`, `weighted_mean_of`).
+- Not yet: the compiled Python module (pyo3), Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL; see the page of each language.
+- Each language replays `tests/fixtures/combine.json` and tests one invalid input (a zero standard deviation, and inputs of different length).
+- There is no `f32` form (see below), so no `float` export exists.
+
 ## Left out
 
 - `p_value` (upper tail of chi-square): the crate has no chi-square or incomplete-gamma function in `src/` (`line_bayes` has a sampler only); the field is left out. No dependency was added.

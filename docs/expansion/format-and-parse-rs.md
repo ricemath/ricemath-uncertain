@@ -38,6 +38,12 @@ impl core::str::FromStr for Uncertain   // parse_uncertain with default options;
 - Rounding and the forms are written from the equations of the task text (derived). The rounding rule of the Particle Data Group was not read and `docs/sources/` holds no copy: `digits: Pdg` is left out; add it when the document is in `docs/sources/`.
 - `docs/sverif/proposed/` holds `correlated_values_norm.yaml`, `correlation_matrix.yaml` and `std_score.yaml`: none names a job of this task, so no draft was moved. `docs/sverif/expansion.md` row S6 (`impl FromStr`, `impl Display`) is built here.
 
+## Languages that have the functions now (task UNCERTAIN-FORMAT-AND-WEIGHTED-MEAN-C-BINDINGS)
+
+- C library (`rm_uncertain_format`, `rm_uncertain_format_f32`, `rm_uncertain_parse`), C# (`Uncertain.Format`, `FormatF32`, `Parse`, `ToString(format)`), Java (`Uncertain.format`, `formatF32`, `parse`, `toString`), Python over ctypes (`format_uncertain`, `format_uncertain_f32`, `parse_uncertain`, method `Uncertain.format`).
+- Not yet: the compiled Python module (pyo3; it has no fit functions either), Perl (pure Perl, no C library, and the exact 800-digit writer is not ported), MATLAB and Octave, R, Fortran, COBOL and the Excel XLL (each of these layers lacks every newer C function; the next task wraps them with their generators). Each of their pages says so.
+- Each language replays `tests/fixtures/format.json` and tests one invalid input (`1.2(3` gives a parse error at byte 5; a negative uncertainty gives a format error).
+
 ## Left out
 
 - `_u` / `_propagate` versions: text output has no first-order rule.

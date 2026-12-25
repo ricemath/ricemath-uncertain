@@ -10,6 +10,28 @@ public final class UncertainException extends RuntimeException {
     private final String function;
     /** The text that the C library gives for the status. */
     private final String statusName;
+    /** The byte position of a parse error, or -1. */
+    private int position = -1;
+
+    /**
+     * Makes an exception for a parse error.
+     *
+     * @param function the name of the C function that failed
+     * @param position the byte position in the text
+     */
+    UncertainException(String function, int position) {
+        this(ErrorKind.PARSE_ERROR, function, "parse_error");
+        this.position = position;
+    }
+
+    /**
+     * Returns the byte position of a parse error.
+     *
+     * @return the position in UTF-8 bytes; -1 when the error is not a parse error
+     */
+    public int position() {
+        return position;
+    }
 
     /**
      * Makes an exception.

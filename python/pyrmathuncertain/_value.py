@@ -14,7 +14,8 @@ if TYPE_CHECKING:
     from types import NotImplementedType
 
 from ._errors import DimensionMismatchError, check
-from ._native import lib
+from ._native import CombineStats, lib
+from ._text import CombineResult, TextOptions, combine_result, format_uncertain
 
 
 def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
@@ -183,6 +184,10 @@ class Uncertain:
         """Apply native hypot with a correlated operand."""
         return self._combine(other, "hypot", reverse=False)
 
+    def format(self, options: TextOptions | None = None) -> str:
+        """Write this value as text, for example 1.234+/-0.056; __str__ stays the repr."""
+        return format_uncertain(self.nominal, self.std_dev, options)
+
     def __repr__(self) -> str:
         return f"Uncertain(nominal={self.nominal!r}, std_dev={self.std_dev!r})"
 
@@ -191,6 +196,18 @@ class Uncertain:
         result: Uncertain = cls.__new__(cls)
         result._attach(handle)
         return result
+
+    @staticmethod
+    def _handle_of(value: Uncertain) -> c.c_void_p:
+        return value._handle
+
+    @classmethod
+    def weighted_mean_of(cls, values: Sequence[Uncertain]) -> tuple[Uncertain, CombineResult]:
+        """Mean of Uncertain values as a new Uncertain, with the statistics."""
+        handles = (c.c_void_p * max(len(values), 1))(*[cls._handle_of(v) for v in values])
+        out, stats = c.c_void_p(), CombineStats()
+        check(lib.rm_uncertain_weighted_mean_of(handles, len(values), c.byref(out), c.byref(stats)))
+        return cls._owned(out), combine_result(stats)
 
     def derivative(self, input_: Uncertain) -> float:
         """Return sensitivity to a value depending on exactly one independent input."""

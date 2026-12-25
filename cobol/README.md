@@ -1730,6 +1730,10 @@ CALL "rm_uncertain_version"
 
 **Method:** It returns the version text of the Rust core.
 
+## Not offered yet: text forms and the weighted mean
+
+The COBOL copybooks do not yet bind `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library. A COBOL call has no way to pass a variable-length UTF-8 buffer and an array of results without a new copybook and a generator run. A later task adds them.
+
 ## Errors
 
 | Constant | Value | `rm_uncertain_status_name` | Cause and what to correct |

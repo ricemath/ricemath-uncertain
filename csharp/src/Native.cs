@@ -248,6 +248,46 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int rm_uncertain_fit_parameters(double* parameters, double* cov, nuint p, nint* o);
 
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_format(double value, double uncertainty, in FormatNative options, byte* buf, nuint cap, out nuint needed);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_format_f32(float value, float uncertainty, in FormatNative options, byte* buf, nuint cap, out nuint needed);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_parse(byte* text, nuint len, int impliedLastDigit, out double value, out double uncertainty, out int errKind, out nuint errPos);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_weighted_mean(double* values, double* u, nuint n, out CombineNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_weighted_mean_scaled(double* values, double* u, nuint n, out CombineNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_combine_work_len(nuint n, out nuint o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_weighted_mean_correlated(double* values, double* cov, nuint n, double* work, nuint workLen, out CombineNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_weights_of_mean(double* u, nuint n, double* weights);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_agrees_within(double a, double uA, double b, double uB, double correlation, double k, out int agrees);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_weighted_mean_of(nint* values, nuint n, out nint o, out CombineNative stats);
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int rm_uncertain_fit_line_bces(double* x, double* y, double* sx, double* sy, double* rho, nuint n, int line, double* parameters, double* cov, out BcesNative stats);

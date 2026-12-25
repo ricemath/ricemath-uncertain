@@ -116,6 +116,7 @@ If it occurs with valid inputs, report the call and its error attributes on the 
 - [`std_dev`](#std_dev)
 - [`variance`](#variance)
 - [`copy`](#copy)
+- [`format`](#format)
 - [`derivative`](#derivative)
 - [`exp`](#exp)
 - [`exp2`](#exp2)
@@ -345,6 +346,37 @@ print((x - x.copy()).std_dev)
 ```
 
 **Method:** It copies the value and its stored input derivatives.
+
+### `format`
+
+**In plain words:** Writes the value and its uncertainty as text, for example `1.234+/-0.056`. `str(x)` is not changed and still gives the repr.
+
+**Call:** `Uncertain.format(self, options: object = None) -> str`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `self` | `Uncertain` | Input unit | Value to write. | Any value of this type. |
+| `options` | `TextOptions` or `None` | None | Digits, style, exponent and sign choice. `None` gives 2 digits and the `+/-` style. | Digits 1 to 3. |
+
+**Result:** `str` in UTF-8 text.
+
+**Errors:** `UncertainError` when the options are not valid.
+
+**Example:**
+
+```python
+from pyrmathuncertain import Uncertain
+
+print(Uncertain(1.234, 0.056).format())
+```
+
+```text
+1.234+/-0.056
+```
+
+**Method:** It calls the C function `rm_uncertain_format` with a caller buffer.
 
 ### `derivative`
 
