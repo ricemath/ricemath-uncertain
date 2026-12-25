@@ -89,11 +89,11 @@ fn every_header_function_is_a_row_or_an_exception() {
 fn a_copy_without_a_function_fails_and_names_it() {
     let header = fs::read_to_string("capi/include/ricemath_uncertain.h").expect("header");
     let list = fs::read_to_string("excel-xll/src/udf_list.h").expect("list");
-    let copy: String = list
+    let copy: Vec<&str> = list
         .lines()
         .filter(|l| !l.starts_with("UDF(hypot,"))
-        .map(|l| format!("{l}\n"))
         .collect();
+    let copy = copy.join("\n");
     assert_eq!(missing(&header, &copy), vec!["hypot".to_owned()]);
 }
 
@@ -103,7 +103,7 @@ fn exceptions_are_real_and_named_on_the_page() {
     let list = list_names(&fs::read_to_string("excel-xll/src/udf_list.h").expect("list"));
     let page = fs::read_to_string("docs/excel-xll.md").expect("page");
     for (name, reason) in EXCEPTIONS {
-        assert!(!reason.is_empty());
+        assert_ne!(*reason, "", "exception {name} needs a reason");
         assert!(
             header.contains(*name),
             "exception {name} is not in the header"
