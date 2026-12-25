@@ -1566,3 +1566,7 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 **Inputs:** values of the crate (needs `alloc`). **Result:** the mean as `Uncertain` and the statistics.
 
 **It fails when:** as `weighted_mean_correlated`; inputs that are fully correlated or exact give `NotPositiveDefinite`.
+
+## Exact numbers
+
+An exact number has no measurement in it, for example 1/3, 4/405 or pi. The new line fit functions keep such a number exact: it is written as two whole numbers and one division, and it is rounded to the float type one time only. Rounded decimal text such as `0.3333333333333333` is not used for it. A number that a source measured or fitted is not exact; it is written as the source prints it and the code names the source. The gate checks this rule for the files `src/line_scatter.rs` and `src/line_bayes.rs`.
