@@ -144,7 +144,7 @@ func combineCholSolve(l []float64, n int, v []float64) {
 	}
 }
 
-func combineCorrelated(values, covariance, work []float64) (CombineResult, error) { //nolint:funlen // Mirrors the Rust function.
+func combineCorrelated(values, covariance, work []float64) (CombineResult, error) {
 	n := len(values)
 	if n == 0 {
 		return CombineResult{}, ErrCombineEmpty
