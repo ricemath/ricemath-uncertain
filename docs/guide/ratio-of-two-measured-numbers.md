@@ -1,0 +1,46 @@
+# Ratio of two measured numbers
+
+Find honest limits for `a / b` when `b` has a large uncertainty. The usual result `r +/- u` is
+symmetric and always has two ends; the true range of a ratio is not symmetric and it can have no end.
+
+## When the usual form is enough
+
+If `u_b / b` is below about 5 %, the usual division of the crate is enough. This is a guide, not a
+limit in the code. In a simulation with a nominal 95 % range the usual form held the true ratio in
+93.5 % of the cases for a 20 % uncertainty of `b` and in 87 % for 60 %. The interval of this page held it in 95.0 %.
+
+## Worked laboratory example
+
+A sample has a measured mass of 10 g (standard deviation 0.5 g) and a measured volume of 4 mL
+(standard deviation 0.8 mL). The two readings are independent. The density is the ratio.
+
+```rust
+use ricemath_uncertain::ratio::{RatioInterval, ratio_interval};
+let interval = ratio_interval(10.0_f64, 0.5, 4.0, 0.8, 0.0, 1.96)?;
+if let RatioInterval::Bounded { lower, upper } = interval {
+    println!("density between {lower:.4} and {upper:.4} g/mL");
+}
+assert!(interval.contains(2.5));
+Ok::<(), ricemath_uncertain::ratio::RatioError>(())
+```
+
+The limits are 1.7657 and 4.1421 g/mL: not symmetric around 2.5. With a volume uncertainty of
+2.4 mL the volume may be near 0, so the result is `Outside`: every density from about 1.1387 g/mL up, or below about -14.19 g/mL. Read it as "at least 1.14 g/mL" and
+ignore the negative part. With 1 and 1 (both standard deviation 1) the result is `Unlimited`: the data tell nothing.
+
+## Choose k
+
+The inputs are taken as normal. `k = 1.96` gives about 95 %. When a standard deviation comes from a few
+readings, use the Student t factor for `k` instead.
+
+## Shared inputs
+
+Use `ratio_interval_of` (feature `alloc`) or `ratio_interval_of_n` with values of the crate: the covariance
+comes from the shared inputs. A value divided by itself has both limits 1 when its mean is more than `k`
+standard deviations from 0.
+
+## Sources
+
+Fieller, E. C. (1954). Some Problems in Interval Estimation. Journal of the Royal Statistical Society
+Series B 16(2), 175-185. doi:10.1111/j.2517-6161.1954.tb00159.x (locator: missing; read: none). The
+derivation is in `docs/expansion/ratio-interval-rs.md`.

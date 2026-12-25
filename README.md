@@ -2674,6 +2674,8 @@ These documents give the separate contracts: [exclusions](https://github.com/ric
 
 ## Sources
 
+The ratio interval (`ratio_interval`) uses the method of Fieller, E. C. (1954), Some Problems in Interval Estimation, Journal of the Royal Statistical Society Series B 16(2), 175-185, doi:10.1111/j.2517-6161.1954.tb00159.x; its text was not read (locator: missing), the formula is derived in `docs/expansion/ratio-interval-rs.md`.
+
 The methods are the GUM first-order propagation (JCGM 100:2008) and the Monte Carlo propagation of distributions (JCGM 101:2008). The derivative rules were checked against the Python package `uncertainties` 3.2.4 (BSD-3-Clause) and against mpmath 1.3.0. [PROVENANCE.md](https://github.com/ricemath/ricemath-uncertain/blob/main/PROVENANCE.md) gives the details: the permitted sources, the licences, and a table of citations with its "Read" column. The table says `none` where a source was not read.
 
 
@@ -2683,6 +2685,7 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 
 **Unreleased**
 
+- Rust: module `ratio` gives honest limits for a ratio of two measured numbers (`ratio_interval`, `ratio_interval_of`); see the guide page `docs/guide/ratio-of-two-measured-numbers.md`.
 - SIMD kernels need the opt-in feature `simd`. The default scalar build forbids unsafe code.
 
 **0.1.2 (2026-12-14)**
