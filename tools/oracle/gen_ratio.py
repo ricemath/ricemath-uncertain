@@ -13,7 +13,6 @@ import json
 import struct
 from fractions import Fraction
 from pathlib import Path
-from typing import Any
 
 import mpmath
 
@@ -43,15 +42,14 @@ KS = [F(2), F(3, 2), F(251, 128)]
 SCALES = [(0, 0), (40, 40), (-40, -40), (30, -30), (664, 664), (-664, -664)]
 
 
-def dec(f: Any) -> str:
+def dec(f: object) -> str:
     """Decimal string at 50 digits."""
-    if isinstance(f, Fraction):
-        f = mpmath.mpf(f.numerator) / f.denominator
-    return str(mpmath.nstr(f, 50, min_fixed=1, max_fixed=0))
+    val = mpmath.mpf(f.numerator) / f.denominator if isinstance(f, Fraction) else f
+    return str(mpmath.nstr(val, 50, min_fixed=1, max_fixed=0))
 
 
 def exact_f32(x: Fraction) -> bool:
-    """True when x is exactly an f32 number (and in the normal range)."""
+    """Tell whether x is exactly an f32 number (and in the normal range)."""
     if x == 0:
         return True
     try:
@@ -61,8 +59,9 @@ def exact_f32(x: Fraction) -> bool:
     return F(y) == x and abs(x) > F(1, 2 ** 100) and abs(x) < F(2 ** 100)
 
 
-def solve(a, ua, b, ub, corr, k):
+def solve(row: tuple, corr: Fraction, k: Fraction) -> tuple:
     """Return (kind, fields) of the interval, exact classification, mpmath roots."""
+    a, ua, b, ub = row
     c = corr * ua * ub
     big_a = b * b - k * k * ub * ub
     big_b = a * b - k * k * c
@@ -71,7 +70,8 @@ def solve(a, ua, b, ub, corr, k):
     if big_a == 0:
         if big_b == 0:
             return "Unlimited", {}
-        x = mpmath.mpf(big_c.numerator) / big_c.denominator / (2 * big_b.numerator) * big_b.denominator
+        x = (mpmath.mpf(big_c.numerator) / big_c.denominator
+             / (2 * big_b.numerator) * big_b.denominator)
         return ("AtLeast" if big_b > 0 else "AtMost"), {"x": dec(x)}
     if big_a < 0 and d <= 0:
         return "Unlimited", {}
@@ -89,7 +89,13 @@ def solve(a, ua, b, ub, corr, k):
 
 
 def scaled(v: Fraction, s: int) -> Fraction:
+    """Multiply v by 2^s exactly."""
     return Fraction(v * (F(2) ** s))
+
+
+def scale_fields(fields: dict, e: int) -> dict:
+    """Scale the limits of a case: the oracle roots were found for scale 0, so multiply by 2^e."""
+    return {key: dec(mpmath.mpf(val) * mpmath.mpf(2) ** e) for key, val in fields.items()}
 
 
 def build_rows() -> list:
@@ -105,19 +111,22 @@ def build_rows() -> list:
     return rows
 
 
-def skip(corr, k, s, t, a_zero_u, b_zero) -> bool:
+def skip(corr: Fraction, k: Fraction, st: tuple, *, a_zero_u: bool, b_zero: bool) -> bool:
+    """Tell whether a combination of correlation, k and scales is left out."""
+    s, t = st
     if (s, t) != (0, 0) and (corr != F(1, 2) or k != F(2)):
         return True  # scales: one correlation and one k only
     return b_zero or (corr in (F(1), F(-1)) and a_zero_u)
 
 
-def make_case(name, row, corr, k, s, t):
-    """One fixture case, or None for a skipped combination."""
+def make_case(name: str, row: tuple, corr: Fraction, k: Fraction, st: tuple) -> dict | None:
+    """Build one fixture case, or None for a skipped combination."""
+    s, t = st
     a, ua, b, ub = row
     aa, uua, bb, uub = scaled(a, s), scaled(ua, s), scaled(b, t), scaled(ub, t)
-    if skip(corr, k, s, t, 0 in (ua, ub), bb == uub == 0):
+    if skip(corr, k, st, a_zero_u=0 in (ua, ub), b_zero=bb == uub == 0):
         return None
-    kind, fields = solve(a, ua, b, ub, corr, k)
+    kind, fields = solve((a, ua, b, ub), corr, k)
     f32 = all(exact_f32(x) for x in (aa, uua, bb, uub)) and abs(s) <= 40
     return {"name": f"{name}_c{corr}_k{k}_s{s}_{t}", "a": dec(aa),
             "u_a": dec(uua), "b": dec(bb), "u_b": dec(uub),
@@ -126,12 +135,13 @@ def make_case(name, row, corr, k, s, t):
 
 
 def main() -> None:
+    """Write the fixture file."""
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default="2026-12-25")
     date = parser.parse_args().date
-    made = [make_case(name, row, corr, k, s, t)
+    made = [make_case(name, row, corr, k, st)
             for name, *row in build_rows()
-            for corr in CORRS for k in KS for s, t in SCALES]
+            for corr in CORRS for k in KS for st in SCALES]
     cases = [c for c in made if c is not None]
     assert {c["kind"] for c in cases} == {"Bounded", "Outside", "AtMost", "AtLeast", "Unlimited"}
     header = {"generator": "gen_ratio.py", "version": VERSION,
@@ -142,11 +152,6 @@ def main() -> None:
                        "f32 only for cases marked f32; the f32 value of a limit near a pole "
                        "(a case named a_near_zero) is the least accurate")}
     OUT.write_text(json.dumps({"header": header, "cases": cases}, indent=1) + "\n")
-
-
-def scale_fields(fields, e):
-    """Scale the limits of a case: the oracle roots were found for scale 0, so multiply by 2^e."""
-    return {key: dec(mpmath.mpf(val) * mpmath.mpf(2) ** e) for key, val in fields.items()}
 
 
 with mpmath.workprec(PREC_BITS):

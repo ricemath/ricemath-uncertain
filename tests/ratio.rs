@@ -76,9 +76,16 @@ fn given_each_oracle_case_when_replayed_in_f64_and_f32_then_kind_and_limits_agre
         close(&limits(&got), &want_limits(case), tol64, name);
         if case["f32"].as_bool().unwrap() {
             n32 += 1;
-            #[expect(clippy::cast_possible_truncation, reason = "inputs are exact in f32")]
-            let g32 = ratio_interval(a as f32, ua as f32, b as f32, ub as f32, c as f32, k as f32)
-                .unwrap();
+            let n32 = |key: &str| case[key].as_str().unwrap().parse::<f32>().unwrap();
+            let g32 = ratio_interval(
+                n32("a"),
+                n32("u_a"),
+                n32("b"),
+                n32("u_b"),
+                n32("correlation"),
+                n32("k"),
+            )
+            .unwrap();
             assert_eq!(kind_of(&g32), kind, "{name} f32");
             let l32: Vec<f64> = match g32 {
                 RatioInterval::Bounded { lower, upper } => vec![f64::from(lower), f64::from(upper)],
