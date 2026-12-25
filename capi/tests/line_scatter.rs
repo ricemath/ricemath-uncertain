@@ -46,6 +46,132 @@ fn close(got: &[f64], want: &[f64], tol: f64) {
     }
 }
 
+fn check_bces(
+    case: &Value,
+    x: &[f64],
+    y: &[f64],
+    (sx, sy): (&[f64], &[f64]),
+    rp: *const f64,
+    tol: f64,
+) -> Outcome<()> {
+    let n = x.len();
+    for (code, name) in [(0, "YOnX"), (1, "XOnY"), (2, "Bisector"), (3, "Orthogonal")] {
+        let want = case["bces"].get(name).ok_or("bces")?;
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        let mut st = RmUncertainBcesStats {
+            mean_x: 0.0,
+            mean_y: 0.0,
+            intrinsic_variance: 0.0,
+        };
+        // SAFETY: arrays have the documented lengths.
+        let status = {
+            c!(rm_uncertain_fit_line_bces(
+                x.as_ptr(),
+                y.as_ptr(),
+                sx.as_ptr(),
+                sy.as_ptr(),
+                rp,
+                n,
+                code,
+                p.as_mut_ptr(),
+                c.as_mut_ptr(),
+                &raw mut st,
+            ))
+        };
+        assert_eq!(status, RM_UNCERTAIN_OK);
+        close(&p, &nums(&want["params"])?, tol);
+        close(&c, &nums(&want["cov"])?, tol);
+        close(
+            &[st.intrinsic_variance],
+            &[num(&want["intrinsic_variance"])?],
+            tol,
+        );
+    }
+    Ok(())
+}
+
+fn check_ml_and_fit(
+    case: &Value,
+    x: &[f64],
+    y: &[f64],
+    (sx, sy): (&[f64], &[f64]),
+    rp: *const f64,
+    tol: f64,
+) -> Outcome<()> {
+    let n = x.len();
+    let want = &case["ml"];
+    let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+    let mut ml = RmUncertainLineScatterMlFit {
+        intrinsic_sd: 0.0,
+        intrinsic_variance: 0.0,
+        intrinsic_variance_sd: 0.0,
+        ln_likelihood: 0.0,
+    };
+    // SAFETY: arrays have the documented lengths.
+    let status = {
+        c!(rm_uncertain_fit_line_scatter_ml(
+            x.as_ptr(),
+            y.as_ptr(),
+            sx.as_ptr(),
+            sy.as_ptr(),
+            rp,
+            n,
+            p.as_mut_ptr(),
+            c.as_mut_ptr(),
+            &raw mut ml,
+        ))
+    };
+    assert_eq!(status, 0);
+    close(&p, &[num(&want["a"])?, num(&want["b"])?], tol);
+    close(&[ml.intrinsic_variance], &[num(&want["s"])?], tol);
+    close(&[ml.ln_likelihood], &[num(&want["ln_likelihood"])?], tol);
+    assert!(ml.intrinsic_variance_sd > 0.0);
+    // The chi squared fit and the target form agree and hit the target.
+    let mut fit = RmUncertainLineScatterFit {
+        intrinsic_sd: 0.0,
+        chi2: 0.0,
+        dof: 0,
+    };
+    let mut fit2 = fit;
+    let (mut p2, mut c2) = ([0.0; 2], [0.0; 4]);
+    // SAFETY: arrays have the documented lengths.
+    {
+        assert_eq!(
+            c!(rm_uncertain_fit_line_scatter(
+                x.as_ptr(),
+                y.as_ptr(),
+                sx.as_ptr(),
+                sy.as_ptr(),
+                rp,
+                n,
+                p.as_mut_ptr(),
+                c.as_mut_ptr(),
+                &raw mut fit
+            )),
+            0
+        );
+        assert_eq!(
+            c!(rm_uncertain_line_scatter_at_chi2(
+                x.as_ptr(),
+                y.as_ptr(),
+                sx.as_ptr(),
+                sy.as_ptr(),
+                rp,
+                n,
+                f64::from(u32::try_from(n - 2)?),
+                p2.as_mut_ptr(),
+                c2.as_mut_ptr(),
+                &raw mut fit2
+            )),
+            0
+        );
+    }
+    assert_eq!(fit.dof, n - 2);
+    assert_eq!(p, p2);
+    assert_eq!(fit.intrinsic_sd.to_bits(), fit2.intrinsic_sd.to_bits());
+    Ok(())
+}
+
 #[test]
 fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
     let f = fixture("line_scatter.json")?;
@@ -60,38 +186,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
         };
         let rp = rho.as_ref().map_or(core::ptr::null(), Vec::as_ptr);
         let n = x.len();
-        for (code, name) in [(0, "YOnX"), (1, "XOnY"), (2, "Bisector"), (3, "Orthogonal")] {
-            let want = &case["bces"][name];
-            let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-            let mut st = RmUncertainBcesStats {
-                mean_x: 0.0,
-                mean_y: 0.0,
-                intrinsic_variance: 0.0,
-            };
-            // SAFETY: arrays have the documented lengths.
-            let status = {
-                c!(rm_uncertain_fit_line_bces(
-                    x.as_ptr(),
-                    y.as_ptr(),
-                    sx.as_ptr(),
-                    sy.as_ptr(),
-                    rp,
-                    n,
-                    code,
-                    p.as_mut_ptr(),
-                    c.as_mut_ptr(),
-                    &raw mut st,
-                ))
-            };
-            assert_eq!(status, RM_UNCERTAIN_OK);
-            close(&p, &nums(&want["params"])?, tol);
-            close(&c, &nums(&want["cov"])?, tol);
-            close(
-                &[st.intrinsic_variance],
-                &[num(&want["intrinsic_variance"])?],
-                tol,
-            );
-        }
+        check_bces(case, &x, &y, (&sx, &sy), rp, tol)?;
         let e = &case["eval"];
         let line = [num(&e["a"])?, num(&e["b"])?];
         let eps = num(&e["eps"])?;
@@ -129,76 +224,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
         }
         close(&[chi], &[num(&e["chi2"])?], 1e-12);
         close(&[ll], &[num(&e["ln_likelihood"])?], 1e-12);
-        let want = &case["ml"];
-        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-        let mut ml = RmUncertainLineScatterMlFit {
-            intrinsic_sd: 0.0,
-            intrinsic_variance: 0.0,
-            intrinsic_variance_sd: 0.0,
-            ln_likelihood: 0.0,
-        };
-        // SAFETY: arrays have the documented lengths.
-        let status = {
-            c!(rm_uncertain_fit_line_scatter_ml(
-                x.as_ptr(),
-                y.as_ptr(),
-                sx.as_ptr(),
-                sy.as_ptr(),
-                rp,
-                n,
-                p.as_mut_ptr(),
-                c.as_mut_ptr(),
-                &raw mut ml,
-            ))
-        };
-        assert_eq!(status, 0);
-        close(&p, &[num(&want["a"])?, num(&want["b"])?], tol);
-        close(&[ml.intrinsic_variance], &[num(&want["s"])?], tol);
-        close(&[ml.ln_likelihood], &[num(&want["ln_likelihood"])?], tol);
-        assert!(ml.intrinsic_variance_sd > 0.0);
-        // The chi squared fit and the target form agree and hit the target.
-        let mut fit = RmUncertainLineScatterFit {
-            intrinsic_sd: 0.0,
-            chi2: 0.0,
-            dof: 0,
-        };
-        let mut fit2 = fit;
-        let (mut p2, mut c2) = ([0.0; 2], [0.0; 4]);
-        // SAFETY: arrays have the documented lengths.
-        {
-            assert_eq!(
-                c!(rm_uncertain_fit_line_scatter(
-                    x.as_ptr(),
-                    y.as_ptr(),
-                    sx.as_ptr(),
-                    sy.as_ptr(),
-                    rp,
-                    n,
-                    p.as_mut_ptr(),
-                    c.as_mut_ptr(),
-                    &raw mut fit
-                )),
-                0
-            );
-            assert_eq!(
-                c!(rm_uncertain_line_scatter_at_chi2(
-                    x.as_ptr(),
-                    y.as_ptr(),
-                    sx.as_ptr(),
-                    sy.as_ptr(),
-                    rp,
-                    n,
-                    f64::from(u32::try_from(n - 2)?),
-                    p2.as_mut_ptr(),
-                    c2.as_mut_ptr(),
-                    &raw mut fit2
-                )),
-                0
-            );
-        }
-        assert_eq!(fit.dof, n - 2);
-        assert_eq!(p, p2);
-        assert_eq!(fit.intrinsic_sd.to_bits(), fit2.intrinsic_sd.to_bits());
+        check_ml_and_fit(case, &x, &y, (&sx, &sy), rp, tol)?;
     }
     Ok(())
 }
@@ -276,6 +302,19 @@ fn invalid_scatter_inputs_give_errors_and_keep_outputs() {
     }
 }
 
+fn check_chain(c: &Value, chain: &[f64], tol: f64) -> Outcome<()> {
+    for (i, row) in c["chain"].as_array().ok_or("chain")?.iter().enumerate() {
+        for (j, w) in nums(row)?.iter().enumerate() {
+            let g = *chain.get(3 * i + j).ok_or("chain index")?;
+            assert!(
+                (g - w).abs() <= tol * w.abs().max(1.0),
+                "sweep {i} item {j}"
+            );
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
     let f = fixture("line_bayes.json")?;
@@ -332,15 +371,7 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
     assert_eq!(status, 0);
     assert_eq!(out.samples, 50);
     let tol = f["tolerance_chain_rel"].as_f64().ok_or("tol")?;
-    for (i, row) in c["chain"].as_array().ok_or("chain")?.iter().enumerate() {
-        for (j, w) in nums(row)?.iter().enumerate() {
-            let g = chain[3 * i + j];
-            assert!(
-                (g - w).abs() <= tol * w.abs().max(1.0),
-                "sweep {i} item {j}"
-            );
-        }
-    }
+    check_chain(c, &chain, tol)?;
     // A work buffer that is too short gives status 16 and no output.
     let before = out;
     let mut short = vec![0.0; 3];
