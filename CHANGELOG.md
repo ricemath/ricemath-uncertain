@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Perl: the fit functions (`fit_line_weighted`, `fit_line_york`, `fit_polynomial`, `fit_linear_model`, `fit_gls`, `line_predict`, `fit_parameters`) and the weighted mean functions (`weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within`, `weighted_mean_of`) as pure Perl, with replay tests and a test that reads the C header. Open for Perl: `fit_line_bces`, `line_chi2`, `line_ln_likelihood`, `fit_line_scatter`, `line_scatter_at_chi2`, `fit_line_scatter_ml`, `fit_line_bayes`.
 - R: the fit functions, the line fits with scatter and the weighted mean functions of the C library (20 functions: `fit_line_weighted`, `fit_line_york`, `fit_polynomial`, `fit_linear_model`, `fit_gls`, `line_predict`, `fit_parameters`, `fit_line_bces`, `line_chi2`, `line_ln_likelihood`, `fit_line_scatter`, `line_scatter_at_chi2`, `fit_line_scatter_ml`, `fit_line_bayes`, `weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within`, `weighted_mean_of`), with replay tests and a test that reads the C header.
 - JavaScript and TypeScript (wasm): `derivative`, `weightedMean`, `weightedMeanScaled`, `weightedMeanCorrelated`, `weightsOfMean`, `agreesWithin` and `weightedMeanOf`, with a test that reads the C header and names each function that the wrapper lacks.
 - Ada: the child package `Numbers.Combine` with `Weighted_Mean`, `Weighted_Mean_Scaled`, `Weighted_Mean_Correlated`, `Weights_Of_Mean`, `Agrees_Within` and `Weighted_Mean_Of`; the C function `div` is the operator `/`.

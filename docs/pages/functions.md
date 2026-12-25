@@ -1403,7 +1403,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points (`TooFewPoints`), different lengths (`DimensionMismatch`), a non-finite value (`NonFinite`), a negative error or a correlation outside (-1, 1) (`InvalidUncertainty`), or a corrected variance or covariance that is not above 0 where the line needs it (`Singular`).
 
-**Other languages:** C has `rm_uncertain_fit_line_bces`. C# / Java / Python have FitLineBces / fitLineBces / fit_line_bces (see their pages). R has `fit_line_bces` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_bces`. C# / Java / Python have FitLineBces / fitLineBces / fit_line_bces (see their pages). R has `fit_line_bces` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 ### line_chi2
 
@@ -1417,7 +1417,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** The input errors of `fit_line_york`, a negative `intrinsic_sd` (`InvalidUncertainty`), or a non-finite parameter (`NonFinite`).
 
-**Other languages:** C has `rm_uncertain_line_chi2`. C# / Java / Python have LineChi2 / lineChi2 / line_chi2 (see their pages). R has `line_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_chi2`. C# / Java / Python have LineChi2 / lineChi2 / line_chi2 (see their pages). R has `line_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 ### line_ln_likelihood
 
@@ -1429,7 +1429,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** `-(1/2) sum (ln(2 pi V) + r^2 / V)`.
 
-**Other languages:** C has `rm_uncertain_line_ln_likelihood`. C# / Java / Python have LineLnLikelihood / lineLnLikelihood / line_ln_likelihood (see their pages). R has `line_ln_likelihood` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_ln_likelihood`. C# / Java / Python have LineLnLikelihood / lineLnLikelihood / line_ln_likelihood (see their pages). R has `line_ln_likelihood` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 ### line_scatter_at_chi2
 
@@ -1443,7 +1443,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points, a target that is not above 0 (`InvalidUncertainty`), and the errors of `fit_line_york`.
 
-**Other languages:** C has `rm_uncertain_line_scatter_at_chi2`. C# / Java / Python have LineScatterAtChi2 / lineScatterAtChi2 / fit_line_scatter with target_chi2 (see their pages). Excel has the option `targetChi2` of `FIT_LINE_SCATTER`. R has `line_scatter_at_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_scatter_at_chi2`. C# / Java / Python have LineScatterAtChi2 / lineScatterAtChi2 / fit_line_scatter with target_chi2 (see their pages). Excel has the option `targetChi2` of `FIT_LINE_SCATTER`. R has `line_scatter_at_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 ### fit_line_scatter
 
@@ -1457,7 +1457,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points and the errors of `line_scatter_at_chi2`.
 
-**Other languages:** C has `rm_uncertain_fit_line_scatter`. C# / Java / Python have FitLineScatter / fitLineScatter / fit_line_scatter (see their pages). R has `fit_line_scatter` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_scatter`. C# / Java / Python have FitLineScatter / fitLineScatter / fit_line_scatter (see their pages). R has `fit_line_scatter` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 ### fit_line_scatter_ml
 
@@ -1473,7 +1473,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-**Other languages:** C has `rm_uncertain_fit_line_scatter_ml`. C# / Java / Python have FitLineScatterMl / fitLineScatterMl / fit_line_scatter_ml (see their pages). R has `fit_line_scatter_ml` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_scatter_ml`. C# / Java / Python have FitLineScatterMl / fitLineScatterMl / fit_line_scatter_ml (see their pages). R has `fit_line_scatter_ml` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 ### fit_line_bayes
 
@@ -1491,7 +1491,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Slice lengths differ, fewer than 5 points are no upper limit, a value is not finite, an error is negative, an upper limit has no `sy` or has a correlation, an option is out of range, the work or chain slice is too short, or a state is not finite.
 
-**Other languages:** C has `rm_uncertain_fit_line_bayes`. C# / Java / Python have FitLineBayes / fitLineBayes / fit_line_bayes (see their pages). R has `fit_line_bayes` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_bayes`. C# / Java / Python have FitLineBayes / fitLineBayes / fit_line_bayes (see their pages). R has `fit_line_bayes` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 <!-- user-page -->
 
@@ -1506,7 +1506,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** A count of numbers.
 
-**Other languages:** C has `rm_uncertain_line_bayes_work_len`. C# / Java / Python have LineBayesWorkLen / lineBayesWorkLen / line_bayes_work_len (see their pages). R has `line_bayes_work_len` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl, MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_bayes_work_len`. C# / Java / Python have LineBayesWorkLen / lineBayesWorkLen / line_bayes_work_len (see their pages). R has `line_bayes_work_len` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
 
 
 <!-- user-page -->
@@ -1657,7 +1657,7 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 
 ## Text forms and the weighted mean in other languages
 
-The functions of the module `format` and of the module `combine` are in the C library, C#, Java, Python (ctypes layer) and Go. Go has them as native code: `FormatUncertain`, `FormatUncertainF32`, `ParseUncertain`, `WeightedMean`, `WeightedMeanScaled`, `WeightedMeanCorrelated`, `WorkLenCorrelated`, `WeightsOfMean`, `AgreesWithin` and `WeightedMeanOf` (see [Go](../go.md)). Each of these languages has a plain call, for example `rm_uncertain_format` in C, `Uncertain.Format` in C#, `Uncertain.format` in Java and `format_uncertain` in Python. The text goes into a buffer that the caller owns; when the buffer is too small, the call reports the needed length and a second call with a larger buffer works. WebAssembly and JavaScript have the functions of the module `combine` as `weightedMean`, `weightedMeanScaled`, `weightedMeanCorrelated`, `weightsOfMean`, `agreesWithin` and `weightedMeanOf`, with the result as an object and the work memory owned by the wrapper; they do not offer the text functions yet, and the page of the package gives the reason. Ada has the functions of the module `combine` as native code in `Numbers.Combine` (`Weighted_Mean`, `Weighted_Mean_Scaled`, `Weighted_Mean_Correlated`, `Weights_Of_Mean`, `Agrees_Within` and `Weighted_Mean_Of`); it does not offer the text functions yet. The Excel add-in has the functions of the module `combine` as custom functions (`WEIGHTED_MEAN`, `WEIGHTED_MEAN_SCALED`, `WEIGHTED_MEAN_CORRELATED`, `WEIGHTS_OF_MEAN`, `AGREES_WITHIN` and `WEIGHTED_MEAN_OF`); the result of the first three is one row of six numbers. It has no text functions: Excel formats and reads numbers itself. R has the functions of the module `combine` with the same names as C (without the prefix); `format` is the R method `format()` and `parse` and `format_f32` are not offered (R has no float form). Perl, MATLAB and Octave, Fortran, COBOL, the Excel XLL and the compiled Python module do not offer the text functions yet; the page of each language gives the reason. The page [C API](../c-api.md) has the exact signatures and examples that the gate checks.
+The functions of the module `format` and of the module `combine` are in the C library, C#, Java, Python (ctypes layer) and Go. Go has them as native code: `FormatUncertain`, `FormatUncertainF32`, `ParseUncertain`, `WeightedMean`, `WeightedMeanScaled`, `WeightedMeanCorrelated`, `WorkLenCorrelated`, `WeightsOfMean`, `AgreesWithin` and `WeightedMeanOf` (see [Go](../go.md)). Each of these languages has a plain call, for example `rm_uncertain_format` in C, `Uncertain.Format` in C#, `Uncertain.format` in Java and `format_uncertain` in Python. The text goes into a buffer that the caller owns; when the buffer is too small, the call reports the needed length and a second call with a larger buffer works. WebAssembly and JavaScript have the functions of the module `combine` as `weightedMean`, `weightedMeanScaled`, `weightedMeanCorrelated`, `weightsOfMean`, `agreesWithin` and `weightedMeanOf`, with the result as an object and the work memory owned by the wrapper; they do not offer the text functions yet, and the page of the package gives the reason. Ada has the functions of the module `combine` as native code in `Numbers.Combine` (`Weighted_Mean`, `Weighted_Mean_Scaled`, `Weighted_Mean_Correlated`, `Weights_Of_Mean`, `Agrees_Within` and `Weighted_Mean_Of`); it does not offer the text functions yet. The Excel add-in has the functions of the module `combine` as custom functions (`WEIGHTED_MEAN`, `WEIGHTED_MEAN_SCALED`, `WEIGHTED_MEAN_CORRELATED`, `WEIGHTS_OF_MEAN`, `AGREES_WITHIN` and `WEIGHTED_MEAN_OF`); the result of the first three is one row of six numbers. It has no text functions: Excel formats and reads numbers itself. R has the functions of the module `combine` with the same names as C (without the prefix); `format` is the R method `format()` and `parse` and `format_f32` are not offered (R has no float form). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB and Octave, Fortran, COBOL, the Excel XLL and the compiled Python module do not offer the text functions yet; the page of each language gives the reason. The page [C API](../c-api.md) has the exact signatures and examples that the gate checks.
 
 ## Exact numbers
 
