@@ -120,12 +120,13 @@ def weighted_mean_correlated(values: Sequence[float], cov: Sequence[float]) -> C
 
 def weighted_mean_of(values: Sequence[object]) -> tuple[object, CombineResult]:
     """Mean of Uncertain values as a new Uncertain, with the statistics."""
-    from ._value import Uncertain  # _value imports this module
+    from ._value import Uncertain  # noqa: PLC0415  # _value imports this module
 
     handles = (c.c_void_p * max(len(values), 1))(*[v._as_parameter_ for v in values])  # type: ignore[attr-defined]
     out, stats = c.c_void_p(), CombineStats()
     check(lib.rm_uncertain_weighted_mean_of(handles, len(values), c.byref(out), c.byref(stats)))
-    return Uncertain._owned(out), _result(stats)
+    return Uncertain._owned(out), _result(stats)  # noqa: SLF001
+
 
 def weights_of_mean(u: Sequence[float]) -> tuple[float, ...]:
     """Weights of the inverse-variance mean; they sum to 1."""
@@ -134,7 +135,7 @@ def weights_of_mean(u: Sequence[float]) -> tuple[float, ...]:
     return tuple(out[: len(u)])
 
 
-def agrees_within(
+def agrees_within(  # noqa: PLR0913, PLR0917
     a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
 ) -> bool:
     """Test whether a and b differ by at most k standard deviations of the difference."""
