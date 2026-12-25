@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python: module `interop` (values of `uncertainties`, `pint` and NumPy in and out) and notebook display and format letters (`.1u`, `S`, `L`, `P`, `e`) on the ctypes value type; see `docs/pages/python-interop.md`.
 - C library, C#, Java and Python (ctypes): text forms of a value with uncertainty (`format`, `parse`) and the weighted mean with its checks; Perl, MATLAB, R, Fortran, COBOL, the XLL and the compiled Python module name them as not yet offered.
 - Python: `wheels.yml` builds a source package (no built C library; `tools/python/sdist_install_check.sh` checks it) and free-threaded wheels for Python 3.14t (feature `free-threaded`); both are `extra-` artifacts and are not published.
 - C library, C#, Java and Python (ctypes): functions for line fits with intrinsic scatter and with upper limits (BCES, chi squared, likelihood, scatter fits, Bayesian fit). The other languages have no fit functions yet.
