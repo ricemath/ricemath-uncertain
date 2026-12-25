@@ -3,6 +3,7 @@
 ## Unreleased
 
 - C library: the release has archives for Windows on ARM64 and for x86-64-v3 and x86-64-v4 on Linux and Windows (built without fused multiply-add and replayed against the baseline results); the normal archives stay baseline.
+- Rust: the gate step `tools/check_exact_numbers.py` stops on a rounded decimal literal in the files of `tools/exact_scope.txt` (`src/line_scatter.rs`, `src/line_bayes.rs`); exact numbers stay fractions.
 - Rust: module `line_bayes` with `fit_line_bayes` (Gibbs sampler for a line with errors in x and y, scatter and upper limits in y) and `line_bayes_work_len`.
 - R: the gate now builds `r/` and runs its testthat tests; `r/README.md` is the user page; the status name `not an input` is `not_an_input` in R errors.
 
