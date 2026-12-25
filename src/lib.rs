@@ -51,3 +51,6 @@ pub use batch::{
 pub mod fit;
 
 pub mod line_scatter;
+
+pub mod line_bayes;
+mod rng;
