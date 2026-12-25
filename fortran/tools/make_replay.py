@@ -7,9 +7,9 @@ expected nominal, expected standard deviation, relative tolerance. Cases with an
 undefined derivative, and composed cases, are left out.
 """
 
-from itertools import chain
 import json
 import sys
+from itertools import chain
 from pathlib import Path
 
 MATH = ("cases_math.json", "math_o.jsonl")
