@@ -8,7 +8,7 @@
 
 #![expect(
     clippy::indexing_slicing,
-    reason = "digit arrays have a fixed size and every index is bounded by `len`; the options are public by-reference arguments"
+    reason = "digit arrays have a fixed size and every index is bounded by `len`"
 )]
 
 #[cfg(feature = "alloc")]
@@ -464,11 +464,71 @@ fn write_exp_suffix(w: &mut impl Write, style: Style, e: i32) -> fmt::Result {
     }
 }
 
+fn write_nonfinite(
+    w: &mut impl Write,
+    (value, u): (f64, f64),
+    o: FormatOptions,
+    prec: Prec,
+) -> Result<(), FormatError> {
+    let sep = separator(o.style);
+    write_shortest(w, value, prec, false, o.always_sign)?;
+    w.write_str(sep)?;
+    if !u.is_finite() {
+        write_special(w, u, false)?;
+    } else if u == 0.0 {
+        w.write_char('0')?;
+    } else {
+        let ud = Dec::from_f64(u).ok_or(FormatError::TooWide)?;
+        let r = ud.round_sig(o.digits.count()).ok_or(FormatError::TooWide)?;
+        write_fixed(w, &r, r.e)?;
+    }
+    Ok(())
+}
+
+fn write_zero_uncertainty(
+    w: &mut impl Write,
+    value: f64,
+    vdec: &Dec,
+    o: FormatOptions,
+    prec: Prec,
+) -> Result<(), FormatError> {
+    let top = vdec.top_exp();
+    let sci = match o.exponent {
+        Exponent::Never => false,
+        Exponent::Always => !vdec.is_zero(),
+        Exponent::Auto | Exponent::Engineering => {
+            !vdec.is_zero() && !(AUTO_LOW..=AUTO_HIGH).contains(&top)
+        }
+    };
+    write_shortest(w, value, prec, sci, o.always_sign)?;
+    w.write_str(match o.style {
+        Style::PlusMinus => "+/-0",
+        Style::PlusMinusSign => " ± 0",
+        Style::Latex => " \\pm 0",
+        Style::Parenthesis => "(0)",
+        Style::Percent => " ± 0 %",
+    })?;
+    Ok(())
+}
+
+fn write_percent(w: &mut impl Write, u: f64, value: f64) -> Result<(), FormatError> {
+    let rel = u / value.abs() * 100.0;
+    if rel.is_finite() {
+        let rd = Dec::from_f64(rel).ok_or(FormatError::TooWide)?;
+        let rr = rd.round_sig(2).ok_or(FormatError::TooWide)?;
+        write_fixed(w, &rr, rr.e)?;
+    } else {
+        w.write_str("inf")?;
+    }
+    w.write_str(" %")?;
+    Ok(())
+}
+
 fn write_impl(
     w: &mut impl Write,
     value: f64,
     u: f64,
-    o: &FormatOptions,
+    o: FormatOptions,
     prec: Prec,
 ) -> Result<(), FormatError> {
     if u < 0.0 {
@@ -482,38 +542,11 @@ fn write_impl(
     };
     // Non-finite value or uncertainty: value text, separator, uncertainty text.
     if vdec.is_none() || !u.is_finite() {
-        write_shortest(w, value, prec, false, o.always_sign)?;
-        w.write_str(sep)?;
-        if !u.is_finite() {
-            write_special(w, u, false)?;
-        } else if u == 0.0 {
-            w.write_char('0')?;
-        } else {
-            let ud = Dec::from_f64(u).ok_or(FormatError::TooWide)?;
-            let r = ud.round_sig(o.digits.count()).ok_or(FormatError::TooWide)?;
-            write_fixed(w, &r, r.e)?;
-        }
-        return Ok(());
+        return write_nonfinite(w, (value, u), o, prec);
     }
     let vdec = vdec.unwrap_or_else(Dec::zero);
     if u == 0.0 {
-        let top = vdec.top_exp();
-        let sci = match o.exponent {
-            Exponent::Never => false,
-            Exponent::Always => !vdec.is_zero(),
-            Exponent::Auto | Exponent::Engineering => {
-                !vdec.is_zero() && !(AUTO_LOW..=AUTO_HIGH).contains(&top)
-            }
-        };
-        write_shortest(w, value, prec, sci, o.always_sign)?;
-        w.write_str(match o.style {
-            Style::PlusMinus => "+/-0",
-            Style::PlusMinusSign => " ± 0",
-            Style::Latex => " \\pm 0",
-            Style::Parenthesis => "(0)",
-            Style::Percent => " ± 0 %",
-        })?;
-        return Ok(());
+        return write_zero_uncertainty(w, value, &vdec, o, prec);
     }
     let ud = Dec::from_f64(u).ok_or(FormatError::TooWide)?;
     let r = ud.round_sig(o.digits.count()).ok_or(FormatError::TooWide)?;
@@ -560,15 +593,7 @@ fn write_impl(
                 write_exp_suffix(w, o.style, e)?;
             }
             w.write_str(sep)?;
-            let rel = u / value.abs() * 100.0;
-            if rel.is_finite() {
-                let rd = Dec::from_f64(rel).ok_or(FormatError::TooWide)?;
-                let rr = rd.round_sig(2).ok_or(FormatError::TooWide)?;
-                write_fixed(w, &rr, rr.e)?;
-            } else {
-                w.write_str("inf")?;
-            }
-            w.write_str(" %")?;
+            write_percent(w, u, value)?;
         }
         _ => {
             w.write_str(sep)?;
@@ -618,7 +643,7 @@ pub fn write_uncertain(
     uncertainty: f64,
     options: &FormatOptions,
 ) -> Result<(), FormatError> {
-    write_impl(w, value, uncertainty, options, Prec::F64)
+    write_impl(w, value, uncertainty, *options, Prec::F64)
 }
 
 /// Write an `f32` value with its uncertainty as text (the same rules; the value and the
@@ -655,7 +680,7 @@ pub fn write_uncertain_f32(
         w,
         f64::from(value),
         f64::from(uncertainty),
-        options,
+        *options,
         Prec::F32,
     )
 }
@@ -1003,7 +1028,7 @@ impl Parser<'_> {
         ))
     }
 
-    fn plain(&mut self, o: &ParseOptions) -> PResult<(f64, f64)> {
+    fn plain(&mut self, o: ParseOptions) -> PResult<(f64, f64)> {
         let vm = self.mantissa()?;
         let own = self.exp_part()?;
         let ve = own.unwrap_or(0);
@@ -1105,7 +1130,7 @@ pub fn parse_uncertain(text: &str, options: &ParseOptions) -> Result<(f64, f64),
     if p.peek() == Some(b'(') {
         p.grouped()
     } else {
-        let r = p.plain(options)?;
+        let r = p.plain(*options)?;
         Ok(r)
     }
 }
