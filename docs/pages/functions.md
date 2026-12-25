@@ -1491,6 +1491,82 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** A count of numbers.
 
+## Combining measurements (module `combine`)
+
+The plain forms take the inputs as independent. Use `weighted_mean_of` for values of the crate that share sources of uncertainty. The module has no p-value: the crate has no chi-square distribution function.
+
+### weighted_mean
+
+**In plain words:** Combines several measurements of one quantity with weights 1/u^2 and checks that they agree.
+
+**Example:** `weighted_mean(&[10.0, 12.0], &[1.0, 2.0])` gives mean 10.4, `u_internal` 0.894427190999916, `chi2` 0.8, `birge_ratio` 0.894427190999916 and `u_external` 0.8.
+
+**Inputs:** `values` and `uncertainties` of one unit, same length, uncertainties above 0.
+
+**Result:** `CombineResult` (mean and uncertainties in the unit of the inputs; `chi2`, `birge_ratio` no unit; `dof = n - 1`). Agreement with the reference values: 1e-13 relative.
+
+**It fails when:** n = 0 (`Empty`), different lengths (`DimensionMismatch`), a value not finite (`NonFinite`), an uncertainty not finite or not above 0 (`InvalidUncertainty`).
+
+### weighted_mean_scaled
+
+**In plain words:** The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say.
+
+**Example:** `weighted_mean_scaled(&[10.0, 12.0], &[1.0, 2.0]).u_external` is 0.894427190999916 (the factor is never under 1).
+
+**Inputs, result, errors:** as `weighted_mean`; `u_external = u_internal * max(1, birge_ratio)`.
+
+### weighted_mean_correlated
+
+**In plain words:** Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant).
+
+**Example:** `weighted_mean_correlated(&[10.0, 12.0], &[1.0, 0.0, 0.0, 4.0], &mut work)` gives mean 10.4; `work` has `work_len_correlated(2)` = 8 entries.
+
+**Inputs:** `values`, the row-major covariance `n*n` (unit squared), `work` of `work_len_correlated(n)` entries.
+
+**Result:** `CombineResult`; `u_internal` is `1/sqrt(1' V^-1 1)`.
+
+**It fails when:** as `weighted_mean`, plus `WorkTooSmall`, and `NotPositiveDefinite` for a matrix that is not positive definite (for example full correlation).
+
+### work_len_correlated
+
+**In plain words:** Length of the work slice of `weighted_mean_correlated`.
+
+**Example:** `work_len_correlated(3)` is 15.
+
+**Inputs:** `n`. **Result:** `n*n + 2*n`. **It fails when:** never.
+
+### weights_of_mean
+
+**In plain words:** Shows which input dominates: the weights w_i / sum w.
+
+**Example:** `weights_of_mean(&[1.0, 2.0], &mut out)` writes 0.8 and 0.2.
+
+**Inputs:** uncertainties above 0, `out` of the same length. **Result:** weights that add up to 1.
+
+**It fails when:** `Empty`, `DimensionMismatch`, `InvalidUncertainty`.
+
+### agrees_within
+
+**In plain words:** Tells whether two measurements agree within k standard deviations of their difference.
+
+**Example:** `agrees_within(10.0, 1.0, 12.0, 1.0, 0.0, 2.0)` is `Ok(true)`.
+
+**Inputs:** two values and their uncertainties (one unit, uncertainties above 0), `correlation` in [-1, 1], `k` of 0 or more.
+
+**Result:** `|a - b| <= k sqrt(u_a^2 + u_b^2 - 2 r u_a u_b)`.
+
+**It fails when:** a value not finite (`NonFinite`); an uncertainty not above 0, a correlation outside [-1, 1] or a negative `k` (`InvalidUncertainty`).
+
+### weighted_mean_of
+
+**In plain words:** Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation.
+
+**Example:** `weighted_mean_of(&[a, b])` returns `(mean, CombineResult)`.
+
+**Inputs:** values of the crate (needs `alloc`). **Result:** the mean as `Uncertain` and the statistics.
+
+**It fails when:** as `weighted_mean_correlated`; inputs that are fully correlated or exact give `NotPositiveDefinite`.
+
 ## Exact numbers
 
 An exact number has no measurement in it, for example 1/3, 4/405 or pi. The new line fit functions keep such a number exact: it is written as two whole numbers and one division, and it is rounded to the float type one time only. Rounded decimal text such as `0.3333333333333333` is not used for it. A number that a source measured or fitted is not exact; it is written as the source prints it and the code names the source. The gate checks this rule for the files `src/line_scatter.rs` and `src/line_bayes.rs`.
