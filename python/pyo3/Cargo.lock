@@ -123,11 +123,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ricemath-uncertain-capi"
+version = "0.1.2"
+dependencies = [
+ "ricemath-uncertain",
+]
+
+[[package]]
 name = "ricemath-uncertain-pyo3"
 version = "0.1.2"
 dependencies = [
  "pyo3",
+ "ricemath-core",
  "ricemath-uncertain",
+ "ricemath-uncertain-capi",
 ]
 
 [[package]]

@@ -185,6 +185,12 @@ It takes the GIL again for each call of your callback.
 The only global state of the core is an atomic counter for the input identity.
 The test `python/tests/test_threads.py` runs eight threads and compares each result with a serial call.
 
+## Source package and free-threaded Python
+
+The source package holds the Rust sources and no built C library, and the ctypes layer falls back to the exports of the compiled module file when no other C library is found.
+The free-threaded wheel is built with `--no-default-features --features free-threaded`, because the abi3 wheels cannot run on a free-threaded build, and the module declares that it does not need the GIL.
+Both are built by `.github/workflows/wheels.yml` as artifacts named `extra-...`, and the publish job does not take them.
+
 ## The layer in use
 
 The package has two layers with the same names, signatures and exception classes.

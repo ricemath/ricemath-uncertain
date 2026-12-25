@@ -13,9 +13,17 @@ ricemath-core = { path = "../../vendor/generated/num-core" }
 name = "_native_pyo3"
 crate-type = ["cdylib"]
 
+[features]
+default = ["abi3"]
+abi3 = ["pyo3/abi3-py311"]
+free-threaded = []
+
 [dependencies]
 ricemath-uncertain = { path = "../..", features = ["mc"] }
-pyo3 = { version = "=0.30.1", features = ["abi3-py311", "extension-module"] }
+ricemath-uncertain-capi = { path = "../../capi" }
+# Named only so that maturin puts this checked copy into the source package (the patch above needs it).
+ricemath-core = { path = "../../vendor/generated/num-core" }
+pyo3 = { version = "=0.30.1", features = ["extension-module"] }
 
 [lints.rust]
 unsafe_code = "forbid"

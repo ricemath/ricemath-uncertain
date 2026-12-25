@@ -497,7 +497,8 @@ test('native and C workflows match the pinned template with local library values
 
 // Given both wheel build routes, when replay runs, then each uses this library's compiled wheel and fixtures.
 test('wheel template retains nine targets and both local replay routes', () => {
-  const text = readFileSync(join(repository, '.github/workflows/wheels.yml'), 'utf8');
+  // The extra jobs (sdist, freethreaded) have their own replay steps; this test counts the wheels job.
+  const text = readFileSync(join(repository, '.github/workflows/wheels.yml'), 'utf8').split('\n  sdist:')[0];
   const source = readFileSync(join(repository, 'docs/sources/ci-template/wheels.yml'), 'utf8');
   const matrix = content => content.match(/        include:\n([\s\S]*?)    steps:/)[1];
   assert.equal(matrix(text), matrix(source));
