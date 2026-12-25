@@ -12,11 +12,11 @@ ROOT = Path(__file__).resolve().parent.parent
 MARK = re.compile(r"^(cited|exact-ok)(-begin|-end)?(?::(.*))?$")
 
 
-def _blank(chunk):
+def _blank(chunk: str) -> str:
     return "".join("\n" if ch == "\n" else " " for ch in chunk)
 
 
-def _block_end(text, i):
+def _block_end(text: str, i: int) -> int:
     depth, j, n = 1, i + 2, len(text)
     while j < n and depth:
         if text.startswith("/*", j):
@@ -28,7 +28,7 @@ def _block_end(text, i):
     return j
 
 
-def _raw_end(text, i):
+def _raw_end(text: str, i: int) -> int | None:
     """End of a raw string starting at i, or None when none starts there."""
     m = re.match(r'r(#*)"', text[i:])
     if not m or (i > 0 and (text[i - 1].isalnum() or text[i - 1] == "_")):
@@ -38,14 +38,14 @@ def _raw_end(text, i):
     return len(text) if j < 0 else j + len(end)
 
 
-def _string_end(text, i):
+def _string_end(text: str, i: int) -> int:
     j, n = i + 1, len(text)
     while j < n and text[j] != '"':
         j += 2 if text[j] == "\\" else 1
     return min(j + 1, n)
 
 
-def _char_end(text, i):
+def _char_end(text: str, i: int) -> int:
     """End of a character literal at i; i + 1 for a lifetime or a label."""
     m = re.match(r"'(\\(x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^\\'\n])'", text[i:])
     return i + m.end() if m else i + 1
