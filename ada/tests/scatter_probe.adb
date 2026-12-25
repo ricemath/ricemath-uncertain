@@ -95,13 +95,12 @@ begin
    while not Ada.Text_IO.End_Of_File loop
       declare
          Cmd : constant Integer := Read_Int;
-         Cnt : constant Integer := Read_Int;
-         Rc  : constant Integer := Read_Int;
-         X   : constant Real_Array := Read_Array (Cnt);
-         Y   : constant Real_Array := Read_Array (Cnt);
-         Sx  : constant Real_Array := Read_Array (Cnt);
-         Sy  : constant Real_Array := Read_Array (Cnt);
-         Rho : constant Real_Array := Read_Array (Rc);
+         X   : constant Real_Array := Read_Array (Read_Int);
+         Y   : constant Real_Array := Read_Array (Read_Int);
+         Sx  : constant Real_Array := Read_Array (Read_Int);
+         Sy  : constant Real_Array := Read_Array (Read_Int);
+         Rho : constant Real_Array := Read_Array (Read_Int);
+         Cnt : constant Integer := X'Length;
          Ex  : constant Real_Array := Read_Array (Read_Int);
       begin
          case Cmd is

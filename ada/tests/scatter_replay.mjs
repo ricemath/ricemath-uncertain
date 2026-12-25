@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import test from "node:test";
-// Probe protocol: command, count, rho count, x, y, sx, sy, rho, extras count, extras.
+// Probe protocol: command, then x, y, sx, sy, rho and extras, each as a count and its values.
 const ERR = {tooFew: 0, dimension: 1, nonFinite: 2, invalid: 3, singular: 4, noDof: 6};
 const fixture = name => JSON.parse(readFileSync(`tests/fixtures/${name}`, "utf8"));
 const num = v => Number(v);
 function probe(jobs) {
-  const input = jobs.map(j => [j.cmd, j.x.length, (j.rho ?? []).length, ...j.x, ...j.y, ...j.sx, ...j.sy,
-    ...(j.rho ?? []), (j.extra ?? []).length, ...(j.extra ?? [])].join(" ")).join("\n") + "\n";
+  const input = jobs.map(j => [j.cmd, ...[j.x, j.y, j.sx, j.sy, j.rho ?? [], j.extra ?? []].flatMap(a => [a.length, ...a])].join(" ")).join("\n") + "\n";
   const r = spawnSync("target/ada/bin/scatter_probe", [], {encoding: "utf8", input, maxBuffer: 2 ** 26});
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const rows = r.stdout.trim().split("\n");
