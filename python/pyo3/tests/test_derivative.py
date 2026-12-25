@@ -29,9 +29,7 @@ def test_derivative_against_route_o() -> None:
     """Given diagonal cases, when derivative is taken per input, then it matches route O."""
     routes = {}
     for name, stem in (("cases_arith.json", "arith"), ("cases_math.json", "math")):
-        lines = (
-            (ROOT / "tests" / "fixtures" / f"{stem}_o.jsonl").read_text().splitlines()
-        )
+        lines = (ROOT / "tests" / "fixtures" / f"{stem}_o.jsonl").read_text().splitlines()
         header = json.loads(lines[0])
         routes[name] = (
             header["tolerance_rel"],

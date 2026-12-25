@@ -39,7 +39,7 @@ def _import(name: str, message: str) -> ModuleType:
         raise ImportError(message) from error
 
 
-def to_ufloat(value: Any) -> Any:  # noqa: ANN401 - duck-typed value; result of an optional package
+def to_ufloat(value: Any) -> Any:
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
     module = _import(
         "uncertainties", "install the package uncertainties to use to_ufloat"

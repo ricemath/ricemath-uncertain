@@ -21,15 +21,9 @@ def test_native_bits(name: str) -> None:
     x = u.Uncertain(1.5 if name == "acosh" else 0.5, 0.1)
     scalar = {"log": 3.0, "powf": 2.5, "powi": 3}
     args = (
-        (scalar[name],)
-        if name in scalar
-        else ((x,) if name in {"pow", "atan2", "hypot"} else ())
+        (scalar[name],) if name in scalar else ((x,) if name in {"pow", "atan2", "hypot"} else ())
     )
-    result = (
-        getattr(u, name)(x)
-        if name in {"erf", "erfc", "gamma"}
-        else getattr(x, name)(*args)
-    )
+    result = getattr(u, name)(x) if name in {"erf", "erfc", "gamma"} else getattr(x, name)(*args)
     handle = c.c_void_p()
     assert getattr(lib, f"rm_uncertain_{name}")(x, *args, c.byref(handle)) == 0
     try:
@@ -38,9 +32,7 @@ def test_native_bits(name: str) -> None:
             output = c.c_double()
             assert getattr(lib, f"rm_uncertain_{field}")(handle, c.byref(output)) == 0
             fields.append(output.value)
-        assert struct.pack("dd", result.nominal, result.std_dev) == struct.pack(
-            "dd", *fields
-        )
+        assert struct.pack("dd", result.nominal, result.std_dev) == struct.pack("dd", *fields)
     finally:
         lib.rm_uncertain_free(handle)
 
@@ -50,8 +42,7 @@ def test_example_and_correlations() -> None:
     x = u.Uncertain(3, 0.4)
     result = x.sin()
     assert (
-        f"sin(x): {result.nominal:.15g} {result.std_dev:.15g}"
-        in Path("docs/c-api.md").read_text()
+        f"sin(x): {result.nominal:.15g} {result.std_dev:.15g}" in Path("docs/c-api.md").read_text()
     )
     assert math.isnan(u.Uncertain(0, 1).sqrt().std_dev)
     for actual, expected in (

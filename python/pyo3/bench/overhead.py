@@ -34,11 +34,7 @@ def batch_row(number: int, repeat: int, lanes: int) -> tuple[float, float]:
     ys = [pyo.Uncertain(2.0 - k / lanes, 0.2) for k in range(lanes)]
     a = array("d", [1.5] * lanes)
     s = array("d", [0.1] * lanes)
-    out = [
-        array("d", [0.0] * lanes),
-        array("d", [0.0] * lanes),
-        array("i", [0] * lanes),
-    ]
+    out = [array("d", [0.0] * lanes), array("d", [0.0] * lanes), array("i", [0] * lanes)]
 
     def loop() -> None:
         for p, q in zip(xs, ys, strict=True):
