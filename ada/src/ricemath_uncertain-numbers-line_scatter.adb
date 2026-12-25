@@ -528,7 +528,11 @@ is
          return;
       end if;
       Par := [A, B];
-      Cov := [2.0 * Hbb / Det, -2.0 * Hab / Det, -2.0 * Hab / Det, 2.0 * Haa / Det];
+      Cov :=
+        [2.0 * Hbb / Det,
+         -2.0 * Hab / Det,
+         -2.0 * Hab / Det,
+         2.0 * Haa / Det];
       Ok := True;
    end York_Core;
 
@@ -803,7 +807,8 @@ is
             end loop;
             Small := True;
             for I in 0 .. K - 1 loop
-               if not (abs Step (I) <= Newton_Tol * Scalar.Sqrt (abs Inv (I, I)))
+               if not (abs Step (I)
+                       <= Newton_Tol * Scalar.Sqrt (abs Inv (I, I)))
                then
                   Small := False;
                end if;
@@ -1012,7 +1017,8 @@ is
       N : constant Natural := X'Length;
 
       function Limit (I : Natural) return Boolean
-      is (Upper_Limit'Length /= 0 and then Upper_Limit (Upper_Limit'First + I));
+      is (Upper_Limit'Length /= 0
+          and then Upper_Limit (Upper_Limit'First + I));
 
       Free : Natural := 0;
    begin
@@ -1162,7 +1168,8 @@ is
                   begin
                      if Sys (I) > 0.0 then
                         Xhat :=
-                          Xs (I) + Sxy / (Sys (I) * Sys (I)) * (Eta (I) - Yv (I));
+                          Xs (I)
+                          + Sxy / (Sys (I) * Sys (I)) * (Eta (I) - Yv (I));
                      end if;
                      S := 1.0 / (Px + Beta * Beta / Sigma2 + 1.0 / Tau2 (K));
                      M :=
@@ -1286,7 +1293,8 @@ is
                end loop;
                for I in 0 .. N - 1 loop
                   Ss (Lab (I)) :=
-                    Ss (Lab (I)) + (Xi (I) - Mu (Lab (I))) * (Xi (I) - Mu (Lab (I)));
+                    Ss (Lab (I))
+                    + (Xi (I) - Mu (Lab (I))) * (Xi (I) - Mu (Lab (I)));
                end loop;
                for K in 0 .. Kk - 1 loop
                   Dg := Chi2_Draw (Rng, Nk (K) + 1);

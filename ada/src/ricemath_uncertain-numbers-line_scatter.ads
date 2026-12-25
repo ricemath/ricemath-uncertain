@@ -79,7 +79,7 @@ package Ricemath_Uncertain.Numbers.Line_Scatter with SPARK_Mode => Off is
    end record;
    --  Params = posterior means (alpha, beta); Cov their covariance.
    --  Chain holds alpha, beta, sigma**2 for each kept sweep.
-   type Bayes_Result (Success : Boolean := False; Chain_Len : Natural := 0)
+   type Bayes_Result (Success : Boolean; Chain_Len : Natural)
    is record
       case Success is
          when True =>
