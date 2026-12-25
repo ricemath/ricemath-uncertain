@@ -1491,6 +1491,77 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** A count of numbers.
 
+
+<!-- user-page -->
+
+### write_uncertain
+
+**In plain words:** Writes a value with its uncertainty as text, such as `1.234+/-0.056` or `1.234(56)`.
+
+**More detail:** The uncertainty is rounded to 1, 2 (default) or 3 significant digits, half to even, on the exact decimal value of the float. The value is rounded to the same decimal place. Styles: plus-minus, plus-minus sign, parenthesis, LaTeX, percent. It needs no allocation and works in `no_std`. Module `format`.
+
+**Example:** `write_uncertain(&mut s, 0.2, 0.01, &FormatOptions::default())` writes `0.200+/-0.010`.
+
+**Result:** `Ok(())`; the text goes to the writer.
+
+**It fails when:** The uncertainty is negative (`NegativeUncertainty`) or the writer fails (`Write`).
+
+<!-- user-page -->
+
+### write_uncertain_f32
+
+**In plain words:** The `f32` version of `write_uncertain`.
+
+**More detail:** The `f32` numbers are widened exactly to `f64`; with uncertainty 0 the shortest text of the `f32` is written.
+
+**Example:** `write_uncertain_f32(&mut s, 3.1415, 0.0, &FormatOptions::default())` writes `3.1415+/-0`.
+
+**Result:** `Ok(())`; the text goes to the writer.
+
+**It fails when:** The uncertainty is negative or the writer fails.
+
+<!-- user-page -->
+
+### format_uncertain
+
+**In plain words:** Gives a value with its uncertainty as a `String`.
+
+**More detail:** Same rules as `write_uncertain`; needs the feature `alloc`.
+
+**Example:** `format_uncertain(1.234, 0.056, &FormatOptions { style: Style::Parenthesis, ..FormatOptions::default() })` is `1.234(56)`.
+
+**Result:** A `String`.
+
+**It fails when:** The uncertainty is negative.
+
+<!-- user-page -->
+
+### format_uncertain_f32
+
+**In plain words:** The `f32` version of `format_uncertain`.
+
+**More detail:** Same rules as `write_uncertain_f32`; needs the feature `alloc`.
+
+**Example:** `format_uncertain_f32(0.5, 0.25, &FormatOptions::default())` is `0.50+/-0.25`.
+
+**Result:** A `String`.
+
+**It fails when:** The uncertainty is negative.
+
+<!-- user-page -->
+
+### parse_uncertain
+
+**In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
+
+**More detail:** It reads every form that `write_uncertain` writes. A plain number has uncertainty 0, or, with the option `implied_last_digit`, 1 at its last written digit. A percent uncertainty is `|value| * p / 100`. Numbers are read with correct rounding. `Uncertain` also has `FromStr` and `Display` with the default forms.
+
+**Example:** `parse_uncertain("1.234(56)", &ParseOptions::default())` gives `(1.234, 0.056)`.
+
+**Result:** `(value, uncertainty)`.
+
+**It fails when:** The text is empty, a number has no digit or two decimal points, an exponent has no digit, a `)` is missing, the uncertainty is negative, a character is not allowed, or text follows the end. The error holds the byte position.
+
 ## Combining measurements (module `combine`)
 
 The plain forms take the inputs as independent. Use `weighted_mean_of` for values of the crate that share sources of uncertainty. The module has no p-value: the crate has no chi-square distribution function.
@@ -1570,3 +1641,4 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 ## Exact numbers
 
 An exact number has no measurement in it, for example 1/3, 4/405 or pi. The new line fit functions keep such a number exact: it is written as two whole numbers and one division, and it is rounded to the float type one time only. Rounded decimal text such as `0.3333333333333333` is not used for it. A number that a source measured or fitted is not exact; it is written as the source prints it and the code names the source. The gate checks this rule for the files `src/line_scatter.rs` and `src/line_bayes.rs`.
+
