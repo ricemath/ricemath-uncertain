@@ -693,9 +693,11 @@ contains
     character(len=*), intent(in) :: path
     character(len=:), allocatable :: text
     integer :: unit, ios, size
-    text = ""
     open (newunit=unit, file=path, status="old", action="read", access="stream", form="unformatted", iostat=ios)
-    if (ios /= 0) return
+    if (ios /= 0) then
+      text = ""
+      return
+    end if
     inquire (unit=unit, size=size)
     allocate (character(len=size) :: text)
     read (unit, iostat=ios) text
