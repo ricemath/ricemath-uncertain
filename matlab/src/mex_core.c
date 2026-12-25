@@ -132,7 +132,7 @@ static mxArray *apply(const binding *operation, const mxArray *inputs[])
     mxArray *result = mxCreateNumericArray(mxGetNumberOfDimensions(shape),
                                            mxGetDimensions(shape), mxDOUBLE_CLASS, mxREAL);
     for (size_t index = 0; index < mxGetNumberOfElements(shape); ++index) {
-        double args[2] = {0.0, 0.0};
+        double args[6] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
         for (int arg = 0; arg < operation->count; ++arg) {
             args[arg] = mxGetPr(inputs[arg])[mxGetNumberOfElements(inputs[arg]) == 1 ? 0 : index];
         }
