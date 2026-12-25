@@ -138,7 +138,7 @@ fn full_correlation_keeps_the_uncertainty() {
     let v = [1.0, rho, rho, 1.0];
     let mut work = [0.0; 8];
     let r = weighted_mean_correlated(&[1.0, 1.0], &v, &mut work).unwrap();
-    let want = ((1.0 + rho) / 2.0_f64).sqrt();
+    let want = f64::midpoint(1.0, rho).sqrt();
     assert!((r.u_internal - want).abs() < 1e-12);
     assert!(r.u_internal > 0.999);
     // Exactly r = 1 is not positive definite.
