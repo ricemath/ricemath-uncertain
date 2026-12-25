@@ -858,14 +858,7 @@ impl Parser<'_> {
             self.i += 1;
         }
         if digits == 0 {
-            return err(
-                if self.i == self.b.len() && a == self.i && sign_pos == a {
-                    ParseErrorKind::Empty
-                } else {
-                    ParseErrorKind::NoDigits
-                },
-                self.i,
-            );
+            return err(ParseErrorKind::NoDigits, self.i);
         }
         m.b = self.i;
         Ok(m)

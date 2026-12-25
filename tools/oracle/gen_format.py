@@ -79,7 +79,11 @@ def render(v, u, digits, style, exponent, always_sign):
             us = fixed(uq)
         return sign + vs + "(" + us + ")" + suffix
     if style == "Percent":
+        if v == 0:
+            return sign + vs + suffix + " ± inf %"
         rel = float(u) / abs(v) * 100.0
+        if math.isinf(rel):
+            return sign + vs + suffix + " ± inf %"
         d = Decimal(rel)
         p = d.adjusted() - 1
         r = quant(d, p)
