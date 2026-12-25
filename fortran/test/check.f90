@@ -33,6 +33,9 @@ program check
   call test_correlated()
   call test_monte_carlo()
   call test_replay()
+  call test_stats_replay()
+  call test_stats_direct()
+  call test_stats_errors()
 
   print '(a,i0,a,i0,a)', "checks: ", checks, ", failures: ", failures, "."
   if (failures > 0) error stop 1
