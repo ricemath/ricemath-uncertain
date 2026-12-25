@@ -184,7 +184,7 @@ pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineRes
 /// use ricemath_uncertain::combine::weighted_mean_scaled;
 /// let r = weighted_mean_scaled(&[10.0, 12.0], &[1.0, 2.0]).unwrap();
 /// // the Birge ratio 0.894 is under 1, so the uncertainty is not scaled down
-/// assert!((r.u_external - 0.8_f64.sqrt()).abs() < 1e-12);
+/// assert!((r.u_external - 0.894_427_190_999_916).abs() < 1e-12);
 /// ```
 ///
 /// # See also
