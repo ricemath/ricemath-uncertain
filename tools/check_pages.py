@@ -73,6 +73,14 @@ def root_functions(lib_text: str) -> list[str]:
     return sorted(names)
 
 
+STRICT = ("cobol/README.md", "csharp/README.md")
+
+
+def doc_functions(text: str) -> list[str]:
+    """Return the function names of the sections of docs/pages/functions.md, in page order."""
+    return [n for n in re.findall(r"^### (.+)$", text, re.MULTILINE) if n.strip()]
+
+
 def sections(text: str) -> dict[str, str | None]:
     """Map a normalised header name to its plain-words paragraph (or None)."""
     found: dict[str, str | None] = {}
@@ -128,12 +136,15 @@ def run(root: str) -> int:
     base = Path(root)
     functions = root_functions((base / "src/lib.rs").read_text())
     truth = sections((base / "docs/pages/functions.md").read_text())
+    names = doc_functions((base / "docs/pages/functions.md").read_text())
     pages = [base / p for p in PAGES] + sorted((base / "docs").glob("*.md"))
     pages += sorted((base / "docs/pages").glob("*.md"))
     bad = 0
     for page in pages:
         if page.is_file():
-            for fault in check_page(page.name, page.read_text(), functions, truth):
+            rel = page.relative_to(base).as_posix()
+            wanted = sorted(set(functions) | set(names)) if rel in STRICT else functions
+            for fault in check_page(page.name, page.read_text(), wanted, truth):
                 print(f"FAIL {page.relative_to(base)}: {fault}")
                 bad += 1
     return bad
