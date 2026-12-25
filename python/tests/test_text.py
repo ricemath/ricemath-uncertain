@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from pyrmathuncertain import Uncertain
 from pyrmathuncertain._errors import UncertainError
 from pyrmathuncertain._text import (
@@ -18,6 +19,7 @@ from pyrmathuncertain._text import (
     weighted_mean_scaled,
     weights_of_mean,
 )
+from pyrmathuncertain._value import Uncertain as CtypesUncertain
 
 _ROOT = Path(__file__).resolve().parents[2] / "tests/fixtures"
 _STYLES = ["PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"]
@@ -29,7 +31,9 @@ def _f(values: list[Any]) -> list[float]:
 
 
 def _close(got: float, want: float, tol: float) -> bool:
-    return abs(got - want) <= tol * max(abs(want), 1e-300) or (want == 0 and abs(got) <= tol)
+    return abs(got - want) <= tol * max(abs(want), 1e-300) or (
+        want == 0 and abs(got) <= tol
+    )
 
 
 def test_format_replay() -> None:
@@ -72,13 +76,21 @@ def test_weighted_mean_replay() -> None:
         if case["kind"] == "plain":
             u = _f(case["u"])
             r = weighted_mean(x, u)
-            assert _close(weighted_mean_scaled(x, u).u_external, float(case["u_scaled"]), tol)
+            assert _close(
+                weighted_mean_scaled(x, u).u_external, float(case["u_scaled"]), tol
+            )
             weights = weights_of_mean(u)
-            assert all(_close(g, w, tol) for g, w in zip(weights, _f(case["weights"]), strict=True))
+            assert all(
+                _close(g, w, tol)
+                for g, w in zip(weights, _f(case["weights"]), strict=True)
+            )
         else:
             r = weighted_mean_correlated(x, _f(case["cov"]))
         for name in ("mean", "u_internal", "chi2", "u_external"):
-            assert _close(getattr(r, name), float(case[name]), tol), (case["name"], name)
+            assert _close(getattr(r, name), float(case[name]), tol), (
+                case["name"],
+                name,
+            )
         assert r.dof == case["dof"]
 
 
@@ -89,5 +101,7 @@ def test_mean_errors_and_helpers() -> None:
     with pytest.raises(UncertainError):
         weighted_mean([1.0, 2.0], [1.0])
     assert agrees_within((1.0, 1.0), (2.0, 1.0), 0.0, 1.0)
-    mean, _ = Uncertain.weighted_mean_of([Uncertain(10.0, 1.0), Uncertain(12.0, 2.0)])
-    assert abs(mean.nominal - 10.4) < 1e-13  # type: ignore[attr-defined]
+    mean, _ = CtypesUncertain.weighted_mean_of(
+        [CtypesUncertain(10.0, 1.0), CtypesUncertain(12.0, 2.0)]
+    )
+    assert abs(mean.nominal - 10.4) < 1e-13
