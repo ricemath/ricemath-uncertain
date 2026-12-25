@@ -19,14 +19,15 @@ const (
 )
 
 func (d Digits) count() int {
-	switch d { // The default case covers the rest.
+	switch d {
+	case DigitsTwo:
+		return 2
 	case DigitsOne:
 		return 1
 	case DigitsThree:
 		return 3
-	default:
-		return 2
 	}
+	return 2
 }
 
 // Style is the text form of a value with uncertainty. The zero value is StylePlusMinus.
@@ -286,14 +287,15 @@ func writeFixed(w *strings.Builder, r dec, place int) {
 }
 
 func separator(s Style) string {
-	switch s { // The default case covers the rest.
+	switch s {
 	case StylePlusMinusSign, StylePercent:
 		return " ± "
 	case StyleLatex:
 		return " \\pm "
-	default:
+	case StylePlusMinus, StyleParenthesis:
 		return "+/-"
 	}
+	return "+/-"
 }
 
 func writeSpecial(w *strings.Builder, x float64, alwaysSign bool) {
@@ -344,7 +346,7 @@ func writeExpSuffix(w *strings.Builder, s Style, e int) {
 	fmt.Fprintf(w, "e%c%02d", sign, e)
 }
 
-func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { // One function per Rust function, branch for branch.
+func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { //nolint:gocyclo,funlen // One function per Rust function, branch for branch.
 	if u < 0 {
 		return "", ErrFormatNegativeUncertainty
 	}
@@ -432,7 +434,7 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { /
 		w.WriteByte('+')
 	}
 	writeFixed(&w, v, place)
-	switch o.Style { // Only the parenthesis style needs a mark.
+	switch o.Style {
 	case StyleParenthesis:
 		w.WriteByte('(')
 		if place < 0 && len(r.d) <= -place {
@@ -466,7 +468,7 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { /
 			w.WriteString("inf")
 		}
 		w.WriteString(" %")
-	default:
+	case StylePlusMinus, StylePlusMinusSign, StyleLatex:
 		w.WriteString(sep)
 		writeFixed(&w, r, place)
 		if group {
@@ -594,20 +596,22 @@ func (p *textParser) mantissa() (mant, error) {
 		return m, nil
 	}
 	digits, point := 0, false
+scan:
 	for {
 		c := p.peek()
-		if isDigit(c) { // The chain follows the Rust parser.
-			digits++
-			if point {
-				m.frac++
-			}
-		} else if c == '.' {
+		switch {
+		case c == '.':
 			if point {
 				return m, perr(ParseTwoDecimalPoints, p.i)
 			}
 			point = true
-		} else {
-			break
+		case isDigit(c):
+			digits++
+			if point {
+				m.frac++
+			}
+		default:
+			break scan
 		}
 		p.i++
 	}
@@ -765,7 +769,7 @@ func (p *textParser) grouped() (float64, float64, error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (float64, float64, error) { // Follows the Rust parser branch for branch.
+func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
