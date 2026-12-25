@@ -37,7 +37,8 @@ test('v tags alone can publish after all jar replays; all actions use full pins'
 test('both native builds and jar replays use exactly the C workflow runner/target matrix', () => {
   const c = readFileSync('.github/workflows/c-release.yml', 'utf8');
   const pairs = text => [...text.matchAll(/- target: (\S+)\n\s+os: (\S+)/g)].map(m => `${m[1]} ${m[2]}`);
-  const expected = pairs(c);
+  // Java ships the 5 baseline platforms: skip level builds (duplicates) and Windows on ARM64 (no Java platform).
+  const expected = [...new Set(pairs(c))].filter(x => !x.startsWith('aarch64-pc-windows-msvc'));
   assert.equal(expected.length, 5);
   assert.deepEqual(pairs(workflow), [...expected, ...expected]);
   for (const platform of ['linux-x86_64', 'linux-aarch64', 'macos-x86_64', 'macos-aarch64', 'windows-x86_64']) {
