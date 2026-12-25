@@ -30,16 +30,17 @@ unsafe fn data<'a>(
     rho: *const f64,
     n: usize,
 ) -> Option<Data<'a>> {
-    // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        Some((
-            doubles(x, n)?,
-            doubles(y, n)?,
-            doubles(sx, n)?,
-            doubles(sy, n)?,
-            doubles(rho, n),
-        ))
-    }
+    // SAFETY: the caller guarantees each buffer for `n` doubles.
+    let x = unsafe { doubles(x, n) }?;
+    // SAFETY: as above.
+    let y = unsafe { doubles(y, n) }?;
+    // SAFETY: as above.
+    let sx = unsafe { doubles(sx, n) }?;
+    // SAFETY: as above.
+    let sy = unsafe { doubles(sy, n) }?;
+    // SAFETY: a null `rho` gives None; otherwise it is readable for `n` doubles.
+    let rho = unsafe { doubles(rho, n) };
+    Some((x, y, sx, sy, rho))
 }
 
 /// Writes `values` to `out`.
@@ -281,12 +282,12 @@ pub unsafe extern "C" fn rm_wasm_fit_line_scatter_ml(
     }
 }
 
-/// Bayesian line fit with upper limits. `upper` is null or `n` bytes (nonzero: upper limit).
+/// Bayesian line fit with upper limits. `upper` is null or `n` doubles (nonzero: upper limit).
 /// `chain` is null or writable for `3 * samples` doubles (alpha, beta, sigma^2 per sample).
 /// `out` holds 9 doubles: `alpha, beta, var alpha, cov, cov, var beta, mean sigma, sd sigma, samples`.
 ///
 /// # Safety
-/// As `rm_wasm_fit_line_bces`; a non-null `upper` is readable for `n` bytes.
+/// As `rm_wasm_fit_line_bces`; a non-null `upper` is readable for `n` doubles.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rm_wasm_fit_line_bayes(
     x: *const f64,
@@ -294,7 +295,7 @@ pub unsafe extern "C" fn rm_wasm_fit_line_bayes(
     sx: *const f64,
     sy: *const f64,
     rho: *const f64,
-    upper: *const u8,
+    upper: *const f64,
     n: usize,
     components: usize,
     burn_in: usize,
@@ -311,17 +312,9 @@ pub unsafe extern "C" fn rm_wasm_fit_line_bayes(
     if out.is_null() {
         return FIT_NULL_POINTER;
     }
-    let flags: Option<Vec<bool>> = if upper.is_null() {
-        None
-    } else {
-        // SAFETY: a non-null `upper` is readable for `n` bytes.
-        Some(
-            unsafe { core::slice::from_raw_parts(upper, n) }
-                .iter()
-                .map(|&b| b != 0)
-                .collect(),
-        )
-    };
+    // SAFETY: a null `upper` gives None; otherwise it is readable for `n` doubles.
+    let flags: Option<Vec<bool>> =
+        unsafe { doubles(upper, n) }.map(|u| u.iter().map(|&v| v != 0.0).collect());
     let d = LineBayesData {
         x,
         y,
