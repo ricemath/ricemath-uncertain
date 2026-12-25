@@ -90,7 +90,8 @@ def main() -> None:
     ap.add_argument("--date", default="2026-12-24")
     date = ap.parse_args().date
     cases = []
-    sizes = [1, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 23, 26, 30, 34, 38, 42, 46, 50]
+    sizes = [1, 2, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 23, 26, 30, 34, 38, 42, 46,
+             50]
     for k, n in enumerate(sizes):
         # uncertainties k2 * 2^e with e in -10..9: about six decades
         u = [F(1 + (i * 3 + k) % 7) * F(2) ** (((i * 5 + k * 3) % 20) - 10) for i in range(n)]
