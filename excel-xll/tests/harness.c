@@ -114,7 +114,7 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
 static void coverage(HMODULE module) {
     const char *const expected[] = {"covariance", "correlation", "covariance_matrix", "correlated_values", "erf", "erfc", "gamma",
         "abs", "acos", "acosh", "agrees_within", "asinh", "atan", "atan2", "atanh", "cbrt", "cos", "cosh", "div", "exp2", "exp_m1",
-        "hypot", "ln_1p", "log", "log10", "log2", "neg", "pow", "powf", "powi", "sinh", "std_dev", "sub", "tan", "tanh", "weighted_mean"};
+        "hypot", "ln_1p", "log", "log10", "log2", "neg", "pow", "powf", "powi", "sinh", "std_dev", "sub", "tan", "tanh", "weighted_mean", "asin", "exp", "ln", "sin", "sqrt", "add", "mul"};
     const char *const rows[] = {
 #define UDF(name, id, shape, help) #name,
 #include "udf_list.h"

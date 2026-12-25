@@ -148,11 +148,12 @@ fn case_records(
     let op = expression["op"].as_str().ok_or("operation name")?;
     let first = expression["args"].get(0).ok_or("first argument")?;
     let argument = evaluate_core(first, inputs)?;
-    const UNARY: [&str; 21] = [
+    const UNARY: [&str; 26] = [
         "erf", "erfc", "gamma", "abs", "acos", "acosh", "asinh", "atan", "atanh", "cbrt", "cos",
-        "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh",
+        "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh", "asin", "exp",
+        "ln", "sin", "sqrt",
     ];
-    const BINARY: [&str; 5] = ["atan2", "div", "hypot", "pow", "sub"];
+    const BINARY: [&str; 7] = ["add", "atan2", "div", "hypot", "mul", "pow", "sub"];
     const SCALAR: [&str; 3] = ["log", "powf", "powi"];
     let second = expression["args"].get(1);
     let side = |index: usize| -> Outcome<Vec<Vec<f64>>> {
