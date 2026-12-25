@@ -1,4 +1,5 @@
 with Interfaces;
+with Ricemath_Uncertain.Numbers.Fit;
 --  Native floating-point arithmetic cannot be proved in SPARK.
 
 generic
@@ -19,7 +20,8 @@ package Ricemath_Uncertain.Numbers.Line_Scatter with SPARK_Mode => Off is
    type Line_Result (Success : Boolean := False) is record
       case Success is
          when True =>
-            Params, Cov         : Real_Array (1 .. 4) := [others => 0.0];
+            Params              : Real_Array (1 .. 2) := [others => 0.0];
+            Cov                 : Real_Array (1 .. 4) := [others => 0.0];
             Mean_X, Mean_Y      : Real := 0.0;
             Intrinsic_Sd        : Real := 0.0;
             Intrinsic_Variance  : Real := 0.0;
@@ -32,7 +34,6 @@ package Ricemath_Uncertain.Numbers.Line_Scatter with SPARK_Mode => Off is
             Error : Fit_Error := F.Singular;
       end case;
    end record;
-   --  Params holds 2 values and Cov holds 4 values; the rest are unused.
 
    type Real_Result (Success : Boolean := False) is record
       case Success is
