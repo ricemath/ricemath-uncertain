@@ -31,9 +31,8 @@ my %reason = (
     parse               => 'text forms are not offered by this dist; the page docs/perl.md says so',
 );
 
-# Line fits with scatter that the dist does not have yet (PARTIAL row; names open).
-my %open = map { $_ => 1 } qw(fit_line_bces line_chi2 line_ln_likelihood fit_line_scatter
-    line_scatter_at_chi2 fit_line_scatter_ml fit_line_bayes);
+# Names of the header that the dist does not have yet: none.
+my %open;
 
 sub c_functions {
     my ($text) = @_;
@@ -62,6 +61,8 @@ is( [ missing_from( $text, [ grep { $_ ne 'fit_gls' && $_ ne 'weighted_mean_of' 
     [ sort ( keys %open, 'fit_gls', 'weighted_mean_of' ) ],
     'a dist without a function fails and names it'
 );
+is( [ missing_from( $text, [ grep { $_ ne 'fit_line_bayes' } @exports ] ) ],
+    ['fit_line_bayes'], 'a dist without fit_line_bayes fails and names it' );
 my %known = map { $_ => 1 } c_functions($text);
 ok( !( grep { !$known{$_} } keys %reason, keys %open ),
     'each reason and open name is in the header'

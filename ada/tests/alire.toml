@@ -5,7 +5,8 @@ licenses = "MIT OR Apache-2.0"
 project-files = ["tests.gpr"]
 
 [[depends-on]]
-aunit = "*"
+# AUnit 27.0.0 crashes in its text reporter after the tests pass.
+aunit = "^26.0.0"
 
 [[actions]]
 type = "test"
