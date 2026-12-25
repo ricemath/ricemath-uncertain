@@ -3,8 +3,8 @@
 //! 20 invalid texts with their error positions.
 #![cfg(feature = "alloc")]
 #![expect(
-    clippy::too_many_lines,
-    reason = "one table of parser texts and one table of invalid texts"
+    clippy::approx_constant,
+    reason = "3.1415 is the documented example text"
 )]
 use ricemath_uncertain::{
     Digits, Exponent, FormatError, FormatOptions, ParseErrorKind, ParseOptions, Style, Uncertain,
@@ -111,25 +111,59 @@ fn given_the_five_example_texts_when_formatted_then_they_are_exact() {
 #[test]
 fn given_documented_forms_when_formatted_then_they_match() {
     let d = FormatOptions::default();
-    let f = |v, u, s, e| {
-        format_uncertain(v, u, &opts(s, Digits::Two, e, false)).unwrap()
-    };
-    assert_eq!(f(1.234, 0.056, Style::PlusMinus, Exponent::Auto), "1.234+/-0.056");
-    assert_eq!(f(1.234, 0.056, Style::PlusMinusSign, Exponent::Auto), "1.234 ± 0.056");
-    assert_eq!(f(1.234, 0.056, Style::Parenthesis, Exponent::Auto), "1.234(56)");
-    assert_eq!(f(1.234, 0.056, Style::Latex, Exponent::Auto), "1.234 \\pm 0.056");
-    assert_eq!(f(1.234, 0.056, Style::Percent, Exponent::Auto), "1.234 ± 4.5 %");
-    assert_eq!(f(123_400.0, 5600.0, Style::PlusMinus, Exponent::Always), "(1.234+/-0.056)e+05");
+    let f = |v, u, s, e| format_uncertain(v, u, &opts(s, Digits::Two, e, false)).unwrap();
+    assert_eq!(
+        f(1.234, 0.056, Style::PlusMinus, Exponent::Auto),
+        "1.234+/-0.056"
+    );
+    assert_eq!(
+        f(1.234, 0.056, Style::PlusMinusSign, Exponent::Auto),
+        "1.234 ± 0.056"
+    );
+    assert_eq!(
+        f(1.234, 0.056, Style::Parenthesis, Exponent::Auto),
+        "1.234(56)"
+    );
+    assert_eq!(
+        f(1.234, 0.056, Style::Latex, Exponent::Auto),
+        "1.234 \\pm 0.056"
+    );
+    assert_eq!(
+        f(1.234, 0.056, Style::Percent, Exponent::Auto),
+        "1.234 ± 4.5 %"
+    );
+    assert_eq!(
+        f(123_400.0, 5600.0, Style::PlusMinus, Exponent::Always),
+        "(1.234+/-0.056)e+05"
+    );
     assert_eq!(
         f(123_400.0, 5600.0, Style::Latex, Exponent::Always),
         "(1.234 \\pm 0.056) \\times 10^{5}"
     );
-    assert_eq!(f(123_400.0, 5600.0, Style::Parenthesis, Exponent::Always), "1.234(56)e+05");
-    assert_eq!(f(12.3, 1.5, Style::Parenthesis, Exponent::Auto), "12.3(1.5)");
-    assert_eq!(f(0.5, 0.0996, Style::PlusMinus, Exponent::Auto), "0.50+/-0.10");
-    assert_eq!(f(0.125, 0.125, Style::PlusMinus, Exponent::Auto), "0.12+/-0.12");
-    assert_eq!(format_uncertain(1e-7, 2e-8, &d).unwrap(), "(1.00+/-0.20)e-07");
-    assert_eq!(f(1234.0, 56.0, Style::PlusMinus, Exponent::Engineering), "(1.234+/-0.056)e+03");
+    assert_eq!(
+        f(123_400.0, 5600.0, Style::Parenthesis, Exponent::Always),
+        "1.234(56)e+05"
+    );
+    assert_eq!(
+        f(12.3, 1.5, Style::Parenthesis, Exponent::Auto),
+        "12.3(1.5)"
+    );
+    assert_eq!(
+        f(0.5, 0.0996, Style::PlusMinus, Exponent::Auto),
+        "0.50+/-0.10"
+    );
+    assert_eq!(
+        f(0.125, 0.125, Style::PlusMinus, Exponent::Auto),
+        "0.12+/-0.12"
+    );
+    assert_eq!(
+        format_uncertain(1e-7, 2e-8, &d).unwrap(),
+        "(1.00+/-0.20)e-07"
+    );
+    assert_eq!(
+        f(1234.0, 56.0, Style::PlusMinus, Exponent::Engineering),
+        "(1.234+/-0.056)e+03"
+    );
 }
 
 #[test]
@@ -145,8 +179,14 @@ fn given_special_values_when_formatted_then_text_follows_the_rules() {
     assert_eq!(f(-0.0, 0.5), "-0.00+/-0.50");
     assert_eq!(f(1e300, 0.0), "1e300+/-0");
     assert_eq!(format_uncertain_f32(0.1, 0.0, &d).unwrap(), "0.1+/-0");
-    assert_eq!(format_uncertain(1.0, -0.5, &d), Err(FormatError::NegativeUncertainty));
-    assert_eq!(format_uncertain(1.0, -1e-300, &d), Err(FormatError::NegativeUncertainty));
+    assert_eq!(
+        format_uncertain(1.0, -0.5, &d),
+        Err(FormatError::NegativeUncertainty)
+    );
+    assert_eq!(
+        format_uncertain(1.0, -1e-300, &d),
+        Err(FormatError::NegativeUncertainty)
+    );
 }
 
 #[test]
@@ -158,7 +198,10 @@ fn given_a_fixed_buffer_writer_when_written_then_no_allocation_is_needed() {
     impl core::fmt::Write for Slot {
         fn write_str(&mut self, s: &str) -> core::fmt::Result {
             let end = self.n + s.len();
-            self.b.get_mut(self.n..end).ok_or(core::fmt::Error)?.copy_from_slice(s.as_bytes());
+            self.b
+                .get_mut(self.n..end)
+                .ok_or(core::fmt::Error)?
+                .copy_from_slice(s.as_bytes());
             self.n = end;
             Ok(())
         }
@@ -181,7 +224,10 @@ fn given_an_uncertain_when_displayed_and_parsed_then_the_default_form_is_used() 
     assert_eq!(y.nominal(), 1.234);
     assert_eq!(y.std_dev(), 0.056);
     assert!("1.0+/-nan".parse::<Uncertain>().is_err());
-    assert_eq!("".parse::<Uncertain>().unwrap_err().kind, ParseErrorKind::Empty);
+    assert_eq!(
+        "".parse::<Uncertain>().unwrap_err().kind,
+        ParseErrorKind::Empty
+    );
 }
 
 fn p(t: &str) -> (f64, f64) {
@@ -212,7 +258,11 @@ fn given_sixty_texts_when_parsed_then_value_and_uncertainty_are_exact() {
         ("(1.234 ± 0.056) × 10^5", "123400", "5600"),
         ("(1.234 ± 0.056)×10^5", "123400", "5600"),
         ("(1.234 \\pm 0.056) \\times 10^{5}", "123400", "5600"),
-        ("(1.234 \\pm 0.056) \\times 10^{-5}", "0.00001234", "0.00000056"),
+        (
+            "(1.234 \\pm 0.056) \\times 10^{-5}",
+            "0.00001234",
+            "0.00000056",
+        ),
         ("(1.234 +/- 0.056) x 10^3", "1234", "56"),
         ("(1.234 +/- 0.056) * 10^3", "1234", "56"),
         ("( 1.234 +/- 0.056 ) e3", "1234", "56"),

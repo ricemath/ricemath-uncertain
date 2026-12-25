@@ -257,7 +257,10 @@ impl Dec {
         let (mut m, ex) = if field == 0 {
             (frac, -1074_i32)
         } else {
-            (frac | (1_u64 << 52), i32::try_from(field).unwrap_or(0) - 1075)
+            (
+                frac | (1_u64 << 52),
+                i32::try_from(field).unwrap_or(0) - 1075,
+            )
         };
         let mut out = Self::zero();
         if m == 0 {
@@ -445,9 +448,15 @@ fn write_shortest(
         (Prec::F64, false) => write!(w, "{v}"),
         (Prec::F64, true) => write!(w, "{v:e}"),
         // Rounding to f32 is exact here: the caller widened an f32.
-        #[expect(clippy::cast_possible_truncation, reason = "the value came from an f32")]
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the value came from an f32"
+        )]
         (Prec::F32, false) => write!(w, "{}", v as f32),
-        #[expect(clippy::cast_possible_truncation, reason = "the value came from an f32")]
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "the value came from an f32"
+        )]
         (Prec::F32, true) => write!(w, "{:e}", v as f32),
     }
 }
@@ -456,7 +465,12 @@ fn write_exp_suffix(w: &mut impl Write, style: Style, e: i32) -> fmt::Result {
     if style == Style::Latex {
         write!(w, " \\times 10^{{{e}}}")
     } else {
-        write!(w, "e{}{:02}", if e < 0 { '-' } else { '+' }, e.unsigned_abs())
+        write!(
+            w,
+            "e{}{:02}",
+            if e < 0 { '-' } else { '+' },
+            e.unsigned_abs()
+        )
     }
 }
 
@@ -522,7 +536,11 @@ fn write_impl(
         Exponent::Engineering => Some(m.div_euclid(3) * 3),
     };
     let place = r.e - exp.unwrap_or(0);
-    let group = exp.is_some() && matches!(o.style, Style::PlusMinus | Style::PlusMinusSign | Style::Latex);
+    let group = exp.is_some()
+        && matches!(
+            o.style,
+            Style::PlusMinus | Style::PlusMinusSign | Style::Latex
+        );
     if group {
         w.write_char('(')?;
     }
@@ -802,7 +820,8 @@ impl Parser<'_> {
 
     fn eat_nocase(&mut self, lit: &str) -> bool {
         let n = lit.len();
-        if self.b.len() >= self.i + n && self.b[self.i..self.i + n].eq_ignore_ascii_case(lit.as_bytes())
+        if self.b.len() >= self.i + n
+            && self.b[self.i..self.i + n].eq_ignore_ascii_case(lit.as_bytes())
         {
             self.i += n;
             true
@@ -832,7 +851,11 @@ impl Parser<'_> {
             if self.eat_nocase("nan") {
                 m.special = Some(f64::NAN);
             } else if self.eat_nocase("infinity") || self.eat_nocase("inf") {
-                m.special = Some(if neg { f64::NEG_INFINITY } else { f64::INFINITY });
+                m.special = Some(if neg {
+                    f64::NEG_INFINITY
+                } else {
+                    f64::INFINITY
+                });
             } else {
                 return err(ParseErrorKind::UnexpectedChar, self.i);
             }
@@ -984,7 +1007,10 @@ impl Parser<'_> {
         }
         let e = self.exp_suffix()?;
         self.finish()?;
-        Ok((self.number(&vm, ve + e, vm.a)?, self.number(&um, ue + e, um.a)?))
+        Ok((
+            self.number(&vm, ve + e, vm.a)?,
+            self.number(&um, ue + e, um.a)?,
+        ))
     }
 
     fn plain(&mut self, o: &ParseOptions) -> PResult<(f64, f64)> {
