@@ -160,7 +160,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default="2026-12-25")
     args = ap.parse_args()
-    rng = random.Random(20261225)
+    rng = random.Random(20261225)  # noqa: S311 - fixed seed, not for security
     head = {
         "generator": "gen_format.py",
         "version": VERSION,
