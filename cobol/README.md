@@ -32,7 +32,7 @@ cobc -x -free -fstatic-call -I cobol/copybooks -o example cobol/examples/example
 LD_LIBRARY_PATH=target/release ./example
 ```
 
-The copybook `RMSTATUS` holds the status numbers. The copybook `RMTYPES` holds the result record of `rm_uncertain_monte_carlo` and lists the COBOL type for each C type.
+The copybook `RMSTATUS` holds the status numbers. The copybook `RMTYPES` holds the result record of `rm_uncertain_monte_carlo` and lists the COBOL type for each C type. The copybook `RMFITS` holds the result records of the fits and of the weighted mean.
 
 ## Complete example
 
@@ -2868,6 +2868,7 @@ The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` an
 Newest first. The [full CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md) lists all changes.
 
 - Unreleased: first version of the COBOL copybooks and example.
+- Unreleased: the weighted mean, the agreement test and the fits (18 functions, with the 6 work-length and helper calls) are in the COBOL page. The copybook `RMFITS` and the test program `cobol/tests/fits.cob` are new.
 - The Rust core under it is version 0.1.1 (2026-12-08): first-order propagation with full correlation tracking, and the math functions of one and two values.
 
 ## Help
