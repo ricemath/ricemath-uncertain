@@ -6,7 +6,10 @@ use std::fs;
 const EXCEPTIONS: &[(&str, &str)] = &[
     ("fit_gls", "more than two arguments; UDFs take two ranges"),
     ("fit_linear_model", "more than two arguments"),
-    ("fit_line_bayes", "more than two arguments and an options struct"),
+    (
+        "fit_line_bayes",
+        "more than two arguments and an options struct",
+    ),
     ("fit_line_bces", "more than two arguments"),
     ("fit_line_scatter", "more than two arguments"),
     ("fit_line_scatter_ml", "more than two arguments"),
@@ -17,7 +20,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     ("line_ln_likelihood", "more than two arguments"),
     ("line_predict", "three arguments"),
     ("line_scatter_at_chi2", "more than two arguments"),
-    ("weighted_mean_correlated", "needs a covariance matrix as third argument"),
+    (
+        "weighted_mean_correlated",
+        "needs a covariance matrix as third argument",
+    ),
     ("weighted_mean_of", "needs a settings argument"),
     ("weighted_mean_scaled", "needs a scale argument"),
     ("weights_of_mean", "needs a settings argument"),
@@ -44,7 +50,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
 fn header_names(header: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for part in header.split("rm_uncertain_").skip(1) {
-        let name: String = part.chars().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_').collect();
+        let name: String = part
+            .chars()
+            .take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == '_')
+            .collect();
         if part[name.len()..].starts_with('(') {
             names.insert(name);
         }
@@ -80,7 +89,11 @@ fn every_header_function_is_a_row_or_an_exception() {
 fn a_copy_without_a_function_fails_and_names_it() {
     let header = fs::read_to_string("capi/include/ricemath_uncertain.h").expect("header");
     let list = fs::read_to_string("excel-xll/src/udf_list.h").expect("list");
-    let copy: String = list.lines().filter(|l| !l.starts_with("UDF(hypot,")).map(|l| format!("{l}\n")).collect();
+    let copy: String = list
+        .lines()
+        .filter(|l| !l.starts_with("UDF(hypot,"))
+        .map(|l| format!("{l}\n"))
+        .collect();
     assert_eq!(missing(&header, &copy), vec!["hypot".to_owned()]);
 }
 
@@ -91,7 +104,10 @@ fn exceptions_are_real_and_named_on_the_page() {
     let page = fs::read_to_string("docs/excel-xll.md").expect("page");
     for (name, reason) in EXCEPTIONS {
         assert!(!reason.is_empty());
-        assert!(header.contains(*name), "exception {name} is not in the header");
+        assert!(
+            header.contains(*name),
+            "exception {name} is not in the header"
+        );
         assert!(!list.contains(*name), "exception {name} has a row");
         assert!(page.contains(&format!("`{name}`")), "page lacks {name}");
     }

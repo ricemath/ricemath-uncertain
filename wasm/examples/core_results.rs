@@ -1,10 +1,10 @@
 //! Print host core results as hexadecimal bits for the Node WebAssembly replay.
 use core::error::Error;
 use ricemath_uncertain::{
-    Uncertain, UncertainError, correlated_values, correlation, covariance, covariance_matrix,
-    monte_carlo,
+    correlated_values, correlation, covariance, covariance_matrix, monte_carlo, Uncertain,
+    UncertainError,
 };
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::io::Write as _;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
@@ -150,8 +150,8 @@ fn case_records(
     let argument = evaluate_core(first, inputs)?;
     const UNARY: [&str; 26] = [
         "erf", "erfc", "gamma", "abs", "acos", "acosh", "asinh", "atan", "atanh", "cbrt", "cos",
-        "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh", "asin", "exp",
-        "ln", "sin", "sqrt",
+        "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh", "asin",
+        "exp", "ln", "sin", "sqrt",
     ];
     const BINARY: [&str; 7] = ["add", "atan2", "div", "hypot", "mul", "pow", "sub"];
     const SCALAR: [&str; 3] = ["log", "powf", "powi"];
