@@ -151,7 +151,9 @@ await test("Given fresh_points.tsv, neg, sub and div replay within the tolerance
 });
 
 await test("Given combine.json, the combine functions replay within the tolerance", (): void => {
-  const fixture = JSON.parse(readFileSync(new URL("tests/fixtures/combine.json", root), "utf8")) as {
+  const fixture = JSON.parse(
+    readFileSync(new URL("tests/fixtures/combine.json", root), "utf8"),
+  ) as {
     header: { tolerance_rel: number };
     cases: {
       kind: string;
@@ -171,7 +173,12 @@ await test("Given combine.json, the combine functions replay within the toleranc
     if (c.kind === "plain") {
       const u = [(c.u ?? []).map(Number)];
       out = combine.weightedMean(x, u);
-      close(combine.weightedMeanScaled(x, u)[0]?.[5] ?? Number.NaN, Number(c.u_scaled), tol, "scaled");
+      close(
+        combine.weightedMeanScaled(x, u)[0]?.[5] ?? Number.NaN,
+        Number(c.u_scaled),
+        tol,
+        "scaled",
+      );
       (combine.weightsOfMean(u)[0] ?? []).forEach((w, i) => {
         close(w, Number(c.weights?.[i]), tol, "weight");
       });

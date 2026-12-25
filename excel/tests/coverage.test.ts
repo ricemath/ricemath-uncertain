@@ -34,9 +34,7 @@ export function missing(
     ...headerText.matchAll(/^(?:const char \*|int32_t |void )rm_uncertain_(\w+)\(/gm),
   ].map((m) => m[1] ?? "");
   assert.ok(names.length > 50, "no function names found in the C header");
-  const ids = new Set(
-    [...metadataText.matchAll(/"id": "(\w+)"/g)].map((m) => m[1] ?? ""),
-  );
+  const ids = new Set([...metadataText.matchAll(/"id": "(\w+)"/g)].map((m) => m[1] ?? ""));
   return names.filter((n) => !(n in allowed) && !ids.has(n.toUpperCase()));
 }
 
@@ -45,7 +43,9 @@ await test("Given the C header, every function has a custom function or a reason
 });
 
 await test("Given metadata without new functions, the test fails and names them", (): void => {
-  const copy = metadata.replaceAll('"id": "WEIGHTS_OF_MEAN"', '"id": "X1"').replaceAll('"id": "HYPOT"', '"id": "X2"');
+  const copy = metadata
+    .replaceAll('"id": "WEIGHTS_OF_MEAN"', '"id": "X1"')
+    .replaceAll('"id": "HYPOT"', '"id": "X2"');
   assert.deepEqual(missing(header, copy), ["hypot", "weights_of_mean"]);
 });
 

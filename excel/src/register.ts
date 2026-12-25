@@ -9,7 +9,14 @@ import {
   fitPolynomial,
   linePredict,
 } from "./fits.ts";
-import { agreesWithin, weightedMean, weightedMeanCorrelated, weightedMeanOf, weightedMeanScaled, weightsOfMean } from "./combine.ts";
+import {
+  agreesWithin,
+  weightedMean,
+  weightedMeanCorrelated,
+  weightedMeanOf,
+  weightedMeanScaled,
+  weightsOfMean,
+} from "./combine.ts";
 import {
   correlatedValues,
   correlation,

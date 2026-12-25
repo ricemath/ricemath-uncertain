@@ -44,6 +44,9 @@ export function call<T>(fn: () => T): T {
     ].some((status): boolean => status === error.status);
     // Statuses 22 to 26 are the combine errors (empty, non-finite, invalid uncertainty, covariance, work).
     const combineInput = error.status >= 22 && error.status <= 26;
-    throw errorFactory(invalidInput || combineInput ? "#NUM!" : "#VALUE!", `Input/value: ${error.statusName}`);
+    throw errorFactory(
+      invalidInput || combineInput ? "#NUM!" : "#VALUE!",
+      `Input/value: ${error.statusName}`,
+    );
   }
 }

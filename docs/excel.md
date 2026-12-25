@@ -86,6 +86,50 @@ All functions use double precision. Each function has its own section below.
 | [`UNCERTAIN.FIT_LINE_SCATTER`](#fit_line_scatter) | Line and the scatter that gives reduced chi squared 1. |
 | [`UNCERTAIN.FIT_LINE_SCATTER_ML`](#fit_line_scatter_ml) | Line and scatter by maximum likelihood. |
 | [`UNCERTAIN.FIT_LINE_BAYES`](#fit_line_bayes) | Line from the posterior, with upper limits in y. |
+| [`UNCERTAIN.WEIGHTED_MEAN`](#weighted_mean) | Returns the inverse-variance weighted mean of measurements. |
+| [`UNCERTAIN.WEIGHTED_MEAN_SCALED`](#weighted_mean_scaled) | Returns the weighted mean with the external uncertainty scaled up only when the Birge ratio is above 1. |
+| [`UNCERTAIN.WEIGHTED_MEAN_CORRELATED`](#weighted_mean_correlated) | Returns the weighted mean of measurements that have correlated errors. |
+| [`UNCERTAIN.WEIGHTS_OF_MEAN`](#weights_of_mean) | Returns the weight of each value in the plain weighted mean. |
+| [`UNCERTAIN.AGREES_WITHIN`](#agrees_within) | Tests whether two measurements agree within k standard deviations of their difference. |
+| [`UNCERTAIN.WEIGHTED_MEAN_OF`](#weighted_mean_of) | Returns the weighted mean of uncertain values and keeps their shared sources. |
+| [`UNCERTAIN.ABS`](#abs) | Returns the absolute value with first-order uncertainty propagation. |
+| [`UNCERTAIN.NEG`](#neg) | Returns the negation with first-order uncertainty propagation. |
+| [`UNCERTAIN.SQRT`](#sqrt) | Returns the square root with first-order uncertainty propagation. |
+| [`UNCERTAIN.CBRT`](#cbrt) | Returns the cube root with first-order uncertainty propagation. |
+| [`UNCERTAIN.EXP2`](#exp2) | Returns the base-2 exponential with first-order uncertainty propagation. |
+| [`UNCERTAIN.EXP_M1`](#exp_m1) | Returns the exponential minus 1 with first-order uncertainty propagation. |
+| [`UNCERTAIN.LN_1P`](#ln_1p) | Returns the natural logarithm of 1 plus the value with first-order uncertainty propagation. |
+| [`UNCERTAIN.LOG10`](#log10) | Returns the base-10 logarithm with first-order uncertainty propagation. |
+| [`UNCERTAIN.LOG2`](#log2) | Returns the base-2 logarithm with first-order uncertainty propagation. |
+| [`UNCERTAIN.COS`](#cos) | Returns the cosine with first-order uncertainty propagation. |
+| [`UNCERTAIN.ACOS`](#acos) | Returns the arc cosine with first-order uncertainty propagation. |
+| [`UNCERTAIN.ASIN`](#asin) | Returns the arc sine with first-order uncertainty propagation. |
+| [`UNCERTAIN.ATAN`](#atan) | Returns the arc tangent with first-order uncertainty propagation. |
+| [`UNCERTAIN.SINH`](#sinh) | Returns the hyperbolic sine with first-order uncertainty propagation. |
+| [`UNCERTAIN.COSH`](#cosh) | Returns the hyperbolic cosine with first-order uncertainty propagation. |
+| [`UNCERTAIN.TANH`](#tanh) | Returns the hyperbolic tangent with first-order uncertainty propagation. |
+| [`UNCERTAIN.ASINH`](#asinh) | Returns the inverse hyperbolic sine with first-order uncertainty propagation. |
+| [`UNCERTAIN.ACOSH`](#acosh) | Returns the inverse hyperbolic cosine with first-order uncertainty propagation. |
+| [`UNCERTAIN.ATANH`](#atanh) | Returns the inverse hyperbolic tangent with first-order uncertainty propagation. |
+| [`UNCERTAIN.SUB`](#sub) | Returns the difference (a minus b) with first-order uncertainty propagation. |
+| [`UNCERTAIN.DIV`](#div) | Returns the quotient (a divided by b) with first-order uncertainty propagation. |
+| [`UNCERTAIN.ATAN2`](#atan2) | Returns the two-argument arc tangent (atan2(a, b)) with first-order uncertainty propagation. |
+| [`UNCERTAIN.HYPOT`](#hypot) | Returns the Euclidean norm (sqrt(a^2 + b^2)) with first-order uncertainty propagation. |
+| [`UNCERTAIN.POWF`](#powf) | Raises an uncertain value to a power that is a plain number. |
+| [`UNCERTAIN.POWI`](#powi) | Raises an uncertain value to an integer power. |
+| [`UNCERTAIN.EXP`](#exp) | Returns the exponential with first-order uncertainty propagation. |
+| [`UNCERTAIN.LN`](#ln) | Returns the natural logarithm with first-order uncertainty propagation. |
+| [`UNCERTAIN.SIN`](#sin) | Returns the sine with first-order uncertainty propagation. |
+| [`UNCERTAIN.TAN`](#tan) | Returns the tangent with first-order uncertainty propagation. |
+| [`UNCERTAIN.ADD`](#add) | Returns the sum (a plus b) with first-order uncertainty propagation. |
+| [`UNCERTAIN.MUL`](#mul) | Returns the product (a times b) with first-order uncertainty propagation. |
+| [`UNCERTAIN.POW`](#pow) | Returns the power (a to the power b) with first-order uncertainty propagation. |
+| [`UNCERTAIN.LOG`](#log) | Returns the logarithm of an uncertain value to a base that is a plain number. |
+| [`UNCERTAIN.NOMINAL`](#nominal) | Returns the nominal value. |
+| [`UNCERTAIN.STD_DEV`](#std_dev) | Returns the standard deviation. |
+| [`UNCERTAIN.VARIANCE`](#variance) | Returns the variance. |
+| [`UNCERTAIN.DERIVATIVE`](#derivative) | Returns the derivative of a value with respect to one independent input. |
+| [`UNCERTAIN.VERSION`](#version) | Returns the version of the library. |
 
 In each example, `x` and `y` are the correlated inputs of the [example run](#example-run): nominals 1 and 2, deviations 0.1 and 0.2, covariance 0.01.
 
@@ -686,6 +730,647 @@ Run just the document tests after building wasm:
 ```sh
 RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm" node --experimental-strip-types --test excel/tests/docs.test.ts
 ```
+
+### `WEIGHTED_MEAN`
+
+**In plain words:** Returns the inverse-variance weighted mean of measurements.
+
+- **Call:** `=UNCERTAIN.WEIGHTED_MEAN(values, u)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | number range | see meaning | Measured values, finite numbers in one unit. | see meaning |
+| `u` | number range | see meaning | Standard uncertainty of each value, above 0, in the unit of the values. Same count as values. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `WEIGHTED_MEAN_SCALED`
+
+**In plain words:** Returns the weighted mean with the external uncertainty scaled up only when the Birge ratio is above 1.
+
+- **Call:** `=UNCERTAIN.WEIGHTED_MEAN_SCALED(values, u)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | number range | see meaning | Measured values, finite numbers in one unit. | see meaning |
+| `u` | number range | see meaning | Standard uncertainty of each value, above 0, in the unit of the values. Same count as values. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `WEIGHTED_MEAN_CORRELATED`
+
+**In plain words:** Returns the weighted mean of measurements that have correlated errors.
+
+- **Call:** `=UNCERTAIN.WEIGHTED_MEAN_CORRELATED(values, covariance)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | number range | see meaning | Measured values, finite numbers in one unit. | see meaning |
+| `covariance` | number range | see meaning | Square covariance matrix of the values, symmetric, in the square of the unit of the values. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `WEIGHTS_OF_MEAN`
+
+**In plain words:** Returns the weight of each value in the plain weighted mean.
+
+- **Call:** `=UNCERTAIN.WEIGHTS_OF_MEAN(u)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `u` | number range | see meaning | Standard uncertainty of each value, above 0. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `AGREES_WITHIN`
+
+**In plain words:** Tests whether two measurements agree within k standard deviations of their difference.
+
+- **Call:** `=UNCERTAIN.AGREES_WITHIN(a, uA, b, uB, correlation, k)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | see meaning | First value, a finite number. | see meaning |
+| `uA` | number | see meaning | Standard uncertainty of a, 0 or more. | see meaning |
+| `b` | number | see meaning | Second value, a finite number in the unit of a. | see meaning |
+| `uB` | number | see meaning | Standard uncertainty of b, 0 or more. | see meaning |
+| `correlation` | number | see meaning | Correlation of the errors of a and b, from -1 to 1. | see meaning |
+| `k` | number | see meaning | Number of standard deviations, 0 or more. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `WEIGHTED_MEAN_OF`
+
+**In plain words:** Returns the weighted mean of uncertain values and keeps their shared sources.
+
+- **Call:** `=UNCERTAIN.WEIGHTED_MEAN_OF(values)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | uncertain value range | see meaning | Uncertain values in one unit. The list must not be empty. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ABS`
+
+**In plain words:** Returns the absolute value with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ABS(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Any finite value. The derivative at 0 is 0 by the C rule. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `NEG`
+
+**In plain words:** Returns the negation with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.NEG(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Any uncertain value, in its unit. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `SQRT`
+
+**In plain words:** Returns the square root with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.SQRT(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value, 0 or more. Below 0 the result is NaN. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `CBRT`
+
+**In plain words:** Returns the cube root with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.CBRT(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value, any sign. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `EXP2`
+
+**In plain words:** Returns the base-2 exponential with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.EXP2(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `EXP_M1`
+
+**In plain words:** Returns the exponential minus 1 with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.EXP_M1(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `LN_1P`
+
+**In plain words:** Returns the natural logarithm of 1 plus the value with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.LN_1P(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value above -1. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `LOG10`
+
+**In plain words:** Returns the base-10 logarithm with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.LOG10(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value above 0. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `LOG2`
+
+**In plain words:** Returns the base-2 logarithm with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.LOG2(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value above 0. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `COS`
+
+**In plain words:** Returns the cosine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.COS(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Angle in radians, as an uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ACOS`
+
+**In plain words:** Returns the arc cosine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ACOS(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value from -1 to 1. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ASIN`
+
+**In plain words:** Returns the arc sine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ASIN(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value from -1 to 1. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ATAN`
+
+**In plain words:** Returns the arc tangent with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ATAN(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value, any finite number. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `SINH`
+
+**In plain words:** Returns the hyperbolic sine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.SINH(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `COSH`
+
+**In plain words:** Returns the hyperbolic cosine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.COSH(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `TANH`
+
+**In plain words:** Returns the hyperbolic tangent with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.TANH(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ASINH`
+
+**In plain words:** Returns the inverse hyperbolic sine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ASINH(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ACOSH`
+
+**In plain words:** Returns the inverse hyperbolic cosine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ACOSH(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value, 1 or more. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ATANH`
+
+**In plain words:** Returns the inverse hyperbolic tangent with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ATANH(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value above -1 and below 1. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `SUB`
+
+**In plain words:** Returns the difference (a minus b) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.SUB(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | First uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | Second uncertain value, in the same unit as a. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `DIV`
+
+**In plain words:** Returns the quotient (a divided by b) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.DIV(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | Numerator, an uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | Denominator, an uncertain value. Zero gives an infinite or NaN result. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ATAN2`
+
+**In plain words:** Returns the two-argument arc tangent (atan2(a, b)) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ATAN2(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | Y coordinate, an uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | X coordinate, an uncertain value, in the same unit as a. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `HYPOT`
+
+**In plain words:** Returns the Euclidean norm (sqrt(a^2 + b^2)) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.HYPOT(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | First uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | Second uncertain value, in the same unit as a. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `POWF`
+
+**In plain words:** Raises an uncertain value to a power that is a plain number.
+
+- **Call:** `=UNCERTAIN.POWF(value, exponent)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain base. A negative base needs an integer exponent, else the result is NaN. | see meaning |
+| `exponent` | number | see meaning | Exponent, a finite number without uncertainty. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `POWI`
+
+**In plain words:** Raises an uncertain value to an integer power.
+
+- **Call:** `=UNCERTAIN.POWI(value, exponent)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain base, any finite value. | see meaning |
+| `exponent` | number | see meaning | Whole number from -2147483648 to 2147483647. Other numbers give an error. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `EXP`
+
+**In plain words:** Returns the exponential with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.EXP(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `LN`
+
+**In plain words:** Returns the natural logarithm with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.LN(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Dimensionless uncertain value above 0. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `SIN`
+
+**In plain words:** Returns the sine with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.SIN(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Angle in radians, as an uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `TAN`
+
+**In plain words:** Returns the tangent with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.TAN(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Angle in radians, as an uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `ADD`
+
+**In plain words:** Returns the sum (a plus b) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.ADD(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | First uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | Second uncertain value, in the same unit as a. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `MUL`
+
+**In plain words:** Returns the product (a times b) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.MUL(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | First uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | Second uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `POW`
+
+**In plain words:** Returns the power (a to the power b) with first-order uncertainty propagation.
+
+- **Call:** `=UNCERTAIN.POW(a, b)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | Uncertain base. | see meaning |
+| `b` | uncertain value | see meaning | Uncertain exponent, dimensionless. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `LOG`
+
+**In plain words:** Returns the logarithm of an uncertain value to a base that is a plain number.
+
+- **Call:** `=UNCERTAIN.LOG(value, base)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value above 0. | see meaning |
+| `base` | number | see meaning | Base of the logarithm, a number above 0 and not equal to 1. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `NOMINAL`
+
+**In plain words:** Returns the nominal value.
+
+- **Call:** `=UNCERTAIN.NOMINAL(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `STD_DEV`
+
+**In plain words:** Returns the standard deviation.
+
+- **Call:** `=UNCERTAIN.STD_DEV(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `VARIANCE`
+
+**In plain words:** Returns the variance.
+
+- **Call:** `=UNCERTAIN.VARIANCE(value)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `DERIVATIVE`
+
+**In plain words:** Returns the derivative of a value with respect to one independent input.
+
+- **Call:** `=UNCERTAIN.DERIVATIVE(value, input)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | uncertain value | see meaning | Uncertain value. | see meaning |
+| `input` | uncertain value | see meaning | One independent input, made by CORRELATED_VALUES. A value that depends on more inputs gives an error. | see meaning |
+
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `VERSION`
+
+**In plain words:** Returns the version of the library.
+
+- **Call:** `=UNCERTAIN.VERSION()`
+- **Inputs:** none.
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
+- **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### Functions that Excel does not offer
+
+The table of the C header has more names than the add-in has custom functions. These names have no custom function, each for a reason:
+
+- `new`, `exact`, `free`, `clone`: use `CORRELATED_VALUES` to make a value. A plain number is a value without uncertainty. The add-in owns the memory of each value.
+- `status_name`: the Excel error message carries the status name.
+- `monte_carlo`: it takes a callback, and a custom function cannot take one.
+- `fit_work_len_normal`, `fit_work_len_gls`, `combine_work_len`, `line_bayes_work_len`: the add-in owns the work memory.
+- `line_scatter_at_chi2`: use the option `targetChi2` of `FIT_LINE_SCATTER`.
+- `format`, `format_f32`, `parse`: the JavaScript package has no text functions; Excel formats and reads numbers itself.
 
 ### Example run
 
