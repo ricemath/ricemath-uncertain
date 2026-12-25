@@ -25,7 +25,10 @@ fn nums(v: &Value) -> Outcome<Vec<f64>> {
 }
 
 fn num(v: &Value) -> Outcome<f64> {
-    Ok(nums(&Value::Array(vec![v.clone()]))?[0])
+    nums(&Value::Array(vec![v.clone()]))?
+        .first()
+        .copied()
+        .ok_or_else(|| "empty".into())
 }
 
 fn fixture(name: &str) -> Outcome<Value> {
@@ -52,7 +55,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
         } else {
             Some(nums(&case["rho"])?)
         };
-        let rp = rho.as_ref().map_or(core::ptr::null(), |r| r.as_ptr());
+        let rp = rho.as_ref().map_or(core::ptr::null(), Vec::as_ptr);
         let n = x.len();
         for (code, name) in [(0, "YOnX"), (1, "XOnY"), (2, "Bisector"), (3, "Orthogonal")] {
             let want = &case["bces"][name];
@@ -182,7 +185,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                     sy.as_ptr(),
                     rp,
                     n,
-                    (n - 2) as f64,
+                    f64::from(u32::try_from(n - 2)?),
                     p2.as_mut_ptr(),
                     c2.as_mut_ptr(),
                     &raw mut fit2
@@ -292,10 +295,8 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
     };
     let mut wl = 0;
     // SAFETY: out is writable.
-    assert_eq!(
-        unsafe { rm_uncertain_line_bayes_work_len(n, 3, &raw mut wl) },
-        0
-    );
+    let status = unsafe { rm_uncertain_line_bayes_work_len(n, 3, &raw mut wl) };
+    assert_eq!(status, 0);
     assert_eq!(wl, 4 * n + 21);
     let mut work = vec![0.0; wl];
     let mut chain = vec![0.0; 150];
