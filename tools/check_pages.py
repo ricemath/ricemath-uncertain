@@ -206,9 +206,9 @@ def self_test() -> None:
     assert norm("UncertainN::input") != norm("NewInput")
     page = good.replace("rafter_length", "other")
     assert check_page("p.md", page, ["weighted_mean"], {}), "function of functions.md with no section"
-    assert check_page("p.md", page + "\nNot in this language: weighted_mean\n", ["weighted_mean"], {}) == []
+    assert not check_page("p.md", page + "\nNot in this language: weighted_mean\n", ["weighted_mean"], {})
     named = good.replace("rafter_length", "Rafter")
-    assert check_page("p.md", named, ["rafter_length"], truth, {"rafter_length": "Rafter"}) == []
+    assert not check_page("p.md", named, ["rafter_length"], truth, {"rafter_length": "Rafter"})
     assert check_page("p.md", named.replace("a rafter", "a beam"), ["rafter_length"], truth, {"rafter_length": "Rafter"})
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "src").mkdir()
