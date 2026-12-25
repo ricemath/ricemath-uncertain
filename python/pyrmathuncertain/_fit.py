@@ -298,4 +298,6 @@ def fit_line_bayes(
         )
     )
     kept = tuple(chain) if chain is not None else None
-    return BayesResult(tuple(params), tuple(cov), out.scatter_mean, out.scatter_sd, out.samples, kept)
+    return BayesResult(
+        tuple(params), tuple(cov), out.scatter_mean, out.scatter_sd, out.samples, kept
+    )

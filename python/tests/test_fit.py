@@ -66,8 +66,12 @@ def test_invalid_input() -> None:
         fit_line_weighted([1.0, 2.0, 3.0], [1.0, 2.0, 3.0], [0.0, 1.0, 1.0])
 
 
-_SC = json.loads((Path(__file__).resolve().parents[2] / "tests/fixtures/line_scatter.json").read_text())
-_BY = json.loads((Path(__file__).resolve().parents[2] / "tests/fixtures/line_bayes.json").read_text())
+_SC = json.loads(
+    (Path(__file__).resolve().parents[2] / "tests/fixtures/line_scatter.json").read_text()
+)
+_BY = json.loads(
+    (Path(__file__).resolve().parents[2] / "tests/fixtures/line_bayes.json").read_text()
+)
 
 
 def test_scatter_reference_replay() -> None:
