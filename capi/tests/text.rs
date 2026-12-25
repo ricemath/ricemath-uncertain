@@ -1,10 +1,6 @@
 //! Text forms and weighted mean through the C boundary: replay of `tests/fixtures/format.json`
 //! (exact text) and `tests/fixtures/combine.json` (tolerance of the fixture header), the two-call
 //! buffer rule, and one invalid input for each function.
-#![expect(
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one SAFETY argument covers each group of C calls"
-)]
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 

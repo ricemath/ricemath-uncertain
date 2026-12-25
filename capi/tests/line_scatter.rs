@@ -1,11 +1,6 @@
 //! Line fits with scatter and upper limits through the C boundary: replay of
 //! `tests/fixtures/line_scatter.json` and `tests/fixtures/line_bayes.json` with the
 //! tolerances of the Rust tests, and one invalid input per function.
-#![expect(
-    clippy::too_many_lines,
-    clippy::multiple_unsafe_ops_per_block,
-    reason = "one list of calls; one SAFETY argument covers each group of C calls"
-)]
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 

@@ -2,10 +2,6 @@
 //! `tools/oracle/gen_format.py`), the five example texts, round trips, 60 parser texts and
 //! 20 invalid texts with their error positions.
 #![cfg(feature = "alloc")]
-#![expect(
-    clippy::approx_constant,
-    reason = "3.1415 is the documented example text"
-)]
 use ricemath_uncertain::Uncertain;
 use ricemath_uncertain::format::{
     Digits, Exponent, FormatError, FormatOptions, ParseErrorKind, ParseOptions, Style,

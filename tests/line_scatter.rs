@@ -1,11 +1,6 @@
 //! Line fits with intrinsic scatter: replay of `tests/fixtures/line_scatter.json` (made by
 //! `tools/oracle/gen_line_scatter.py`), the invariances of the methods, and invalid inputs.
 #![cfg(feature = "alloc")]
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::too_many_lines,
-    reason = "test sizes are tiny; one list of invalid inputs"
-)]
 use ricemath_uncertain::fit::{FitError, fit_line_york};
 use ricemath_uncertain::line_scatter::{
     BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2, line_ln_likelihood,
