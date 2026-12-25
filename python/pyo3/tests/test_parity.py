@@ -11,7 +11,7 @@ from pyrmathuncertain._errors import _ERRORS
 
 PUBLIC = sorted(set(ctypes.__all__) - {"__version__"})
 # The text forms and the weighted mean exist in the ctypes layer only; the pages name this.
-CTYPES_ONLY = {"format"}
+CTYPES_ONLY = {"format", "weighted_mean_of"}
 ERRORS = [name for name in PUBLIC if name.endswith("Error")]
 
 
