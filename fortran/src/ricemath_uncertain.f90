@@ -454,6 +454,288 @@ module ricemath_uncertain
       integer(c_int64_t), value :: seed
       type(rm_mc_result), intent(out) :: out
     end function rm_uncertain_monte_carlo
+
+    ! Fits. Arrays are column data of n values; matrices are row-major. rho, upper_limit
+    ! and chain are type(c_ptr) so that c_null_ptr can stand for "none".
+    function rm_uncertain_fit_work_len_normal(p, out) bind(C, name="rm_uncertain_fit_work_len_normal")
+      import :: c_int32_t, c_size_t
+      integer(c_int32_t) :: rm_uncertain_fit_work_len_normal
+      integer(c_size_t), value :: p
+      integer(c_size_t), intent(out) :: out
+    end function rm_uncertain_fit_work_len_normal
+
+    function rm_uncertain_fit_work_len_gls(n, p, out) bind(C, name="rm_uncertain_fit_work_len_gls")
+      import :: c_int32_t, c_size_t
+      integer(c_int32_t) :: rm_uncertain_fit_work_len_gls
+      integer(c_size_t), value :: n, p
+      integer(c_size_t), intent(out) :: out
+    end function rm_uncertain_fit_work_len_gls
+
+    function rm_uncertain_fit_line_weighted(x, y, sy, n, scale, params, cov, stats) &
+      bind(C, name="rm_uncertain_fit_line_weighted")
+      import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+      integer(c_int32_t) :: rm_uncertain_fit_line_weighted
+      real(c_double), intent(in) :: x(*), y(*), sy(*)
+      integer(c_size_t), value :: n
+      integer(c_int32_t), value :: scale
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_fit_stats), intent(out) :: stats
+    end function rm_uncertain_fit_line_weighted
+
+    function rm_uncertain_fit_line_york(x, y, sx, sy, rho, n, scale, params, cov, stats) &
+      bind(C, name="rm_uncertain_fit_line_york")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_fit_stats
+      integer(c_int32_t) :: rm_uncertain_fit_line_york
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      integer(c_int32_t), value :: scale
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_fit_stats), intent(out) :: stats
+    end function rm_uncertain_fit_line_york
+
+    function rm_uncertain_fit_polynomial(x, y, sy, n, degree, scale, params, cov, work, work_len, stats) &
+      bind(C, name="rm_uncertain_fit_polynomial")
+      import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+      integer(c_int32_t) :: rm_uncertain_fit_polynomial
+      real(c_double), intent(in) :: x(*), y(*), sy(*)
+      integer(c_size_t), value :: n, degree
+      integer(c_int32_t), value :: scale
+      real(c_double), intent(out) :: params(*), cov(*)
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_fit_stats), intent(out) :: stats
+    end function rm_uncertain_fit_polynomial
+
+    function rm_uncertain_fit_linear_model(design, p, y, sy, n, scale, params, cov, work, work_len, stats) &
+      bind(C, name="rm_uncertain_fit_linear_model")
+      import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+      integer(c_int32_t) :: rm_uncertain_fit_linear_model
+      real(c_double), intent(in) :: design(*), y(*), sy(*)
+      integer(c_size_t), value :: p, n
+      integer(c_int32_t), value :: scale
+      real(c_double), intent(out) :: params(*), cov(*)
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_fit_stats), intent(out) :: stats
+    end function rm_uncertain_fit_linear_model
+
+    function rm_uncertain_fit_gls(design, p, y, cov_y, n, scale, params, cov, work, work_len, stats) &
+      bind(C, name="rm_uncertain_fit_gls")
+      import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+      integer(c_int32_t) :: rm_uncertain_fit_gls
+      real(c_double), intent(in) :: design(*), y(*), cov_y(*)
+      integer(c_size_t), value :: p, n
+      integer(c_int32_t), value :: scale
+      real(c_double), intent(out) :: params(*), cov(*)
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_fit_stats), intent(out) :: stats
+    end function rm_uncertain_fit_gls
+
+    function rm_uncertain_line_predict(params, cov, x, value, std_dev) bind(C, name="rm_uncertain_line_predict")
+      import :: c_int32_t, c_double
+      integer(c_int32_t) :: rm_uncertain_line_predict
+      real(c_double), intent(in) :: params(*), cov(*)
+      real(c_double), value :: x
+      real(c_double), intent(out) :: value, std_dev
+    end function rm_uncertain_line_predict
+
+    function rm_uncertain_fit_parameters(params, cov, p, out) bind(C, name="rm_uncertain_fit_parameters")
+      import :: c_ptr, c_int32_t, c_size_t, c_double
+      integer(c_int32_t) :: rm_uncertain_fit_parameters
+      real(c_double), intent(in) :: params(*), cov(*)
+      integer(c_size_t), value :: p
+      type(c_ptr), intent(out) :: out(*)
+    end function rm_uncertain_fit_parameters
+
+    ! Text. buf holds bytes (character kind c_char); text is not NUL terminated.
+    function rm_uncertain_format(value, uncertainty, options, buf, cap, needed) &
+      bind(C, name="rm_uncertain_format")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_format_options
+      integer(c_int32_t) :: rm_uncertain_format
+      real(c_double), value :: value, uncertainty
+      type(rm_format_options), intent(in) :: options
+      type(c_ptr), value :: buf
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: needed
+    end function rm_uncertain_format
+
+    function rm_uncertain_format_f32(value, uncertainty, options, buf, cap, needed) &
+      bind(C, name="rm_uncertain_format_f32")
+      import :: c_ptr, c_int32_t, c_size_t, c_float, rm_format_options
+      integer(c_int32_t) :: rm_uncertain_format_f32
+      real(c_float), value :: value, uncertainty
+      type(rm_format_options), intent(in) :: options
+      type(c_ptr), value :: buf
+      integer(c_size_t), value :: cap
+      integer(c_size_t), intent(out) :: needed
+    end function rm_uncertain_format_f32
+
+    function rm_uncertain_parse(text, len, implied_last_digit, value, uncertainty, err_kind, err_pos) &
+      bind(C, name="rm_uncertain_parse")
+      import :: c_ptr, c_int32_t, c_size_t, c_double
+      integer(c_int32_t) :: rm_uncertain_parse
+      type(c_ptr), value :: text
+      integer(c_size_t), value :: len
+      integer(c_int32_t), value :: implied_last_digit
+      real(c_double), intent(out) :: value, uncertainty
+      integer(c_int32_t), intent(out) :: err_kind
+      integer(c_size_t), intent(out) :: err_pos
+    end function rm_uncertain_parse
+
+    ! Weighted mean and consistency.
+    function rm_uncertain_weighted_mean(values, u, n, out) bind(C, name="rm_uncertain_weighted_mean")
+      import :: c_int32_t, c_size_t, c_double, rm_combine_result
+      integer(c_int32_t) :: rm_uncertain_weighted_mean
+      real(c_double), intent(in) :: values(*), u(*)
+      integer(c_size_t), value :: n
+      type(rm_combine_result), intent(out) :: out
+    end function rm_uncertain_weighted_mean
+
+    function rm_uncertain_weighted_mean_scaled(values, u, n, out) &
+      bind(C, name="rm_uncertain_weighted_mean_scaled")
+      import :: c_int32_t, c_size_t, c_double, rm_combine_result
+      integer(c_int32_t) :: rm_uncertain_weighted_mean_scaled
+      real(c_double), intent(in) :: values(*), u(*)
+      integer(c_size_t), value :: n
+      type(rm_combine_result), intent(out) :: out
+    end function rm_uncertain_weighted_mean_scaled
+
+    function rm_uncertain_combine_work_len(n, out) bind(C, name="rm_uncertain_combine_work_len")
+      import :: c_int32_t, c_size_t
+      integer(c_int32_t) :: rm_uncertain_combine_work_len
+      integer(c_size_t), value :: n
+      integer(c_size_t), intent(out) :: out
+    end function rm_uncertain_combine_work_len
+
+    function rm_uncertain_weighted_mean_correlated(values, cov, n, work, work_len, out) &
+      bind(C, name="rm_uncertain_weighted_mean_correlated")
+      import :: c_int32_t, c_size_t, c_double, rm_combine_result
+      integer(c_int32_t) :: rm_uncertain_weighted_mean_correlated
+      real(c_double), intent(in) :: values(*), cov(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(rm_combine_result), intent(out) :: out
+    end function rm_uncertain_weighted_mean_correlated
+
+    function rm_uncertain_weights_of_mean(u, n, weights) bind(C, name="rm_uncertain_weights_of_mean")
+      import :: c_int32_t, c_size_t, c_double
+      integer(c_int32_t) :: rm_uncertain_weights_of_mean
+      real(c_double), intent(in) :: u(*)
+      integer(c_size_t), value :: n
+      real(c_double), intent(out) :: weights(*)
+    end function rm_uncertain_weights_of_mean
+
+    function rm_uncertain_agrees_within(a, u_a, b, u_b, correlation, k, agrees) &
+      bind(C, name="rm_uncertain_agrees_within")
+      import :: c_int32_t, c_double
+      integer(c_int32_t) :: rm_uncertain_agrees_within
+      real(c_double), value :: a, u_a, b, u_b, correlation, k
+      integer(c_int32_t), intent(out) :: agrees
+    end function rm_uncertain_agrees_within
+
+    function rm_uncertain_weighted_mean_of(values, n, out, stats) bind(C, name="rm_uncertain_weighted_mean_of")
+      import :: c_ptr, c_int32_t, c_size_t, rm_combine_result
+      integer(c_int32_t) :: rm_uncertain_weighted_mean_of
+      type(c_ptr), intent(in) :: values(*)
+      integer(c_size_t), value :: n
+      type(c_ptr), intent(out) :: out
+      type(c_ptr), value :: stats   ! c_null_ptr or c_loc of a rm_combine_result
+    end function rm_uncertain_weighted_mean_of
+
+    ! Line fits with scatter and upper limits.
+    function rm_uncertain_fit_line_bces(x, y, sx, sy, rho, n, line, params, cov, stats) &
+      bind(C, name="rm_uncertain_fit_line_bces")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_bces_stats
+      integer(c_int32_t) :: rm_uncertain_fit_line_bces
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      integer(c_int32_t), value :: line
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_bces_stats), intent(out) :: stats
+    end function rm_uncertain_fit_line_bces
+
+    function rm_uncertain_line_chi2(x, y, sx, sy, rho, n, params, intrinsic_sd, out) &
+      bind(C, name="rm_uncertain_line_chi2")
+      import :: c_ptr, c_int32_t, c_size_t, c_double
+      integer(c_int32_t) :: rm_uncertain_line_chi2
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*), params(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      real(c_double), value :: intrinsic_sd
+      real(c_double), intent(out) :: out
+    end function rm_uncertain_line_chi2
+
+    function rm_uncertain_line_ln_likelihood(x, y, sx, sy, rho, n, params, intrinsic_sd, out) &
+      bind(C, name="rm_uncertain_line_ln_likelihood")
+      import :: c_ptr, c_int32_t, c_size_t, c_double
+      integer(c_int32_t) :: rm_uncertain_line_ln_likelihood
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*), params(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      real(c_double), value :: intrinsic_sd
+      real(c_double), intent(out) :: out
+    end function rm_uncertain_line_ln_likelihood
+
+    function rm_uncertain_fit_line_scatter(x, y, sx, sy, rho, n, params, cov, out) &
+      bind(C, name="rm_uncertain_fit_line_scatter")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_scatter_fit
+      integer(c_int32_t) :: rm_uncertain_fit_line_scatter
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_line_scatter_fit), intent(out) :: out
+    end function rm_uncertain_fit_line_scatter
+
+    function rm_uncertain_line_scatter_at_chi2(x, y, sx, sy, rho, n, target_chi2, params, cov, out) &
+      bind(C, name="rm_uncertain_line_scatter_at_chi2")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_scatter_fit
+      integer(c_int32_t) :: rm_uncertain_line_scatter_at_chi2
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      real(c_double), value :: target_chi2
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_line_scatter_fit), intent(out) :: out
+    end function rm_uncertain_line_scatter_at_chi2
+
+    function rm_uncertain_fit_line_scatter_ml(x, y, sx, sy, rho, n, params, cov, out) &
+      bind(C, name="rm_uncertain_fit_line_scatter_ml")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_scatter_ml_fit
+      integer(c_int32_t) :: rm_uncertain_fit_line_scatter_ml
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+      type(c_ptr), value :: rho
+      integer(c_size_t), value :: n
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_line_scatter_ml_fit), intent(out) :: out
+    end function rm_uncertain_fit_line_scatter_ml
+
+    function rm_uncertain_line_bayes_work_len(n, components, out) bind(C, name="rm_uncertain_line_bayes_work_len")
+      import :: c_int32_t, c_size_t
+      integer(c_int32_t) :: rm_uncertain_line_bayes_work_len
+      integer(c_size_t), value :: n, components
+      integer(c_size_t), intent(out) :: out
+    end function rm_uncertain_line_bayes_work_len
+
+    function rm_uncertain_fit_line_bayes(x, y, sx, sy, rho, upper_limit, n, options, work, work_len, &
+      chain, chain_len, params, cov, out) bind(C, name="rm_uncertain_fit_line_bayes")
+      import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_bayes_options, rm_line_bayes_fit
+      integer(c_int32_t) :: rm_uncertain_fit_line_bayes
+      real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+      type(c_ptr), value :: rho, upper_limit
+      integer(c_size_t), value :: n
+      type(rm_line_bayes_options), intent(in) :: options
+      real(c_double), intent(inout) :: work(*)
+      integer(c_size_t), value :: work_len
+      type(c_ptr), value :: chain
+      integer(c_size_t), value :: chain_len
+      real(c_double), intent(out) :: params(*), cov(*)
+      type(rm_line_bayes_fit), intent(out) :: out
+    end function rm_uncertain_fit_line_bayes
   end interface
 
 contains
