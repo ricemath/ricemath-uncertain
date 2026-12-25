@@ -1,10 +1,6 @@
 //! Fits with uncertainties: replay of `tests/fixtures/fit.json` (made by `tools/oracle/gen_fit.py`),
 //! the line with and without uncertainty in x, Monte Carlo agreement, and invalid inputs.
 #![cfg(feature = "alloc")]
-#![expect(
-    clippy::too_many_lines,
-    reason = "long list of invalid inputs and fixture kinds"
-)]
 use ricemath_uncertain::fit::{
     FitError, fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
     fit_polynomial, line_predict, work_len_gls, work_len_normal,
