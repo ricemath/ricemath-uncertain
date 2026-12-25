@@ -1210,7 +1210,7 @@ is
             --  4. Labels.
             for I in 0 .. N - 1 loop
                declare
-                  Best : Real := -Real'Last * 2.0;
+                  Best : Real := Real'First;
                   Tot, Cum, U : Real := 0.0;
                   Pick : Natural := Kk - 1;
                   Dx   : Real;

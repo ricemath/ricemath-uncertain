@@ -11,7 +11,6 @@ procedure Scatter_Probe with SPARK_Mode => Off is
    package S is new N.Line_Scatter;
    package IO is new Ada.Text_IO.Float_IO (Long_Float);
    subtype Real_Array is N.Real_Array;
-   use type S.F.Fit_Error;
 
    function Read_Int return Integer;
    function Read_Int return Integer is
@@ -108,7 +107,8 @@ begin
          case Cmd is
             when 1 .. 4 =>
                Put_Line_Result
-                 (S.Fit_Line_Bces (X, Y, Sx, Sy, Rho, S.Bces_Line'Val (Cmd - 1)),
+                 (S.Fit_Line_Bces
+                    (X, Y, Sx, Sy, Rho, S.Bces_Line'Val (Cmd - 1)),
                   Cmd);
 
             when 5 =>
