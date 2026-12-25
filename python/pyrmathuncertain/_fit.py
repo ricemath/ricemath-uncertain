@@ -167,7 +167,7 @@ def _five(
     return (_arr(x), _arr(y), _arr(sx), _arr(sy), _arr(rho), len(x))
 
 
-def fit_line_bces(  # noqa: PLR0913 -- one argument per data column
+def fit_line_bces(  # one argument per data column
     x: Sequence[float],
     y: Sequence[float],
     sx: Sequence[float],
@@ -182,7 +182,7 @@ def fit_line_bces(  # noqa: PLR0913 -- one argument per data column
     return BcesResult(tuple(params), tuple(cov), st.mean_x, st.mean_y, st.intrinsic_variance)
 
 
-def line_chi2(  # noqa: PLR0913, PLR0917 -- one argument per data column
+def line_chi2(  # one argument per data column
     x: Sequence[float],
     y: Sequence[float],
     sx: Sequence[float],
@@ -199,7 +199,7 @@ def line_chi2(  # noqa: PLR0913, PLR0917 -- one argument per data column
     return out.value
 
 
-def line_ln_likelihood(  # noqa: PLR0913, PLR0917 -- one argument per data column
+def line_ln_likelihood(  # one argument per data column
     x: Sequence[float],
     y: Sequence[float],
     sx: Sequence[float],
@@ -216,7 +216,7 @@ def line_ln_likelihood(  # noqa: PLR0913, PLR0917 -- one argument per data colum
     return out.value
 
 
-def fit_line_scatter(  # noqa: PLR0913 -- one argument per data column
+def fit_line_scatter(  # one argument per data column
     x: Sequence[float],
     y: Sequence[float],
     sx: Sequence[float],
@@ -263,7 +263,7 @@ def line_bayes_work_len(n: int, components: int) -> int:
     return size.value
 
 
-def fit_line_bayes(  # noqa: PLR0913 -- one argument per data column
+def fit_line_bayes(  # one argument per data column
     x: Sequence[float],
     y: Sequence[float],
     sx: Sequence[float],
