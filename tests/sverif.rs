@@ -1180,9 +1180,9 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     // Finding of fix R3-1: docs/wasm.md names 15 methods and defers the other 28 to wasm/js/uncertain.d.ts.
     // The "Fits of data with uncertainties" section of docs/wasm.md names 7 of the 9 fit calls of the
     // C header. Only fitWorkLenNormal and fitWorkLenGls (work-length helpers) are not named, so 28 + 2 are missing.
-    // The 8 calls for line fits with scatter and upper limits (fitLineBces to fitLineBayes) are in the C
-    // header but not in the wasm module yet, so 30 + 8 are missing.
-    assert_eq!(missing_w.len(), 38, "docs/wasm.md misses: {missing_w:?}");
+    // Of the 8 calls for line fits with scatter and upper limits, docs/wasm.md names 6 (`lineScatterAtChi2`
+    // is the `targetChi2` option of `fitLineScatter`; `lineBayesWorkLen` is internal), so 30 + 2 are missing.
+    assert_eq!(missing_w.len(), 32, "docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry

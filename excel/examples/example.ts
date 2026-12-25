@@ -22,6 +22,14 @@ import {
   fitPolynomial,
   linePredict,
 } from "../src/fits.ts";
+import {
+  fitLineBayes,
+  fitLineBces,
+  fitLineScatter,
+  fitLineScatterMl,
+  lineChi2,
+  lineLnLikelihood,
+} from "../src/linefits.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
@@ -115,6 +123,28 @@ async function main(): Promise<void> {
         for (const value of values) value.free();
       }
     });
+    const sx0 = [[0], [0], [0], [0], [0], [0]];
+    const lx = [[0], [1], [2], [3], [4], [5]];
+    const ly = [[0.3], [1.4], [1.6], [3.5], [3.4], [5.4]];
+    const ls = [[0.1], [0.1], [0.1], [0.1], [0.1], [0.1]];
+    cell("=UNCERTAIN.FIT_LINE_BCES(x,y,sx,sy,{})", (): number[][] =>
+      fitLineBces(lx, ly, ls, ls, []),
+    );
+    cell("=UNCERTAIN.LINE_CHI2(x,y,sx,sy,{},params,0.3)", (): number =>
+      lineChi2(lx, ly, sx0, ls, [], [[0], [1]], 0.3),
+    );
+    cell("=UNCERTAIN.LINE_LN_LIKELIHOOD(x,y,sx,sy,{},params,0.3)", (): number =>
+      lineLnLikelihood(lx, ly, sx0, ls, [], [[0], [1]], 0.3),
+    );
+    cell("=UNCERTAIN.FIT_LINE_SCATTER(x,y,sx,sy,{})", (): number[][] =>
+      fitLineScatter(lx, ly, sx0, ls, []),
+    );
+    cell("=UNCERTAIN.FIT_LINE_SCATTER_ML(x,y,sx,sy,{})", (): number[][] =>
+      fitLineScatterMl(lx, ly, sx0, ls, []),
+    );
+    cell("=UNCERTAIN.FIT_LINE_BAYES(x,y,sx,sy,{},{},400,7)", (): number[][] =>
+      fitLineBayes(lx, ly, ls, ls, [], [], 400, 7),
+    );
     cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy with a 0)", (): number[][] =>
       fitLineWeighted(px, py, [[0], [0.1], [0.1], [0.1]]),
     );

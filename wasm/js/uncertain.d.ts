@@ -81,6 +81,46 @@ export interface FitResult {
   dof: number;
   scale: number;
 }
+export interface BcesResult {
+  params: number[];
+  cov: number[][];
+  meanX: number;
+  meanY: number;
+  intrinsicVariance: number;
+}
+export interface ScatterResult {
+  params: number[];
+  cov: number[][];
+  intrinsicSd: number;
+  chi2: number;
+  dof: number;
+}
+export interface ScatterMlResult {
+  params: number[];
+  cov: number[][];
+  intrinsicSd: number;
+  intrinsicVariance: number;
+  intrinsicVarianceSd: number | null;
+  lnLikelihood: number;
+}
+export interface BayesOptions {
+  rho?: number[];
+  upperLimit?: boolean[];
+  components?: number;
+  burnIn?: number;
+  samples?: number;
+  thin?: number;
+  seed?: number | bigint;
+  chain?: boolean;
+}
+export interface BayesResult {
+  params: number[];
+  cov: number[][];
+  scatterMean: number;
+  scatterSd: number;
+  samples: number;
+  chain: number[][] | null;
+}
 export interface FitOptions {
   scaleByReducedChi2?: boolean;
 }
@@ -104,6 +144,12 @@ export interface UncertainModule {
   fitPolynomial(x: number[], y: number[], sy: number[], degree: number, options?: FitOptions): FitResult;
   fitLinearModel(design: number[][], y: number[], sy: number[], options?: FitOptions): FitResult;
   fitGls(design: number[][], y: number[], covY: number[][], options?: FitOptions): FitResult;
+  fitLineBces(x: number[], y: number[], sx: number[], sy: number[], options?: { rho?: number[]; line?: 'y_on_x' | 'x_on_y' | 'bisector' | 'orthogonal' }): BcesResult;
+  lineChi2(x: number[], y: number[], sx: number[], sy: number[], params: number[], eps: number, options?: { rho?: number[] }): number;
+  lineLnLikelihood(x: number[], y: number[], sx: number[], sy: number[], params: number[], eps: number, options?: { rho?: number[] }): number;
+  fitLineScatter(x: number[], y: number[], sx: number[], sy: number[], options?: { rho?: number[]; targetChi2?: number }): ScatterResult;
+  fitLineScatterMl(x: number[], y: number[], sx: number[], sy: number[], options?: { rho?: number[] }): ScatterMlResult;
+  fitLineBayes(x: number[], y: number[], sx: number[], sy: number[], options?: BayesOptions): BayesResult;
   linePredict(params: number[], cov: number[][], x: number): { value: number; stdDev: number };
   fitParameters(params: number[], cov: number[][]): Uncertain[];
   statusName(status: number): string;

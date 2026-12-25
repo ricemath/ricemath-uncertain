@@ -147,6 +147,24 @@ type check.
 
 The JavaScript wrapper has `fitLineWeighted`, `fitLineYork`, `fitPolynomial`, `fitLinearModel`, `fitGls`, `linePredict` and `fitParameters`. A fit returns `{ params, cov, chi2, dof, scale }`. The plain call scales nothing; pass `{ scaleByReducedChi2: true }` to multiply `cov` by chi-squared per degree of freedom. Invalid input throws `FitError`; its `statusName` names the cause, for example `invalid_uncertainty` for a zero uncertainty. Each function has a section with an example in the [npm page](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md).
 
+## Line fits with intrinsic scatter and upper limits
+
+The module exports `rm_wasm_fit_line_bces`, `rm_wasm_line_chi2`, `rm_wasm_line_ln_likelihood`, `rm_wasm_fit_line_scatter`, `rm_wasm_line_scatter_at_chi2`, `rm_wasm_fit_line_scatter_ml` and `rm_wasm_fit_line_bayes` (Rust file `wasm/src/scatter.rs`). Each returns 0 or a fit status (1 to 9 as in the fit functions, 100 for a null pointer) and writes its numbers to an `out` buffer of doubles. A null `rho` or `upper` means none. `upper` holds one double per point; a value other than 0 marks an upper limit.
+
+The JavaScript wrapper has `fitLineBces`, `lineChi2`, `lineLnLikelihood`, `fitLineScatter` (with `targetChi2` for `rm_wasm_line_scatter_at_chi2`), `fitLineScatterMl` and `fitLineBayes`. Every function has a section with an example in the [npm page](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md). The plain call of `fitLineScatter` is:
+
+```js
+const r = api.fitLineScatter([0, 1, 2, 3, 4], [0, 1.5, 1.5, 3.5, 3], [0, 0, 0, 0, 0], [0.1, 0.1, 0.1, 0.1, 0.1]);
+console.log(r.params.map((p) => p.toFixed(3)).join(' '), r.intrinsicSd.toFixed(3), r.chi2.toFixed(3), r.dof);
+```
+
+```text
+0.300 0.800 0.651 3.000 3
+```
+
+The example is in the npm page too; the test of that page runs it and checks the output. Invalid input throws `FitError`; `node --test wasm/tests/line_scatter.mjs` replays the reference files and checks one invalid input for each function. The Rust functions have no callback, so no error crosses the C call.
+
+
 ## Status
 
 | Part | Content | Status |

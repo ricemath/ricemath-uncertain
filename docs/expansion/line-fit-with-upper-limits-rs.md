@@ -51,3 +51,7 @@ C library: `rm_uncertain_fit_line_bayes` and `rm_uncertain_line_bayes_work_len` 
   posterior with its own covariance; there is no first-order rule. No `docs/uncertainty-scope.md` exists.
 - More than one covariate (Inv-Wishart steps), upper limits in `x`, selection effects.
 - Language pages: nothing is re-exported at the crate root, so the page check needs no new line in other languages.
+
+## Other languages
+
+Go, WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. Ada follows in a later task (UNCERTAIN-SCATTER-FITS-ADA-PORT); until then the Ada package has none of them.
