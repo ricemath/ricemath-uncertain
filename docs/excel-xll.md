@@ -44,15 +44,60 @@ call on the same thread; the native return storage lasts until that next call.
 | `UNCERTAIN.ERF` | `a`: dimensionless affine range. Returns a dimensionless affine row. | `rm_uncertain_erf` |
 | `UNCERTAIN.ERFC` | `a`: dimensionless affine range. Returns a dimensionless affine row. | `rm_uncertain_erfc` |
 | `UNCERTAIN.GAMMA` | `a`: dimensionless affine range. Nonpositive integers are poles; large arguments can overflow. Returns a dimensionless affine row. | `rm_uncertain_gamma` |
+| `UNCERTAIN.ABS` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_abs` |
+| `UNCERTAIN.ACOS` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_acos` |
+| `UNCERTAIN.ACOSH` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_acosh` |
+| `UNCERTAIN.ASINH` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_asinh` |
+| `UNCERTAIN.ATAN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_atan` |
+| `UNCERTAIN.ATANH` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_atanh` |
+| `UNCERTAIN.CBRT` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_cbrt` |
+| `UNCERTAIN.COS` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_cos` |
+| `UNCERTAIN.COSH` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_cosh` |
+| `UNCERTAIN.EXP2` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_exp2` |
+| `UNCERTAIN.EXP_M1` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_exp_m1` |
+| `UNCERTAIN.LN_1P` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_ln_1p` |
+| `UNCERTAIN.LOG10` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_log10` |
+| `UNCERTAIN.LOG2` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_log2` |
+| `UNCERTAIN.NEG` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_neg` |
+| `UNCERTAIN.SINH` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_sinh` |
+| `UNCERTAIN.TAN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_tan` |
+| `UNCERTAIN.TANH` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_tanh` |
+| `UNCERTAIN.ATAN2` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_atan2` |
+| `UNCERTAIN.DIV` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_div` |
+| `UNCERTAIN.HYPOT` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_hypot` |
+| `UNCERTAIN.POW` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_pow` |
+| `UNCERTAIN.SUB` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_sub` |
+| `UNCERTAIN.LOG` | `a`: affine range; `b`: a number (real value, no uncertainty). Returns an affine row. | `rm_uncertain_log` |
+| `UNCERTAIN.POWF` | `a`: affine range; `b`: a number (real value, no uncertainty). Returns an affine row. | `rm_uncertain_powf` |
+| `UNCERTAIN.POWI` | `a`: affine range; `b`: a whole number that fits a 32-bit integer. Returns an affine row. | `rm_uncertain_powi` |
+| `UNCERTAIN.STD_DEV` | `a`: affine range. Returns the standard deviation as one number, in the unit of the value. | `rm_uncertain_std_dev` |
+| `UNCERTAIN.WEIGHTED_MEAN` | `a`: range of values; `b`: range of standard deviations with the same count. Returns one row of six numbers: mean, internal deviation, chi2, degrees of freedom, Birge ratio, external deviation. | `rm_uncertain_weighted_mean` |
+| `UNCERTAIN.AGREES_WITHIN` | `a`: range of four numbers `a, u_a, b, u_b`; `b`: range of two numbers `correlation, k`. Returns 1 when the values agree within k sigma, else 0. | `rm_uncertain_agrees_within` |
+| `UNCERTAIN.ASIN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_asin` |
+| `UNCERTAIN.EXP` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_exp` |
+| `UNCERTAIN.LN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_ln` |
+| `UNCERTAIN.SIN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_sin` |
+| `UNCERTAIN.SQRT` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_sqrt` |
+| `UNCERTAIN.ADD` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_add` |
+| `UNCERTAIN.MUL` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_mul` |
 
 The two-argument functions register as `QQQ$`; the one-argument functions as
 `QQ$`. The C exports are `xll_<lowercase ID>`; their second pointer is unused
 for a one-argument function. All computation goes through the C library and
 Rust core, with transcendental math through `libm`.
 
-## Not offered yet: text forms and the weighted mean
+## Not offered
 
-The XLL does not offer `format`, `parse` and the weighted mean functions of the C library. A cell function must return one value, and these functions return text, a pair or a table; the layout of the cells is not decided. A later task adds them.
+These functions of the C library are not in the XLL. Each has a reason.
+
+- The line and model fits (`fit_line_weighted`, `fit_line_york`, `fit_line_bces`, `fit_line_scatter`, `fit_line_scatter_ml`, `fit_line_bayes`, `fit_polynomial`, `fit_linear_model`, `fit_gls`, `line_scatter_at_chi2`) and the line tools (`line_chi2`, `line_ln_likelihood`, `line_predict`): each takes four to fourteen arguments (arrays, options and work memory). Every UDF of this add-in has two range arguments, and the cell layout for the fit results is not decided.
+- `weighted_mean_scaled`, `weighted_mean_correlated`, `weighted_mean_of` and `weights_of_mean`: they need a covariance matrix or a settings argument as a third argument. `WEIGHTED_MEAN` is offered.
+- `format`, `format_f32` and `parse`: they work with text in a caller buffer. Excel formats and reads numbers itself.
+- `new`, `exact`, `clone`, `free`, `nominal`, `variance`, `derivative`, `fit_parameters`: handles do not exist in a cell. An affine range holds the value.
+- `monte_carlo`: it takes a callback, and a cell function cannot pass one.
+- `version`, `status_name`, `combine_work_len`, `fit_work_len_gls`, `fit_work_len_normal`, `line_bayes_work_len`: they manage buffers and text for a C caller.
+
+The uncertain forms with the ending `_U` do not exist in the C header, so the XLL has none.
 
 ## Errors
 
