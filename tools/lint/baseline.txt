@@ -8,6 +8,7 @@ src/combine.rs 2
 src/fit.rs 1
 tests/fit.rs 1
 capi/tests/fit.rs 2
+capi/tests/line_scatter.rs 2
 src/line_scatter.rs 4
 tests/line_scatter.rs 2
 src/line_bayes.rs 7

@@ -13,6 +13,7 @@ use ricemath_uncertain::fit::{self, FitError, FitStats};
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
+use ricemath_uncertain::{line_bayes, line_scatter};
 use std::panic::catch_unwind;
 
 /// Opaque C handle owning a value and its correlation information.
@@ -676,6 +677,446 @@ pub unsafe extern "C" fn rm_uncertain_fit_line_york(
     });
     // SAFETY: outputs are non-null and sized by the contract.
     unsafe { fit_emit(outcome, params, cov, stats) }
+}
+
+/// Result of `rm_uncertain_fit_line_bces`: the means and the intrinsic variance.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainBcesStats {
+    /// Mean of `x`.
+    pub mean_x: f64,
+    /// Mean of `y`.
+    pub mean_y: f64,
+    /// Intrinsic variance in `y` squared; it can be negative.
+    pub intrinsic_variance: f64,
+}
+
+/// Result of the scatter fits with a chi squared target.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainLineScatterFit {
+    /// Standard deviation of the intrinsic scatter.
+    pub intrinsic_sd: f64,
+    /// Chi squared at this scatter.
+    pub chi2: f64,
+    /// Points minus 2.
+    pub dof: usize,
+}
+
+/// Result of `rm_uncertain_fit_line_scatter_ml`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainLineScatterMlFit {
+    /// Standard deviation of the intrinsic scatter.
+    pub intrinsic_sd: f64,
+    /// Variance of the intrinsic scatter.
+    pub intrinsic_variance: f64,
+    /// Standard deviation of the variance; NaN when Rust gives `None`.
+    pub intrinsic_variance_sd: f64,
+    /// Natural logarithm of the likelihood at the maximum.
+    pub ln_likelihood: f64,
+}
+
+/// Options of `rm_uncertain_fit_line_bayes` (same fields as the Rust struct).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUncertainLineBayesOptions {
+    /// Number of mixture components.
+    pub components: usize,
+    /// Sweeps dropped first.
+    pub burn_in: usize,
+    /// Sweeps kept.
+    pub samples: usize,
+    /// Keep every `thin`-th sweep.
+    pub thin: usize,
+    /// Seed of the generator.
+    pub seed: u64,
+}
+
+/// Result of `rm_uncertain_fit_line_bayes`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainLineBayesFit {
+    /// Posterior mean of the scatter standard deviation.
+    pub scatter_mean: f64,
+    /// Posterior standard deviation of the scatter standard deviation.
+    pub scatter_sd: f64,
+    /// Kept sweeps.
+    pub samples: usize,
+}
+
+// Reads the five data arrays; `rho` may be null.
+macro_rules! scatter_data {
+    ($x:expr, $y:expr, $sx:expr, $sy:expr, $rho:expr, $n:expr) => {
+        (
+            fit_read!($x, $n),
+            fit_read!($y, $n),
+            fit_read!($sx, $n),
+            fit_read!($sy, $n),
+            if $rho.is_null() {
+                None
+            } else {
+                Some(fit_read!($rho, $n))
+            },
+        )
+    };
+}
+
+type ScatterFit<T> = Result<(T, [f64; 2], [f64; 4]), FitError>;
+
+// Writes the two fit outputs and the result struct after success only.
+unsafe fn scatter_emit<T: Copy>(
+    outcome: Result<ScatterFit<T>, i32>,
+    params: *mut f64,
+    cov: *mut f64,
+    out: *mut T,
+) -> i32 {
+    match outcome {
+        Ok(Ok((r, p, c))) => {
+            // SAFETY: the callers checked that params is non-null and holds 2 doubles.
+            unsafe { core::ptr::copy_nonoverlapping(p.as_ptr(), params, 2) };
+            // SAFETY: the callers checked that cov is non-null and holds 4 doubles.
+            unsafe { core::ptr::copy_nonoverlapping(c.as_ptr(), cov, 4) };
+            // SAFETY: the callers checked that out is non-null and writable.
+            unsafe { out.write(r) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => fit_status(error),
+        Err(code) => code,
+    }
+}
+
+/// BCES line fit. `line`: 0 Y on X, 1 X on Y, 2 bisector, 3 orthogonal (else status 2).
+/// `rho` may be null. `params` has 2, `cov` 4 doubles. Errors leave outputs unchanged.
+/// # Safety
+/// Inputs readable for `n` doubles (`rho` null or `n`); outputs writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_line_bces(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    line: i32,
+    params: *mut f64,
+    cov: *mut f64,
+    stats: *mut RmUncertainBcesStats,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    if params.is_null() || cov.is_null() || stats.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let line = match line {
+        0 => line_scatter::BcesLine::YOnX,
+        1 => line_scatter::BcesLine::XOnY,
+        2 => line_scatter::BcesLine::Bisector,
+        3 => line_scatter::BcesLine::Orthogonal,
+        _ => return RM_UNCERTAIN_DIMENSION_MISMATCH,
+    };
+    let outcome = guarded(|| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        line_scatter::fit_line_bces(x, y, sx, sy, rho, line, &mut p, &mut c).map(|s| {
+            (
+                RmUncertainBcesStats {
+                    mean_x: s.mean_x,
+                    mean_y: s.mean_y,
+                    intrinsic_variance: s.intrinsic_variance,
+                },
+                p,
+                c,
+            )
+        })
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { scatter_emit(outcome, params, cov, stats) }
+}
+
+/// Chi squared of the line `params` (2 doubles) with intrinsic scatter `intrinsic_sd`.
+/// # Safety
+/// Inputs readable for `n` doubles (`rho` null or `n`); `params` readable for 2; `out` writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_line_chi2(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    params: *const f64,
+    intrinsic_sd: f64,
+    out: *mut f64,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    let params = fit_read!(params, 2);
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let &[slope, intercept] = params else {
+        return RM_UNCERTAIN_NULL_POINTER;
+    };
+    let line = [slope, intercept];
+    match guarded(|| line_scatter::line_chi2(x, y, sx, sy, rho, &line, intrinsic_sd)) {
+        Ok(Ok(v)) => {
+            // SAFETY: out is non-null and writable.
+            unsafe { out.write(v) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => fit_status(error),
+        Err(code) => code,
+    }
+}
+
+/// Natural logarithm of the likelihood of the line `params` with scatter `intrinsic_sd`.
+/// # Safety
+/// As `rm_uncertain_line_chi2`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_line_ln_likelihood(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    params: *const f64,
+    intrinsic_sd: f64,
+    out: *mut f64,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    let params = fit_read!(params, 2);
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let &[slope, intercept] = params else {
+        return RM_UNCERTAIN_NULL_POINTER;
+    };
+    let line = [slope, intercept];
+    match guarded(|| line_scatter::line_ln_likelihood(x, y, sx, sy, rho, &line, intrinsic_sd)) {
+        Ok(Ok(v)) => {
+            // SAFETY: out is non-null and writable.
+            unsafe { out.write(v) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => fit_status(error),
+        Err(code) => code,
+    }
+}
+
+/// Line fit with the intrinsic scatter set so that chi squared per degree of freedom is 1.
+/// # Safety
+/// Inputs readable for `n` doubles (`rho` null or `n`); outputs writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_line_scatter(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    params: *mut f64,
+    cov: *mut f64,
+    out: *mut RmUncertainLineScatterFit,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    if params.is_null() || cov.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        line_scatter::fit_line_scatter(x, y, sx, sy, rho, &mut p, &mut c).map(|s| {
+            (
+                RmUncertainLineScatterFit {
+                    intrinsic_sd: s.intrinsic_sd,
+                    chi2: s.chi2,
+                    dof: s.dof,
+                },
+                p,
+                c,
+            )
+        })
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { scatter_emit(outcome, params, cov, out) }
+}
+
+/// Line fit with the intrinsic scatter set so that chi squared equals `target_chi2`.
+/// # Safety
+/// As `rm_uncertain_fit_line_scatter`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_line_scatter_at_chi2(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    target_chi2: f64,
+    params: *mut f64,
+    cov: *mut f64,
+    out: *mut RmUncertainLineScatterFit,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    if params.is_null() || cov.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        line_scatter::line_scatter_at_chi2(x, y, sx, sy, rho, target_chi2, &mut p, &mut c).map(
+            |s| {
+                (
+                    RmUncertainLineScatterFit {
+                        intrinsic_sd: s.intrinsic_sd,
+                        chi2: s.chi2,
+                        dof: s.dof,
+                    },
+                    p,
+                    c,
+                )
+            },
+        )
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { scatter_emit(outcome, params, cov, out) }
+}
+
+/// Maximum-likelihood line fit with intrinsic scatter.
+/// # Safety
+/// As `rm_uncertain_fit_line_scatter`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_line_scatter_ml(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    n: usize,
+    params: *mut f64,
+    cov: *mut f64,
+    out: *mut RmUncertainLineScatterMlFit,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    if params.is_null() || cov.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        line_scatter::fit_line_scatter_ml(x, y, sx, sy, rho, &mut p, &mut c).map(|s| {
+            (
+                RmUncertainLineScatterMlFit {
+                    intrinsic_sd: s.intrinsic_sd,
+                    intrinsic_variance: s.intrinsic_variance,
+                    intrinsic_variance_sd: s.intrinsic_variance_sd.unwrap_or(f64::NAN),
+                    ln_likelihood: s.ln_likelihood,
+                },
+                p,
+                c,
+            )
+        })
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { scatter_emit(outcome, params, cov, out) }
+}
+
+/// Work length in doubles of `rm_uncertain_fit_line_bayes` for `n` points and `components`.
+/// # Safety
+/// `out` must be null or aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_line_bayes_work_len(
+    n: usize,
+    components: usize,
+    out: *mut usize,
+) -> i32 {
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let len = n
+        .checked_mul(4)
+        .and_then(|a| a.checked_add(components.checked_mul(7)?))
+        .filter(|&l| l <= MAX_ELEMENTS);
+    let Some(len) = len else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: out is non-null, aligned and writable.
+    unsafe { out.write(len) };
+    RM_UNCERTAIN_OK
+}
+
+/// Bayesian line fit with errors in both variables and upper limits. `rho` and `upper_limit`
+/// (one byte per point, nonzero is an upper limit) may be null. `work` has `work_len` doubles
+/// (at least `rm_uncertain_line_bayes_work_len`); `chain` may be null, else `chain_len`
+/// doubles (at least 3 * samples). `params` has 2, `cov` 4 doubles.
+/// # Safety
+/// Inputs readable for `n` elements; outputs and buffers writable for their sizes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_fit_line_bayes(
+    x: *const f64,
+    y: *const f64,
+    sx: *const f64,
+    sy: *const f64,
+    rho: *const f64,
+    upper_limit: *const u8,
+    n: usize,
+    options: *const RmUncertainLineBayesOptions,
+    work: *mut f64,
+    work_len: usize,
+    chain: *mut f64,
+    chain_len: usize,
+    params: *mut f64,
+    cov: *mut f64,
+    out: *mut RmUncertainLineBayesFit,
+) -> i32 {
+    let (x, y, sx, sy, rho) = scatter_data!(x, y, sx, sy, rho, n);
+    if options.is_null() || params.is_null() || cov.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let work = fit_write!(work, work_len);
+    let chain = if chain.is_null() {
+        None
+    } else {
+        Some(fit_write!(chain, chain_len))
+    };
+    let limits: Option<Vec<bool>> = if upper_limit.is_null() {
+        None
+    } else if n > MAX_ELEMENTS {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    } else {
+        // SAFETY: non-null; the caller guarantees `n` readable bytes.
+        let bytes = unsafe { core::slice::from_raw_parts(upper_limit, n) };
+        Some(bytes.iter().map(|&b| b != 0).collect())
+    };
+    // SAFETY: options is non-null; the caller guarantees an aligned readable struct.
+    let o = unsafe { *options };
+    let options = line_bayes::LineBayesOptions {
+        components: o.components,
+        burn_in: o.burn_in,
+        samples: o.samples,
+        thin: o.thin,
+        seed: o.seed,
+    };
+    let outcome = guarded(|| {
+        let data = line_bayes::LineBayesData {
+            x,
+            y,
+            sx,
+            sy,
+            rho,
+            upper_limit: limits.as_deref(),
+        };
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        line_bayes::fit_line_bayes(&data, &options, work, chain, &mut p, &mut c).map(|s| {
+            (
+                RmUncertainLineBayesFit {
+                    scatter_mean: s.scatter_mean,
+                    scatter_sd: s.scatter_sd,
+                    samples: s.samples,
+                },
+                p,
+                c,
+            )
+        })
+    });
+    // SAFETY: outputs are non-null and sized by the contract.
+    unsafe { scatter_emit(outcome, params, cov, out) }
 }
 
 /// Polynomial fit of `degree`: `params` has `degree + 1`, `cov` has `(degree + 1)^2` doubles,

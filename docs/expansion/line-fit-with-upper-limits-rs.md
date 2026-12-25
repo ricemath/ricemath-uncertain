@@ -41,6 +41,10 @@ from the model (no source). The rate of `w^2` follows the task text (`b` is a ra
 - exact data (n = 24): closed-form posterior of the slope variance and of `sigma^2` (exact fractions); the mean of 4 seeds agrees within 5 % of the posterior sd (slope), 10 % (slope variance) and 4 % (`sigma^2`);
 - `sx = 0` with two upper limits: a grid integration of the likelihood; the mean of 3 seeds agrees within 10 % of the posterior sd for `alpha` and `beta` (15 % for `sigma`), and the sds within 10 % (15 %).
 
+## Languages
+
+C library: `rm_uncertain_fit_line_bayes` and `rm_uncertain_line_bayes_work_len` (the callback-free options struct `rm_uncertain_line_bayes_options`; `upper_limit` is one byte per point). C# (`FitLineBayes`), Java (`fitLineBayes`) and Python ctypes (`fit_line_bayes`) have them, tested against the first 50 sweeps of `tests/fixtures/line_bayes.json`. Not offered in the pyo3 package, Perl, R, MATLAB and Octave, Fortran, COBOL and the Excel XLL, for the same reason as in `line-fits-with-scatter-rs.md`.
+
 ## Left out
 
 - Versions with uncertainties (`_u`, `_propagate`) and `_f32`: the function takes a whole data set and gives a

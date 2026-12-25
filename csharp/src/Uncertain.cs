@@ -329,6 +329,237 @@ public sealed unsafe class Uncertain : IDisposable
         return MakeFit(r, c, s);
     }
 
+    private static void FiveLengths(string function, int n, int sx, int sy, int rho, int yn)
+    {
+        SameLength(function, n, yn, sx, sy);
+        if (rho != 0)
+        {
+            SameLength(function, n, rho);
+        }
+    }
+
+    /// <summary>Fits a line by the BCES method (Akritas and Bershady 1996) with errors in both variables.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x; zero or above.</param>
+    /// <param name="sy">The standard deviations of y; zero or above.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <param name="line">Which line to fit; Y on x by default.</param>
+    /// <returns>The parameters [a, b], their covariance, the means and the intrinsic variance.</returns>
+    public static BcesResult FitLineBces(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default, BcesLine line = BcesLine.YOnX)
+    {
+        FiveLengths("rm_uncertain_fit_line_bces", x.Length, sx.Length, sy.Length, rho.Length, y.Length);
+        double[] p = new double[2];
+        double[] c = new double[4];
+        BcesNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* psx = sx)
+        fixed (double* psy = sy)
+        fixed (double* pr = rho)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        {
+            Check(Native.rm_uncertain_fit_line_bces(px, py, psx, psy, rho.Length == 0 ? null : pr, (nuint)x.Length, (int)line, pp, pc, out s), "rm_uncertain_fit_line_bces");
+        }
+
+        return new BcesResult(p, c, s.MeanX, s.MeanY, s.IntrinsicVariance);
+    }
+
+    private static double LineValue(bool likelihood, ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho, ReadOnlySpan<double> parameters, double intrinsicSd)
+    {
+        string name = likelihood ? "rm_uncertain_line_ln_likelihood" : "rm_uncertain_line_chi2";
+        FiveLengths(name, x.Length, sx.Length, sy.Length, rho.Length, y.Length);
+        if (parameters.Length != 2)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, name, "dimension_mismatch");
+        }
+
+        double o;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* psx = sx)
+        fixed (double* psy = sy)
+        fixed (double* pr = rho)
+        fixed (double* pp = parameters)
+        {
+            double* r = rho.Length == 0 ? null : pr;
+            int st = likelihood
+                ? Native.rm_uncertain_line_ln_likelihood(px, py, psx, psy, r, (nuint)x.Length, pp, intrinsicSd, out o)
+                : Native.rm_uncertain_line_chi2(px, py, psx, psy, r, (nuint)x.Length, pp, intrinsicSd, out o);
+            Check(st, name);
+        }
+
+        return o;
+    }
+
+    /// <summary>Gives chi squared of the line y = a + b x with an intrinsic scatter added to the errors of y.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y.</param>
+    /// <param name="parameters">The parameters [a, b].</param>
+    /// <param name="intrinsicSd">The intrinsic scatter in y; zero or above.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <returns>Chi squared.</returns>
+    public static double LineChi2(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> parameters, double intrinsicSd, ReadOnlySpan<double> rho = default) =>
+        LineValue(false, x, y, sx, sy, rho, parameters, intrinsicSd);
+
+    /// <summary>Gives the log likelihood of the line y = a + b x with an intrinsic scatter.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y.</param>
+    /// <param name="parameters">The parameters [a, b].</param>
+    /// <param name="intrinsicSd">The intrinsic scatter in y; zero or above.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <returns>The log likelihood.</returns>
+    public static double LineLnLikelihood(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> parameters, double intrinsicSd, ReadOnlySpan<double> rho = default) =>
+        LineValue(true, x, y, sx, sy, rho, parameters, intrinsicSd);
+
+    /// <summary>Fits a line and finds the intrinsic scatter that makes chi squared per degree of freedom 1.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <returns>The parameters, their covariance, the scatter, chi squared and the degrees of freedom.</returns>
+    public static ScatterResult FitLineScatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default) =>
+        ScatterCore(x, y, sx, sy, rho, null);
+
+    /// <summary>Fits a line and finds the intrinsic scatter that gives a chosen chi squared.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y.</param>
+    /// <param name="targetChi2">The chi squared to reach.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <returns>The parameters, their covariance, the scatter, chi squared and the degrees of freedom.</returns>
+    public static ScatterResult LineScatterAtChi2(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, double targetChi2, ReadOnlySpan<double> rho = default) =>
+        ScatterCore(x, y, sx, sy, rho, targetChi2);
+
+    private static ScatterResult ScatterCore(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho, double? targetChi2)
+    {
+        const string name = "rm_uncertain_fit_line_scatter";
+        FiveLengths(name, x.Length, sx.Length, sy.Length, rho.Length, y.Length);
+        double[] p = new double[2];
+        double[] c = new double[4];
+        ScatterNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* psx = sx)
+        fixed (double* psy = sy)
+        fixed (double* pr = rho)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        {
+            double* r = rho.Length == 0 ? null : pr;
+            int st = targetChi2 is double t
+                ? Native.rm_uncertain_line_scatter_at_chi2(px, py, psx, psy, r, (nuint)x.Length, t, pp, pc, out s)
+                : Native.rm_uncertain_fit_line_scatter(px, py, psx, psy, r, (nuint)x.Length, pp, pc, out s);
+            Check(st, name);
+        }
+
+        return new ScatterResult(p, c, s.IntrinsicSd, s.Chi2, (long)s.Dof);
+    }
+
+    /// <summary>Fits a line with an intrinsic scatter by maximum likelihood.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <returns>The parameters, their covariance, the scatter and the log likelihood.</returns>
+    public static ScatterMlResult FitLineScatterMl(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default)
+    {
+        const string name = "rm_uncertain_fit_line_scatter_ml";
+        FiveLengths(name, x.Length, sx.Length, sy.Length, rho.Length, y.Length);
+        double[] p = new double[2];
+        double[] c = new double[4];
+        ScatterMlNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* psx = sx)
+        fixed (double* psy = sy)
+        fixed (double* pr = rho)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        {
+            Check(Native.rm_uncertain_fit_line_scatter_ml(px, py, psx, psy, rho.Length == 0 ? null : pr, (nuint)x.Length, pp, pc, out s), name);
+        }
+
+        return new ScatterMlResult(p, c, s.IntrinsicSd, s.IntrinsicVariance, s.IntrinsicVarianceSd, s.LnLikelihood);
+    }
+
+    /// <summary>Gives the work length, in numbers, of the Bayesian line fit.</summary>
+    /// <param name="n">The number of points.</param>
+    /// <param name="components">The number of mixture components.</param>
+    /// <returns>4 n + 7 components.</returns>
+    public static long LineBayesWorkLen(int n, int components)
+    {
+        Check(Native.rm_uncertain_line_bayes_work_len((nuint)n, (nuint)components, out nuint o), "rm_uncertain_line_bayes_work_len");
+        return (long)o;
+    }
+
+    /// <summary>Fits a line by a Bayesian sampler (Kelly 2007) with errors in both variables and upper limits in y.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y; above zero for an upper limit.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <param name="upperLimit">True for a point whose y is an upper limit; empty for none.</param>
+    /// <param name="options">The options; null for the defaults.</param>
+    /// <param name="keepChain">True to return the kept draws.</param>
+    /// <returns>The posterior means and covariance of [a, b] and the scatter.</returns>
+    public static BayesResult FitLineBayes(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default, ReadOnlySpan<bool> upperLimit = default, BayesOptions? options = null, bool keepChain = false)
+    {
+        const string name = "rm_uncertain_fit_line_bayes";
+        FiveLengths(name, x.Length, sx.Length, sy.Length, rho.Length, y.Length);
+        if (upperLimit.Length != 0)
+        {
+            SameLength(name, x.Length, upperLimit.Length);
+        }
+
+        BayesOptions o = options ?? new BayesOptions();
+        if (o.Components < 0 || o.BurnIn < 0 || o.Samples < 0 || o.Thin < 0)
+        {
+            throw new UncertainException(ErrorKind.DimensionMismatch, name, "dimension_mismatch");
+        }
+
+        var native = new BayesOptionsNative { Components = (nuint)o.Components, BurnIn = (nuint)o.BurnIn, Samples = (nuint)o.Samples, Thin = (nuint)o.Thin, Seed = o.Seed };
+        double[] work = new double[4 * x.Length + 7 * o.Components];
+        double[]? chain = keepChain ? new double[3 * o.Samples] : null;
+        byte[] flags = new byte[upperLimit.Length];
+        for (int i = 0; i < flags.Length; i++)
+        {
+            flags[i] = upperLimit[i] ? (byte)1 : (byte)0;
+        }
+
+        double[] p = new double[2];
+        double[] c = new double[4];
+        BayesNative s;
+        fixed (double* px = x)
+        fixed (double* py = y)
+        fixed (double* psx = sx)
+        fixed (double* psy = sy)
+        fixed (double* pr = rho)
+        fixed (byte* pu = flags)
+        fixed (double* pw = work)
+        fixed (double* pch = chain)
+        fixed (double* pp = p)
+        fixed (double* pc = c)
+        {
+            Check(Native.rm_uncertain_fit_line_bayes(px, py, psx, psy, rho.Length == 0 ? null : pr, flags.Length == 0 ? null : pu, (nuint)x.Length, &native, pw, (nuint)work.Length, chain is null ? null : pch, (nuint)(chain?.Length ?? 0), pp, pc, out s), name);
+        }
+
+        if (chain is not null && (long)s.Samples < o.Samples)
+        {
+            Array.Resize(ref chain, 3 * (int)s.Samples);
+        }
+
+        return new BayesResult(p, c, s.ScatterMean, s.ScatterSd, (long)s.Samples, chain);
+    }
+
     /// <summary>Predicts the value of a fitted line and its standard deviation at a new x.</summary>
     /// <param name="parameters">The parameters [a, b] of a line fit.</param>
     /// <param name="cov">The row-major 2 by 2 covariance of the parameters.</param>
