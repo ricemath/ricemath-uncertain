@@ -110,7 +110,7 @@ impl<T: Float> RatioInterval<T> {
 }
 
 fn finite<T: Float>(x: T) -> bool {
-    x - x == k(0.0)
+    x * k(0.0) == k(0.0)
 }
 
 fn pair<T: Float>(x: T, y: T) -> (T, T) {

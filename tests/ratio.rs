@@ -213,7 +213,7 @@ fn given_invalid_inputs_when_calculated_then_the_matching_error() {
         Err(RatioError::ZeroDenominator)
     );
     assert!(e(1.0, 1.0, 0.0, 1.0, 0.0, 2.0).is_ok());
-    assert!(!RatioError::NonFinite.to_string().is_empty());
+    assert_ne!(RatioError::NonFinite.to_string(), "");
 }
 
 #[test]
@@ -225,7 +225,8 @@ fn given_a_simulation_with_a_seeded_generator_when_b_is_60_percent_uncertain_the
         s ^= s >> 12;
         s ^= s << 25;
         s ^= s >> 27;
-        ((s.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11) as f64 + 0.5) / 9_007_199_254_740_992.0
+        (f64::from(u32::try_from(s.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32).unwrap()) + 0.5)
+            / 4_294_967_296.0
     };
     let mut normal = || (-2.0 * uni().ln()).sqrt() * (2.0 * core::f64::consts::PI * uni()).cos();
     let (ta, tb, ua, ub) = (10.0, 4.0, 1.0, 2.4);
