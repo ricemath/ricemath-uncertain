@@ -206,7 +206,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many
 
-Not in this language: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls, line_predict, fit_parameters, work_len_normal, work_len_gls, fit_line_bces, line_chi2, line_ln_likelihood, line_scatter_at_chi2, fit_line_scatter, fit_line_scatter_ml, fit_line_bayes, line_bayes_work_len
+Not in this language: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls, line_predict, fit_parameters, work_len_normal, work_len_gls, fit_line_bces, line_chi2, line_ln_likelihood, line_scatter_at_chi2, fit_line_scatter, fit_line_scatter_ml, fit_line_bayes, line_bayes_work_len, ratio_interval, ratio_interval_of
 
 Not in this language: write_uncertain, write_uncertain_f32, format_uncertain, format_uncertain_f32, parse_uncertain
 
