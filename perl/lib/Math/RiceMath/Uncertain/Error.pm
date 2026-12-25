@@ -10,6 +10,17 @@ my %messages = (
     NotSymmetric            => 'covariance matrix is not symmetric',
     NotPositiveSemidefinite => 'covariance matrix is not positive semidefinite',
     VarIdExhausted          => 'independent input identities exhausted',
+    FitTooFewPoints         => 'fewer points than parameters',
+    FitNonFinite            => 'a value is not finite',
+    FitInvalidUncertainty   => 'invalid standard deviation or correlation',
+    FitSingular             => 'the normal equations are singular',
+    FitNotPositiveDefinite  => 'the data covariance is not positive definite',
+    FitNoDegreesOfFreedom   => 'no degrees of freedom to scale by',
+    FitNoConvergence        => 'the iteration did not converge',
+    CombineEmpty            => 'no values to combine',
+    CombineNonFinite        => 'a value is not finite',
+    CombineInvalidUncertainty => 'invalid uncertainty, correlation or limit',
+    CombineNotPositiveDefinite => 'the covariance matrix is not positive definite',
 );
 
 sub new {
