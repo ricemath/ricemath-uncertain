@@ -16,11 +16,49 @@ class FitStats(c.Structure):
     _fields_ = [("chi2", c.c_double), ("dof", c.c_size_t), ("scale", c.c_double)]
 
 
+class FormatOptions(c.Structure):
+    """Text options in header field order."""
+
+    _fields_ = [(n, c.c_int32) for n in ("digits", "style", "exponent", "always_sign")]
+
+
+class CombineStats(c.Structure):
+    """Weighted mean statistics in header field order."""
+
+    _fields_ = [
+        ("mean", c.c_double),
+        ("u_internal", c.c_double),
+        ("chi2", c.c_double),
+        ("dof", c.c_size_t),
+        ("birge_ratio", c.c_double),
+        ("u_external", c.c_double),
+    ]
+
+
 class MonteCarloResult(c.Structure):
     """Monte Carlo output in header field order."""
 
     _fields_ = [(name, c.c_double) for name in ("mean", "std_dev", "low", "high")] + [
         ("samples", c.c_size_t)
+    ]
+
+
+def _text_groups(
+    handle: type[c.c_void_p], double: type[c.c_double], size: type[c.c_size_t]
+) -> list[tuple[str, list[object]]]:
+    """Prototypes of the text and weighted mean functions."""
+    doubles, i32, stats = c.POINTER(double), c.c_int32, c.POINTER(CombineStats)
+    options, text, sizes = c.POINTER(FormatOptions), c.POINTER(c.c_uint8), c.POINTER(size)
+    return [
+        ("format", [double, double, options, text, size, sizes]),
+        ("format_f32", [c.c_float, c.c_float, options, text, size, sizes]),
+        ("parse", [c.c_char_p, size, i32, doubles, doubles, c.POINTER(i32), sizes]),
+        ("weighted_mean weighted_mean_scaled", [doubles, doubles, size, stats]),
+        ("combine_work_len", [size, sizes]),
+        ("weighted_mean_correlated", [doubles, doubles, size, doubles, size, stats]),
+        ("weights_of_mean", [doubles, size, doubles]),
+        ("agrees_within", [double, double, double, double, double, double, c.POINTER(i32)]),
+        ("weighted_mean_of", [c.POINTER(handle), size, c.POINTER(handle), stats]),
     ]
 
 
@@ -127,6 +165,7 @@ def load() -> c.CDLL:
         ),
         ("line_predict", [doubles, doubles, double, doubles, doubles]),
         ("fit_parameters", [doubles, doubles, size, handles]),
+        *_text_groups(handle, double, size),
     ]
     for names, arguments in groups:
         for name in names.split():

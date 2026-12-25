@@ -93,7 +93,7 @@ def _result(stats: CombineStats) -> CombineResult:
 
 def _mean(call: object, values: Sequence[float], u: Sequence[float]) -> CombineResult:
     if len(values) != len(u):
-        raise UncertainError(2)
+        raise DimensionMismatchError(2)
     out = CombineStats()
     check(call(_arr(values), _arr(u), len(values), c.byref(out)))  # type: ignore[operator]
     return _result(out)
@@ -113,7 +113,7 @@ def weighted_mean_correlated(values: Sequence[float], cov: Sequence[float]) -> C
     """Mean of values with a row-major n by n covariance table."""
     n = len(values)
     if len(cov) != n * n:
-        raise UncertainError(2)
+        raise DimensionMismatchError(2)
     size = c.c_size_t()
     check(lib.rm_uncertain_combine_work_len(n, c.byref(size)))
     work, out = (c.c_double * max(size.value, 1))(), CombineStats()
