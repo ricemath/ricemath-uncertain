@@ -30,6 +30,88 @@ fn rel(got: &[f64], want: &[f64]) -> f64 {
         .fold(0.0_f64, |m, (g, w)| m.max((g - w).abs() / scale))
 }
 
+type Ptrs = (
+    *mut f64,
+    *mut f64,
+    *mut f64,
+    usize,
+    *mut RmUncertainFitStats,
+);
+
+fn call_kind(
+    case: &Value,
+    x: &[f64],
+    y: &[f64],
+    (n, p): (usize, usize),
+    ptrs: Ptrs,
+) -> Outcome<i32> {
+    let (pp, cp, wp, wl, sp) = ptrs;
+    Ok(match case["kind"].as_str().ok_or("kind")? {
+        "weighted_line" => c!(rm_uncertain_fit_line_weighted(
+            x.as_ptr(),
+            y.as_ptr(),
+            nums(case, "sy")?.as_ptr(),
+            n,
+            0,
+            pp,
+            cp,
+            sp,
+        )),
+        "york" => c!(rm_uncertain_fit_line_york(
+            x.as_ptr(),
+            y.as_ptr(),
+            nums(case, "sx")?.as_ptr(),
+            nums(case, "sy")?.as_ptr(),
+            nums(case, "rho")?.as_ptr(),
+            n,
+            0,
+            pp,
+            cp,
+            sp,
+        )),
+        "polynomial" => c!(rm_uncertain_fit_polynomial(
+            x.as_ptr(),
+            y.as_ptr(),
+            nums(case, "sy")?.as_ptr(),
+            n,
+            p - 1,
+            0,
+            pp,
+            cp,
+            wp,
+            wl,
+            sp,
+        )),
+        "linear_model" => c!(rm_uncertain_fit_linear_model(
+            nums(case, "design")?.as_ptr(),
+            p,
+            y.as_ptr(),
+            nums(case, "sy")?.as_ptr(),
+            n,
+            0,
+            pp,
+            cp,
+            wp,
+            wl,
+            sp,
+        )),
+        "gls" => c!(rm_uncertain_fit_gls(
+            nums(case, "design")?.as_ptr(),
+            p,
+            y.as_ptr(),
+            nums(case, "covy")?.as_ptr(),
+            n,
+            0,
+            pp,
+            cp,
+            wp,
+            wl,
+            sp,
+        )),
+        other => return Err(other.to_owned().into()),
+    })
+}
+
 #[test]
 fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
     let path = format!("{}/../tests/fixtures/fit.json", env!("CARGO_MANIFEST_DIR"));
@@ -62,72 +144,7 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
             &raw mut stats,
         );
         // SAFETY: every array has the length that the function documents.
-        let code = {
-            match case["kind"].as_str().ok_or("kind")? {
-                "weighted_line" => c!(rm_uncertain_fit_line_weighted(
-                    x.as_ptr(),
-                    y.as_ptr(),
-                    nums(case, "sy")?.as_ptr(),
-                    n,
-                    0,
-                    pp,
-                    cp,
-                    sp,
-                )),
-                "york" => c!(rm_uncertain_fit_line_york(
-                    x.as_ptr(),
-                    y.as_ptr(),
-                    nums(case, "sx")?.as_ptr(),
-                    nums(case, "sy")?.as_ptr(),
-                    nums(case, "rho")?.as_ptr(),
-                    n,
-                    0,
-                    pp,
-                    cp,
-                    sp,
-                )),
-                "polynomial" => c!(rm_uncertain_fit_polynomial(
-                    x.as_ptr(),
-                    y.as_ptr(),
-                    nums(case, "sy")?.as_ptr(),
-                    n,
-                    p - 1,
-                    0,
-                    pp,
-                    cp,
-                    wp,
-                    wl,
-                    sp,
-                )),
-                "linear_model" => c!(rm_uncertain_fit_linear_model(
-                    nums(case, "design")?.as_ptr(),
-                    p,
-                    y.as_ptr(),
-                    nums(case, "sy")?.as_ptr(),
-                    n,
-                    0,
-                    pp,
-                    cp,
-                    wp,
-                    wl,
-                    sp,
-                )),
-                "gls" => c!(rm_uncertain_fit_gls(
-                    nums(case, "design")?.as_ptr(),
-                    p,
-                    y.as_ptr(),
-                    nums(case, "covy")?.as_ptr(),
-                    n,
-                    0,
-                    pp,
-                    cp,
-                    wp,
-                    wl,
-                    sp,
-                )),
-                other => return Err(other.to_owned().into()),
-            }
-        };
+        let code = call_kind(case, &x, &y, (n, p), (pp, cp, wp, wl, sp))?;
         assert_eq!(code, RM_UNCERTAIN_OK, "{name}");
         assert_eq!(
             stats.dof as u64,
