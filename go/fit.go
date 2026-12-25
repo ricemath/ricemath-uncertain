@@ -347,7 +347,7 @@ func fitYorkCov(x, y, sx, sy []float64, a, b float64,
 	if !(det > 0) || !(haa > 0) || math.IsInf(det, 0) {
 		return 0, nil, ErrFitSingular
 	}
-	cov := []float64{2 * hbb / det, -2 * hab / det, -2 * hab / det, 2 * haa / det}
+	cov = []float64{2 * hbb / det, -2 * hab / det, -2 * hab / det, 2 * haa / det}
 	return chi2, cov, nil
 }
 

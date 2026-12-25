@@ -318,7 +318,10 @@ func shortestText(v float64, bits int, sci bool) string {
 	}
 	s := strconv.FormatFloat(v, 'e', -1, bits)
 	mant, expo, _ := strings.Cut(s, "e")
-	e, _ := strconv.Atoi(expo)
+	e, err := strconv.Atoi(expo)
+	if err != nil {
+		return s
+	}
 	return mant + "e" + strconv.Itoa(e)
 }
 
@@ -758,7 +761,8 @@ func (p *textParser) grouped() (value, unc float64, err error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	if err = p.finish(); err != nil {
+	err = p.finish()
+	if err != nil {
 		return 0, 0, err
 	}
 	v, err := p.number(vm, ve+e, vm.a)
@@ -797,7 +801,8 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 		if err != nil {
 			return 0, 0, err
 		}
-		if err = p.finish(); err != nil {
+		err = p.finish()
+		if err != nil {
 			return 0, 0, err
 		}
 		shift := -vm.frac
@@ -811,7 +816,7 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 		u, err := p.number(um, e+shift, um.a)
 		return v, u, err
 	}
-	value, err := p.number(vm, ve, vm.a)
+	value, err = p.number(vm, ve, vm.a)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -833,7 +838,8 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 		} else {
 			p.i = save
 		}
-		if err = p.finish(); err != nil {
+		err = p.finish()
+		if err != nil {
 			return 0, 0, err
 		}
 		return value, u, nil
@@ -843,7 +849,9 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 	}
 	u := 0.0
 	if o.ImpliedLastDigit && vm.special == nil {
-		u, _ = strconv.ParseFloat("1e"+strconv.FormatInt(ve-vm.frac, 10), 64)
+		if f, ferr := strconv.ParseFloat("1e"+strconv.FormatInt(ve-vm.frac, 10), 64); ferr == nil {
+			u = f
+		}
 	}
 	return value, u, nil
 }
