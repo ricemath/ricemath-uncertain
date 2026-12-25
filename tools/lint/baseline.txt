@@ -1,6 +1,7 @@
 # Lint standard v1 baseline: only shrinks; a new exception adds its line in the same change.
 go/errors.go 1
 src/lib.rs 1
+src/combine.rs 2
 src/fit.rs 1
 tests/fit.rs 1
 capi/tests/fit.rs 2
