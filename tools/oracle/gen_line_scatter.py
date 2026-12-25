@@ -33,7 +33,7 @@ def make(
     return x, y, sx, sy, rho
 
 
-def bces(  # noqa: PLR0914
+def bces(
     x: list[float], y: list[float], sx: list[float], sy: list[float], rho: list[float] | None
 ) -> dict:
     """Return the four BCES lines with their covariances."""
