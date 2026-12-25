@@ -93,6 +93,7 @@ func (m *lbMoments) push(a, b, s float64) {
 	m.sss += float64(ds * (s - m.ms))
 }
 
+//nolint:gocyclo // Input checks follow the Rust function one by one.
 func lbValidate(d *LineBayesData, o *LineBayesOptions) error {
 	n := len(d.X)
 	if len(d.Y) != n || len(d.Sx) != n || len(d.Sy) != n ||
@@ -156,6 +157,7 @@ func lbRss(x, y []float64, alpha, beta float64) (sum float64) {
 // intrinsic scatter and upper limits in y. It returns the posterior means params [alpha, beta],
 // their covariance cov, the summary of sigma, and the chain (alpha, beta, sigma^2 per kept
 // sweep, 3 * Samples values). Rust: line_bayes::fit_line_bayes.
+//nolint:gocyclo // The Gibbs sweep follows the Rust function branch for branch.
 func FitLineBayes(data *LineBayesData, opt LineBayesOptions) (params, cov, chain []float64, fit LineBayesFit, err error) {
 	if err = lbValidate(data, &opt); err != nil {
 		return nil, nil, nil, fit, err

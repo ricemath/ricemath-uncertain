@@ -108,6 +108,7 @@ func lsSlopeOrthogonal(b1, b2 float64) float64 {
 // FitLineBces is the BCES line fit with errors in both variables (Akritas & Bershady 1996).
 // It returns params [a, b] and cov [var a, cov ab, cov ab, var b]. Pass rho nil for no correlation.
 // Rust: line_scatter::fit_line_bces.
+//nolint:gocyclo // Four estimators and their checks follow the Rust function branch for branch.
 func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []float64, stats BcesStats, err error) {
 	if err = lsCheck(x, y, sx, sy, rho, 3, true); err != nil {
 		return nil, nil, stats, err
@@ -156,7 +157,7 @@ func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []floa
 		b3 := lsSlopeBisector(b1, b2)
 		q := float64(b1+b2) * math.Sqrt(float64((1+float64(b1*b1))*(1+float64(b2*b2))))
 		b, w1, w2 = b3, float64((1+float64(b2*b2))*b3)/q, float64((1+float64(b1*b1))*b3)/q
-	default:
+	case BcesOrthogonal:
 		b4 := lsSlopeOrthogonal(b1, b2)
 		d := b2 - 1/b1
 		r := math.Sqrt(4 + float64(d*d))
@@ -337,6 +338,7 @@ func FitLineScatter(x, y, sx, sy, rho []float64) (params, cov []float64, fit Lin
 
 // LineScatterAtChi2 returns the smallest scatter eps >= 0 for which the York fit has chi squared
 // not above targetChi2. Rust: line_scatter::line_scatter_at_chi2.
+//nolint:funlen // One bisection with its checks; the Rust function has the same shape.
 func LineScatterAtChi2(x, y, sx, sy, rho []float64, targetChi2 float64) (params, cov []float64, fit LineScatterFit, err error) {
 	if err = lsCheck(x, y, sx, sy, rho, 3, false); err != nil {
 		return nil, nil, fit, err
@@ -440,6 +442,7 @@ func lsInvert(m *lsMat, k int) (lsMat, bool) {
 
 // FitLineScatterMl is the maximum-likelihood line with intrinsic scatter: the maximum of
 // LineLnLikelihood over a, b and s = eps^2 >= 0. Rust: line_scatter::fit_line_scatter_ml.
+//nolint:gocyclo // Fisher scoring follows the Rust function branch for branch.
 func FitLineScatterMl(x, y, sx, sy, rho []float64) (params, cov []float64, fit LineScatterMlFit, err error) {
 	if err = lsCheck(x, y, sx, sy, rho, 4, false); err != nil {
 		return nil, nil, fit, err
