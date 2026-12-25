@@ -20,7 +20,7 @@ Matrix = list[list[Fraction]]
 MP = Any  # mpmath has no type stubs
 
 mpmath.mp.prec = 170  # about 50 decimal digits
-assert mpmath.mp.prec == 170  # noqa: S101 - guards the fixture precision
+assert mpmath.mp.prec == 170
 VERSION = "1"
 OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "fit.json"
 
