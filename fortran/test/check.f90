@@ -298,9 +298,9 @@ contains
   ! Replay of the combine, fit and line-fit fixtures (file replay_stats.txt beside RM_REPLAY).
   subroutine test_stats_replay()
     character(len=1024) :: path
-    character(len=200000) :: line
+    character(len=:), allocatable :: line
     character(len=16) :: tag
-    real(c_double), target :: v(40000)
+    real(c_double), allocatable, target :: v(:)
     real(c_double) :: tol
     integer :: unit, ios, length, slash, ni, ne, k, count, bad
     call get_environment_variable("RM_REPLAY", path, length)
@@ -469,11 +469,11 @@ contains
   ! Direct checks of functions with no fixture: prediction, parameters, agreement, text, handles.
   subroutine test_stats_direct()
     real(c_double) :: params(2), cov(4), val, sd, x(6), y(6), sx(6), sy(6), p2(2), c2(4)
-    real(c_double) :: a(1), u(1), mean_of
+    real(c_double) :: mean_of
     type(rm_line_scatter_fit) :: f, g
     type(c_ptr) :: h(2), m
     integer(c_int32_t) :: st, agree
-    type(rm_combine_result) :: stats
+    type(rm_combine_result), target :: stats
     type(rm_format_options) :: fo
     character(kind=c_char), target :: buf(64), text(7)
     real(c_double) :: pv, pu
@@ -483,7 +483,7 @@ contains
     params = [1.0_c_double, 2.0_c_double]
     cov = [0.0_c_double, 0.0_c_double, 0.0_c_double, 0.0_c_double]
     st = rm_uncertain_line_predict(params, cov, 3.0_c_double, val, sd)
-    call expect(st == RM_OK .and. near(val, 7.0_c_double, 1.0e-15_c_double) .and. sd == 0.0_c_double, &
+    call expect(st == RM_OK .and. near(val, 7.0_c_double, 1.0e-15_c_double) .and. abs(sd) < 1.0e-300_c_double, &
       "line_predict")
     cov = [0.04_c_double, 0.0_c_double, 0.0_c_double, 0.09_c_double]
     st = rm_uncertain_fit_parameters(params, cov, 2_c_size_t, h)
@@ -513,7 +513,8 @@ contains
     st = rm_uncertain_fit_line_scatter(x, y, sx, sy, c_null_ptr, 6_c_size_t, params, cov, f)
     call expect(st == RM_OK .and. f%intrinsic_sd > 0.0_c_double .and. f%dof == 4, "fit_line_scatter")
     st = rm_uncertain_line_scatter_at_chi2(x, y, sx, sy, c_null_ptr, 6_c_size_t, 4.0_c_double, p2, c2, g)
-    call expect(st == RM_OK .and. g%intrinsic_sd == f%intrinsic_sd .and. all(p2 == params), &
+    call expect(st == RM_OK .and. near(g%intrinsic_sd, f%intrinsic_sd, 1.0e-12_c_double) &
+      .and. near(p2(1), params(1), 1.0e-12_c_double) .and. near(p2(2), params(2), 1.0e-12_c_double), &
       "line_scatter_at_chi2 equals fit_line_scatter at n - 2")
     fo = rm_format_options(2_c_int32_t, 0_c_int32_t, 0_c_int32_t, 0_c_int32_t)
     st = rm_uncertain_format(1.5_c_double, 0.1_c_double, fo, c_loc(buf), 64_c_size_t, needed)

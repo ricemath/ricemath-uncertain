@@ -86,13 +86,16 @@ def stats_lines(root: Path) -> list[str]:
             "linear_model": "lmodel", "gls": "gls"}
     for c in fit["cases"]:
         n, kind = len(c["x"]), c["kind"]
-        extra = {
-            "weighted_line": [*c["x"], *c["y"], *c["sy"]],
-            "york": [*c["x"], *c["y"], *c["sx"], *c["sy"], *c["rho"]],
-            "polynomial": [c["degree"], *c["x"], *c["y"], *c["sy"]],
-            "linear_model": [c["p"], *c["x"], *c["y"], *c["sy"], *c["design"]],
-            "gls": [c["p"], *c["x"], *c["y"], *c["covy"], *c["design"]],
-        }[kind]
+        if kind == "weighted_line":
+            extra = [*c["x"], *c["y"], *c["sy"]]
+        elif kind == "york":
+            extra = [*c["x"], *c["y"], *c["sx"], *c["sy"], *c["rho"]]
+        elif kind == "polynomial":
+            extra = [c["degree"], *c["x"], *c["y"], *c["sy"]]
+        elif kind == "linear_model":
+            extra = [c["p"], *c["x"], *c["y"], *c["sy"], *c["design"]]
+        else:
+            extra = [c["p"], *c["x"], *c["y"], *c["covy"], *c["design"]]
         out.append(record(tags[kind], [n, *extra],
                           [*c["params"], *c["cov"], c["chi2"], c["dof"]], tol))
     scatter = json.loads((fixtures / "line_scatter.json").read_text())
