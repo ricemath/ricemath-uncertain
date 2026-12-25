@@ -417,15 +417,28 @@ public sealed unsafe class Uncertain : IDisposable
     public static double LineLnLikelihood(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> parameters, double intrinsicSd, ReadOnlySpan<double> rho = default) =>
         LineValue(true, x, y, sx, sy, rho, parameters, intrinsicSd);
 
-    /// <summary>Fits a line and finds the intrinsic scatter that makes chi squared per degree of freedom 1 (or reach a target).</summary>
+    /// <summary>Fits a line and finds the intrinsic scatter that makes chi squared per degree of freedom 1.</summary>
     /// <param name="x">The x values.</param>
     /// <param name="y">The y values.</param>
     /// <param name="sx">The standard deviations of x.</param>
     /// <param name="sy">The standard deviations of y.</param>
     /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
-    /// <param name="targetChi2">The chi squared to reach; null for the number of points minus 2.</param>
     /// <returns>The parameters, their covariance, the scatter, chi squared and the degrees of freedom.</returns>
-    public static ScatterResult FitLineScatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default, double? targetChi2 = null)
+    public static ScatterResult FitLineScatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho = default) =>
+        ScatterCore(x, y, sx, sy, rho, null);
+
+    /// <summary>Fits a line and finds the intrinsic scatter that gives a chosen chi squared.</summary>
+    /// <param name="x">The x values.</param>
+    /// <param name="y">The y values.</param>
+    /// <param name="sx">The standard deviations of x.</param>
+    /// <param name="sy">The standard deviations of y.</param>
+    /// <param name="targetChi2">The chi squared to reach.</param>
+    /// <param name="rho">The correlation of the errors of each point; empty for none.</param>
+    /// <returns>The parameters, their covariance, the scatter, chi squared and the degrees of freedom.</returns>
+    public static ScatterResult LineScatterAtChi2(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, double targetChi2, ReadOnlySpan<double> rho = default) =>
+        ScatterCore(x, y, sx, sy, rho, targetChi2);
+
+    private static ScatterResult ScatterCore(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> sx, ReadOnlySpan<double> sy, ReadOnlySpan<double> rho, double? targetChi2)
     {
         const string name = "rm_uncertain_fit_line_scatter";
         FiveLengths(name, x.Length, sx.Length, sy.Length, rho.Length, y.Length);

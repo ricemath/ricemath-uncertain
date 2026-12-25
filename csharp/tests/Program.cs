@@ -303,7 +303,7 @@ internal static class Tests
             var m = c.GetProperty("ml");
             Require(Relative(ml.Parameters, [Num(m, "a"), Num(m, "b")]) <= tol, "ml parameters");
             var fit = Uncertain.FitLineScatter(x, y, sx, sy, rho);
-            var at = Uncertain.FitLineScatter(x, y, sx, sy, rho, x.Length - 2);
+            var at = Uncertain.LineScatterAtChi2(x, y, sx, sy, x.Length - 2, rho);
             Require(fit.Parameters.SequenceEqual(at.Parameters) && fit.Dof == x.Length - 2, "scatter at target");
             count++;
         }
