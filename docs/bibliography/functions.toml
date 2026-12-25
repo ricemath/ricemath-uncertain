@@ -69,7 +69,7 @@ kind = "derived"
 method = "docs/methods/fit.md#line_predict"
 
 ["fit_line_york"]
-kind = "derived"
+kind = "algorithm"
 method = "docs/methods/fit.md#fit_line_york"
 note = "The section states the sum that is minimised, but does not yet derive the slope iteration; the function stays in the gap list."
 
@@ -200,7 +200,7 @@ kind = "derived"
 method = "docs/methods/line_scatter.md#line_scatter_at_chi2"
 
 ["fit_line_scatter_ml"]
-kind = "derived"
+kind = "algorithm"
 method = "docs/methods/line_scatter.md#fit_line_scatter_ml"
 note = "The section names the method (Fisher scoring) but does not yet derive the score and the information matrix; the function stays in the gap list."
 

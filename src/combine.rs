@@ -164,6 +164,10 @@ fn plain(values: &[f64], u: &[f64], scaled: bool) -> Result<CombineResult, Combi
 /// - [`weighted_mean_scaled`]: scaled uncertainty.
 /// - [`weighted_mean_correlated`]: correlated inputs.
 /// - [`weights_of_mean`]: which input dominates.
+///
+/// # References
+/// Method: `docs/methods/combine.md#weighted_mean` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineResult, CombineError> {
     plain(values, uncertainties, false)
 }
@@ -187,6 +191,10 @@ pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineRes
 ///
 /// # See also
 /// - [`weighted_mean`]: the unscaled external uncertainty.
+///
+/// # References
+/// Method: `docs/methods/combine.md#weighted_mean_scaled` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn weighted_mean_scaled(
     values: &[f64],
     uncertainties: &[f64],
@@ -206,6 +214,10 @@ pub fn weighted_mean_scaled(
 ///
 /// # See also
 /// - [`weighted_mean_correlated`]: uses it.
+///
+/// # References
+/// Method: `docs/methods/combine.md#work_len_correlated` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub const fn work_len_correlated(n: usize) -> usize {
     n * n + 2 * n
@@ -335,6 +347,10 @@ fn correlated_core(
 /// # See also
 /// - [`weighted_mean`]: independent inputs.
 /// - [`weighted_mean_of`]: values of the crate.
+///
+/// # References
+/// Method: `docs/methods/combine.md#weighted_mean_correlated` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn weighted_mean_correlated(
     values: &[f64],
     covariance: &[f64],
@@ -362,6 +378,10 @@ pub fn weighted_mean_correlated(
 ///
 /// # See also
 /// - [`weighted_mean`]: uses these weights.
+///
+/// # References
+/// Method: `docs/methods/combine.md#weights_of_mean` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn weights_of_mean(uncertainties: &[f64], out: &mut [f64]) -> Result<(), CombineError> {
     if uncertainties.is_empty() {
         return Err(CombineError::Empty);
@@ -404,6 +424,10 @@ pub fn weights_of_mean(uncertainties: &[f64], out: &mut [f64]) -> Result<(), Com
 ///
 /// # See also
 /// - [`weighted_mean`]: the chi-squared check of many.
+///
+/// # References
+/// Method: `docs/methods/combine.md#agrees_within` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn agrees_within(
     a: f64,
     u_a: f64,
@@ -452,6 +476,10 @@ pub fn agrees_within(
 ///
 /// # See also
 /// - [`weighted_mean_correlated`]: the underlying form.
+///
+/// # References
+/// Method: `docs/methods/combine.md#weighted_mean_of` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[cfg(feature = "alloc")]
 pub fn weighted_mean_of(
     values: &[crate::Uncertain],

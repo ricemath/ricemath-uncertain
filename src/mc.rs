@@ -50,6 +50,10 @@ impl McResult {
     /// - [`Uncertain::std_dev`]: obtain the linear standard deviation directly.
     ///
     /// Read more: [Monte Carlo method](https://en.wikipedia.org/wiki/Monte_Carlo_method).
+    ///
+    /// # References
+    /// Method: `docs/methods/mc.md#McResult::agrees_with` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool {
         (linear.std_dev() - self.std_dev).abs() <= rel_tol * self.std_dev
@@ -100,6 +104,10 @@ impl McResult {
 /// - [`covariance_matrix`]: inspect the input covariances used for sampling.
 ///
 /// Read more: [Monte Carlo method](https://en.wikipedia.org/wiki/Monte_Carlo_method).
+///
+/// # References
+/// Method: `docs/methods/mc.md#monte_carlo` (kind: algorithm).
+/// - algorithm: JCGM, JCGM 101:2008, Evaluation of measurement data - Supplement 1 to the Guide to the expression of uncertainty in measurement - Propagation of distributions using a Monte Carlo method (2008), locator missing, not read.
 pub fn monte_carlo(
     inputs: &[Uncertain],
     f: impl Fn(&[f64]) -> f64,

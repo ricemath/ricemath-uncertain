@@ -98,6 +98,10 @@ pub struct LineBayesFit {
 ///
 /// # See also
 /// - [`fit_line_bayes`]: the sampler that needs this memory.
+///
+/// # References
+/// Method: `docs/methods/line_bayes.md#line_bayes_work_len` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub const fn line_bayes_work_len(n: usize, components: usize) -> usize {
     4 * n + 7 * components

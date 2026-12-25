@@ -1,0 +1,5 @@
+# Methods of src/numeric.rs
+
+## Uncertain::propagate_numeric
+
+Derivation. For an uncertain input `x` with step `h`, the central difference `(f(x+h) - f(x-h)) / (2h)` has the truncation error `h^2 f'''(x)/6 + ...` (Taylor expansion of `f(x+h)` and `f(x-h)` about `x`), so it is exact for a quadratic. The code divides by the actual distance between the two `f64` points `x-h` and `x+h` (after rounding), not by `2h`. The default step of a nonzero input is `cbrt(EPSILON) * |x|`, the usual balance of the rounding error (about `EPSILON/h`) against the truncation error (about `h^2`); an uncertain zero input needs a positive finite step from the caller (`StepRequired`, `InvalidStep`). Calls: the centre first, then for each uncertain input by index `f(x-h)`, then `f(x+h)`; exact inputs add no call. The value has the bits of the centre call. The derivatives with respect to the inputs go into the result as a first-order propagation (see `src/propagate.rs`). The first function error or non-finite result is returned. The method does not detect every jump, branch or solver error.
