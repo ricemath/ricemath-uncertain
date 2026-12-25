@@ -26,6 +26,64 @@ module ricemath_uncertain
   public :: rm_uncertain_covariance, rm_uncertain_correlation, rm_uncertain_log, rm_uncertain_powf
   public :: rm_uncertain_powi, rm_uncertain_correlated_values, rm_uncertain_covariance_matrix, rm_uncertain_monte_carlo
 
+  public :: rm_uncertain_fit_work_len_normal, rm_uncertain_fit_work_len_gls
+  public :: rm_uncertain_fit_line_weighted, rm_uncertain_fit_line_york, rm_uncertain_fit_polynomial
+  public :: rm_uncertain_fit_linear_model, rm_uncertain_fit_gls, rm_uncertain_line_predict
+  public :: rm_uncertain_fit_parameters, rm_uncertain_format, rm_uncertain_format_f32, rm_uncertain_parse
+  public :: rm_uncertain_weighted_mean, rm_uncertain_weighted_mean_scaled, rm_uncertain_combine_work_len
+  public :: rm_uncertain_weighted_mean_correlated, rm_uncertain_weights_of_mean
+  public :: rm_uncertain_agrees_within, rm_uncertain_weighted_mean_of
+  public :: rm_uncertain_fit_line_bces, rm_uncertain_line_chi2, rm_uncertain_line_ln_likelihood
+  public :: rm_uncertain_fit_line_scatter, rm_uncertain_line_scatter_at_chi2
+  public :: rm_uncertain_fit_line_scatter_ml, rm_uncertain_line_bayes_work_len, rm_uncertain_fit_line_bayes
+  public :: rm_fit_stats, rm_format_options, rm_combine_result, rm_bces_stats
+  public :: rm_line_scatter_fit, rm_line_scatter_ml_fit, rm_line_bayes_options, rm_line_bayes_fit
+  public :: RM_FIT_TOO_FEW_POINTS, RM_FIT_NON_FINITE, RM_FIT_INVALID_UNCERTAINTY, RM_FIT_SINGULAR
+  public :: RM_FIT_NOT_POSITIVE_DEFINITE, RM_FIT_WORK_TOO_SMALL, RM_FIT_NO_DEGREES_OF_FREEDOM
+  public :: RM_FIT_NO_CONVERGENCE, RM_FORMAT_NEGATIVE_UNCERTAINTY, RM_FORMAT_FAILED, RM_PARSE_ERROR
+  public :: RM_COMBINE_EMPTY, RM_COMBINE_NON_FINITE, RM_COMBINE_INVALID_UNCERTAINTY
+  public :: RM_COMBINE_NOT_POSITIVE_DEFINITE, RM_COMBINE_WORK_TOO_SMALL, RM_INVALID_OPTION
+
+  ! Statuses 11 to 27 of the fit, text and weighted-mean functions.
+  integer(c_int32_t), parameter :: RM_FIT_TOO_FEW_POINTS = 11, RM_FIT_NON_FINITE = 12, &
+    RM_FIT_INVALID_UNCERTAINTY = 13, RM_FIT_SINGULAR = 14, RM_FIT_NOT_POSITIVE_DEFINITE = 15, &
+    RM_FIT_WORK_TOO_SMALL = 16, RM_FIT_NO_DEGREES_OF_FREEDOM = 17, RM_FIT_NO_CONVERGENCE = 18, &
+    RM_FORMAT_NEGATIVE_UNCERTAINTY = 19, RM_FORMAT_FAILED = 20, RM_PARSE_ERROR = 21, &
+    RM_COMBINE_EMPTY = 22, RM_COMBINE_NON_FINITE = 23, RM_COMBINE_INVALID_UNCERTAINTY = 24, &
+    RM_COMBINE_NOT_POSITIVE_DEFINITE = 25, RM_COMBINE_WORK_TOO_SMALL = 26, RM_INVALID_OPTION = 27
+
+  type, bind(C) :: rm_fit_stats
+    real(c_double) :: chi2
+    integer(c_size_t) :: dof
+    real(c_double) :: scale
+  end type rm_fit_stats
+  type, bind(C) :: rm_format_options
+    integer(c_int32_t) :: digits, style, exponent, always_sign
+  end type rm_format_options
+  type, bind(C) :: rm_combine_result
+    real(c_double) :: mean, u_internal, chi2
+    integer(c_size_t) :: dof
+    real(c_double) :: birge_ratio, u_external
+  end type rm_combine_result
+  type, bind(C) :: rm_bces_stats
+    real(c_double) :: mean_x, mean_y, intrinsic_variance
+  end type rm_bces_stats
+  type, bind(C) :: rm_line_scatter_fit
+    real(c_double) :: intrinsic_sd, chi2
+    integer(c_size_t) :: dof
+  end type rm_line_scatter_fit
+  type, bind(C) :: rm_line_scatter_ml_fit
+    real(c_double) :: intrinsic_sd, intrinsic_variance, intrinsic_variance_sd, ln_likelihood
+  end type rm_line_scatter_ml_fit
+  type, bind(C) :: rm_line_bayes_options
+    integer(c_size_t) :: components, burn_in, samples, thin
+    integer(c_int64_t) :: seed
+  end type rm_line_bayes_options
+  type, bind(C) :: rm_line_bayes_fit
+    real(c_double) :: scatter_mean, scatter_sd
+    integer(c_size_t) :: samples
+  end type rm_line_bayes_fit
+
   integer(c_int32_t), parameter :: RM_OK = 0, RM_INVALID_STD_DEV = 1, &
     RM_DIMENSION_MISMATCH = 2, RM_NON_FINITE_COVARIANCE = 3, RM_NOT_SYMMETRIC = 4, &
     RM_NULL_POINTER = 5, RM_PANIC = 6, RM_UNKNOWN_ERROR = 7, &
