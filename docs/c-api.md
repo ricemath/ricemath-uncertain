@@ -3153,15 +3153,26 @@ Printed result:
 
 Prebuilt archives are on the release page: https://github.com/ricemath/ricemath-uncertain/releases
 
-Each archive is named `ricemath-uncertain-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`.
+Each normal archive is named `ricemath-uncertain-capi-<version>-<target>.tar.gz`. On Windows, the name ends in `.zip`. An archive for a fixed processor level is named `ricemath-uncertain-capi-<version>-<target>-<level>`, with the same ending.
 
-These targets are supported:
+These archives are on the release page. The normal archive of a target is first and is the recommended one: it is built for the baseline processor and runs on every processor of its target.
 
-- `x86_64-unknown-linux-gnu`
-- `aarch64-unknown-linux-gnu`
-- `x86_64-apple-darwin`
-- `aarch64-apple-darwin`
-- `x86_64-pc-windows-msvc`
+| Archive | Target | Level | Use |
+|---|---|---|---|
+| `ricemath-uncertain-capi-<version>-x86_64-unknown-linux-gnu` | `x86_64-unknown-linux-gnu` | baseline | Recommended |
+| `ricemath-uncertain-capi-<version>-aarch64-unknown-linux-gnu` | `aarch64-unknown-linux-gnu` | baseline | Recommended |
+| `ricemath-uncertain-capi-<version>-x86_64-apple-darwin` | `x86_64-apple-darwin` | baseline | Recommended |
+| `ricemath-uncertain-capi-<version>-aarch64-apple-darwin` | `aarch64-apple-darwin` | baseline | Recommended |
+| `ricemath-uncertain-capi-<version>-x86_64-pc-windows-msvc` | `x86_64-pc-windows-msvc` | baseline | Recommended |
+| `ricemath-uncertain-capi-<version>-aarch64-pc-windows-msvc` | `aarch64-pc-windows-msvc` | baseline | Recommended |
+| `ricemath-uncertain-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v3` | `x86_64-unknown-linux-gnu` | x86-64-v3 | Processors with AVX2 |
+| `ricemath-uncertain-capi-<version>-x86_64-unknown-linux-gnu-x86-64-v4` | `x86_64-unknown-linux-gnu` | x86-64-v4 | Processors with AVX-512 |
+| `ricemath-uncertain-capi-<version>-x86_64-pc-windows-msvc-x86-64-v3` | `x86_64-pc-windows-msvc` | x86-64-v3 | Processors with AVX2 |
+| `ricemath-uncertain-capi-<version>-x86_64-pc-windows-msvc-x86-64-v4` | `x86_64-pc-windows-msvc` | x86-64-v4 | Processors with AVX-512 |
+
+The level archives give the same result bits as the normal archive: they are built without fused multiply-add, and the release replays the stored test results on each one. If a build machine has no AVX-512, the x86-64-v4 archive is built and not run. The release text then says `<target> <level>: built and not run`.
+
+A program stops with an illegal instruction on a processor below the level of its archive. To see the level of a Linux processor, run `/lib64/ld-linux-x86-64.so.2 --help`. The list at its end shows `x86-64-v3 (supported, searched)` and so on for each level that the processor has. If you are not sure, use the normal archive.
 
 Each archive holds the C header, the shared library, the static library, and the licence files.
 
