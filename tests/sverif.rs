@@ -6,6 +6,9 @@ use ricemath_uncertain::{
     Uncertain, UncertainError as E, UncertainN, correlated_values, covariance, covariance_matrix,
 };
 
+mod tool_present;
+use tool_present::tool_present;
+
 const TSV: &str = include_str!("sverif/generated/fresh_points.tsv");
 
 /// Number after `"key": ` in `text`, up to the next `,` or `}`.
@@ -1080,6 +1083,9 @@ fn wasm_output_hash() -> u64 {
 #[test]
 fn d4_16_cross_target_hash() {
     // Second target: wasm32-unknown-unknown under Node; the test reads its hash, no typed value.
+    if !tool_present("node", "--version") {
+        return;
+    }
     assert_eq!(output_hash(), wasm_output_hash());
 }
 
@@ -1230,6 +1236,9 @@ fn d5_7_node_probe_each_status() {
     let wasm = format!("{root}/target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm");
     if !std::path::Path::new(&wasm).exists() {
         eprintln!("d5_7: no wasm module at {wasm}; the probe needs the gate's wasm build");
+        return;
+    }
+    if !tool_present("node", "--version") {
         return;
     }
     let script = read("tests/sverif/status_probe.mjs");
