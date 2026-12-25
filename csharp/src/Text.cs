@@ -40,7 +40,7 @@ public enum TextExponent
 }
 
 /// <summary>The options of the text form of a value with uncertainty.</summary>
-/// <param name="Digits">The significant digits of the uncertainty: 1, 2 or 3.</param>
+/// <param name="Digits">The significant digits of the uncertainty: 1, 2 or 3; 0 means 2.</param>
 /// <param name="Style">The joining style.</param>
 /// <param name="Exponent">The exponent rule.</param>
 /// <param name="AlwaysSign">True to write a plus sign for values of 0 or more.</param>
@@ -78,7 +78,7 @@ internal struct CombineNative
 public sealed unsafe partial class Uncertain
 {
     private static FormatNative ToNative(TextOptions o) =>
-        new() { Digits = o.Digits, Style = (int)o.Style, Exponent = (int)o.Exponent, AlwaysSign = o.AlwaysSign ? 1 : 0 };
+        new() { Digits = o.Digits == 0 ? 2 : o.Digits, Style = (int)o.Style, Exponent = (int)o.Exponent, AlwaysSign = o.AlwaysSign ? 1 : 0 };
 
     private delegate int FormatFn(in FormatNative o, byte* buf, nuint cap, out nuint needed);
 
