@@ -203,7 +203,8 @@ function check_invalid()
     expect_error(@() ricemath.uncertain.fit_line_scatter(x(1:2), y(1:2), u(1:2), u(1:2), []), ...
                  'fit_too_few_points');
     s6 = 0.1 * ones(6, 1);
-    expect_error(@() ricemath.uncertain.line_scatter_at_chi2(x8(1:6), x8(1:6), 0 * s6, s6, [], 0), ...
+    x6 = x8(1:6);
+    expect_error(@() ricemath.uncertain.line_scatter_at_chi2(x6, x6, 0 * s6, s6, [], 0), ...
                  'fit_invalid_uncertainty');
     y8 = [0; 1.2; 1.9; 3.3; 3.9; 5.2; 5.9; 7.1];
     s8 = 0.1 * ones(8, 1);
