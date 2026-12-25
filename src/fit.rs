@@ -10,10 +10,6 @@
 //! The equations come from the least-squares condition, derived in `docs/expansion/fit-with-uncertainties-rs.md`.
 //! Method names: weighted least squares, effective-variance straight-line fit with
 //! uncertainties in both coordinates (the York equations), generalised least squares.
-#![expect(
-    clippy::indexing_slicing,
-    reason = "every slice length is checked once at the top of each function"
-)]
 
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
@@ -127,13 +123,18 @@ fn finish(
     })
 }
 
+/// Element `i` of `s`; NaN when `i` is out of range, which the length checks of every caller rule out.
+fn at(s: &[f64], i: usize) -> f64 {
+    s.get(i).copied().unwrap_or(f64::NAN)
+}
+
 /// Cholesky factor in place (lower triangle of the `n` by `n` row-major `a`).
 fn cholesky(a: &mut [f64], n: usize) -> bool {
     for i in 0..n {
         for j in 0..=i {
-            let mut s = a[i * n + j];
+            let mut s = at(a, i * n + j);
             for k in 0..j {
-                s -= a[i * n + k] * a[j * n + k];
+                s -= at(a, i * n + k) * at(a, j * n + k);
             }
             if i == j {
                 if !(s > 0.0 && s.is_finite()) {
@@ -141,7 +142,7 @@ fn cholesky(a: &mut [f64], n: usize) -> bool {
                 }
                 a[i * n + i] = crate::math::sqrt(s);
             } else {
-                a[i * n + j] = s / a[j * n + j];
+                a[i * n + j] = s / at(a, j * n + j);
             }
         }
     }
@@ -151,18 +152,18 @@ fn cholesky(a: &mut [f64], n: usize) -> bool {
 /// Solves `L L^T x = v` in place for the Cholesky factor `l`.
 fn chol_solve(l: &[f64], n: usize, v: &mut [f64]) {
     for i in 0..n {
-        let mut s = v[i];
+        let mut s = at(v, i);
         for k in 0..i {
-            s -= l[i * n + k] * v[k];
+            s -= at(l, i * n + k) * at(v, k);
         }
-        v[i] = s / l[i * n + i];
+        v[i] = s / at(l, i * n + i);
     }
     for i in (0..n).rev() {
-        let mut s = v[i];
+        let mut s = at(v, i);
         for k in (i + 1)..n {
-            s -= l[k * n + i] * v[k];
+            s -= at(l, k * n + i) * at(v, k);
         }
-        v[i] = s / l[i * n + i];
+        v[i] = s / at(l, i * n + i);
     }
 }
 
@@ -280,7 +281,7 @@ pub fn fit_line_weighted(
     let (a, b, stt, xbar, sw) = wline_core(x, y, sy, 0.0)?;
     let mut chi2 = 0.0;
     for i in 0..n {
-        let r = (y[i] - a - b * x[i]) / sy[i];
+        let r = (at(y, i) - a - b * at(x, i)) / at(sy, i);
         chi2 += r * r;
     }
     *params = [a, b];
@@ -302,18 +303,18 @@ fn wline_core(
 ) -> Result<(f64, f64, f64, f64, f64), FitError> {
     let (mut sw, mut sx, mut sy_) = (0.0, 0.0, 0.0);
     for i in 0..x.len() {
-        let w = 1.0 / (sy[i] * sy[i] + s);
+        let w = 1.0 / (at(sy, i) * at(sy, i) + s);
         sw += w;
-        sx += w * x[i];
-        sy_ += w * y[i];
+        sx += w * at(x, i);
+        sy_ += w * at(y, i);
     }
     let (xbar, ybar) = (sx / sw, sy_ / sw);
     let (mut stt, mut sty) = (0.0, 0.0);
     for i in 0..x.len() {
-        let w = 1.0 / (sy[i] * sy[i] + s);
-        let t = x[i] - xbar;
+        let w = 1.0 / (at(sy, i) * at(sy, i) + s);
+        let t = at(x, i) - xbar;
         stt += w * t * t;
-        sty += w * t * (y[i] - ybar);
+        sty += w * t * (at(y, i) - ybar);
     }
     if !(stt > 0.0 && stt.is_finite() && sw.is_finite()) {
         return Err(FitError::Singular);
@@ -343,7 +344,7 @@ pub(crate) fn york_check(
     if sx.iter().any(|&s| s.is_nan() || s < 0.0) {
         return Err(FitError::InvalidUncertainty);
     }
-    let r_of = |i: usize| rho.map_or(0.0, |r| r[i]);
+    let r_of = |i: usize| rho.map_or(0.0, |r| at(r, i));
     for i in 0..n {
         let r = r_of(i);
         if !(r.is_finite() && r > -1.0 && r < 1.0) {
@@ -415,11 +416,11 @@ pub(crate) fn york_core(
     cov: &mut [f64; 4],
 ) -> Result<f64, FitError> {
     let n = x.len();
-    let r_of = |i: usize| rho.map_or(0.0, |r| r[i]);
+    let r_of = |i: usize| rho.map_or(0.0, |r| at(r, i));
     // Start from the line that ignores the uncertainty in x.
     let (_, mut b, ..) = wline_core(x, y, sy, s)?;
     let v_of = |i: usize, b: f64| {
-        sy[i] * sy[i] + s + b * b * sx[i] * sx[i] - 2.0 * b * r_of(i) * sx[i] * sy[i]
+        at(sy, i) * at(sy, i) + s + b * b * at(sx, i) * at(sx, i) - 2.0 * b * r_of(i) * at(sx, i) * at(sy, i)
     };
     // Weighted means of x and y for the weights at slope `b`.
     let means = |b: f64| {
@@ -427,8 +428,8 @@ pub(crate) fn york_core(
         for i in 0..n {
             let w = 1.0 / v_of(i, b);
             sw += w;
-            swx += w * x[i];
-            swy += w * y[i];
+            swx += w * at(x, i);
+            swy += w * at(y, i);
         }
         (swx / sw, swy / sw)
     };
@@ -438,9 +439,9 @@ pub(crate) fn york_core(
         let (mut num, mut den) = (0.0, 0.0);
         for i in 0..n {
             let w = 1.0 / v_of(i, b);
-            let (u, v) = (x[i] - xbar, y[i] - ybar);
+            let (u, v) = (at(x, i) - xbar, at(y, i) - ybar);
             let res = v - b * u;
-            let c = b * sx[i] * sx[i] - r_of(i) * sx[i] * sy[i];
+            let c = b * at(sx, i) * at(sx, i) - r_of(i) * at(sx, i) * at(sy, i);
             let beta = u + w * res * c;
             num += w * beta * v;
             den += w * beta * u;
@@ -466,14 +467,14 @@ pub(crate) fn york_core(
     for i in 0..n {
         let v = v_of(i, b);
         let w = 1.0 / v;
-        let r = y[i] - a - b * x[i];
-        let dv = 2.0 * b * sx[i] * sx[i] - 2.0 * r_of(i) * sx[i] * sy[i];
-        let ddv = 2.0 * sx[i] * sx[i];
+        let r = at(y, i) - a - b * at(x, i);
+        let dv = 2.0 * b * at(sx, i) * at(sx, i) - 2.0 * r_of(i) * at(sx, i) * at(sy, i);
+        let ddv = 2.0 * at(sx, i) * at(sx, i);
         chi2 += r * r * w;
         haa += 2.0 * w;
-        hab += 2.0 * (w * x[i] + dv * w * w * r);
-        hbb += 2.0 * w * x[i] * x[i]
-            + 4.0 * dv * w * w * x[i] * r
+        hab += 2.0 * (w * at(x, i) + dv * w * w * r);
+        hbb += 2.0 * w * at(x, i) * at(x, i)
+            + 4.0 * dv * w * w * at(x, i) * r
             + w * w * r * r * (2.0 * dv * dv * w - ddv);
     }
     let det = haa * hbb - hab * hab;
@@ -550,11 +551,11 @@ pub fn fit_polynomial(
     a.fill(0.0);
     params.fill(0.0);
     for i in 0..n {
-        let w = 1.0 / (sy[i] * sy[i]);
+        let w = 1.0 / (at(sy, i) * at(sy, i));
         for j in 0..p {
-            params[j] += w * ipow(x[i], j) * y[i];
+            params[j] += w * ipow(at(x, i), j) * at(y, i);
             for k in 0..p {
-                a[j * p + k] += w * ipow(x[i], j + k);
+                a[j * p + k] += w * ipow(at(x, i), j + k);
             }
         }
     }
@@ -563,9 +564,9 @@ pub fn fit_polynomial(
     for i in 0..n {
         let mut fit = 0.0;
         for j in (0..p).rev() {
-            fit = fit * x[i] + params[j];
+            fit = fit * at(x, i) + at(params, j);
         }
-        let r = (y[i] - fit) / sy[i];
+        let r = (at(y, i) - fit) / at(sy, i);
         chi2 += r * r;
     }
     finish(chi2, n, p, scale_by_reduced_chi2, cov)
@@ -628,12 +629,12 @@ pub fn fit_linear_model(
     a.fill(0.0);
     params.fill(0.0);
     for i in 0..n {
-        let w = 1.0 / (sy[i] * sy[i]);
+        let w = 1.0 / (at(sy, i) * at(sy, i));
         let row = &design[i * p..(i + 1) * p];
         for j in 0..p {
-            params[j] += w * row[j] * y[i];
+            params[j] += w * at(row, j) * at(y, i);
             for k in 0..p {
-                a[j * p + k] += w * row[j] * row[k];
+                a[j * p + k] += w * at(row, j) * at(row, k);
             }
         }
     }
@@ -642,7 +643,7 @@ pub fn fit_linear_model(
     for i in 0..n {
         let row = &design[i * p..(i + 1) * p];
         let fit: f64 = row.iter().zip(params.iter()).map(|(d, c)| d * c).sum();
-        let r = (y[i] - fit) / sy[i];
+        let r = (at(y, i) - fit) / at(sy, i);
         chi2 += r * r;
     }
     finish(chi2, n, p, scale_by_reduced_chi2, cov)
@@ -718,34 +719,34 @@ pub fn fit_gls(
     }
     // Whiten: solve L zy = y and L Z = design (forward substitution only).
     for i in 0..n {
-        let mut s = y[i];
+        let mut s = at(y, i);
         for k in 0..i {
-            s -= l[i * n + k] * zy[k];
+            s -= at(l, i * n + k) * at(zy, k);
         }
-        zy[i] = s / l[i * n + i];
+        zy[i] = s / at(l, i * n + i);
         for j in 0..p {
-            let mut t = design[i * p + j];
+            let mut t = at(design, i * p + j);
             for k in 0..i {
-                t -= l[i * n + k] * z[k * p + j];
+                t -= at(l, i * n + k) * at(z, k * p + j);
             }
-            z[i * p + j] = t / l[i * n + i];
+            z[i * p + j] = t / at(l, i * n + i);
         }
     }
     a.fill(0.0);
     params.fill(0.0);
     for i in 0..n {
         for j in 0..p {
-            params[j] += z[i * p + j] * zy[i];
+            params[j] += at(z, i * p + j) * at(zy, i);
             for k in 0..p {
-                a[j * p + k] += z[i * p + j] * z[i * p + k];
+                a[j * p + k] += at(z, i * p + j) * at(z, i * p + k);
             }
         }
     }
     solve_normal(a, p, params, cov)?;
     let mut chi2 = 0.0;
     for i in 0..n {
-        let fit: f64 = (0..p).map(|j| z[i * p + j] * params[j]).sum();
-        let r = zy[i] - fit;
+        let fit: f64 = (0..p).map(|j| at(z, i * p + j) * at(params, j)).sum();
+        let r = at(zy, i) - fit;
         chi2 += r * r;
     }
     finish(chi2, n, p, scale_by_reduced_chi2, cov)
@@ -774,8 +775,8 @@ pub fn fit_gls(
 /// - [`fit_parameters`]: the same with correlated uncertain values.
 #[must_use]
 pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
-    let var = cov[0] + x * (cov[1] + cov[2]) + x * x * cov[3];
-    (params[0] + params[1] * x, crate::math::sqrt(var.max(0.0)))
+    let var = at(cov, 0) + x * (at(cov, 1) + at(cov, 2)) + x * x * at(cov, 3);
+    (at(params, 0) + at(params, 1) * x, crate::math::sqrt(var.max(0.0)))
 }
 
 /// Turns fitted parameters and their covariance matrix into correlated `Uncertain` values.
