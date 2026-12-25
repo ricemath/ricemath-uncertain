@@ -5,7 +5,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-
 from pyrmathuncertain import Uncertain
 from pyrmathuncertain._errors import UncertainError
 from pyrmathuncertain._text import (
@@ -31,9 +30,7 @@ def _f(values: list[Any]) -> list[float]:
 
 
 def _close(got: float, want: float, tol: float) -> bool:
-    return abs(got - want) <= tol * max(abs(want), 1e-300) or (
-        want == 0 and abs(got) <= tol
-    )
+    return abs(got - want) <= tol * max(abs(want), 1e-300) or (want == 0 and abs(got) <= tol)
 
 
 def test_format_replay() -> None:
@@ -76,14 +73,9 @@ def test_weighted_mean_replay() -> None:
         if case["kind"] == "plain":
             u = _f(case["u"])
             r = weighted_mean(x, u)
-            assert _close(
-                weighted_mean_scaled(x, u).u_external, float(case["u_scaled"]), tol
-            )
+            assert _close(weighted_mean_scaled(x, u).u_external, float(case["u_scaled"]), tol)
             weights = weights_of_mean(u)
-            assert all(
-                _close(g, w, tol)
-                for g, w in zip(weights, _f(case["weights"]), strict=True)
-            )
+            assert all(_close(g, w, tol) for g, w in zip(weights, _f(case["weights"]), strict=True))
         else:
             r = weighted_mean_correlated(x, _f(case["cov"]))
         for name in ("mean", "u_internal", "chi2", "u_external"):
