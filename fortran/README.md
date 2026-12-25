@@ -1743,6 +1743,10 @@ Download `SHA256SUMS.txt` from the same release. Then run this command in the do
 sha256sum -c SHA256SUMS.txt
 ```
 
+## Not offered yet: text forms and the weighted mean
+
+The Fortran module does not yet bind `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library. The binding needs `iso_c_binding` interfaces for a text buffer and a result type, and a run of the generator in `fortran/tools/`. A later task adds them.
+
 ## Errors
 
 Most functions return an `integer(c_int32_t)` status. `RM_OK` (0) means success. Read the detail of an error with `rm_uncertain_status_name(status)`. It gives a short text such as `invalid_std_dev`, or `unknown` for a code that it does not know. Do not free that text. `rm_uncertain_version` also gives static text.

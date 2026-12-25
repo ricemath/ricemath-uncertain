@@ -1638,6 +1638,10 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 
 **It fails when:** as `weighted_mean_correlated`; inputs that are fully correlated or exact give `NotPositiveDefinite`.
 
+## Text forms and the weighted mean in other languages
+
+The functions of the module `format` and of the module `combine` are in the C library, C#, Java and Python (ctypes layer). Each of these languages has a plain call, for example `rm_uncertain_format` in C, `Uncertain.Format` in C#, `Uncertain.format` in Java and `format_uncertain` in Python. The text goes into a buffer that the caller owns; when the buffer is too small, the call reports the needed length and a second call with a larger buffer works. Perl, MATLAB and Octave, R, Fortran, COBOL, the Excel XLL and the compiled Python module do not offer them yet; the page of each language gives the reason. The page [C API](../c-api.md) has the exact signatures and examples that the gate checks.
+
 ## Exact numbers
 
 An exact number has no measurement in it, for example 1/3, 4/405 or pi. The new line fit functions keep such a number exact: it is written as two whole numbers and one division, and it is rounded to the float type one time only. Rounded decimal text such as `0.3333333333333333` is not used for it. A number that a source measured or fitted is not exact; it is written as the source prints it and the code names the source. The gate checks this rule for the files `src/line_scatter.rs` and `src/line_bayes.rs`.

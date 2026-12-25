@@ -50,6 +50,10 @@ The two-argument functions register as `QQQ$`; the one-argument functions as
 for a one-argument function. All computation goes through the C library and
 Rust core, with transcendental math through `libm`.
 
+## Not offered yet: text forms and the weighted mean
+
+The XLL does not offer `format`, `parse` and the weighted mean functions of the C library. A cell function must return one value, and these functions return text, a pair or a table; the layout of the cells is not decided. A later task adds them.
+
 ## Errors
 
 The XLL returns `#NUM!` for C statuses 1–4 and 8, invalid affine shapes or

@@ -1768,6 +1768,10 @@ fprintf('%s\n', ricemath.uncertain.version());
 
 **Method:** It reads the version string of the C library.
 
+## Not offered yet: text forms and the weighted mean
+
+The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header, and it does not yet hold the functions `rm_uncertain_format`, `rm_uncertain_parse`, `rm_uncertain_weighted_mean` and the related ones (see `docs/c-api.md`). They need a text buffer and a result struct in the gateway, and a new run of the generator with the MATLAB gate steps. A later task does that.
+
 ## Errors
 
 Each function has two output forms.
