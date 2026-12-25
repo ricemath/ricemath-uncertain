@@ -6,6 +6,7 @@
 - Rust: module `line_bayes` with `fit_line_bayes` (Gibbs sampler for a line with errors in x and y, scatter and upper limits in y) and `line_bayes_work_len`.
 - R: the gate now builds `r/` and runs its testthat tests; `r/README.md` is the user page; the status name `not an input` is `not_an_input` in R errors.
 
+- Go: the line fits with intrinsic scatter and the Bayesian line fit with upper limits (`FitLineBces`, `LineChi2`, `LineLnLikelihood`, `LineScatterAtChi2`, `FitLineScatter`, `FitLineScatterMl`, `FitLineBayes`, `LineBayesWorkLen`).
 - Go, Ada, WebAssembly (JavaScript) and the Excel add-in: the fit functions (weighted line, York line, polynomial, linear model, generalised least squares, line prediction and fit parameters).
 
 - C library, Java and C#: functions for the fits of data with uncertainties (weighted line, York line, polynomial, linear model, generalised least squares, line prediction, fit parameters) and eight new status codes (11 to 18).

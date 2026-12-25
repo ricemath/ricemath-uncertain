@@ -1,3 +1,4 @@
 start: plan = Go port of line_scatter first (bces, chi2, lnlik, scatter, ml), then others; commit each.
 Go line_scatter port + test pass; next: Go docs, line_bayes Go, then ada/wasm/excel
 Go line_bayes done+tested; next Go docs, then wasm/excel/ada
+Go docs+changelog done; next wasm

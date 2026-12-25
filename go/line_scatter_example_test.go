@@ -16,7 +16,7 @@ func ExampleFitLineScatter() {
 		panic(err)
 	}
 	fmt.Printf("a=%.3f b=%.3f scatter=%.3f chi2=%.3f dof=%d\n", params[0], params[1], fit.IntrinsicSD, fit.Chi2, fit.DoF)
-	// Output:
+	// Output: a=0.300 b=0.800 scatter=0.651 chi2=3.000 dof=3
 }
 
 func ExampleFitLineBces() {
@@ -29,7 +29,7 @@ func ExampleFitLineBces() {
 		panic(err)
 	}
 	fmt.Printf("a=%.3f b=%.3f\n", params[0], params[1])
-	// Output:
+	// Output: a=1.040 b=1.980
 }
 
 func ExampleFitLineBayes() {
@@ -44,5 +44,5 @@ func ExampleFitLineBayes() {
 		panic(err)
 	}
 	fmt.Printf("slope=%.1f samples=%d scatter>0:%t\n", params[1], fit.Samples, fit.ScatterMean > 0)
-	// Output:
+	// Output: slope=1.0 samples=400 scatter>0:true
 }
