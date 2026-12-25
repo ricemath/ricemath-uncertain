@@ -192,7 +192,7 @@ export function fitLineBayes(
   seed?: number,
 ): number[][] {
   return call(() => {
-    const flags = flat(upperLimit).map((value) => Number(value) !== 0);
+    const flags = flat(upperLimit).map((value) => !["0", "false"].includes(String(value)));
     const r = engine().f64.fitLineBayes(flat(x), flat(y), flat(sx), flat(sy), {
       ...rhoOption(rho),
       ...(flags.length > 0 ? { upperLimit: flags } : {}),
