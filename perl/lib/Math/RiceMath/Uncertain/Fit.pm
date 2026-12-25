@@ -136,16 +136,17 @@ sub fit_line_york {
     _fail('FitInvalidUncertainty') if grep { POSIX::isnan($_) || $_ < 0 } @{$sx};
     my @r = map { defined $rho ? $rho->[$_] : 0 } 0 .. $n - 1;
     _fail('FitInvalidUncertainty') if grep { !( _finite($_) && $_ > -1 && $_ < 1 ) } @r;
-    my ( undef, $b ) = _wline_core( $x, $y, $sy, 0 );
+    my ( undef, $slope ) = _wline_core( $x, $y, $sy, 0 );
     my $v_of = sub {
-        my ( $i, $b ) = @_;
-        return $sy->[$i]**2 + $b * $b * $sx->[$i]**2 - 2 * $b * $r[$i] * $sx->[$i] * $sy->[$i];
+        my ( $i, $slope ) = @_;
+        return $sy->[$i]**2 + $slope * $slope * $sx->[$i]**2
+            - 2 * $slope * $r[$i] * $sx->[$i] * $sy->[$i];
     };
     my $means = sub {
-        my ($b) = @_;
+        my ($slope) = @_;
         my ( $sw, $swx, $swy ) = ( 0, 0, 0 );
         for my $i ( 0 .. $n - 1 ) {
-            my $w = 1 / $v_of->( $i, $b );
+            my $w = 1 / $v_of->( $i, $slope );
             $sw  += $w;
             $swx += $w * $x->[$i];
             $swy += $w * $y->[$i];
@@ -154,31 +155,31 @@ sub fit_line_york {
     };
     my $converged = 0;
     for ( 1 .. $MAX_ITER ) {
-        my ( $xbar, $ybar ) = $means->($b);
+        my ( $xbar, $ybar ) = $means->($slope);
         my ( $num,  $den )  = ( 0, 0 );
         for my $i ( 0 .. $n - 1 ) {
-            my $w = 1 / $v_of->( $i, $b );
+            my $w = 1 / $v_of->( $i, $slope );
             my ( $u, $v ) = ( $x->[$i] - $xbar, $y->[$i] - $ybar );
-            my $res  = $v - $b * $u;
-            my $c    = $b * $sx->[$i]**2 - $r[$i] * $sx->[$i] * $sy->[$i];
+            my $res  = $v - $slope * $u;
+            my $c    = $slope * $sx->[$i]**2 - $r[$i] * $sx->[$i] * $sy->[$i];
             my $beta = $u + $w * $res * $c;
             $num += $w * $beta * $v;
             $den += $w * $beta * $u;
         }
         my $next = $num / $den;
         _fail('FitSingular') if !_finite($next);
-        my $done = abs( $next - $b ) <= $TOL * ( abs($next) + abs($b) );
-        $b = $next;
+        my $done = abs( $next - $slope ) <= $TOL * ( abs($next) + abs($slope) );
+        $slope = $next;
         if ($done) { $converged = 1; last }
     }
     _fail('FitNoConvergence') if !$converged;
-    my ( $xbar, $ybar ) = $means->($b);
-    my $a = $ybar - $b * $xbar;
+    my ( $xbar, $ybar ) = $means->($slope);
+    my $a = $ybar - $slope * $xbar;
     my ( $haa, $hab, $hbb, $chi2 ) = ( 0, 0, 0, 0 );
     for my $i ( 0 .. $n - 1 ) {
-        my $w   = 1 / $v_of->( $i, $b );
-        my $res = $y->[$i] - $a - $b * $x->[$i];
-        my $dv  = 2 * $b * $sx->[$i]**2 - 2 * $r[$i] * $sx->[$i] * $sy->[$i];
+        my $w   = 1 / $v_of->( $i, $slope );
+        my $res = $y->[$i] - $a - $slope * $x->[$i];
+        my $dv  = 2 * $slope * $sx->[$i]**2 - 2 * $r[$i] * $sx->[$i] * $sy->[$i];
         my $ddv = 2 * $sx->[$i]**2;
         $chi2 += $res * $res * $w;
         $haa  += 2 * $w;
@@ -191,7 +192,7 @@ sub fit_line_york {
     my $det = $haa * $hbb - $hab * $hab;
     _fail('FitSingular') if !( $det > 0 && $haa > 0 && _finite($det) );
     my @cov = ( [ 2 * $hbb / $det, -2 * $hab / $det ], [ -2 * $hab / $det, 2 * $haa / $det ] );
-    return _finish( $chi2, $n, 2, $scale, \@cov, [ $a, $b ] );
+    return _finish( $chi2, $n, 2, $scale, \@cov, [ $a, $slope ] );
 }
 
 sub _weighted_basis {

@@ -2,6 +2,7 @@ package main;
 
 use strict;
 use warnings;
+## no critic (BuiltinFunctions::ProhibitComplexMappings, ControlStructures::ProhibitCascadingIfElse) -- the test builds fixture matrices and picks one function per case kind.
 use Test2::V0;
 use Carp qw(croak);
 use File::Spec;
