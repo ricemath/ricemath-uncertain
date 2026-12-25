@@ -24,8 +24,23 @@ static unsigned registrations;
 static unsigned frees;
 static unsigned failures;
 static int reject_coercion;
+#define type_pair "QQQ$"
+#define type_unary "QQ$"
+#define type_matrix "QQ$"
+#define type_correlated "QQQ$"
+#define type_binary "QQQ$"
+#define type_real_power "QQQ$"
+#define type_whole_power "QQQ$"
+#define type_scalar "QQ$"
+#define type_combine "QQQ$"
+#define type_agree "QQQ$"
 static const char *const ids[] = {
 #define UDF(name, id, shape, help) "UNCERTAIN." #id,
+#include "udf_list.h"
+#undef UDF
+};
+static const char *const types[] = {
+#define UDF(name, id, shape, help) type_##shape,
 #include "udf_list.h"
 #undef UDF
 };
@@ -48,7 +63,7 @@ XLL_EXPORT int WINAPI MdCallBack12(int fn, XLOPER12 *result, int count, XLOPER12
     if (fn == xlfRegister) {
         check(count == 12);
         if (count != 12 || registrations >= sizeof(ids) / sizeof(ids[0])) { return 1; }
-        check(equal_text(args[2], registrations == 2 || registrations >= 4 ? "QQ$" : "QQQ$")); check(equal_text(args[3], ids[registrations]));
+        check(equal_text(args[2], types[registrations])); check(equal_text(args[3], ids[registrations]));
         check(equal_text(args[4], "a,b")); check(equal_text(args[6], "ricemath uncertain"));
         check(args[9]->xltype == xltypeStr && args[9]->val.str[0] != 0); ++registrations;
         result->xltype = xltypeNum; result->val.num = (double)registrations; return xlretSuccess;
@@ -97,7 +112,9 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
 }
 /* Given any scoped C export, when its UDF row is absent, then name it and fail. */
 static void coverage(HMODULE module) {
-    const char *const expected[] = {"covariance", "correlation", "covariance_matrix", "correlated_values", "erf", "erfc", "gamma"};
+    const char *const expected[] = {"covariance", "correlation", "covariance_matrix", "correlated_values", "erf", "erfc", "gamma",
+        "abs", "acos", "acosh", "agrees_within", "asinh", "atan", "atan2", "atanh", "cbrt", "cos", "cosh", "div", "exp2", "exp_m1",
+        "hypot", "ln_1p", "log", "log10", "log2", "neg", "pow", "powf", "powi", "sinh", "std_dev", "sub", "tan", "tanh", "weighted_mean"};
     const char *const rows[] = {
 #define UDF(name, id, shape, help) #name,
 #include "udf_list.h"
@@ -155,6 +172,12 @@ int main(int argc, char **argv) {
 #define exercise_unary(name)
 #define exercise_matrix(name)
 #define exercise_correlated(name)
+#define exercise_binary(name)
+#define exercise_real_power(name)
+#define exercise_whole_power(name)
+#define exercise_scalar(name)
+#define exercise_combine(name)
+#define exercise_agree(name)
 #define UDF(name, id, shape, help) exercise_##shape(name);
 #include "udf_list.h"
 #undef UDF

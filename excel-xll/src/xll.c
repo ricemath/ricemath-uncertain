@@ -41,6 +41,12 @@ static int register_udf(const XLOPER12 *module, const char *symbol, const char *
 #define type_unary "QQ$"
 #define type_matrix "QQ$"
 #define type_correlated "QQQ$"
+#define type_binary "QQQ$"
+#define type_real_power "QQQ$"
+#define type_whole_power "QQQ$"
+#define type_scalar "QQ$"
+#define type_combine "QQQ$"
+#define type_agree "QQQ$"
 XLL_EXPORT int WINAPI xlAutoOpen(void) {
     union { FARPROC raw; excel12_fn call; } callback = {.raw = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
     excel = callback.call; if (excel == NULL) { return 0; }
@@ -149,18 +155,51 @@ static void clear_pool(inputs *pool) {
     for (size_t i = 0; i < pool->count; ++i) { rm_uncertain_free(pool->entries[i].value); }
     free(pool->entries);
 }
+static int32_t numeric_values_of(const XLOPER12 *range, size_t count, double *out) {
+    for (size_t i = 0; i < count; ++i) {
+        if (range->val.array.lparray[i].xltype != xltypeNum) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+        out[i] = range->val.array.lparray[i].val.num;
+    }
+    return 0;
+}
 typedef int32_t (*unary_fn)(const rm_uncertain *, rm_uncertain **);
-static XLOPER12 *unary(XLOPER12 *a, XLOPER12 *b, unary_fn function) {
-    (void)b; XLOPER12 range = {0};
+typedef int32_t (*binary_fn)(const rm_uncertain *, const rm_uncertain *, rm_uncertain **);
+typedef int32_t (*real_fn)(const rm_uncertain *, double, rm_uncertain **);
+typedef int32_t (*int_fn)(const rm_uncertain *, int32_t, rm_uncertain **);
+typedef struct { unary_fn one; binary_fn two; real_fn real; int_fn whole; } transform_op;
+/* Reads a number given as a number cell or as a one-cell range; anything else is #VALUE!. */
+static int scalar_argument(XLOPER12 *source, double *out) {
+    if (source == NULL) { return 0; }
+    if (source->xltype == xltypeNum) { *out = source->val.num; return 1; }
+    if (source->xltype == xltypeInt) { *out = (double)source->val.w; return 1; }
+    return 0;
+}
+static int32_t apply(const transform_op *op, const rm_uncertain *x, const rm_uncertain *z, double number, rm_uncertain **y) {
+    if (op->one != NULL) { return op->one(x, y); }
+    if (op->two != NULL) { return op->two(x, z, y); }
+    if (op->real != NULL) { return op->real(x, number, y); }
+    if (!(number >= -2147483648.0 && number <= 2147483647.0) || floor(number) != number) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
+    return op->whole(x, (int32_t)number, y);
+}
+static XLOPER12 *transform(XLOPER12 *a, XLOPER12 *b, const transform_op *op) {
+    XLOPER12 range = {0}; XLOPER12 other = {0}; int has_other = 0;
     if (!coerce(a, &range)) { return error_result(xlerrValue); }
-    inputs pool = {0}; rm_uncertain *x = NULL; rm_uncertain *y = NULL;
-    pool.capacity = valid_range(&range) ? (size_t)range.val.array.rows * (size_t)range.val.array.columns : 0;
+    double number = 0;
+    if (op->two != NULL) {
+        if (!coerce(b, &other)) { release(&range); return error_result(xlerrValue); }
+        has_other = 1;
+    } else if (op->one == NULL && !scalar_argument(b, &number)) { release(&range); return error_result(xlerrValue); }
+    inputs pool = {0}; rm_uncertain *x = NULL; rm_uncertain *z = NULL; rm_uncertain *y = NULL;
+    size_t cells_a = valid_range(&range) ? (size_t)range.val.array.rows * (size_t)range.val.array.columns : 0;
+    size_t cells_b = has_other && valid_range(&other) ? (size_t)other.val.array.rows * (size_t)other.val.array.columns : 0;
+    pool.capacity = cells_a + cells_b;
     pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
     int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     double *values = calloc(pool.capacity * 2 + 2, sizeof(double));
-    if (pool.entries != NULL && values != NULL && pool.capacity != 0) {
+    if (pool.entries != NULL && values != NULL && cells_a != 0 && (!has_other || cells_b != 0)) {
         status = decode(&range, &pool, &x);
-        if (status == 0) { status = function(x, &y); }
+        if (status == 0 && has_other) { status = decode(&other, &pool, &z); }
+        if (status == 0) { status = apply(op, x, z, number, &y); }
         if (status == 0) { status = rm_uncertain_nominal(y, &values[0]); }
         for (size_t i = 0; i < pool.count && status == 0; ++i) {
             values[2 + 2*i] = pool.entries[i].identity;
@@ -168,7 +207,74 @@ static XLOPER12 *unary(XLOPER12 *a, XLOPER12 *b, unary_fn function) {
         }
     }
     XLOPER12 *out = status == 0 ? numbers(values, 1, 2 + 2*pool.count) : error_result(excel_error(status));
-    free(values); rm_uncertain_free(x); rm_uncertain_free(y); clear_pool(&pool); release(&range); return out;
+    free(values); rm_uncertain_free(x); rm_uncertain_free(z); rm_uncertain_free(y); clear_pool(&pool);
+    release(&range); if (has_other) { release(&other); }
+    return out;
+}
+static XLOPER12 *unary(XLOPER12 *a, XLOPER12 *b, unary_fn function) {
+    (void)b; const transform_op op = {.one = function}; return transform(a, NULL, &op);
+}
+static XLOPER12 *binary(XLOPER12 *a, XLOPER12 *b, binary_fn function) {
+    const transform_op op = {.two = function}; return transform(a, b, &op);
+}
+static XLOPER12 *real_power(XLOPER12 *a, XLOPER12 *b, real_fn function) {
+    const transform_op op = {.real = function}; return transform(a, b, &op);
+}
+static XLOPER12 *whole_power(XLOPER12 *a, XLOPER12 *b, int_fn function) {
+    const transform_op op = {.whole = function}; return transform(a, b, &op);
+}
+typedef int32_t (*scalar_fn)(const rm_uncertain *, double *);
+static XLOPER12 *scalar(XLOPER12 *a, XLOPER12 *b, scalar_fn function) {
+    (void)b; XLOPER12 range = {0};
+    if (!coerce(a, &range)) { return error_result(xlerrValue); }
+    inputs pool = {0}; rm_uncertain *x = NULL; double number = NAN;
+    pool.capacity = valid_range(&range) ? (size_t)range.val.array.rows * (size_t)range.val.array.columns : 0;
+    pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    if (pool.entries != NULL && pool.capacity != 0) {
+        status = decode(&range, &pool, &x);
+        if (status == 0) { status = function(x, &number); }
+    }
+    XLOPER12 *out;
+    if (status != 0) { out = error_result(excel_error(status)); }
+    else if (!(number >= -DBL_MAX && number <= DBL_MAX)) { out = error_result(xlerrNum); }
+    else { result.xltype = xltypeNum; result.val.num = number; out = &result; }
+    rm_uncertain_free(x); clear_pool(&pool); release(&range); return out;
+}
+/* Plain numbers of a range, in row order; any non-number cell is rejected. */
+static double *plain_numbers(const XLOPER12 *range, size_t *count) {
+    if (range->val.array.rows <= 0 || range->val.array.columns <= 0) { return NULL; }
+    *count = (size_t)range->val.array.rows * (size_t)range->val.array.columns;
+    double *out = calloc(*count + 1, sizeof(double));
+    if (out != NULL && numeric_values_of(range, *count, out) != 0) { free(out); return NULL; }
+    return out;
+}
+typedef int32_t (*combine_fn)(const double *, const double *, size_t, rm_uncertain_combine_result *);
+static XLOPER12 *combine(XLOPER12 *a, XLOPER12 *b, combine_fn function) {
+    XLOPER12 first = {0}; XLOPER12 second = {0};
+    if (!coerce(a, &first)) { return error_result(xlerrValue); }
+    if (!coerce(b, &second)) { release(&first); return error_result(xlerrValue); }
+    size_t n = 0; size_t m = 0;
+    double *values = plain_numbers(&first, &n); double *sigma = plain_numbers(&second, &m);
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH; rm_uncertain_combine_result fit = {0};
+    if (values != NULL && sigma != NULL && n == m) { status = function(values, sigma, n, &fit); }
+    double row[6] = {fit.mean, fit.u_internal, fit.chi2, (double)fit.dof, fit.birge_ratio, fit.u_external};
+    XLOPER12 *out = status == 0 ? numbers(row, 1, 6) : error_result(excel_error(status));
+    free(values); free(sigma); release(&first); release(&second); return out;
+}
+typedef int32_t (*agree_fn)(double, double, double, double, double, double, int32_t *);
+static XLOPER12 *agree(XLOPER12 *a, XLOPER12 *b, agree_fn function) {
+    XLOPER12 first = {0}; XLOPER12 second = {0};
+    if (!coerce(a, &first)) { return error_result(xlerrValue); }
+    if (!coerce(b, &second)) { release(&first); return error_result(xlerrValue); }
+    size_t n = 0; size_t m = 0;
+    double *left = plain_numbers(&first, &n); double *right = plain_numbers(&second, &m);
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH; int32_t flag = 0;
+    if (left != NULL && right != NULL && n == 4 && m == 2) { status = function(left[0], left[1], left[2], left[3], right[0], right[1], &flag); }
+    XLOPER12 *out;
+    if (status != 0) { out = error_result(excel_error(status)); }
+    else { result.xltype = xltypeNum; result.val.num = (double)flag; out = &result; }
+    free(left); free(right); release(&first); release(&second); return out;
 }
 typedef int32_t (*matrix_fn)(rm_uncertain *const *, size_t, double *);
 static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
@@ -219,13 +325,6 @@ static int32_t encode_correlated(const double *means, const double *values, size
     }
     return RM_UNCERTAIN_OK;
 }
-static int32_t numeric_values(const XLOPER12 *range, size_t count, double *out) {
-    for (size_t i = 0; i < count; ++i) {
-        if (range->val.array.lparray[i].xltype != xltypeNum) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
-        out[i] = range->val.array.lparray[i].val.num;
-    }
-    return 0;
-}
 typedef int32_t (*correlated_fn)(const double *, const double *, size_t, rm_uncertain **);
 /* Upper-half identities are reserved for newly constructed correlated batches. */
 static _Atomic uint64_t next_identity = UINT64_C(4503599627370496);
@@ -239,8 +338,8 @@ static XLOPER12 *correlated(XLOPER12 *a, XLOPER12 *b, correlated_fn function) {
     rm_uncertain **handles = (rm_uncertain **)calloc(n + 1, sizeof(rm_uncertain *)); int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (n != 0 && cov.val.array.columns == (int32_t)n && nom.val.array.rows > 0 && nom.val.array.columns > 0 &&
         (size_t)nom.val.array.rows * (size_t)nom.val.array.columns == n && means != NULL && values != NULL && lower != NULL && encoded != NULL && handles != NULL) {
-        status = numeric_values(&cov, n*n, values);
-        if (status == 0) { status = numeric_values(&nom, n, means); }
+        status = numeric_values_of(&cov, n*n, values);
+        if (status == 0) { status = numeric_values_of(&nom, n, means); }
         if (status == 0) { status = function(means, values, n, handles); }
         if (status == 0) {
             uint64_t identity = atomic_fetch_add(&next_identity, n);
