@@ -269,6 +269,9 @@ internal static class Tests
     private static bool Close(double got, double want, double tol) =>
         want == 0.0 ? Math.Abs(got) <= tol : Math.Abs(got - want) <= tol * Math.Abs(want);
 
+    private static double Scalar(System.Text.Json.JsonElement c, string key) =>
+        double.Parse(c.GetProperty(key).GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+
     internal static void TextAndMean(string root)
     {
         string[] styles = ["PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"];
@@ -313,7 +316,7 @@ internal static class Tests
             {
                 double[] u = Doubles(c, "u");
                 r = Uncertain.WeightedMean(x, u);
-                Require(Close(Uncertain.WeightedMeanScaled(x, u).UExternal, Doubles(c, "u_scaled")[0], tol), "scaled");
+                Require(Close(Uncertain.WeightedMeanScaled(x, u).UExternal, Scalar(c, "u_scaled"), tol), "scaled");
                 Require(Uncertain.WeightsOfMean(u).Zip(Doubles(c, "weights"), (g, h) => Close(g, h, tol)).All(b => b), "weights");
             }
             else
@@ -322,8 +325,8 @@ internal static class Tests
             }
 
             string name = c.GetProperty("name").GetString()!;
-            Require(Close(r.Mean, Doubles(c, "mean")[0], tol) && Close(r.UInternal, Doubles(c, "u_internal")[0], tol), $"{name} mean");
-            Require(Close(r.Chi2, Doubles(c, "chi2")[0], tol) && Close(r.UExternal, Doubles(c, "u_external")[0], tol), $"{name} chi2");
+            Require(Close(r.Mean, Scalar(c, "mean"), tol) && Close(r.UInternal, Scalar(c, "u_internal"), tol), $"{name} mean");
+            Require(Close(r.Chi2, Scalar(c, "chi2"), tol) && Close(r.UExternal, Scalar(c, "u_external"), tol), $"{name} chi2");
             Require(r.Dof == c.GetProperty("dof").GetInt64(), $"{name} dof");
         }
 
