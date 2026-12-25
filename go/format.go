@@ -786,7 +786,8 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 	if !hasOwn && vm.special == nil && p.peek() == '(' {
 		p.i++
 		p.ws()
-		um, err := p.mantissa()
+		var um mant
+		um, err = p.mantissa()
 		if err != nil {
 			return 0, 0, err
 		}
@@ -797,7 +798,8 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 		if !p.eat(")") {
 			return 0, 0, perr(ParseMissingCloseParen, p.i)
 		}
-		e, err := p.expSuffix()
+		var e int64
+		e, err = p.expSuffix()
 		if err != nil {
 			return 0, 0, err
 		}
@@ -809,7 +811,8 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 		if strings.Contains(p.s[um.a:um.b], ".") {
 			shift = 0
 		}
-		v, err := p.number(vm, e, vm.a)
+		var v float64
+		v, err = p.number(vm, e, vm.a)
 		if err != nil {
 			return 0, 0, err
 		}
