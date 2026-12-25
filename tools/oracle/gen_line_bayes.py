@@ -255,11 +255,13 @@ def sweeps(  # noqa: PLR0913, PLR0917 - the data, the mixture size, the seed and
     return [st.sweep() for _ in range(nsweep)]
 
 
-def closed():
+def closed() -> dict:
+    """Return the closed-form part."""
     n = 24
     x = [Fraction(i, 2) + Fraction(rng0.randint(-3, 3), 8) for i in range(n)]
     y = [Fraction(1) + Fraction(3, 4) * x[i] + Fraction(rng0.randint(-8, 8), 8) for i in range(n)]
-    mx = sum(x) / n; my = sum(y) / n
+    mx = sum(x) / n
+    my = sum(y) / n
     sxx = sum((a - mx) ** 2 for a in x)
     b = sum((x[i] - mx) * (y[i] - my) for i in range(n)) / sxx
     a = my - b * mx
@@ -269,18 +271,23 @@ def closed():
             "slope_var": float(S / ((n - 6) * sxx)), "sigma2_mean": float(S / (n - 6))}
 
 
-def grid():
+def grid() -> dict:
+    """Return the grid-integration part."""
     n = 10
     x = [float(i) for i in range(n)]
     sy = [0.5 + rng0.randint(0, 2) / 4 for _ in range(n)]
     y = [1.0 + 0.5 * x[i] + dy(8, 8) for i in range(n)]
     ul = [False] * n
     for i in (3, 8):
-        ul[i] = True; y[i] = 1.0 + 0.5 * x[i] + 1.0
-    def ll(a, b, s2):
+        ul[i] = True
+        y[i] = 1.0 + 0.5 * x[i] + 1.0
+
+    def ll(a: float, b: float, s2: float) -> float:
         t = 0.0
         for i in range(n):
-            v = s2 + sy[i] ** 2; mu = a + b * x[i]; sd = math.sqrt(v)
+            v = s2 + sy[i] ** 2
+            mu = a + b * x[i]
+            sd = math.sqrt(v)
             if ul[i]:
                 t += math.log(max(0.5 * math.erfc(-(y[i] - mu) / sd / math.sqrt(2)), 1e-300))
             else:
