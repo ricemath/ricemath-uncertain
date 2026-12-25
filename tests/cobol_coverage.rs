@@ -86,11 +86,17 @@ fn exceptions_are_real_and_named_on_the_page() {
     let programs = programs();
     for (name, reason) in EXCEPTIONS {
         assert_ne!(*reason, "", "exception {name} needs a reason");
-        assert!(header.contains(*name), "exception {name} is not in the header");
+        assert!(
+            header.contains(*name),
+            "exception {name} is not in the header"
+        );
         assert!(
             !programs.contains(&format!("CALL \"rm_uncertain_{name}\"")),
             "exception {name} has a call"
         );
-        assert!(page.contains(&format!("`rm_uncertain_{name}`")), "page lacks {name}");
+        assert!(
+            page.contains(&format!("`rm_uncertain_{name}`")),
+            "page lacks {name}"
+        );
     }
 }
