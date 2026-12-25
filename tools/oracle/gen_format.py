@@ -19,25 +19,27 @@ VERSION = "1"
 OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "format.json"
 setcontext(Context(prec=4000, rounding=ROUND_HALF_EVEN))
 ONE = Decimal(1)
+SEEDED = random.Random  # a seeded generator for a reproducible fixture, not for security
 
 
-def quant(x, place):
+def quant(x: Decimal, place: int) -> Decimal:
     """Round the exact decimal x to a multiple of 10**place (half to even)."""
     return x.quantize(ONE.scaleb(place), rounding=ROUND_HALF_EVEN)
 
 
-def fixed(x):
+def fixed(x: Decimal) -> str:
     """Plain digits of a Decimal, no exponent."""
     return format(x, "f")
 
 
-def exp_suffix(style, e):
+def exp_suffix(style: str, e: int) -> str:
+    """Return the exponent suffix of the given style."""
     if style == "Latex":
         return f" \\times 10^{{{e}}}"
     return f"e{'-' if e < 0 else '+'}{abs(e):02d}"
 
 
-def round_pair(v, u, digits):
+def round_pair(v: float, u: float, digits: int) -> tuple[Decimal, Decimal, int]:
     """Return (rv, ru, place) as non-negative Decimals at the common place."""
     du = Decimal(u)
     lu = du.adjusted()
@@ -49,7 +51,8 @@ def round_pair(v, u, digits):
     return quant(Decimal(abs(v)), place), ru, place
 
 
-def pick_exp(rv, ru, exponent):
+def pick_exp(rv: Decimal, ru: Decimal, exponent: str) -> int | None:
+    """Return the decimal exponent for the mode, or None for no exponent."""
     m = ru.adjusted()
     if rv != 0:
         m = max(m, rv.adjusted())
@@ -62,7 +65,9 @@ def pick_exp(rv, ru, exponent):
     return (m // 3) * 3
 
 
-def render(v, u, digits, style, exponent, always_sign):
+def render(case: tuple[float, float, int, str, str, bool]) -> str:
+    """Return the expected text of one case (v, u, digits, style, exponent, always_sign)."""
+    v, u, digits, style, exponent, always_sign = case
     rv, ru, place = round_pair(v, u, digits)
     e = pick_exp(rv, ru, exponent)
     shift = e or 0
@@ -74,15 +79,12 @@ def render(v, u, digits, style, exponent, always_sign):
     suffix = exp_suffix(style, e) if e is not None else ""
     if style == "Parenthesis":
         coef = str(int(ru.scaleb(-place)))
-        if place - shift < 0 and len(coef) <= -(place - shift):
-            us = coef
-        else:
-            us = fixed(uq)
+        us = coef if place - shift < 0 and len(coef) <= -(place - shift) else fixed(uq)
         return sign + vs + "(" + us + ")" + suffix
     if style == "Percent":
         if v == 0:
             return sign + vs + suffix + " ± inf %"
-        rel = float(u) / abs(v) * 100.0
+        rel = u / abs(v) * 100.0
         if math.isinf(rel):
             return sign + vs + suffix + " ± inf %"
         d = Decimal(rel)
@@ -95,11 +97,13 @@ def render(v, u, digits, style, exponent, always_sign):
     return pre + sign + vs + sep + fixed(uq) + post + suffix
 
 
-def signed(v, x):
+def signed(v: float, x: Decimal) -> str:
+    """Return x with the sign of v, also for negative zero."""
     return ("-" if math.copysign(1.0, v) < 0 else "") + str(x)
 
 
-def cases(rng):
+def cases(rng: random.Random) -> list[tuple[float, float, int, str, str, bool]]:
+    """Return the list of (v, u, digits, style, exponent, always_sign) cases."""
     out = []
     vals = [
         (0.2, 0.01),
@@ -151,11 +155,12 @@ def cases(rng):
     return out
 
 
-def main():
+def main() -> None:
+    """Write tests/fixtures/format.json."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default="2026-12-25")
     args = ap.parse_args()
-    rng = random.Random(20261225)
+    rng = SEEDED(20261225)  # fixed seed: the fixture must be reproducible
     head = {
         "generator": "gen_format.py",
         "version": VERSION,
@@ -165,7 +170,8 @@ def main():
         "tolerance": "exact text equality",
     }
     lines = [json.dumps(head)]
-    for v, u, digits, style, exponent, sign in cases(rng):
+    for case in cases(rng):
+        v, u, digits, style, exponent, sign = case
         rv, ru, _ = round_pair(v, u, digits)
         lines.append(
             json.dumps(
@@ -176,7 +182,7 @@ def main():
                     "style": style,
                     "exponent": exponent,
                     "always_sign": sign,
-                    "text": render(v, u, digits, style, exponent, sign),
+                    "text": render(case),
                     "rv": signed(v, rv),
                     "ru": str(ru),
                 },

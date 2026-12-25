@@ -5,6 +5,7 @@ Usage: python3 -I tools/check_exact_numbers.py [--self-test]
 """
 import re
 import sys
+from collections.abc import Iterator
 from fractions import Fraction
 from pathlib import Path
 
@@ -12,11 +13,11 @@ ROOT = Path(__file__).resolve().parent.parent
 MARK = re.compile(r"^(cited|exact-ok)(-begin|-end)?(?::(.*))?$")
 
 
-def _blank(chunk):
+def _blank(chunk: str) -> str:
     return "".join("\n" if ch == "\n" else " " for ch in chunk)
 
 
-def _block_end(text, i):
+def _block_end(text: str, i: int) -> int:
     depth, j, n = 1, i + 2, len(text)
     while j < n and depth:
         if text.startswith("/*", j):
@@ -28,7 +29,7 @@ def _block_end(text, i):
     return j
 
 
-def _raw_end(text, i):
+def _raw_end(text: str, i: int) -> int | None:
     """End of a raw string starting at i, or None when none starts there."""
     m = re.match(r'r(#*)"', text[i:])
     if not m or (i > 0 and (text[i - 1].isalnum() or text[i - 1] == "_")):
@@ -38,20 +39,20 @@ def _raw_end(text, i):
     return len(text) if j < 0 else j + len(end)
 
 
-def _string_end(text, i):
+def _string_end(text: str, i: int) -> int:
     j, n = i + 1, len(text)
     while j < n and text[j] != '"':
         j += 2 if text[j] == "\\" else 1
     return min(j + 1, n)
 
 
-def _char_end(text, i):
+def _char_end(text: str, i: int) -> int:
     """End of a character literal at i; i + 1 for a lifetime or a label."""
     m = re.match(r"'(\\(x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]+\}|.)|[^\\'\n])'", text[i:])
     return i + m.end() if m else i + 1
 
 
-def _skip_end(text, i):
+def _skip_end(text: str, i: int) -> tuple[int, bool]:
     """Return (end, blank): the end of the item at i and whether to blank it."""
     c = text[i]
     if text.startswith("/*", i):
@@ -67,9 +68,12 @@ def _skip_end(text, i):
     return i + 1, False
 
 
-def lex(text):
-    """Return (code, comments): code has comments, strings and chars blanked
-    (newlines kept); comments maps a line number to a list of comment texts."""
+def lex(text: str) -> tuple[str, dict[int, list[str]]]:
+    """Return (code, comments).
+
+    Code has comments, strings and chars blanked (newlines kept); comments maps a line number
+    to a list of comment texts.
+    """
     out, comments = [], {}
     i, n, line = 0, len(text), 1
     while i < n:
@@ -87,13 +91,13 @@ def lex(text):
     return "".join(out), comments
 
 
-def _scan_digits(code, i):
+def _scan_digits(code: str, i: int) -> int:
     while i < len(code) and (code[i].isdigit() or code[i] == "_"):
         i += 1
     return i
 
 
-def _scan_float(code, i):
+def _scan_float(code: str, i: int) -> tuple[int, bool]:
     """Scan the rest of a number after its integer digits; (end, is_float)."""
     is_float = False
     if code.startswith(".", i) and not code.startswith("..", i):
@@ -111,18 +115,20 @@ def _scan_float(code, i):
     return i, is_float
 
 
-def _is_tuple_index(code, start):
+def _is_tuple_index(code: str, start: int) -> bool:
     prev = code[start - 2] if start > 1 else ""
-    return start > 0 and code[start - 1] == "." and prev != "." and (prev.isalnum() or prev in "_)]")
+    return (
+        start > 0 and code[start - 1] == "." and prev != "." and (prev.isalnum() or prev in "_)]")
+    )
 
 
-def _word_end(code, i):
+def _word_end(code: str, i: int) -> int:
     while i < len(code) and (code[i].isalnum() or code[i] == "_"):
         i += 1
     return i
 
 
-def _number(code, i):
+def _number(code: str, i: int) -> tuple[int, str | None]:
     """Scan the number at i; return (end, raw text, or None for a non-decimal)."""
     if code.startswith(("0x", "0o", "0b"), i):
         return _word_end(code, i + 2), None
@@ -134,7 +140,7 @@ def _number(code, i):
     return end, (code[i:end] if is_float else None)
 
 
-def decimal_literals(code):
+def decimal_literals(code: str) -> Iterator[tuple[int, str, Fraction]]:
     """Yield (line, source text, Fraction value) for each decimal literal."""
     n, i, line = len(code), 0, 1
     while i < n:
@@ -152,7 +158,8 @@ def decimal_literals(code):
             i += 1
 
 
-def is_exact(value):
+def is_exact(value: Fraction) -> bool:
+    """Return True for a dyadic fraction or a power of ten."""
     d = value.denominator
     if d & (d - 1) == 0:
         return True
@@ -162,12 +169,14 @@ def is_exact(value):
     return False
 
 
-def _mark_of(body):
+def _mark_of(body: str) -> tuple[str, str | None, str | None] | None:
     m = MARK.match(body.strip().lstrip("/!").strip())
-    return m.groups() if m else None
+    return (m[1], m[2], m[3]) if m else None
 
 
-def _marks(name, comments):
+def _marks(
+    name: str, comments: dict[int, list[str]]
+) -> tuple[list[str], set[int], list[tuple[int, int]]]:
     """Return (errors, lines with a mark, region spans) from the comments."""
     errors, line_mark, spans, region = [], set(), [], None
     for ln in sorted(comments):
@@ -195,7 +204,7 @@ def _marks(name, comments):
     return errors, line_mark, spans
 
 
-def _cut_tests(text):
+def _cut_tests(text: str) -> str:
     lines = text.split("\n")
     for k, ln in enumerate(lines):
         if ln.strip() == "#[cfg(test)]":
@@ -203,7 +212,7 @@ def _cut_tests(text):
     return text
 
 
-def check_source(name, text):
+def check_source(name: str, text: str) -> list[str]:
     """Return a list of error messages for one file."""
     code, comments = lex(_cut_tests(text))
     errors, line_mark, spans = _marks(name, comments)
@@ -214,33 +223,37 @@ def check_source(name, text):
     return errors
 
 
-def run():
+def run() -> None:
+    """Check every file of tools/exact_scope.txt."""
     scope = ROOT / "tools" / "exact_scope.txt"
     paths = [p.strip() for p in scope.read_text().splitlines() if p.strip()]
     errors = []
     for p in paths:
         f = ROOT / p
         if not f.is_file():
-            raise SystemExit(f"check_exact_numbers: path of tools/exact_scope.txt does not exist: {p}")
+            missing = f"check_exact_numbers: path of tools/exact_scope.txt does not exist: {p}"
+            raise SystemExit(missing)
         errors += check_source(p, f.read_text())
     if errors:
-        raise SystemExit("check_exact_numbers: FAILED\n" + "\n".join(errors))
+        failed = "check_exact_numbers: FAILED\n" + "\n".join(errors)
+        raise SystemExit(failed)
     print(f"check_exact_numbers: ok ({len(paths)} files)")
 
 
-def _lits(src):
+def _lits(src: str) -> list[str]:
     return [raw for _, raw, _ in decimal_literals(lex(src)[0])]
 
 
-def _self_test_tokens():
+def _self_test_tokens() -> None:
     assert _lits("let a = 1.0;") == ["1.0"]
-    assert _lits("let a = 2.5e3 + 1_000.5 + 3f64 + 1e3 + 1.;") == ["2.5e3", "1_000.5", "3f64", "1e3", "1."]
-    assert _lits("let a = 1 + 0x1e3 + 0b10 + 0o7 + 5u8 + 7i64;") == []
-    assert _lits("let a = pair.0 + t.0.1;") == []
-    assert _lits("for i in 1..2 {} for j in 0..=3 {}") == []
-    assert _lits("let a = 1.max(2);") == []
-    assert _lits('let s = "0.3 1.5"; let c = \'1\'; // 0.7\n/* 0.9 /* 0.8 */ */') == []
-    assert _lits('let r = r#"0.1"#; fn f<\'a>(x: &\'a f64) {}') == []
+    assert _lits("let a = 2.5e3 + 1_000.5 + 3f64 + 1e3 + 1.;") == [
+        "2.5e3", "1_000.5", "3f64", "1e3", "1."]
+    assert not _lits("let a = 1 + 0x1e3 + 0b10 + 0o7 + 5u8 + 7i64;")
+    assert not _lits("let a = pair.0 + t.0.1;")
+    assert not _lits("for i in 1..2 {} for j in 0..=3 {}")
+    assert not _lits("let a = 1.max(2);")
+    assert not _lits('let s = "0.3 1.5"; let c = \'1\'; // 0.7\n/* 0.9 /* 0.8 */ */')
+    assert not _lits('let r = r#"0.1"#; fn f<\'a>(x: &\'a f64) {}')
     assert _lits("let a = 1.5f32;") == ["1.5f32"]
 
 
@@ -268,7 +281,8 @@ FAILING = (
 )
 
 
-def self_test():
+def self_test() -> None:
+    """Run the built-in checks."""
     _self_test_tokens()
     for ok in PASSING:
         assert not check_source("t.rs", ok), ok
@@ -286,4 +300,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         run()
     else:
-        raise SystemExit("usage: check_exact_numbers.py [--self-test]")
+        sys.exit("usage: check_exact_numbers.py [--self-test]")

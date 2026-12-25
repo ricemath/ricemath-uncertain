@@ -318,7 +318,10 @@ func shortestText(v float64, bits int, sci bool) string {
 	}
 	s := strconv.FormatFloat(v, 'e', -1, bits)
 	mant, expo, _ := strings.Cut(s, "e")
-	e, _ := strconv.Atoi(expo)
+	e, err := strconv.Atoi(expo)
+	if err != nil {
+		return s
+	}
 	return mant + "e" + strconv.Itoa(e)
 }
 
@@ -622,7 +625,7 @@ scan:
 	return m, nil
 }
 
-func (p *textParser) expPart() (int64, bool, error) {
+func (p *textParser) expPart() (exp int64, own bool, err error) {
 	if c := p.peek(); c != 'e' && c != 'E' {
 		return 0, false, nil
 	}
@@ -729,7 +732,7 @@ func (p *textParser) finish() error {
 	return nil
 }
 
-func (p *textParser) grouped() (float64, float64, error) {
+func (p *textParser) grouped() (value, unc float64, err error) {
 	p.i++
 	p.ws()
 	vm, err := p.mantissa()
@@ -758,7 +761,8 @@ func (p *textParser) grouped() (float64, float64, error) {
 	if err != nil {
 		return 0, 0, err
 	}
-	if err = p.finish(); err != nil {
+	err = p.finish()
+	if err != nil {
 		return 0, 0, err
 	}
 	v, err := p.number(vm, ve+e, vm.a)
@@ -769,7 +773,7 @@ func (p *textParser) grouped() (float64, float64, error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
+func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
@@ -782,7 +786,8 @@ func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:
 	if !hasOwn && vm.special == nil && p.peek() == '(' {
 		p.i++
 		p.ws()
-		um, err := p.mantissa()
+		var um mant
+		um, err = p.mantissa()
 		if err != nil {
 			return 0, 0, err
 		}
@@ -793,25 +798,28 @@ func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:
 		if !p.eat(")") {
 			return 0, 0, perr(ParseMissingCloseParen, p.i)
 		}
-		e, err := p.expSuffix()
+		var e int64
+		e, err = p.expSuffix()
 		if err != nil {
 			return 0, 0, err
 		}
-		if err = p.finish(); err != nil {
+		err = p.finish()
+		if err != nil {
 			return 0, 0, err
 		}
 		shift := -vm.frac
 		if strings.Contains(p.s[um.a:um.b], ".") {
 			shift = 0
 		}
-		v, err := p.number(vm, e, vm.a)
+		var v float64
+		v, err = p.number(vm, e, vm.a)
 		if err != nil {
 			return 0, 0, err
 		}
 		u, err := p.number(um, e+shift, um.a)
 		return v, u, err
 	}
-	value, err := p.number(vm, ve, vm.a)
+	value, err = p.number(vm, ve, vm.a)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -833,7 +841,8 @@ func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:
 		} else {
 			p.i = save
 		}
-		if err = p.finish(); err != nil {
+		err = p.finish()
+		if err != nil {
 			return 0, 0, err
 		}
 		return value, u, nil
@@ -843,7 +852,9 @@ func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:
 	}
 	u := 0.0
 	if o.ImpliedLastDigit && vm.special == nil {
-		u, _ = strconv.ParseFloat("1e"+strconv.FormatInt(ve-vm.frac, 10), 64)
+		if f, ferr := strconv.ParseFloat("1e"+strconv.FormatInt(ve-vm.frac, 10), 64); ferr == nil {
+			u = f
+		}
 	}
 	return value, u, nil
 }
