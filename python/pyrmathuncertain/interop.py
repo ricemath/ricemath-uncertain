@@ -8,7 +8,7 @@ The names `magnitude` and `units` (pint) are not checked against pint.
 from __future__ import annotations
 
 import importlib
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from . import Uncertain, correlated_values, covariance_matrix
 
@@ -17,7 +17,21 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
-def from_ufloat(obj: Any) -> Uncertain:  # noqa: ANN401
+class _HasNominal(Protocol):
+    nominal_value: float
+    std_dev: float
+
+
+class _HasUnits(Protocol):
+    magnitude: object
+    units: object
+
+
+class _HasUfloat(Protocol):
+    def ufloat(self, nominal: float, std_dev: float) -> object: ...
+
+
+def from_ufloat(obj: _HasNominal) -> Uncertain:
     """Make a value from any object with `nominal_value` and `std_dev`."""
     return Uncertain(obj.nominal_value, obj.std_dev)
 
@@ -29,7 +43,7 @@ def _import(name: str, message: str) -> ModuleType:
         raise ImportError(message) from error
 
 
-def to_ufloat(value: Any) -> Any:  # noqa: ANN401
+def to_ufloat(value: Uncertain) -> object:
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
     module = _import("uncertainties", "install the package uncertainties to use to_ufloat")
     return module.ufloat(value.nominal, value.std_dev)
@@ -58,7 +72,7 @@ def to_ufloats(values: Sequence[Any]) -> list[Any]:
     return list(module.correlated_values([v.nominal for v in values], cov))
 
 
-def from_quantity(obj: Any) -> tuple[Any, str]:  # noqa: ANN401
+def from_quantity(obj: _HasUnits) -> tuple[Uncertain | float, str]:
     """Split an object with `magnitude` and `units`; give `(value, units_text)`.
 
     The magnitude may be a float or an object with `nominal_value` and `std_dev`.
