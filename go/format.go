@@ -19,7 +19,7 @@ const (
 )
 
 func (d Digits) count() int {
-	switch d {
+	switch d { //nolint:exhaustive // The default case covers the rest.
 	case DigitsOne:
 		return 1
 	case DigitsThree:
@@ -286,7 +286,7 @@ func writeFixed(w *strings.Builder, r dec, place int) {
 }
 
 func separator(s Style) string {
-	switch s {
+	switch s { //nolint:exhaustive // The default case covers the rest.
 	case StylePlusMinusSign, StylePercent:
 		return " ± "
 	case StyleLatex:
@@ -344,7 +344,7 @@ func writeExpSuffix(w *strings.Builder, s Style, e int) {
 	fmt.Fprintf(w, "e%c%02d", sign, e)
 }
 
-func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) {
+func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { //nolint:gocyclo // One function per Rust function, branch for branch.
 	if u < 0 {
 		return "", ErrFormatNegativeUncertainty
 	}
@@ -432,7 +432,7 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) {
 		w.WriteByte('+')
 	}
 	writeFixed(&w, v, place)
-	switch o.Style {
+	switch o.Style { //nolint:exhaustive // Only the parenthesis style needs a mark.
 	case StyleParenthesis:
 		w.WriteByte('(')
 		if place < 0 && len(r.d) <= -place {
@@ -596,7 +596,7 @@ func (p *textParser) mantissa() (mant, error) {
 	digits, point := 0, false
 	for {
 		c := p.peek()
-		if isDigit(c) {
+		if isDigit(c) { //nolint:gocritic // The chain follows the Rust parser.
 			digits++
 			if point {
 				m.frac++
@@ -636,13 +636,13 @@ func (p *textParser) intPart(at int) (int64, error) {
 		p.eat("+")
 	}
 	var n int64
-	any := false
+	seen := false
 	for isDigit(p.peek()) {
 		n = min(n*10+int64(p.s[p.i]-'0'), 1_000_000)
-		any = true
+		seen = true
 		p.i++
 	}
-	if !any {
+	if !seen {
 		return 0, perr(ParseBadExponent, at)
 	}
 	if neg {
@@ -765,7 +765,7 @@ func (p *textParser) grouped() (float64, float64, error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (float64, float64, error) {
+func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo // Follows the Rust parser branch for branch.
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err

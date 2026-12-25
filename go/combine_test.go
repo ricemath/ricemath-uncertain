@@ -39,7 +39,7 @@ func combClose(t *testing.T, got float64, want string, tol float64, what string)
 	}
 }
 
-func TestCombineReplayFixture(t *testing.T) {
+func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk over the reference file.
 	raw, err := os.ReadFile(repoPath(t, "tests/fixtures/combine.json"))
 	if err != nil {
 		t.Fatal(err)
