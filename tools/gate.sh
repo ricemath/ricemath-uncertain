@@ -41,6 +41,26 @@ J="-j 2"
 
 step() { printf '\n== %s\n' "$*"; }
 
+# Scratch and build files must never be tracked. With git: the index. Without git: the files of this copy, minus target/.
+scratch_list() {
+  if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git ls-files
+  else find . -path ./target -prune -o -path ./.git -prune -o -type f -print | sed 's#^\./##'
+  fi
+}
+scratch_check() {
+  local f bad=0
+  while IFS= read -r f; do
+    case "$f" in
+      *.orig|*.tmp|.grok-write-*|*/.grok-write-*|.scratch*/*|*/.scratch*/*|perl/blib/*|perl/pm_to_blib|perl/MYMETA.*|python/build/*|obj/*|*/obj/*|go/internal/docsnip*/*|ricemath_uncertain.o|*.o|*.so|*.a|*.dll|*.exe|*.class|*.pyc)
+        printf 'gate: ERROR: scratch or build file is tracked: %s\n' "$f" >&2; bad=1 ;;
+    esac
+  done < <(scratch_list)
+  [ "$bad" = 0 ]
+}
+
+step "scratch and build files: none tracked"
+scratch_check || fail "remove the tracked scratch or build files listed above (git rm)"
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
