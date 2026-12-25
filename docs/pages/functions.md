@@ -1510,7 +1510,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** A count of numbers.
 
-**Other languages:** C has `rm_uncertain_line_bayes_work_len`. C# / Java / Python have LineBayesWorkLen / lineBayesWorkLen / line_bayes_work_len (see their pages). R has `line_bayes_work_len` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB, Fortran, COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_bayes_work_len`. C# / Java / Python have LineBayesWorkLen / lineBayesWorkLen / line_bayes_work_len (see their pages). R has `line_bayes_work_len` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions and the fit functions, but not this one yet: the line fits with scatter are not written for Perl (the page [Perl](../perl.md) names them). MATLAB has no function of that name: `fit_line_bayes` owns its work memory. Fortran has `rm_uncertain_line_bayes_work_len` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
 
 
 <!-- user-page -->
