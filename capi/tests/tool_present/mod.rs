@@ -1,4 +1,5 @@
 /// True when `program` starts. In the gate a missing program is an error, not a skip.
+#[allow(clippy::print_stderr)] // the SKIP line is the one message this check prints
 pub(crate) fn tool_present(program: &str, version_argument: &str) -> bool {
     let starts = std::process::Command::new(program)
         .arg(version_argument)
