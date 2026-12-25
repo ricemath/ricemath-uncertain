@@ -994,6 +994,250 @@
       }
     },
     {
+      "id": "EXP",
+      "name": "EXP",
+      "description": "Returns the exponential with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LN",
+      "name": "LN",
+      "description": "Returns the natural logarithm with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value above 0.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SIN",
+      "name": "SIN",
+      "description": "Returns the sine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Angle in radians, as an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TAN",
+      "name": "TAN",
+      "description": "Returns the tangent with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Angle in radians, as an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ADD",
+      "name": "ADD",
+      "description": "Returns the sum (a plus b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value, in the same unit as a.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MUL",
+      "name": "MUL",
+      "description": "Returns the product (a times b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "POW",
+      "name": "POW",
+      "description": "Returns the power (a to the power b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Uncertain base.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Uncertain exponent, dimensionless.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LOG",
+      "name": "LOG",
+      "description": "Returns the logarithm of an uncertain value to a base that is a plain number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value above 0.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "base",
+          "description": "Base of the logarithm, a number above 0 and not equal to 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NOMINAL",
+      "name": "NOMINAL",
+      "description": "Returns the nominal value.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "STD_DEV",
+      "name": "STD_DEV",
+      "description": "Returns the standard deviation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VARIANCE",
+      "name": "VARIANCE",
+      "description": "Returns the variance.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DERIVATIVE",
+      "name": "DERIVATIVE",
+      "description": "Returns the derivative of a value with respect to one independent input.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "input",
+          "description": "One independent input, made by CORRELATED_VALUES. A value that depends on more inputs gives an error.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VERSION",
+      "name": "VERSION",
+      "description": "Returns the version of the library.",
+      "parameters": [],
+      "result": {
+        "type": "string",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "FIT_LINE_BCES",
       "name": "FIT_LINE_BCES",
       "description": "Fits a straight line with errors in x and y by a BCES estimator, when the points scatter more than the errors allow.",

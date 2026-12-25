@@ -80,6 +80,12 @@ function close(actual: number, expected: number, tolerance: number, label: strin
   assert.ok(Math.abs(actual - expected) <= tolerance * scale, `${label}: ${actual} vs ${expected}`);
 }
 
+function pick(item: Case, inputs: Uncertain[], arg: number): Uncertain {
+  const found = inputs[item.expression.args?.[arg]?.input ?? -1];
+  assert.ok(found !== undefined);
+  return found;
+}
+
 function replay(name: string, run: (item: Case, inputs: Uncertain[]) => Uncertain | null): number {
   const tolerance = header.tolerance_rel_by_function[name] ?? header.tolerance_rel;
   let count = 0;
@@ -87,9 +93,7 @@ function replay(name: string, run: (item: Case, inputs: Uncertain[]) => Uncertai
     const item = cases[row.id];
     assert.ok(item !== undefined, `case ${String(row.id)}`);
     if (item.composed || item.expression.args?.[0]?.input !== 0) continue;
-    const inputs = item.nominals.map((nominal, i) =>
-      api.create(nominal, Math.sqrt(item.covariance[i]?.[i] ?? 0)),
-    );
+    const inputs = api.correlatedValues(item.nominals, item.covariance);
     const result = run(item, inputs);
     if (result === null) continue;
     close(result.nominal(), Number(row.nominal), tolerance, `${name} ${String(row.id)} nominal`);
@@ -108,7 +112,7 @@ for (const [name, fn] of Object.entries(unary)) {
 for (const [name, fn] of Object.entries(binary)) {
   await test(`Given the reference data, ${name} replays within the tolerance`, (): void => {
     if (name === "sub" || name === "div") return; // replayed from fresh_points.tsv below
-    const n = replay(name, (_item, inputs) => fn(inputs[0] as Uncertain, inputs[1] as Uncertain));
+    const n = replay(name, (item, inputs) => fn(pick(item, inputs, 0), pick(item, inputs, 1)));
     assert.ok(n > 0);
   });
 }

@@ -337,3 +337,137 @@ export function powf(value: Uncertain, exponent: number): Uncertain {
 export function powi(value: Uncertain, exponent: number): Uncertain {
   return call(() => value.powi(exponent));
 }
+
+/**
+ * Returns the exponential with first-order uncertainty propagation.
+ * @customfunction EXP
+ * @param value Dimensionless uncertain value.
+ * @returns Dimensionless exponential.
+ */
+export function exp(value: Uncertain): Uncertain {
+  return call(() => value.exp());
+}
+
+/**
+ * Returns the natural logarithm with first-order uncertainty propagation.
+ * @customfunction LN
+ * @param value Dimensionless uncertain value above 0.
+ * @returns Dimensionless natural logarithm.
+ */
+export function ln(value: Uncertain): Uncertain {
+  return call(() => value.ln());
+}
+
+/**
+ * Returns the sine with first-order uncertainty propagation.
+ * @customfunction SIN
+ * @param value Angle in radians, as an uncertain value.
+ * @returns Dimensionless sine.
+ */
+export function sin(value: Uncertain): Uncertain {
+  return call(() => value.sin());
+}
+
+/**
+ * Returns the tangent with first-order uncertainty propagation.
+ * @customfunction TAN
+ * @param value Angle in radians, as an uncertain value.
+ * @returns Dimensionless tangent.
+ */
+export function tan(value: Uncertain): Uncertain {
+  return call(() => value.tan());
+}
+
+/**
+ * Returns the sum (a plus b) with first-order uncertainty propagation.
+ * @customfunction ADD
+ * @param a First uncertain value.
+ * @param b Second uncertain value, in the same unit as a.
+ * @returns Sum a + b, in the unit of a.
+ */
+export function addValues(a: Uncertain, b: Uncertain): Uncertain {
+  return call(() => a.add(b));
+}
+
+/**
+ * Returns the product (a times b) with first-order uncertainty propagation.
+ * @customfunction MUL
+ * @param a First uncertain value.
+ * @param b Second uncertain value.
+ * @returns Product a * b, in the unit of a times the unit of b.
+ */
+export function mulValues(a: Uncertain, b: Uncertain): Uncertain {
+  return call(() => a.mul(b));
+}
+
+/**
+ * Returns the power (a to the power b) with first-order uncertainty propagation.
+ * @customfunction POW
+ * @param a Uncertain base.
+ * @param b Uncertain exponent, dimensionless.
+ * @returns The base to the power of the exponent.
+ */
+export function powValues(a: Uncertain, b: Uncertain): Uncertain {
+  return call(() => a.pow(b));
+}
+
+/**
+ * Returns the logarithm of an uncertain value to a base that is a plain number.
+ * @customfunction LOG
+ * @param value Uncertain value above 0.
+ * @param base Base of the logarithm, a number above 0 and not equal to 1.
+ * @returns Dimensionless logarithm.
+ */
+export function log(value: Uncertain, base: number): Uncertain {
+  return call(() => value.log(base));
+}
+
+/**
+ * Returns the nominal value.
+ * @customfunction NOMINAL
+ * @param value Uncertain value.
+ * @returns Nominal value, in the unit of the value.
+ */
+export function nominal(value: Uncertain): number {
+  return call(() => value.nominal());
+}
+
+/**
+ * Returns the standard deviation.
+ * @customfunction STD_DEV
+ * @param value Uncertain value.
+ * @returns Standard deviation, in the unit of the value.
+ */
+export function stdDev(value: Uncertain): number {
+  return call(() => value.stdDev());
+}
+
+/**
+ * Returns the variance.
+ * @customfunction VARIANCE
+ * @param value Uncertain value.
+ * @returns Variance, in the square of the unit of the value.
+ */
+export function variance(value: Uncertain): number {
+  return call(() => value.variance());
+}
+
+/**
+ * Returns the derivative of a value with respect to one independent input.
+ * @customfunction DERIVATIVE
+ * @param value Uncertain value.
+ * @param input One independent input, made by CORRELATED_VALUES. A value that depends on more inputs gives an error.
+ * @returns Derivative, in the unit of the value over the unit of the input.
+ */
+export function derivative(value: Uncertain, input: Uncertain): number {
+  return call(() => engine().f64.derivative(value, input));
+}
+
+/**
+ * Returns the version of the library.
+ * @customfunction VERSION
+ * @returns Version text, for example 0.1.2.
+ */
+export function version(): string {
+  return call(() => engine().f64.version());
+}
