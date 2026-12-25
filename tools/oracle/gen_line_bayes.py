@@ -18,19 +18,23 @@ import random
 from fractions import Fraction
 from operator import itemgetter
 
-rng0 = random.Random(20261224)
+rng0 = random.Random(20261224)  # noqa: S311 - fixed seed, not for security
 M64 = (1 << 64) - 1
 
 
-def dy(k, d):
+def dy(k: int, d: int) -> float:
+    """Return a dyadic number."""
     return rng0.randint(-k, k) / d
 
 
 class Gen:
-    def __init__(self, seed):
+    """xoshiro256** seeded by SplitMix64, with Box-Muller normals."""
+
+    def __init__(self, seed: int) -> None:
+        """Seed the four state words from SplitMix64."""
         st = seed
 
-        def sm():
+        def sm() -> int:
             nonlocal st
             st = (st + 0x9E3779B97F4A7C15) & M64
             z = st
@@ -41,45 +45,58 @@ class Gen:
         self.s = [sm(), sm(), sm(), sm()]
         self.spare = None
 
-    def u64(self):
+    def u64(self) -> int:
+        """Return the next 64-bit word."""
         s = self.s
-        def rot(v, k):
+
+        def rot(v: int, k: int) -> int:
             return ((v << k) | (v >> (64 - k))) & M64
         r = (rot((s[1] * 5) & M64, 7) * 9) & M64
         t = (s[1] << 17) & M64
-        s[2] ^= s[0]; s[3] ^= s[1]; s[1] ^= s[2]; s[0] ^= s[3]
+        s[2] ^= s[0]
+        s[3] ^= s[1]
+        s[1] ^= s[2]
+        s[0] ^= s[3]
         s[2] ^= t
         s[3] = rot(s[3], 45)
         return r
 
-    def uni(self):
+    def uni(self) -> float:
+        """Return a uniform number in (0, 1]."""
         return ((self.u64() >> 11) + 1) / 9007199254740992.0
 
-    def norm(self):
+    def norm(self) -> float:
+        """Return a standard normal number (Box-Muller, with a spare)."""
         if self.spare is not None:
             z, self.spare = self.spare, None
             return z
-        u1 = self.uni(); u2 = self.uni()
-        r = math.sqrt(-2.0 * math.log(u1)); t = 2.0 * math.pi * u2
+        u1 = self.uni()
+        u2 = self.uni()
+        r = math.sqrt(-2.0 * math.log(u1))
+        t = 2.0 * math.pi * u2
         self.spare = r * math.sin(t)
         return r * math.cos(t)
 
-    def chi2(self, m):
+    def chi2(self, m: int) -> float:
+        """Return a chi-square number with m degrees of freedom."""
         s = 0.0
         for _ in range(m // 2):
             s += math.log(self.uni())
         out = -2.0 * s
         if m % 2:
-            z = self.norm(); out += z * z
+            z = self.norm()
+            out += z * z
         return out
 
-    def gam(self, j):
+    def gam(self, j: int) -> float:
+        """Return a Gamma(j, 1) number."""
         s = 0.0
         for _ in range(j):
             s += math.log(self.uni())
         return -s
 
-    def trunc(self, t):
+    def trunc(self, t: float) -> float:
+        """Return a standard normal number below t."""
         if t >= 0:
             while True:
                 z = self.norm()
@@ -95,7 +112,13 @@ class Gen:
 
 
 class Sampler:
-    def __init__(self, x, y, sx, sy, rho, ul, K, seed):
+    """The Gibbs sampler of the task text, sweep by sweep."""
+
+    def __init__(  # noqa: PLR0913, PLR0917 - the data, the mixture size and the seed
+        self, x: list[float], y: list[float], sx: list[float], sy: list[float],
+        rho: list[float], ul: list[bool], K: int, seed: int,
+    ) -> None:
+        """Start from the least-squares line and K equal components."""
         n = len(x)
         self.x, self.y, self.sx, self.sy, self.rho, self.ul = x, y, sx, sy, rho, ul
         self.n, self.K, self.g = n, K, Gen(seed)
@@ -116,13 +139,15 @@ class Sampler:
         self.u2 = sxx0 / n
         self.w2 = sxx0 / n
 
-    def step_limits(self):
+    def step_limits(self) -> None:
+        """Draw the censored y values."""
         for i in range(self.n):
             if self.ul[i]:
                 self.yv[i] = self.eta[i] + self.sy[i] * self.g.trunc(
                     (self.y[i] - self.eta[i]) / self.sy[i])
 
-    def step_xi(self):
+    def step_xi(self) -> None:
+        """Draw the true x values."""
         x, sx, sy, rho, eta, yv = self.x, self.sx, self.sy, self.rho, self.eta, self.yv
         for i in range(self.n):
             if sx[i] == 0:
@@ -137,7 +162,8 @@ class Sampler:
                      + self.mu[k] / self.tau2[k])
             self.xi[i] = m + math.sqrt(S) * self.g.norm()
 
-    def step_eta(self):
+    def step_eta(self) -> None:
+        """Draw the true y values."""
         x, sx, sy, rho, xi, yv = self.x, self.sx, self.sy, self.rho, self.xi, self.yv
         for i in range(self.n):
             if sy[i] == 0:
