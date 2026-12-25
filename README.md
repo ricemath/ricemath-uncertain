@@ -17,7 +17,7 @@ Key facts:
 - The default build has no unsafe code.
 - `UncertainN` supports `f32` and `f64`. `Uncertain` uses `f64`.
 - All transcendental math goes through `libm`, so results have the same bits on every platform.
-- Ada: a native Ada 2022 port for Alire (`alr with ricemath_uncertain`). See [the Ada page](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md).
+- Ada: a native Ada 2022 port for Alire. It is not on the Alire index yet; build it from the source steps on [the Ada page](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md).
 - It uses GUM first-order propagation with correlation tracking. It also uses JCGM 101 Monte Carlo propagation of distributions.
 
 
