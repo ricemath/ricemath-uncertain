@@ -7,9 +7,15 @@ use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
 use Math::RiceMath::Uncertain::Mc    qw(monte_carlo);
+use Math::RiceMath::Uncertain::Fit
+    qw(fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters);
+use Math::RiceMath::Uncertain::Combine
+    qw(weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 use Math::RiceMath::Uncertain::Fixed ();
 our @EXPORT_OK
-    = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
+    = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma
+    fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters
+    weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 sub UncertainN     { return 'Math::RiceMath::Uncertain::UncertainN' }
 sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
