@@ -14,7 +14,7 @@ from pathlib import Path
 
 import mpmath
 
-mpmath.mp.prec = 170  # about 50 decimal digits
+PREC_BITS = 170  # about 50 decimal digits
 VERSION = "1"
 OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "combine.json"
 
@@ -118,4 +118,5 @@ def main():
     OUT.write_text(json.dumps({"header": header, "cases": cases}, indent=1) + "\n")
 
 
-main()
+with mpmath.workprec(PREC_BITS):
+    main()
