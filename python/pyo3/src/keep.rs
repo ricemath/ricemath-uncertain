@@ -3,7 +3,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// Pointers to the exported C functions; the linker keeps what they name.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 60] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 68] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_abs as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_acos as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_acosh as *mut ()),
@@ -30,6 +30,10 @@ pub(crate) static KEEP: [AtomicPtr<()>; 60] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exp2 as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exp_m1 as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_gls as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_line_bayes as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_line_bces as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_line_scatter as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_line_scatter_ml as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_line_weighted as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_line_york as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_fit_linear_model as *mut ()),
@@ -40,7 +44,11 @@ pub(crate) static KEEP: [AtomicPtr<()>; 60] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_free as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_gamma as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_hypot as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_line_bayes_work_len as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_line_chi2 as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_line_ln_likelihood as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_line_predict as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_line_scatter_at_chi2 as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_ln as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_ln_1p as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_log as *mut ()),
