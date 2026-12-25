@@ -9,7 +9,6 @@ description = "Calculate how measurement errors affect the results of your formu
 keywords = ["measurement", "uncertainty", "error propagation", "correlation", "Monte Carlo"]
 readme = "README.md"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 requires-python = ">=3.11"
 dependencies = []
 classifiers = [
