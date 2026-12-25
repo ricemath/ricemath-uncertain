@@ -43,7 +43,8 @@ class Gen:
 
     def u64(self):
         s = self.s
-        rot = lambda v, k: ((v << k) | (v >> (64 - k))) & M64
+        def rot(v, k):
+            return ((v << k) | (v >> (64 - k))) & M64
         r = (rot((s[1] * 5) & M64, 7) * 9) & M64
         t = (s[1] << 17) & M64
         s[2] ^= s[0]; s[3] ^= s[1]; s[1] ^= s[2]; s[0] ^= s[3]
