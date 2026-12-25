@@ -2918,6 +2918,294 @@ Most functions return an `int32_t` status. `RM_UNCERTAIN_OK` (0) means success. 
 
 `rm_uncertain_free` gives no status. A failed memory allocation stops the process, and no code can catch that.
 
+## Text forms and weighted mean
+
+These functions write a value with its uncertainty as text, read such text, and combine measurements. They take no callback. Every function returns a status code; on an error the outputs stay as they were. The text is UTF-8. The functions of the text part are the same in the Rust core (`ricemath_uncertain::format`); the combination functions are the same as `ricemath_uncertain::combine`. The functions use `double`, except `rm_uncertain_format_f32`, which uses `float`; the sums of the combination lose too much in `float`, so there is no `float` form. Status 27 means that an option code is outside its range.
+
+### `rm_uncertain_format`
+
+**In plain words:** Writes `value ± uncertainty` as UTF-8 text into your buffer, for example `1.234+/-0.056`. The text has no end mark of the C kind in its length; a zero byte follows it when it fits.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_format(double value, double uncertainty, const rm_uncertain_format_options *options, uint8_t *buf, size_t cap, size_t *needed);
+```
+
+**Inputs:** `options` is `NULL` (default: two digits, `+/-`, exponent only when the number is very small or large) or points to `digits` (1, 2 or 3), `style` (0 `+/-`, 1 `±`, 2 parenthesis, 3 LaTeX, 4 percent), `exponent` (0 auto, 1 never, 2 always, 3 engineering) and `always_sign` (0 or 1). `buf` has `cap` bytes; it may be `NULL` when `cap` is 0.
+
+**Result:** `*needed` always holds the length of the text without the zero byte. The text and the zero byte are written when `needed < cap`. When the buffer is too small, call again with a buffer of `needed + 1` bytes.
+
+**Errors:** 19 for a negative uncertainty; 20 when the number has too many digits; 27 for a bad option code; 5 for a null `needed`.
+
+**Example:**
+
+<!-- example -->
+```c
+uint8_t buf[32];
+size_t needed;
+rm_uncertain_format(1.234, 0.056, NULL, buf, sizeof buf, &needed);
+printf("%s %zu\n", (char *)buf, needed);
+```
+
+Printed result:
+
+```text
+1.234+/-0.056 13
+```
+
+### `rm_uncertain_format_f32`
+
+**In plain words:** The same as `rm_uncertain_format` for `float` inputs.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_format_f32(float value, float uncertainty, const rm_uncertain_format_options *options, uint8_t *buf, size_t cap, size_t *needed);
+```
+
+**Inputs:** As `rm_uncertain_format`, with `float` value and uncertainty.
+
+**Result:** As `rm_uncertain_format`.
+
+**Errors:** As `rm_uncertain_format`.
+
+### `rm_uncertain_parse`
+
+**In plain words:** Reads text such as `1.234(56)`, `1.234+/-0.056`, `1.234 ± 0.056` or a LaTeX form, and gives the value and the uncertainty.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_parse(const uint8_t *text, size_t len, int32_t implied_last_digit, double *value, double *uncertainty, int32_t *err_kind, size_t *err_pos);
+```
+
+**Inputs:** `text` has `len` bytes (no zero byte needed). With `implied_last_digit` 1, a plain number such as `1.5` gets an uncertainty of 1 at its last digit; with 0 it gets 0. `err_kind` and `err_pos` may be `NULL`.
+
+**Result:** `*value` and `*uncertainty` are written on success.
+
+**Errors:** 21 when the text is wrong. Then `*err_kind` holds the kind (0 empty, 1 no digits, 2 two decimal points, 3 bad exponent, 4 missing `)`, 5 negative uncertainty, 6 unexpected character, 7 trailing text, 8 too long, 9 invalid uncertainty) and `*err_pos` holds the byte position. Text that is not UTF-8 gives 21 with kind 6.
+
+**Example:**
+
+<!-- example -->
+```c
+double v, u;
+rm_uncertain_parse((const uint8_t *)"1.234(56)", 9, 0, &v, &u, NULL, NULL);
+printf("%.3f %.3f\n", v, u);
+```
+
+Printed result:
+
+```text
+1.234 0.056
+```
+
+### `rm_uncertain_weighted_mean`
+
+**In plain words:** Combines measurements of one quantity with their standard deviations. The result holds the mean, the internal uncertainty, `chi2`, the degrees of freedom, the Birge ratio and `u_external = u_internal * birge_ratio`.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_weighted_mean(const double *values, const double *u, size_t n, rm_uncertain_combine_result *out);
+```
+
+**Inputs:** `values` and `u` have `n` entries; `u` is above zero (same unit as `values`).
+
+**Result:** `*out` is written.
+
+**Errors:** 22 when `n` is 0; 23 for a NaN or infinite input; 24 for an invalid standard deviation; 5 for a null pointer.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[2] = {10.0, 12.0}, u[2] = {1.0, 2.0};
+rm_uncertain_combine_result r;
+rm_uncertain_weighted_mean(x, u, 2, &r);
+printf("%.4f %.4f\n", r.mean, r.u_external);
+```
+
+Printed result:
+
+```text
+10.4000 0.8000
+```
+
+### `rm_uncertain_weighted_mean_scaled`
+
+**In plain words:** The same as `rm_uncertain_weighted_mean`, but `u_external = u_internal * max(1, birge_ratio)`.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_weighted_mean_scaled(const double *values, const double *u, size_t n, rm_uncertain_combine_result *out);
+```
+
+**Inputs:** As `rm_uncertain_weighted_mean`.
+
+**Result:** As `rm_uncertain_weighted_mean`.
+
+**Errors:** As `rm_uncertain_weighted_mean`.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[2] = {10.0, 12.0}, u[2] = {1.0, 2.0};
+rm_uncertain_combine_result r;
+rm_uncertain_weighted_mean_scaled(x, u, 2, &r);
+printf("%.4f\n", r.u_external);
+```
+
+Printed result:
+
+```text
+0.8944
+```
+
+### `rm_uncertain_combine_work_len`
+
+**In plain words:** Gives the length of the work buffer that `rm_uncertain_weighted_mean_correlated` needs: `n*n + 2*n` doubles.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_combine_work_len(size_t n, size_t *out);
+```
+
+**Inputs:** `n` entries.
+
+**Result:** `*out` holds the number of doubles.
+
+**Errors:** 5 for a null `out`; 24 when the length does not fit.
+
+**Example:**
+
+<!-- example -->
+```c
+size_t len;
+rm_uncertain_combine_work_len(2, &len);
+printf("%zu\n", len);
+```
+
+Printed result:
+
+```text
+8
+```
+
+### `rm_uncertain_weighted_mean_correlated`
+
+**In plain words:** The weighted mean of measurements whose errors are correlated.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_weighted_mean_correlated(const double *values, const double *cov, size_t n, double *work, size_t work_len, rm_uncertain_combine_result *out);
+```
+
+**Inputs:** `values` has `n` entries; `cov` is the covariance matrix, `n` by `n`, row by row, in the square of the unit of `values`; `work` has `work_len` doubles.
+
+**Result:** `*out` is written.
+
+**Errors:** As `rm_uncertain_weighted_mean`, and 26 when `work_len` is too small; 25 when the matrix is not positive definite.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[2] = {10.0, 12.0}, cov[4] = {1.0, 0.0, 0.0, 4.0}, work[8];
+rm_uncertain_combine_result r;
+rm_uncertain_weighted_mean_correlated(x, cov, 2, work, 8, &r);
+printf("%.4f\n", r.mean);
+```
+
+Printed result:
+
+```text
+10.4000
+```
+
+### `rm_uncertain_weights_of_mean`
+
+**In plain words:** Gives the weight of each measurement in the weighted mean. The weights sum to 1.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_weights_of_mean(const double *u, size_t n, double *weights);
+```
+
+**Inputs:** `u` has `n` standard deviations above zero.
+
+**Result:** `weights` has `n` entries.
+
+**Errors:** As `rm_uncertain_weighted_mean`.
+
+**Example:**
+
+<!-- example -->
+```c
+double u[2] = {1.0, 2.0}, w[2];
+rm_uncertain_weights_of_mean(u, 2, w);
+printf("%.2f %.2f\n", w[0], w[1]);
+```
+
+Printed result:
+
+```text
+0.80 0.20
+```
+
+### `rm_uncertain_agrees_within`
+
+**In plain words:** Tests whether two measurements agree within `k` standard deviations of their difference. `correlation` is the correlation of the two errors, inside [-1, 1].
+
+**Call:**
+
+```c
+int32_t rm_uncertain_agrees_within(double a, double u_a, double b, double u_b, double correlation, double k, int32_t *agrees);
+```
+
+**Inputs:** Values and standard deviations in one unit; `k` is above zero.
+
+**Result:** `*agrees` is 1 when the difference is within `k` sigma, else 0.
+
+**Errors:** 23 for a NaN or infinite input; 24 for an invalid standard deviation, correlation or `k`; 5 for a null pointer.
+
+**Example:**
+
+<!-- example -->
+```c
+int32_t ok;
+rm_uncertain_agrees_within(10.0, 1.0, 12.0, 2.0, 0.0, 2.0, &ok);
+printf("%d\n", (int)ok);
+```
+
+Printed result:
+
+```text
+1
+```
+
+### `rm_uncertain_weighted_mean_of`
+
+**In plain words:** The weighted mean of values of the library. The result is a value that keeps the dependence on its sources, so you can go on with it.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_weighted_mean_of(const rm_uncertain *const *values, size_t n, rm_uncertain **out, rm_uncertain_combine_result *stats);
+```
+
+**Inputs:** `values` has `n` live handles. `stats` may be `NULL`.
+
+**Result:** `*out` is a new handle; free it with `rm_uncertain_free`. `*stats` is written when it is not `NULL`.
+
+**Errors:** As `rm_uncertain_weighted_mean`.
+
 ## Number types
 
 - `double` is an IEEE 754 binary64 number. All values, derivatives and results are `double`.
