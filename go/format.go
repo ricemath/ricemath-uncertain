@@ -19,7 +19,7 @@ const (
 )
 
 func (d Digits) count() int {
-	switch d { //nolint:exhaustive // The default case covers the rest.
+	switch d { // The default case covers the rest.
 	case DigitsOne:
 		return 1
 	case DigitsThree:
@@ -286,7 +286,7 @@ func writeFixed(w *strings.Builder, r dec, place int) {
 }
 
 func separator(s Style) string {
-	switch s { //nolint:exhaustive // The default case covers the rest.
+	switch s { // The default case covers the rest.
 	case StylePlusMinusSign, StylePercent:
 		return " ± "
 	case StyleLatex:
@@ -344,7 +344,7 @@ func writeExpSuffix(w *strings.Builder, s Style, e int) {
 	fmt.Fprintf(w, "e%c%02d", sign, e)
 }
 
-func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { //nolint:gocyclo,funlen // One function per Rust function, branch for branch.
+func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { // One function per Rust function, branch for branch.
 	if u < 0 {
 		return "", ErrFormatNegativeUncertainty
 	}
@@ -432,7 +432,7 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { /
 		w.WriteByte('+')
 	}
 	writeFixed(&w, v, place)
-	switch o.Style { //nolint:exhaustive // Only the parenthesis style needs a mark.
+	switch o.Style { // Only the parenthesis style needs a mark.
 	case StyleParenthesis:
 		w.WriteByte('(')
 		if place < 0 && len(r.d) <= -place {
@@ -596,7 +596,7 @@ func (p *textParser) mantissa() (mant, error) {
 	digits, point := 0, false
 	for {
 		c := p.peek()
-		if isDigit(c) { //nolint:gocritic // The chain follows the Rust parser.
+		if isDigit(c) { // The chain follows the Rust parser.
 			digits++
 			if point {
 				m.frac++
@@ -765,7 +765,7 @@ func (p *textParser) grouped() (float64, float64, error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
+func (p *textParser) plain(o ParseOptions) (float64, float64, error) { // Follows the Rust parser branch for branch.
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
