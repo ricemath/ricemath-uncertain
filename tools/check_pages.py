@@ -201,6 +201,15 @@ def self_test() -> None:
     assert check_page("p.md", left, funcs, truth) == []
     assert check_page("p.md", good + "\n## Technical notes\n\nPLAN.md\n", funcs, truth) == []
     assert check_page("p.md", good.replace("rafter_length", "NewRafterLength"), funcs, truth) == []
+    # Strict pages: the function names come from docs/pages/functions.md, not from src/lib.rs.
+    assert doc_functions("### weighted_mean\n\ntext\n### Uncertain::new\n") == ["weighted_mean", "Uncertain::new"]
+    assert norm("UncertainN::input") != norm("NewInput")
+    page = good.replace("rafter_length", "other")
+    assert check_page("p.md", page, ["weighted_mean"], {}), "function of functions.md with no section"
+    assert check_page("p.md", page + "\nNot in this language: weighted_mean\n", ["weighted_mean"], {}) == []
+    named = good.replace("rafter_length", "Rafter")
+    assert check_page("p.md", named, ["rafter_length"], truth, {"rafter_length": "Rafter"}) == []
+    assert check_page("p.md", named.replace("a rafter", "a beam"), ["rafter_length"], truth, {"rafter_length": "Rafter"})
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "src").mkdir()
         (Path(tmp) / "docs/pages").mkdir(parents=True)
