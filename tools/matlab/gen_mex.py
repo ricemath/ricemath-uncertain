@@ -28,11 +28,12 @@ def adapter(name: str, params: list[str]) -> str:
     decl = "rm_uncertain *value = NULL" if handle else (
         "int32_t value = 0" if flag else "double value = 0.0"
     )
+    shown = "retain(value)" if handle else ("(double)value" if flag else "value")
     return (
         f"static int32_t call_{name}(const double *args, double *out) {{\n"
         f"    {decl};\n"
         f"    int32_t status = rm_uncertain_{name}({', '.join(expressions)});\n"
-        f"    if (status == 0) {{ *out = {'retain(value)' if handle else ('(double)value' if flag else 'value')}; }}\n"
+        f"    if (status == 0) {{ *out = {shown}; }}\n"
         "    return status;\n}\n"
     )
 
