@@ -99,9 +99,9 @@ function bashStep(title: string, cwd: string): SpawnSyncReturns<string> {
   });
 }
 
-await test("Given the head, when step (a) runs, then check passes and twenty functions are listed", (): void => {
+await test("Given the head, when step (a) runs, then check passes and the listed functions are listed", (): void => {
   const listed = functionIds(readFileSync(join(repo, "excel/generated/functions.json"), "utf8"));
-  assert.equal(listed.length, 20);
+  assert.equal(listed.length, 64);
   const result = bashStep("Excel: functions.json matches the JSDoc", repo);
   assert.equal(result.status, 0, result.stderr);
 });
@@ -220,7 +220,7 @@ await test("Given tsc and Node, when build runs, then the out directory holds th
     assert.match(registerJs, /from "\.\.\/\.\.\/wasm\/js\/uncertain\.js"/);
     assert.equal(
       functionIds(readFileSync(join(out, "excel/generated/functions.json"), "utf8")).length,
-      20,
+      64,
     );
     const wasmBuilt = wasmCandidates.some((rel): boolean => existsSync(join(repo, rel)));
     const wasmOut = join(out, "excel/src/ricemath_uncertain_wasm.wasm");

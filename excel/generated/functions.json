@@ -1,6 +1,156 @@
 {
   "functions": [
     {
+      "id": "WEIGHTED_MEAN",
+      "name": "WEIGHTED_MEAN",
+      "description": "Returns the inverse-variance weighted mean of measurements.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Measured values, finite numbers in one unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each value, above 0, in the unit of the values. Same count as values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEIGHTED_MEAN_SCALED",
+      "name": "WEIGHTED_MEAN_SCALED",
+      "description": "Returns the weighted mean with the external uncertainty scaled up only when the Birge ratio is above 1.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Measured values, finite numbers in one unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each value, above 0, in the unit of the values. Same count as values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEIGHTED_MEAN_CORRELATED",
+      "name": "WEIGHTED_MEAN_CORRELATED",
+      "description": "Returns the weighted mean of measurements that have correlated errors.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Measured values, finite numbers in one unit.",
+          "type": "number",
+          "dimensionality": "matrix"
+        },
+        {
+          "name": "covariance",
+          "description": "Square covariance matrix of the values, symmetric, in the square of the unit of the values.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "WEIGHTS_OF_MEAN",
+      "name": "WEIGHTS_OF_MEAN",
+      "description": "Returns the weight of each value in the plain weighted mean.",
+      "parameters": [
+        {
+          "name": "u",
+          "description": "Standard uncertainty of each value, above 0.",
+          "type": "number",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "AGREES_WITHIN",
+      "name": "AGREES_WITHIN",
+      "description": "Tests whether two measurements agree within k standard deviations of their difference.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First value, a finite number.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "uA",
+          "description": "Standard uncertainty of a, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second value, a finite number in the unit of a.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "uB",
+          "description": "Standard uncertainty of b, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "correlation",
+          "description": "Correlation of the errors of a and b, from -1 to 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "k",
+          "description": "Number of standard deviations, 0 or more.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "boolean",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "WEIGHTED_MEAN_OF",
+      "name": "WEIGHTED_MEAN_OF",
+      "description": "Returns the weighted mean of uncertain values and keeps their shared sources.",
+      "parameters": [
+        {
+          "name": "values",
+          "description": "Uncertain values in one unit. The list must not be empty.",
+          "type": "any",
+          "dimensionality": "matrix"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
       "id": "FIT_LINE_WEIGHTED",
       "name": "FIT_LINE_WEIGHTED",
       "description": "Fits a straight line through points with y uncertainties.",
@@ -379,6 +529,711 @@
       ],
       "result": {
         "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ABS",
+      "name": "ABS",
+      "description": "Returns the absolute value with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Any finite value. The derivative at 0 is 0 by the C rule.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NEG",
+      "name": "NEG",
+      "description": "Returns the negation with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Any uncertain value, in its unit.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SQRT",
+      "name": "SQRT",
+      "description": "Returns the square root with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value, 0 or more. Below 0 the result is NaN.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "CBRT",
+      "name": "CBRT",
+      "description": "Returns the cube root with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value, any sign.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EXP2",
+      "name": "EXP2",
+      "description": "Returns the base-2 exponential with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EXP_M1",
+      "name": "EXP_M1",
+      "description": "Returns the exponential minus 1 with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LN_1P",
+      "name": "LN_1P",
+      "description": "Returns the natural logarithm of 1 plus the value with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value above -1.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LOG10",
+      "name": "LOG10",
+      "description": "Returns the base-10 logarithm with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value above 0.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LOG2",
+      "name": "LOG2",
+      "description": "Returns the base-2 logarithm with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value above 0.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COS",
+      "name": "COS",
+      "description": "Returns the cosine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Angle in radians, as an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ACOS",
+      "name": "ACOS",
+      "description": "Returns the arc cosine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value from -1 to 1.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ASIN",
+      "name": "ASIN",
+      "description": "Returns the arc sine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value from -1 to 1.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ATAN",
+      "name": "ATAN",
+      "description": "Returns the arc tangent with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value, any finite number.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SINH",
+      "name": "SINH",
+      "description": "Returns the hyperbolic sine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "COSH",
+      "name": "COSH",
+      "description": "Returns the hyperbolic cosine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TANH",
+      "name": "TANH",
+      "description": "Returns the hyperbolic tangent with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ASINH",
+      "name": "ASINH",
+      "description": "Returns the inverse hyperbolic sine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ACOSH",
+      "name": "ACOSH",
+      "description": "Returns the inverse hyperbolic cosine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value, 1 or more.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ATANH",
+      "name": "ATANH",
+      "description": "Returns the inverse hyperbolic tangent with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value above -1 and below 1.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SUB",
+      "name": "SUB",
+      "description": "Returns the difference (a minus b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value, in the same unit as a.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DIV",
+      "name": "DIV",
+      "description": "Returns the quotient (a divided by b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Numerator, an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Denominator, an uncertain value. Zero gives an infinite or NaN result.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ATAN2",
+      "name": "ATAN2",
+      "description": "Returns the two-argument arc tangent (atan2(a, b)) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Y coordinate, an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "X coordinate, an uncertain value, in the same unit as a.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "HYPOT",
+      "name": "HYPOT",
+      "description": "Returns the Euclidean norm (sqrt(a^2 + b^2)) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value, in the same unit as a.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "POWF",
+      "name": "POWF",
+      "description": "Raises an uncertain value to a power that is a plain number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain base. A negative base needs an integer exponent, else the result is NaN.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "exponent",
+          "description": "Exponent, a finite number without uncertainty.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "POWI",
+      "name": "POWI",
+      "description": "Raises an uncertain value to an integer power.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain base, any finite value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "exponent",
+          "description": "Whole number from -2147483648 to 2147483647. Other numbers give an error.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "EXP",
+      "name": "EXP",
+      "description": "Returns the exponential with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LN",
+      "name": "LN",
+      "description": "Returns the natural logarithm with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Dimensionless uncertain value above 0.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "SIN",
+      "name": "SIN",
+      "description": "Returns the sine with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Angle in radians, as an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "TAN",
+      "name": "TAN",
+      "description": "Returns the tangent with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Angle in radians, as an uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "ADD",
+      "name": "ADD",
+      "description": "Returns the sum (a plus b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value, in the same unit as a.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "MUL",
+      "name": "MUL",
+      "description": "Returns the product (a times b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "First uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Second uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "POW",
+      "name": "POW",
+      "description": "Returns the power (a to the power b) with first-order uncertainty propagation.",
+      "parameters": [
+        {
+          "name": "a",
+          "description": "Uncertain base.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "b",
+          "description": "Uncertain exponent, dimensionless.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LOG",
+      "name": "LOG",
+      "description": "Returns the logarithm of an uncertain value to a base that is a plain number.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value above 0.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "base",
+          "description": "Base of the logarithm, a number above 0 and not equal to 1.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "any",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "NOMINAL",
+      "name": "NOMINAL",
+      "description": "Returns the nominal value.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "STD_DEV",
+      "name": "STD_DEV",
+      "description": "Returns the standard deviation.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VARIANCE",
+      "name": "VARIANCE",
+      "description": "Returns the variance.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "DERIVATIVE",
+      "name": "DERIVATIVE",
+      "description": "Returns the derivative of a value with respect to one independent input.",
+      "parameters": [
+        {
+          "name": "value",
+          "description": "Uncertain value.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "input",
+          "description": "One independent input, made by CORRELATED_VALUES. A value that depends on more inputs gives an error.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "VERSION",
+      "name": "VERSION",
+      "description": "Returns the version of the library.",
+      "parameters": [],
+      "result": {
+        "type": "string",
         "dimensionality": "scalar"
       }
     },
