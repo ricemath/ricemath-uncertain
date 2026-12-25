@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Rust: module `format` with `write_uncertain`, `format_uncertain`, `parse_uncertain` (and `f32` writers), `Display` and `FromStr` for `Uncertain`: a value with its uncertainty as text (`1.234+/-0.056`, `1.234(56)`, LaTeX, percent) and back.
+- Rust: the gate step `tools/check_exact_numbers.py` stops on a rounded decimal literal in the files of `tools/exact_scope.txt` (`src/line_scatter.rs`, `src/line_bayes.rs`); exact numbers stay fractions.
 - Rust: module `line_bayes` with `fit_line_bayes` (Gibbs sampler for a line with errors in x and y, scatter and upper limits in y) and `line_bayes_work_len`.
 - R: the gate now builds `r/` and runs its testthat tests; `r/README.md` is the user page; the status name `not an input` is `not_an_input` in R errors.
 
