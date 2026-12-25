@@ -3,6 +3,9 @@
 use std::io::Write;
 use std::process::{Command, Output, Stdio};
 
+mod tool_present;
+use tool_present::tool_present;
+
 const ROOT: &str = env!("CARGO_MANIFEST_DIR");
 const SECTIONS: &str = "/// # Usage\n/// # Examples\n/// # See also\n";
 
@@ -17,6 +20,9 @@ with tempfile.TemporaryDirectory() as directory:
     checker['main'].__globals__['ROOT'] = root
     sys.exit(checker['main']())
 ";
+    if !tool_present("python3", "--version") {
+        return None;
+    }
     let child = Command::new("python3")
         .args(["-I", "-c", script])
         .current_dir(ROOT)
@@ -103,6 +109,9 @@ fn given_headings_in_example_when_checked_then_they_do_not_satisfy_sections() {
 
 #[test]
 fn given_crate_when_documentation_lint_runs_then_it_passes() {
+    if !tool_present("python3", "--version") {
+        return;
+    }
     let output = Command::new("python3")
         .args(["-I", "tools/lint/check_fn_docs.py"])
         .current_dir(ROOT)
