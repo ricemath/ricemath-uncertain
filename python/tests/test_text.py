@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pyrmathuncertain import Uncertain
@@ -24,7 +25,7 @@ _STYLES = ["PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"]
 _EXPS = ["Auto", "Never", "Always", "Engineering"]
 
 
-def _f(values: list[object]) -> list[float]:
+def _f(values: list[Any]) -> list[float]:
     return [float(v) for v in values]
 
 
