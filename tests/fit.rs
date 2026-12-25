@@ -1,13 +1,9 @@
 //! Fits with uncertainties: replay of `tests/fixtures/fit.json` (made by `tools/oracle/gen_fit.py`),
 //! the line with and without uncertainty in x, Monte Carlo agreement, and invalid inputs.
 #![cfg(feature = "alloc")]
-#![expect(
-    clippy::too_many_lines,
-    reason = "long list of invalid inputs and fixture kinds"
-)]
 use ricemath_uncertain::fit::{
-    FitError, fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
-    fit_polynomial, line_predict, work_len_gls, work_len_normal,
+    FitError, FitStats, fit_gls, fit_line_weighted, fit_line_york, fit_linear_model,
+    fit_parameters, fit_polynomial, line_predict, work_len_gls, work_len_normal,
 };
 use serde_json::Value;
 
@@ -34,6 +30,49 @@ fn rel(got: &[f64], want: &[f64]) -> f64 {
         .fold(0.0_f64, |m, (g, w)| m.max((g - w).abs() / scale))
 }
 
+fn run_case(
+    case: &Value,
+    x: &[f64],
+    y: &[f64],
+    params: &mut [f64],
+    cov: &mut [f64],
+) -> Result<FitStats, FitError> {
+    let p = params.len();
+    match case["kind"].as_str().unwrap() {
+        "weighted_line" => {
+            let (mut pa, mut ca) = ([0.0; 2], [0.0; 4]);
+            let s = fit_line_weighted(x, y, &nums(case, "sy"), false, &mut pa, &mut ca);
+            params.copy_from_slice(&pa);
+            cov.copy_from_slice(&ca);
+            s
+        }
+        "york" => {
+            let (mut pa, mut ca) = ([0.0; 2], [0.0; 4]);
+            let (sx, sy, rho) = (nums(case, "sx"), nums(case, "sy"), nums(case, "rho"));
+            let s = fit_line_york(x, y, &sx, &sy, Some(&rho), false, &mut pa, &mut ca);
+            params.copy_from_slice(&pa);
+            cov.copy_from_slice(&ca);
+            s
+        }
+        "polynomial" => {
+            let degree = usize::try_from(case["degree"].as_u64().unwrap()).unwrap();
+            let mut w = vec![0.0; work_len_normal(p)];
+            fit_polynomial(x, y, &nums(case, "sy"), degree, false, params, cov, &mut w)
+        }
+        "linear_model" => {
+            let mut w = vec![0.0; work_len_normal(p)];
+            let d = nums(case, "design");
+            fit_linear_model(&d, p, y, &nums(case, "sy"), false, params, cov, &mut w)
+        }
+        "gls" => {
+            let mut w = vec![0.0; work_len_gls(y.len(), p)];
+            let d = nums(case, "design");
+            fit_gls(&d, p, y, &nums(case, "covy"), false, params, cov, &mut w)
+        }
+        other => panic!("kind {other}"),
+    }
+}
+
 #[test]
 fn replay_every_case_within_fixture_tolerance() {
     let doc = fixture();
@@ -46,67 +85,8 @@ fn replay_every_case_within_fixture_tolerance() {
         let want_chi2 = case["chi2"].as_str().unwrap().parse::<f64>().unwrap();
         let p = want_p.len();
         let (mut params, mut cov) = (vec![0.0; p], vec![0.0; p * p]);
-        let stats = match case["kind"].as_str().unwrap() {
-            "weighted_line" => {
-                let (mut pa, mut ca) = ([0.0; 2], [0.0; 4]);
-                let s = fit_line_weighted(&x, &y, &nums(case, "sy"), false, &mut pa, &mut ca);
-                params.copy_from_slice(&pa);
-                cov.copy_from_slice(&ca);
-                s
-            }
-            "york" => {
-                let (mut pa, mut ca) = ([0.0; 2], [0.0; 4]);
-                let (sx, sy, rho) = (nums(case, "sx"), nums(case, "sy"), nums(case, "rho"));
-                let s = fit_line_york(&x, &y, &sx, &sy, Some(&rho), false, &mut pa, &mut ca);
-                params.copy_from_slice(&pa);
-                cov.copy_from_slice(&ca);
-                s
-            }
-            "polynomial" => {
-                let degree = usize::try_from(case["degree"].as_u64().unwrap()).unwrap();
-                let mut w = vec![0.0; work_len_normal(p)];
-                fit_polynomial(
-                    &x,
-                    &y,
-                    &nums(case, "sy"),
-                    degree,
-                    false,
-                    &mut params,
-                    &mut cov,
-                    &mut w,
-                )
-            }
-            "linear_model" => {
-                let mut w = vec![0.0; work_len_normal(p)];
-                let d = nums(case, "design");
-                fit_linear_model(
-                    &d,
-                    p,
-                    &y,
-                    &nums(case, "sy"),
-                    false,
-                    &mut params,
-                    &mut cov,
-                    &mut w,
-                )
-            }
-            "gls" => {
-                let mut w = vec![0.0; work_len_gls(y.len(), p)];
-                let d = nums(case, "design");
-                fit_gls(
-                    &d,
-                    p,
-                    &y,
-                    &nums(case, "covy"),
-                    false,
-                    &mut params,
-                    &mut cov,
-                    &mut w,
-                )
-            }
-            other => panic!("kind {other}"),
-        }
-        .unwrap_or_else(|e| panic!("{name}: {e}"));
+        let stats =
+            run_case(case, &x, &y, &mut params, &mut cov).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(
             stats.dof,
             usize::try_from(case["dof"].as_u64().unwrap()).unwrap(),
@@ -255,6 +235,14 @@ fn invalid_inputs_give_errors() {
         fit_line_weighted(&x[..2], &y[..2], &sy[..2], true, &mut p, &mut c),
         Err(FitError::NoDegreesOfFreedom)
     );
+}
+
+#[test]
+fn invalid_york_inputs_give_errors() {
+    let (x, y, sy) = data();
+    let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+    let mut zero = sy.clone();
+    zero[3] = 0.0;
     // York: negative sx, rho of 1, zero sy, wrong rho length.
     let sx = [0.1; 8];
     let mut neg = sx;
@@ -275,6 +263,13 @@ fn invalid_inputs_give_errors() {
         fit_line_york(&x, &y, &sx, &sy, Some(&[0.0; 3]), false, &mut p, &mut c),
         Err(FitError::DimensionMismatch)
     );
+}
+
+#[test]
+fn invalid_polynomial_inputs_give_errors() {
+    let (x, y, sy) = data();
+    let mut zero = sy.clone();
+    zero[3] = 0.0;
     // Polynomial: too few points for the degree, short work, zero sy.
     let (mut pp, mut cc, mut w) = ([0.0; 4], [0.0; 16], [0.0; 16]);
     assert_eq!(
@@ -298,6 +293,11 @@ fn invalid_inputs_give_errors() {
         fit_polynomial(&x, &y, &zero, 3, false, &mut pp, &mut cc, &mut w),
         Err(FitError::InvalidUncertainty)
     );
+}
+
+#[test]
+fn invalid_model_and_gls_inputs_give_errors() {
+    let (x, y, sy) = data();
     // Linear model: design of the wrong size, dependent columns.
     let (mut p2, mut c2, mut w2) = ([0.0; 2], [0.0; 4], [0.0; 4]);
     assert_eq!(

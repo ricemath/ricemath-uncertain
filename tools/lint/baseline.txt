@@ -5,8 +5,6 @@ go/line_scatter.go 3
 go/line_scatter_test.go 1
 src/lib.rs 1
 src/combine.rs 2
-src/fit.rs 1
-tests/fit.rs 1
 capi/tests/fit.rs 2
 capi/tests/text.rs 1
 capi/tests/line_scatter.rs 2
