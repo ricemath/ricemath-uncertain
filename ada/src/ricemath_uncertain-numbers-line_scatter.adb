@@ -102,11 +102,11 @@ is
    begin
       return
         (Last => X'Length - 1,
-         X   => Zero (X),
-         Y   => Zero (Y),
-         Sx  => Zero (Sx),
-         Sy  => Zero (Sy),
-         Rho =>
+         X    => Zero (X),
+         Y    => Zero (Y),
+         Sx   => Zero (Sx),
+         Sy   => Zero (Sy),
+         Rho  =>
            (if Rho'Length = 0
             then [for I in 0 .. X'Length - 1 => 0.0]
             else Zero (Rho)));
@@ -117,8 +117,7 @@ is
 
    function Slope_Bisector (B1, B2 : Real) return Real;
    function Slope_Bisector (B1, B2 : Real) return Real is
-      Root : constant Real :=
-        Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
+      Root : constant Real := Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
    begin
       if B1 * B2 < 1.0 then
          return (B1 + B2) / (1.0 - B1 * B2 + Root);
@@ -193,17 +192,17 @@ is
          A1 := M2 - B1 * M1;
          A2 := M2 - B2 * M1;
          case Line is
-            when Y_On_X =>
+            when Y_On_X     =>
                B := B1;
                W1 := 1.0;
                W2 := 0.0;
 
-            when X_On_Y =>
+            when X_On_Y     =>
                B := B2;
                W1 := 0.0;
                W2 := 1.0;
 
-            when Bisector =>
+            when Bisector   =>
                declare
                   B3 : constant Real := Slope_Bisector (B1, B2);
                   Q  : constant Real :=
@@ -232,21 +231,23 @@ is
          declare
             function Xi (I : Natural) return Real;
             function Xi (I : Natural) return Real is
-               Uu : constant Real := D.X (I) - M1;
-               Vv : constant Real := D.Y (I) - M2;
-               C  : constant Real := C_Of (D, I);
+               Uu     : constant Real := D.X (I) - M1;
+               Vv     : constant Real := D.Y (I) - M2;
+               C      : constant Real := C_Of (D, I);
                T1, T2 : Real := 0.0;
             begin
                if W1 /= 0.0 then
                   T1 :=
-                    (Uu * (D.Y (I) - B1 * D.X (I) - A1)
+                    (Uu
+                     * (D.Y (I) - B1 * D.X (I) - A1)
                      + B1 * (D.Sx (I) * D.Sx (I))
                      - C)
                     / D1;
                end if;
                if W2 /= 0.0 then
                   T2 :=
-                    (Vv * (D.Y (I) - B2 * D.X (I) - A2)
+                    (Vv
+                     * (D.Y (I) - B2 * D.X (I) - A2)
                      + B2 * C
                      - D.Sy (I) * D.Sy (I))
                     / D2;
@@ -256,7 +257,7 @@ is
             function Zeta (I : Natural; Xi_I : Real) return Real
             is (D.Y (I) - B * D.X (I) - M1 * Xi_I);
             Mx, Mz, Vxx, Vzz, Vxz, K, P, Q : Real := 0.0;
-            Ff, Rss, Known, Rr            : Real := 0.0;
+            Ff, Rss, Known, Rr             : Real := 0.0;
          begin
             for I in 0 .. N - 1 loop
                K := Xi (I);
@@ -286,8 +287,7 @@ is
             return
               (Success            => True,
                Params             => [A, B],
-               Cov                =>
-                 [Vzz * Ff, Vxz * Ff, Vxz * Ff, Vxx * Ff],
+               Cov                => [Vzz * Ff, Vxz * Ff, Vxz * Ff, Vxx * Ff],
                Mean_X             => M1,
                Mean_Y             => M2,
                Intrinsic_Variance => Rss / Nf - Known / Nf,
@@ -337,7 +337,8 @@ is
       begin
          for I in 0 .. D.Last loop
             V :=
-              D.Sy (I) * D.Sy (I)
+              D.Sy (I)
+              * D.Sy (I)
               + B * B * (D.Sx (I) * D.Sx (I))
               - 2.0 * B * C_Of (D, I)
               + S;
@@ -354,7 +355,8 @@ is
    begin
       for I in 0 .. D.Last loop
          V :=
-           D.Sy (I) * D.Sy (I)
+           D.Sy (I)
+           * D.Sy (I)
            + B * B * (D.Sx (I) * D.Sx (I))
            - 2.0 * B * C_Of (D, I)
            + S;
@@ -417,29 +419,30 @@ is
 
    --  York fit with the variance S added to every Sy**2.
    procedure York_Core
-     (D     : Data;
-      S     : Real;
-      Par   : out Real_Array;
-      Cov   : out Real_Array;
-      Chi2  : out Real;
-      Err   : out Fit_Error;
-      Ok    : out Boolean);
+     (D    : Data;
+      S    : Real;
+      Par  : out Real_Array;
+      Cov  : out Real_Array;
+      Chi2 : out Real;
+      Err  : out Fit_Error;
+      Ok   : out Boolean);
    procedure York_Core
-     (D     : Data;
-      S     : Real;
-      Par   : out Real_Array;
-      Cov   : out Real_Array;
-      Chi2  : out Real;
-      Err   : out Fit_Error;
-      Ok    : out Boolean)
+     (D    : Data;
+      S    : Real;
+      Par  : out Real_Array;
+      Cov  : out Real_Array;
+      Chi2 : out Real;
+      Err  : out Fit_Error;
+      Ok   : out Boolean)
    is
-      N : constant Natural := (D.Last + 1);
+      N                      : constant Natural := (D.Last + 1);
       B, Next, Xbar, Ybar, A : Real := 0.0;
-      Converged : Boolean := False;
-      Haa, Hab, Hbb, Det : Real := 0.0;
+      Converged              : Boolean := False;
+      Haa, Hab, Hbb, Det     : Real := 0.0;
 
       function V_Of (I : Natural; Bb : Real) return Real
-      is (D.Sy (I) * D.Sy (I)
+      is (D.Sy (I)
+          * D.Sy (I)
           + S
           + Bb * Bb * (D.Sx (I) * D.Sx (I))
           - 2.0 * Bb * D.Rho (I) * (D.Sx (I) * D.Sy (I)));
@@ -471,8 +474,7 @@ is
             V := D.Y (I) - Yb;
             Res := V - Bb * U;
             C :=
-              Bb * (D.Sx (I) * D.Sx (I))
-              - D.Rho (I) * (D.Sx (I) * D.Sy (I));
+              Bb * (D.Sx (I) * D.Sx (I)) - D.Rho (I) * (D.Sx (I) * D.Sy (I));
             Beta := U + W * Res * C;
             Num := Num + W * Beta * V;
             Den := Den + W * Beta * U;
@@ -529,15 +531,12 @@ is
       end if;
       Par := [A, B];
       Cov :=
-        [2.0 * Hbb / Det,
-         -2.0 * Hab / Det,
-         -2.0 * Hab / Det,
-         2.0 * Haa / Det];
+        [2.0 * Hbb / Det, -2.0 * Hab / Det, -2.0 * Hab / Det, 2.0 * Haa / Det];
       Ok := True;
    end York_Core;
 
-   function Fit_Line_Scatter (X, Y, Sx, Sy, Rho : Real_Array)
-      return Line_Result
+   function Fit_Line_Scatter
+     (X, Y, Sx, Sy, Rho : Real_Array) return Line_Result
    is
       Err : Fit_Error;
       Ok  : Boolean;
@@ -562,18 +561,18 @@ is
          return Fail (F.Invalid_Uncertainty);
       end if;
       declare
-         D                   : constant Data := Make (X, Y, Sx, Sy, Rho);
-         N                   : constant Natural := (D.Last + 1);
-         Nf                  : constant Real := Real (N);
-         Par                 : Real_Array (1 .. 2);
-         Cov                 : Real_Array (1 .. 4);
-         Chi0, Chi2          : Real;
-         Sumx, Sumy, Xm, Ym  : Real := 0.0;
-         Sxx, Sxy, Bo, Rss   : Real := 0.0;
-         Lo, Hi, Mid, M      : Real := 0.0;
-         Rel_Tol             : constant Real := 1.0e-15;
-         Scratch             : Real_Array (1 .. 4);
-         Scratch2            : Real_Array (1 .. 2);
+         D                  : constant Data := Make (X, Y, Sx, Sy, Rho);
+         N                  : constant Natural := (D.Last + 1);
+         Nf                 : constant Real := Real (N);
+         Par                : Real_Array (1 .. 2);
+         Cov                : Real_Array (1 .. 4);
+         Chi0, Chi2         : Real;
+         Sumx, Sumy, Xm, Ym : Real := 0.0;
+         Sxx, Sxy, Bo, Rss  : Real := 0.0;
+         Lo, Hi, Mid, M     : Real := 0.0;
+         Rel_Tol            : constant Real := 1.0e-15;
+         Scratch            : Real_Array (1 .. 4);
+         Scratch2           : Real_Array (1 .. 2);
       begin
          York_Core (D, 0.0, Par, Cov, Chi0, Err, Ok);
          if not Ok then
@@ -693,8 +692,8 @@ is
       Ok := True;
    end Invert;
 
-   function Fit_Line_Scatter_Ml (X, Y, Sx, Sy, Rho : Real_Array)
-      return Line_Result
+   function Fit_Line_Scatter_Ml
+     (X, Y, Sx, Sy, Rho : Real_Array) return Line_Result
    is
       Err : Fit_Error;
       Ok  : Boolean;
@@ -704,19 +703,20 @@ is
          return Fail (Err);
       end if;
       declare
-         D       : constant Data := Make (X, Y, Sx, Sy, Rho);
-         N       : constant Natural := (D.Last + 1);
-         Nf      : constant Real := Real (N);
+         D        : constant Data := Make (X, Y, Sx, Sy, Rho);
+         N        : constant Natural := (D.Last + 1);
+         Nf       : constant Real := Real (N);
          Sumx, Xm : Real := 0.0;
-         Start   : constant Line_Result :=
+         Start    : constant Line_Result :=
            Line_Scatter_At_Chi2 (X, Y, Sx, Sy, Rho, Nf - 2.0);
-         P       : Vec3;
+         P        : Vec3;
 
          function Xc (I : Natural) return Real
          is (D.X (I) - Xm);
 
          function V_At (Q : Vec3; I : Natural) return Real
-         is (D.Sy (I) * D.Sy (I)
+         is (D.Sy (I)
+             * D.Sy (I)
              + Q (1) * Q (1) * (D.Sx (I) * D.Sx (I))
              - 2.0 * Q (1) * C_Of (D, I)
              + Q (2));
@@ -734,10 +734,9 @@ is
          end Ll;
 
          --  Adds the information matrix entries of point I to M.
-         procedure Info
-           (M : in out Mat3; I : Natural; V, R, Dd, U : out Real);
-         procedure Info
-           (M : in out Mat3; I : Natural; V, R, Dd, U : out Real) is
+         procedure Info (M : in out Mat3; I : Natural; V, R, Dd, U : out Real);
+         procedure Info (M : in out Mat3; I : Natural; V, R, Dd, U : out Real)
+         is
          begin
             V := V_At (P, I);
             R := D.Y (I) - P (0) - P (1) * Xc (I);
@@ -780,7 +779,9 @@ is
                Info (M, I, V, R, Dd, U);
                G (0) := G (0) + R / V;
                G (1) :=
-                 G (1) + U * R / V - Dd / (2.0 * V)
+                 G (1)
+                 + U * R / V
+                 - Dd / (2.0 * V)
                  + R * R * Dd / (2.0 * (V * V));
                G (2) := G (2) + 0.5 * (R * R / (V * V) - 1.0 / V);
             end loop;
@@ -853,14 +854,14 @@ is
             return Fail (F.Singular);
          end if;
          declare
-            Va    : constant Real := Inv (0, 0);
-            Cab   : constant Real := Inv (0, 1);
-            Vb    : constant Real := Inv (1, 1);
-            A_Out : constant Real := P (0) - P (1) * Xm;
-            B_Out : constant Real := P (1);
-            Var_A : constant Real := Va - 2.0 * Xm * Cab + Xm * Xm * Vb;
+            Va     : constant Real := Inv (0, 0);
+            Cab    : constant Real := Inv (0, 1);
+            Vb     : constant Real := Inv (1, 1);
+            A_Out  : constant Real := P (0) - P (1) * Xm;
+            B_Out  : constant Real := P (1);
+            Var_A  : constant Real := Va - 2.0 * Xm * Cab + Xm * Xm * Vb;
             Cov_Ab : constant Real := Cab - Xm * Vb;
-            S     : constant Real := P (2);
+            S      : constant Real := P (2);
          begin
             return
               (Success            => True,
@@ -1076,29 +1077,34 @@ is
          return Bayes_Fail (F.No_Degrees_Of_Freedom);
       end if;
       declare
-         D      : constant Data := Make (X, Y, Sx, Sy, Rho);
-         Kk     : constant Natural := Options.Components;
-         Nf     : constant Real := Real (N);
-         Kf     : constant Real := Real (Kk);
-         Xs     : Real_Array renames D.X;
-         Sxs    : Real_Array renames D.Sx;
-         Sys    : Real_Array renames D.Sy;
-         Yv     : Real_Array := D.Y;
-         Xi     : Real_Array := D.X;
-         Eta    : Real_Array := D.Y;
+         D                                         : constant Data :=
+           Make (X, Y, Sx, Sy, Rho);
+         Kk                                        : constant Natural :=
+           Options.Components;
+         Nf                                        : constant Real := Real (N);
+         Kf                                        : constant Real :=
+           Real (Kk);
+         Xs                                        : Real_Array renames D.X;
+         Sxs                                       : Real_Array renames D.Sx;
+         Sys                                       : Real_Array renames D.Sy;
+         Yv                                        : Real_Array := D.Y;
+         Xi                                        : Real_Array := D.X;
+         Eta                                       : Real_Array := D.Y;
          type Nat_Array is array (Natural range <>) of Natural;
-         Lab    : Nat_Array (0 .. N - 1);
-         Pw, Mu, Tau2, Sumxi, Lw, Ss : Real_Array (0 .. Kk - 1);
-         Nk     : Nat_Array (0 .. Kk - 1);
-         Sumx, Sumy, Mx, My, Sxx0, Cxy0 : Real := 0.0;
+         Lab                                       : Nat_Array (0 .. N - 1);
+         Pw, Mu, Tau2, Sumxi, Lw, Ss               : Real_Array (0 .. Kk - 1);
+         Nk                                        : Nat_Array (0 .. Kk - 1);
+         Sumx, Sumy, Mx, My, Sxx0, Cxy0            : Real := 0.0;
          Alpha, Beta, Sigma2, Rss, V0, Mu0, U2, W2 : Real := 0.0;
-         Rng    : Generator := Init (Options.Seed);
-         Total  : constant Natural :=
+         Rng                                       : Generator :=
+           Init (Options.Seed);
+         Total                                     : constant Natural :=
            Options.Burn_In + Options.Samples * Options.Thin;
-         Chain  : Real_Array (1 .. 3 * Options.Samples) := [others => 0.0];
-         Kept   : Natural := 0;
+         Chain                                     :
+           Real_Array (1 .. 3 * Options.Samples) := [others => 0.0];
+         Kept                                      : Natural := 0;
          --  Running moments: count, means and sums of squares.
-         Mk, Ma, Mb, Ms, Saa, Sab, Sbb, Sss : Real := 0.0;
+         Mk, Ma, Mb, Ms, Saa, Sab, Sbb, Sss        : Real := 0.0;
       begin
          for I in 0 .. N - 1 loop
             Sumx := Sumx + Xs (I);
@@ -1158,13 +1164,13 @@ is
                   Xi (I) := Xs (I);
                else
                   declare
-                     K      : constant Natural := Lab (I);
-                     Sxy    : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
-                     Om     : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
-                     Px     : constant Real := 1.0 / (Sxs (I) * Sxs (I) * Om);
-                     Xhat   : Real := Xs (I);
-                     S, M   : Real;
-                     Z      : Real;
+                     K    : constant Natural := Lab (I);
+                     Sxy  : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
+                     Om   : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
+                     Px   : constant Real := 1.0 / (Sxs (I) * Sxs (I) * Om);
+                     Xhat : Real := Xs (I);
+                     S, M : Real;
+                     Z    : Real;
                   begin
                      if Sys (I) > 0.0 then
                         Xhat :=
@@ -1174,7 +1180,8 @@ is
                      S := 1.0 / (Px + Beta * Beta / Sigma2 + 1.0 / Tau2 (K));
                      M :=
                        S
-                       * (Xhat * Px
+                       * (Xhat
+                          * Px
                           + Beta * (Eta (I) - Alpha) / Sigma2
                           + Mu (K) / Tau2 (K));
                      Z := Normal (Rng);
@@ -1188,10 +1195,10 @@ is
                   Eta (I) := Yv (I);
                else
                   declare
-                     Sxy   : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
-                     Om    : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
-                     Py    : constant Real := 1.0 / (Sys (I) * Sys (I) * Om);
-                     Shift : Real := 0.0;
+                     Sxy     : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
+                     Om      : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
+                     Py      : constant Real := 1.0 / (Sys (I) * Sys (I) * Om);
+                     Shift   : Real := 0.0;
                      E, M, Z : Real;
                   begin
                      if Sxs (I) > 0.0 then
@@ -1200,7 +1207,8 @@ is
                      E := 1.0 / (Py + 1.0 / Sigma2);
                      M :=
                        E
-                       * ((Yv (I) + Shift) * Py
+                       * ((Yv (I) + Shift)
+                          * Py
                           + (Alpha + Beta * Xi (I)) / Sigma2);
                      Z := Normal (Rng);
                      Eta (I) := M + Scalar.Sqrt (E) * Z;
@@ -1210,10 +1218,10 @@ is
             --  4. Labels.
             for I in 0 .. N - 1 loop
                declare
-                  Best : Real := Real'First;
+                  Best        : Real := Real'First;
                   Tot, Cum, U : Real := 0.0;
-                  Pick : Natural := Kk - 1;
-                  Dx   : Real;
+                  Pick        : Natural := Kk - 1;
+                  Dx          : Real;
                begin
                   for K in 0 .. Kk - 1 loop
                      Dx := Xi (I) - Mu (K);
@@ -1325,9 +1333,13 @@ is
             --  Health check of the state.
             declare
                Healthy : Boolean :=
-                 Finite (Alpha) and then Finite (Beta) and then Finite (Sigma2)
-                 and then Sigma2 > 0.0 and then Finite (Mu0)
-                 and then Finite (U2) and then Finite (W2);
+                 Finite (Alpha)
+                 and then Finite (Beta)
+                 and then Finite (Sigma2)
+                 and then Sigma2 > 0.0
+                 and then Finite (Mu0)
+                 and then Finite (U2)
+                 and then Finite (W2);
             begin
                for P of Pw loop
                   Healthy := Healthy and then Finite (P);

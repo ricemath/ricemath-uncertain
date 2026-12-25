@@ -59,14 +59,14 @@ package Ricemath_Uncertain.Numbers.Line_Scatter with SPARK_Mode => Off is
      (X, Y, Sx, Sy, Rho, Params : Real_Array; Intrinsic_Sd : Real)
       return Real_Result;
    --  Scatter for a reduced chi squared of 1 (Tremaine et al. 2002).
-   function Fit_Line_Scatter (X, Y, Sx, Sy, Rho : Real_Array)
-      return Line_Result;
+   function Fit_Line_Scatter
+     (X, Y, Sx, Sy, Rho : Real_Array) return Line_Result;
    --  Smallest scatter whose York fit has chi squared not above Target.
    function Line_Scatter_At_Chi2
      (X, Y, Sx, Sy, Rho : Real_Array; Target_Chi2 : Real) return Line_Result;
    --  Maximum-likelihood line with scatter; needs 4 points.
-   function Fit_Line_Scatter_Ml (X, Y, Sx, Sy, Rho : Real_Array)
-      return Line_Result;
+   function Fit_Line_Scatter_Ml
+     (X, Y, Sx, Sy, Rho : Real_Array) return Line_Result;
 
    --  Bayesian line fit with upper limits (Kelly 2007), Gibbs sampler.
    --  Rho and Upper_Limit may be empty; Y is the limit where a flag is set.
@@ -79,7 +79,9 @@ package Ricemath_Uncertain.Numbers.Line_Scatter with SPARK_Mode => Off is
    end record;
    --  Params = posterior means (alpha, beta); Cov their covariance.
    --  Chain holds alpha, beta, sigma**2 for each kept sweep.
-   type Bayes_Result (Success : Boolean; Chain_Len : Natural)
+   type Bayes_Result
+     (Success   : Boolean;
+      Chain_Len : Natural)
    is record
       case Success is
          when True =>
