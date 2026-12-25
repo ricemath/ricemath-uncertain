@@ -5,4 +5,5 @@ extend = "ruff.toml"
 "tools/oracle/gen_combine.py" = ["ANN001", "ANN201", "B905", "D103", "E501", "N817", "RUF005"]
 "tools/oracle/gen_line_scatter.py" = ["ANN001", "ANN201", "B010", "D103", "E501", "E702", "E731", "PLR0913", "PLR0917", "PTH123", "RET504", "S311"]
 "tools/oracle/gen_line_bayes.py" = ["ANN001", "ANN201", "ANN202", "ANN204", "D101", "D102", "D103", "D107", "E501", "E702", "E731", "E741", "PLR0913", "PLR0917", "PTH123", "S311"]
+"tools/oracle/gen_format.py" = ["ANN001", "ANN201", "D103", "PLR0913", "PLR0917", "S311", "SIM108"]
 "tools/check_exact_numbers.py" = ["ANN001", "ANN201", "ANN202", "D103", "D205", "D209", "E501", "EM101", "EM102", "TRY003"]

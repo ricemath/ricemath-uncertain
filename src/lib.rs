@@ -57,3 +57,6 @@ pub mod line_scatter;
 
 pub mod line_bayes;
 mod rng;
+
+/// A value with its uncertainty as text, and back (not re-exported at the crate root).
+pub mod format;
