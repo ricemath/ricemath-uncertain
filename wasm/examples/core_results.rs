@@ -136,6 +136,40 @@ fn affine(values: &[Uncertain], bases: &[Uncertain]) -> Outcome<Vec<Vec<f64>>> {
         .collect()
 }
 
+const UNARY: [&str; 26] = [
+    "erf", "erfc", "gamma", "abs", "acos", "acosh", "asinh", "atan", "atanh", "cbrt", "cos",
+    "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh", "asin",
+    "exp", "ln", "sin", "sqrt",
+];
+const BINARY: [&str; 7] = ["add", "atan2", "div", "hypot", "mul", "pow", "sub"];
+const SCALAR: [&str; 3] = ["log", "powf", "powi"];
+
+/// One replay record for an operation that the XLL offers; other operations give an empty record.
+fn op_record(
+    op: &str,
+    expression: &Value,
+    argument: &Uncertain,
+    inputs: &[Uncertain],
+    result: &Uncertain,
+) -> Outcome<()> {
+    let second = expression["args"].get(1);
+    let side = |node: &Value| -> Outcome<Vec<Vec<f64>>> {
+        let value = evaluate_core(node, inputs)?;
+        affine(core::slice::from_ref(&value), inputs)
+    };
+    let answer = affine(core::slice::from_ref(result), inputs)?;
+    let first = affine(core::slice::from_ref(argument), inputs)?;
+    match second {
+        _ if UNARY.contains(&op) => record(op, &first, &[], &answer),
+        Some(node) if BINARY.contains(&op) => record(op, &first, &side(node)?, &answer),
+        Some(node) if SCALAR.contains(&op) => {
+            let constant = node["constant"].as_f64().ok_or("scalar argument")?;
+            record(op, &first, &[vec![constant]], &answer)
+        }
+        _ => record(op, &[], &[], &[]),
+    }
+}
+
 fn case_records(
     case: &Value,
     nominals: &[f64],
@@ -148,45 +182,7 @@ fn case_records(
     let op = expression["op"].as_str().ok_or("operation name")?;
     let first = expression["args"].get(0).ok_or("first argument")?;
     let argument = evaluate_core(first, inputs)?;
-    const UNARY: [&str; 26] = [
-        "erf", "erfc", "gamma", "abs", "acos", "acosh", "asinh", "atan", "atanh", "cbrt", "cos",
-        "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh", "asin",
-        "exp", "ln", "sin", "sqrt",
-    ];
-    const BINARY: [&str; 7] = ["add", "atan2", "div", "hypot", "mul", "pow", "sub"];
-    const SCALAR: [&str; 3] = ["log", "powf", "powi"];
-    let second = expression["args"].get(1);
-    let side = |index: usize| -> Outcome<Vec<Vec<f64>>> {
-        let value = evaluate_core(&expression["args"][index], inputs)?;
-        affine(core::slice::from_ref(&value), inputs)
-    };
-    if UNARY.contains(&op) {
-        record(
-            op,
-            &affine(core::slice::from_ref(&argument), inputs)?,
-            &[],
-            &affine(core::slice::from_ref(result), inputs)?,
-        )?;
-    } else if BINARY.contains(&op) && second.is_some() {
-        record(
-            op,
-            &side(0)?,
-            &side(1)?,
-            &affine(core::slice::from_ref(result), inputs)?,
-        )?;
-    } else if SCALAR.contains(&op) && second.is_some() {
-        let constant = second
-            .and_then(|arg| arg["constant"].as_f64())
-            .ok_or("scalar argument")?;
-        record(
-            op,
-            &affine(core::slice::from_ref(&argument), inputs)?,
-            &[vec![constant]],
-            &affine(core::slice::from_ref(result), inputs)?,
-        )?;
-    } else {
-        record(op, &[], &[], &[])?;
-    }
+    op_record(op, expression, &argument, inputs, result)?;
     let mut constructed = affine(inputs, inputs)?;
     for row in &mut constructed {
         for cell in row.iter_mut().skip(2).step_by(2) {
