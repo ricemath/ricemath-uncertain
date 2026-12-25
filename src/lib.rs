@@ -50,6 +50,9 @@ pub use batch::{
 /// Least-squares fits of data with uncertainties (not re-exported at the crate root).
 pub mod fit;
 
+/// Weighted mean of several measurements with the chi-squared check (not re-exported at the crate root).
+pub mod combine;
+
 pub mod line_scatter;
 
 pub mod line_bayes;

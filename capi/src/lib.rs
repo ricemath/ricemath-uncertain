@@ -762,21 +762,23 @@ macro_rules! scatter_data {
     };
 }
 
+type ScatterFit<T> = Result<(T, [f64; 2], [f64; 4]), FitError>;
+
 // Writes the two fit outputs and the result struct after success only.
 unsafe fn scatter_emit<T: Copy>(
-    outcome: Result<Result<(T, [f64; 2], [f64; 4]), FitError>, i32>,
+    outcome: Result<ScatterFit<T>, i32>,
     params: *mut f64,
     cov: *mut f64,
     out: *mut T,
 ) -> i32 {
     match outcome {
         Ok(Ok((r, p, c))) => {
-            // SAFETY: the callers checked that these buffers are non-null; sizes are 2, 4 and 1.
-            unsafe {
-                core::ptr::copy_nonoverlapping(p.as_ptr(), params, 2);
-                core::ptr::copy_nonoverlapping(c.as_ptr(), cov, 4);
-                out.write(r);
-            }
+            // SAFETY: the callers checked that params is non-null and holds 2 doubles.
+            unsafe { core::ptr::copy_nonoverlapping(p.as_ptr(), params, 2) };
+            // SAFETY: the callers checked that cov is non-null and holds 4 doubles.
+            unsafe { core::ptr::copy_nonoverlapping(c.as_ptr(), cov, 4) };
+            // SAFETY: the callers checked that out is non-null and writable.
+            unsafe { out.write(r) };
             RM_UNCERTAIN_OK
         }
         Ok(Err(error)) => fit_status(error),
@@ -850,7 +852,10 @@ pub unsafe extern "C" fn rm_uncertain_line_chi2(
     if out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
-    let line = [params[0], params[1]];
+    let &[slope, intercept] = params else {
+        return RM_UNCERTAIN_NULL_POINTER;
+    };
+    let line = [slope, intercept];
     match guarded(|| line_scatter::line_chi2(x, y, sx, sy, rho, &line, intrinsic_sd)) {
         Ok(Ok(v)) => {
             // SAFETY: out is non-null and writable.
@@ -882,7 +887,10 @@ pub unsafe extern "C" fn rm_uncertain_line_ln_likelihood(
     if out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
-    let line = [params[0], params[1]];
+    let &[slope, intercept] = params else {
+        return RM_UNCERTAIN_NULL_POINTER;
+    };
+    let line = [slope, intercept];
     match guarded(|| line_scatter::line_ln_likelihood(x, y, sx, sy, rho, &line, intrinsic_sd)) {
         Ok(Ok(v)) => {
             // SAFETY: out is non-null and writable.
