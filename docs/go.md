@@ -139,6 +139,30 @@ The test `ExampleFitLineScatter` in `go/line_scatter_example_test.go` runs this 
 
 Rust's batch functions have no Go counterparts; Go callers can loop over scalar values.
 
+## Text forms and the weighted mean
+
+These functions are Go ports of the Rust modules `format` and `combine`. They need no C library.
+
+- `FormatUncertain(value, uncertainty, FormatOptions{Digits, Style, Exponent, AlwaysSign})` returns the text, for example `1.234+/-0.056`. The zero `FormatOptions` is two digits, `StylePlusMinus` and `ExponentAuto`. `FormatUncertainF32` is the same for `float32`. `Uncertain.String()` uses the default options.
+- `ParseUncertain(text, ParseOptions{ImpliedLastDigit})` returns the value and the uncertainty. `ParseUncertainValue(text)` returns an `Uncertain`.
+- `WeightedMean(values, uncertainties)` returns a `CombineResult` with `Mean`, `UInternal`, `Chi2`, `Dof`, `BirgeRatio` and `UExternal`. `WeightedMeanScaled` scales `UExternal` by `max(1, BirgeRatio)`.
+- `WeightedMeanCorrelated(values, covariance, work)` takes a row-major covariance and a work slice of `WorkLenCorrelated(n)` entries.
+- `WeightsOfMean(uncertainties)` returns the weights. `AgreesWithin(a, ua, b, ub, correlation, k)` returns a bool. `WeightedMeanOf(values)` combines `Uncertain` values and keeps their correlation with the inputs.
+
+A negative uncertainty gives `ErrFormatNegativeUncertainty`. A text that does not read gives a `*ParseError` with `Kind` and the byte position `Pos`. The weighted-mean functions return a `CombineError`.
+
+```go
+text, _ := uncertain.FormatUncertain(1.234, 0.056, uncertain.FormatOptions{Style: uncertain.StyleParenthesis})
+value, u, _ := uncertain.ParseUncertain(text, uncertain.ParseOptions{})
+fmt.Println(text, value, u)
+```
+
+```text
+1.234(56) 1.234 0.056
+```
+
+The tests `ExampleFormatUncertain` and `ExampleWeightedMean` in `go/format_example_test.go` run these calls and check the output.
+
 ## Errors
 
 `New` and `CorrelatedValues` return an `error`. The following comparable `UncertainError` values support

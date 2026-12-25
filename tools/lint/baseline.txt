@@ -3,6 +3,9 @@ go/errors.go 1
 go/line_bayes.go 2
 go/line_scatter.go 3
 go/line_scatter_test.go 1
+go/combine.go 1
+go/combine_test.go 1
+go/format.go 2
 src/lib.rs 1
 src/combine.rs 2
 capi/tests/fit.rs 2
