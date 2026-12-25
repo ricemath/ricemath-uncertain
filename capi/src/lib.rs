@@ -10,10 +10,10 @@
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
 use ricemath_uncertain::fit::{self, FitError, FitStats};
-use ricemath_uncertain::{line_bayes, line_scatter};
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
+use ricemath_uncertain::{line_bayes, line_scatter};
 use std::panic::catch_unwind;
 
 /// Opaque C handle owning a value and its correlation information.
