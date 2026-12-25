@@ -171,6 +171,17 @@ T-LINE-FITS.
         DISPLAY "FAIL fit_work_len_gls value"
         ADD 1 TO FAILS
     END-IF
+    *> The work area of the normal equations: p*p doubles.
+    CALL "rm_uncertain_fit_work_len_normal" USING
+        BY VALUE N-TWO BY REFERENCE NEEDED RETURNING ST
+    MOVE "fit_work_len_normal" TO LABEL-TEXT
+    PERFORM CHECK-STATUS
+    COMPUTE WANT-NEEDED = 2 * 2
+    ADD 1 TO CHECKS
+    IF NEEDED NOT = WANT-NEEDED
+        DISPLAY "FAIL fit_work_len_normal value"
+        ADD 1 TO FAILS
+    END-IF
     *> The line at x: value is a + b x. The variance is c11 + 2 x c12 + x x c22.
     MOVE XS(2) TO X-AT
     CALL "rm_uncertain_line_predict" USING
