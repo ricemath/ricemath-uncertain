@@ -43,7 +43,8 @@ Every case of the fixture agrees with the exact reference within 1e-13 relative 
 ## Languages that have the functions now (task UNCERTAIN-FORMAT-AND-WEIGHTED-MEAN-C-BINDINGS)
 
 - C library (`rm_uncertain_weighted_mean`, `_scaled`, `_correlated`, `rm_uncertain_combine_work_len`, `rm_uncertain_weights_of_mean`, `rm_uncertain_agrees_within`, `rm_uncertain_weighted_mean_of`), C#, Java and Python over ctypes (`weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within`, `weighted_mean_of`).
-- Not yet: the compiled Python module (pyo3), Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL; see the page of each language.
+- Go (task UNCERTAIN-FORMAT-AND-WEIGHTED-MEAN-NATIVE-PORTS): native port in `go/combine.go` (`WeightedMean`, `WeightedMeanScaled`, `WeightedMeanCorrelated`, `WorkLenCorrelated`, `WeightsOfMean`, `AgreesWithin`, `WeightedMeanOf`); it replays `tests/fixtures/combine.json` with the tolerance of the Rust test and tests invalid input.
+- Not yet: Ada, WebAssembly and JavaScript and the Excel add-in (the next runs of the native-ports task), the compiled Python module (pyo3), Perl, MATLAB and Octave, R, Fortran, COBOL and the Excel XLL; see the page of each language.
 - Each language replays `tests/fixtures/combine.json` and tests one invalid input (a zero standard deviation, and inputs of different length).
 - There is no `f32` form (see below), so no `float` export exists.
 

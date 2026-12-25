@@ -41,7 +41,8 @@ impl core::str::FromStr for Uncertain   // parse_uncertain with default options;
 ## Languages that have the functions now (task UNCERTAIN-FORMAT-AND-WEIGHTED-MEAN-C-BINDINGS)
 
 - C library (`rm_uncertain_format`, `rm_uncertain_format_f32`, `rm_uncertain_parse`), C# (`Uncertain.Format`, `FormatF32`, `Parse`, `ToString(format)`), Java (`Uncertain.format`, `formatF32`, `parse`, `toString`), Python over ctypes (`format_uncertain`, `format_uncertain_f32`, `parse_uncertain`, method `Uncertain.format`).
-- Not yet: the compiled Python module (pyo3; it has no fit functions either), Perl (pure Perl, no C library, and the exact 800-digit writer is not ported), MATLAB and Octave, R, Fortran, COBOL and the Excel XLL (each of these layers lacks every newer C function; the next task wraps them with their generators). Each of their pages says so.
+- Go (task UNCERTAIN-FORMAT-AND-WEIGHTED-MEAN-NATIVE-PORTS): native port in `go/format.go` (`FormatUncertain`, `FormatUncertainF32`, `ParseUncertain`, `ParseUncertainValue`, `Uncertain.String`); it replays `tests/fixtures/format.json` and tests one invalid input.
+- Not yet: Ada, WebAssembly and JavaScript and the Excel add-in (the next runs of the native-ports task), the compiled Python module (pyo3; it has no fit functions either), Perl (pure Perl, no C library, and the exact 800-digit writer is not ported), MATLAB and Octave, R, Fortran, COBOL and the Excel XLL (each of these layers lacks every newer C function; the next task wraps them with their generators). Each of their pages says so.
 - Each language replays `tests/fixtures/format.json` and tests one invalid input (`1.2(3` gives a parse error at byte 5; a negative uncertainty gives a format error).
 
 ## Left out
