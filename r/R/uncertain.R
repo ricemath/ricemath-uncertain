@@ -172,3 +172,136 @@ Math.uncertain <- function(x, ...) {
   }
   .unary(x, name)
 }
+
+# ---- Fits of data with uncertainties, line fits with scatter, weighted means.
+# Each function calls the C library. Vectors are numeric; a status other than 0 becomes an
+# "uncertain_error". `scale = TRUE` multiplies the covariance by chi2 / dof.
+
+.num <- function(x) as.double(x)
+.num_or_null <- function(x) if (is.null(x)) NULL else as.double(x)
+.mat <- function(x, what) {
+  if (!is.matrix(x)) {
+    stop(sprintf("%s must be a matrix", what), call. = FALSE)
+  }
+  storage.mode(x) <- "double"
+  x
+}
+
+fit_line_weighted <- function(x, y, sy, scale = FALSE) {
+  .unc_check(.Call(C_fit_line_weighted, .num(x), .num(y), .num(sy), scale), "fit_line_weighted")
+}
+
+fit_line_york <- function(x, y, sx, sy, rho = NULL, scale = FALSE) {
+  .unc_check(
+    .Call(C_fit_line_york, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), scale),
+    "fit_line_york"
+  )
+}
+
+fit_polynomial <- function(x, y, sy, degree, scale = FALSE) {
+  .unc_check(.Call(C_fit_polynomial, .num(x), .num(y), .num(sy), degree, scale), "fit_polynomial")
+}
+
+fit_linear_model <- function(design, y, sy, scale = FALSE) {
+  .unc_check(.Call(C_fit_linear_model, .mat(design, "design"), .num(y), .num(sy), scale), "fit_linear_model")
+}
+
+fit_gls <- function(design, y, cov_y, scale = FALSE) {
+  .unc_check(
+    .Call(C_fit_gls, .mat(design, "design"), .num(y), .mat(cov_y, "cov_y"), scale),
+    "fit_gls"
+  )
+}
+
+line_predict <- function(params, cov, x) {
+  .unc_check(.Call(C_line_predict, .num(params), .mat(cov, "cov"), x), "line_predict")
+}
+
+fit_parameters <- function(params, cov) {
+  values <- .unc_check(.Call(C_fit_parameters, .num(params), .mat(cov, "cov")), "fit_parameters")
+  lapply(values, function(v) structure(v, class = "uncertain"))
+}
+
+weighted_mean <- function(values, u) {
+  .unc_check(.Call(C_weighted_mean, .num(values), .num(u), FALSE), "weighted_mean")
+}
+
+weighted_mean_scaled <- function(values, u) {
+  .unc_check(.Call(C_weighted_mean, .num(values), .num(u), TRUE), "weighted_mean_scaled")
+}
+
+weighted_mean_correlated <- function(values, cov) {
+  .unc_check(.Call(C_weighted_mean_correlated, .num(values), .mat(cov, "cov")), "weighted_mean_correlated")
+}
+
+weights_of_mean <- function(u) {
+  .unc_check(.Call(C_weights_of_mean, .num(u)), "weights_of_mean")
+}
+
+agrees_within <- function(a, u_a, b, u_b, correlation = 0, k = 1) {
+  .unc_check(.Call(C_agrees_within, a, u_a, b, u_b, correlation, k), "agrees_within")
+}
+
+# Returns list(value = <uncertain>, stats = list(mean, u_internal, chi2, dof, birge_ratio, u_external)).
+weighted_mean_of <- function(values) {
+  if (!is.list(values) || !all(vapply(values, is_uncertain, logical(1)))) {
+    stop("values must be a list of uncertain numbers", call. = FALSE)
+  }
+  res <- .unc_check(.Call(C_weighted_mean_of, values), "weighted_mean_of")
+  res$value <- structure(res$value, class = "uncertain")
+  res
+}
+
+fit_line_bces <- function(x, y, sx, sy, rho = NULL, line = 0L) {
+  .unc_check(
+    .Call(C_fit_line_bces, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), line),
+    "fit_line_bces"
+  )
+}
+
+line_chi2 <- function(x, y, sx, sy, rho, params, intrinsic_sd = 0) {
+  .unc_check(
+    .Call(C_line_score, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), .num(params), intrinsic_sd, 0L),
+    "line_chi2"
+  )
+}
+
+line_ln_likelihood <- function(x, y, sx, sy, rho, params, intrinsic_sd = 0) {
+  .unc_check(
+    .Call(C_line_score, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), .num(params), intrinsic_sd, 1L),
+    "line_ln_likelihood"
+  )
+}
+
+fit_line_scatter <- function(x, y, sx, sy, rho = NULL) {
+  .unc_check(
+    .Call(C_fit_line_scatter, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), NULL),
+    "fit_line_scatter"
+  )
+}
+
+line_scatter_at_chi2 <- function(x, y, sx, sy, rho = NULL, target_chi2) {
+  .unc_check(
+    .Call(C_fit_line_scatter, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), target_chi2),
+    "line_scatter_at_chi2"
+  )
+}
+
+fit_line_scatter_ml <- function(x, y, sx, sy, rho = NULL) {
+  .unc_check(
+    .Call(C_fit_line_scatter_ml, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho)),
+    "fit_line_scatter_ml"
+  )
+}
+
+# upper_limit: NULL or a logical vector. Defaults are those of the Rust crate.
+fit_line_bayes <- function(x, y, sx, sy, rho = NULL, upper_limit = NULL, components = 3, burn_in = 5000,
+                           samples = 20000, thin = 1, seed = 0, keep_chain = FALSE) {
+  .unc_check(
+    .Call(
+      C_fit_line_bayes, .num(x), .num(y), .num(sx), .num(sy), .num_or_null(rho), upper_limit,
+      as.double(c(components, burn_in, samples, thin, seed)), keep_chain
+    ),
+    "fit_line_bayes"
+  )
+}
