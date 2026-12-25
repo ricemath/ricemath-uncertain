@@ -7,6 +7,9 @@ use ricemath_uncertain::{Uncertain, correlated_values, covariance};
 use serde_json::Value;
 use std::process::Command;
 
+mod tool_present;
+use tool_present::tool_present;
+
 #[cfg(feature = "alloc")]
 type D<const K: usize> = Dual<f64, K>;
 
@@ -286,8 +289,7 @@ fn checker(args: &[&str]) -> bool {
 
 #[test]
 fn core_snapshot_is_valid_and_has_one_package() {
-    if let Err(error) = Command::new("python3").arg("--version").output() {
-        eprintln!("SKIP: python3 cannot start: {error}");
+    if !tool_present("python3", "--version") {
         return;
     }
     assert!(checker(&[]));
