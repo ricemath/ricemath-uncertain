@@ -7,11 +7,12 @@ place; both share one exponent.
 Usage: python3 -I tools/oracle/gen_format.py [--date YYYY-MM-DD]
 Writes tests/fixtures/format.json: a header line, then one JSON case per line.
 """
+
 import argparse
 import json
 import math
 import random
-from decimal import ROUND_HALF_EVEN, Decimal, Context, setcontext
+from decimal import ROUND_HALF_EVEN, Context, Decimal, setcontext
 from pathlib import Path
 
 VERSION = "1"
@@ -32,8 +33,8 @@ def fixed(x):
 
 def exp_suffix(style, e):
     if style == "Latex":
-        return " \\times 10^{%d}" % e
-    return "e%s%02d" % ("-" if e < 0 else "+", abs(e))
+        return f" \\times 10^{{{e}}}"
+    return f"e{'-' if e < 0 else '+'}{abs(e):02d}"
 
 
 def round_pair(v, u, digits):
@@ -100,11 +101,32 @@ def signed(v, x):
 
 def cases(rng):
     out = []
-    vals = [(0.2, 0.01), (0.125, 0.01), (0.135, 0.0125), (1.234, 0.056), (123400.0, 5600.0),
-            (0.5, 0.0996), (0.5, 0.0995), (1.0, 0.95), (1.0, 0.995), (1.0, 9.96), (12.3, 1.5),
-            (0.0, 0.5), (-0.0, 0.5), (1e-300, 1e-301), (1e300, 3e298), (5e-324, 5e-324),
-            (1.7976931348623157e308, 1e290), (0.001, 5.0), (9.96, 0.04), (0.125, 0.125),
-            (2.5, 0.125), (3.5, 0.375), (1.0, 0.0625), (-4.5e-9, 1.25e-10)]
+    vals = [
+        (0.2, 0.01),
+        (0.125, 0.01),
+        (0.135, 0.0125),
+        (1.234, 0.056),
+        (123400.0, 5600.0),
+        (0.5, 0.0996),
+        (0.5, 0.0995),
+        (1.0, 0.95),
+        (1.0, 0.995),
+        (1.0, 9.96),
+        (12.3, 1.5),
+        (0.0, 0.5),
+        (-0.0, 0.5),
+        (1e-300, 1e-301),
+        (1e300, 3e298),
+        (5e-324, 5e-324),
+        (1.7976931348623157e308, 1e290),
+        (0.001, 5.0),
+        (9.96, 0.04),
+        (0.125, 0.125),
+        (2.5, 0.125),
+        (3.5, 0.375),
+        (1.0, 0.0625),
+        (-4.5e-9, 1.25e-10),
+    ]
     for v, u in vals:
         for digits in (1, 2, 3):
             for style in ("PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"):
@@ -116,9 +138,16 @@ def cases(rng):
         u = abs(v) * 10 ** rng.uniform(-8, 1.5)
         if u == 0 or not math.isfinite(u):
             continue
-        out.append((v, u, rng.choice([1, 2, 3]),
-                    rng.choice(["PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"]),
-                    rng.choice(["Auto", "Never", "Always", "Engineering"]), rng.random() < 0.3))
+        out.append(
+            (
+                v,
+                u,
+                rng.choice([1, 2, 3]),
+                rng.choice(["PlusMinus", "PlusMinusSign", "Parenthesis", "Latex", "Percent"]),
+                rng.choice(["Auto", "Never", "Always", "Engineering"]),
+                rng.random() < 0.3,
+            )
+        )
     return out
 
 
@@ -127,16 +156,33 @@ def main():
     ap.add_argument("--date", default="2026-12-25")
     args = ap.parse_args()
     rng = random.Random(20261225)
-    head = {"generator": "gen_format.py", "version": VERSION, "backend": "python decimal",
-            "precision": "exact (4000 digits, ROUND_HALF_EVEN)", "date": args.date,
-            "tolerance": "exact text equality"}
+    head = {
+        "generator": "gen_format.py",
+        "version": VERSION,
+        "backend": "python decimal",
+        "precision": "exact (4000 digits, ROUND_HALF_EVEN)",
+        "date": args.date,
+        "tolerance": "exact text equality",
+    }
     lines = [json.dumps(head)]
     for v, u, digits, style, exponent, sign in cases(rng):
         rv, ru, _ = round_pair(v, u, digits)
-        lines.append(json.dumps({
-            "v": v, "u": u, "digits": digits, "style": style, "exponent": exponent,
-            "always_sign": sign, "text": render(v, u, digits, style, exponent, sign),
-            "rv": signed(v, rv), "ru": str(ru)}, ensure_ascii=False))
+        lines.append(
+            json.dumps(
+                {
+                    "v": v,
+                    "u": u,
+                    "digits": digits,
+                    "style": style,
+                    "exponent": exponent,
+                    "always_sign": sign,
+                    "text": render(v, u, digits, style, exponent, sign),
+                    "rv": signed(v, rv),
+                    "ru": str(ru),
+                },
+                ensure_ascii=False,
+            )
+        )
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
