@@ -19,7 +19,7 @@ my $EPS = 2.220446049250313e-16;
 
 sub _fail   { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
 sub _finite { my ($v)    = @_; return POSIX::isfinite($v) ? 1 : 0 }
-sub _sum    { my $t      = 0;  $t += $_ for @_; return $t }
+sub _sum { my @v = @_; my $t = 0; $t += $_ for @v; return $t }
 
 # The checks of the Rust function check(): $zero_ok is true when sy may be 0.
 sub _check {
@@ -256,27 +256,27 @@ sub line_scatter_at_chi2 {
 # Inverse of the leading k x k block by Gauss-Jordan elimination with pivoting.
 sub _invert {
     my ( $m, $k ) = @_;
-    my @a   = map { [ @{$_} ] } @{$m};
+    my @mat = map { [ @{$_} ] } @{$m};
     my @inv = map {
         my $i = $_;
         [ map { $_ == $i ? 1 : 0 } 0 .. 2 ]
     } 0 .. 2;
     for my $c ( 0 .. $k - 1 ) {
         my $p = $c;
-        for my $r ( $c + 1 .. $k - 1 ) { $p = $r if abs( $a[$r][$c] ) > abs( $a[$p][$c] ) }
-        return if !( abs( $a[$p][$c] ) > 0 && _finite( $a[$p][$c] ) );
-        @a[ $c, $p ]   = @a[ $p, $c ];
+        for my $r ( $c + 1 .. $k - 1 ) { $p = $r if abs( $mat[$r][$c] ) > abs( $mat[$p][$c] ) }
+        return if !( abs( $mat[$p][$c] ) > 0 && _finite( $mat[$p][$c] ) );
+        @mat[ $c, $p ] = @mat[ $p, $c ];
         @inv[ $c, $p ] = @inv[ $p, $c ];
-        my $d = $a[$c][$c];
+        my $d = $mat[$c][$c];
         for my $j ( 0 .. $k - 1 ) {
-            $a[$c][$j]   /= $d;
+            $mat[$c][$j] /= $d;
             $inv[$c][$j] /= $d;
         }
         for my $r ( 0 .. $k - 1 ) {
             next if $r == $c;
-            my $f = $a[$r][$c];
+            my $f = $mat[$r][$c];
             for my $j ( 0 .. $k - 1 ) {
-                $a[$r][$j]   -= $f * $a[$c][$j];
+                $mat[$r][$j] -= $f * $mat[$c][$j];
                 $inv[$r][$j] -= $f * $inv[$c][$j];
             }
         }
