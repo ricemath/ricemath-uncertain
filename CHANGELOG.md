@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- COBOL: the weighted mean, `agrees_within`, the fit functions and the line fits with scatter of the C library (18 functions and 6 helper calls), the copybook `RMFITS`, the test program `cobol/tests/fits.cob`, and a coverage test (`tests/cobol_coverage.rs`) that reads the C header; `format`, `format_f32` and `parse` are named on the page as not offered, with the reason.
 - Rust: module `ratio` with `ratio_interval`, `ratio_interval_of`, `ratio_interval_of_n` and `RatioInterval`: honest limits (the interval of Fieller) for a ratio of two measured numbers, with an oracle generator `tools/oracle/gen_ratio.py`, a note `docs/expansion/ratio-interval-rs.md` and the guide page `docs/guide/ratio-of-two-measured-numbers.md`.
 - Excel XLL: 36 more functions (`ABS`, `ADD`, `ATAN2`, `DIV`, `HYPOT`, `LOG`, `POWI`, `STD_DEV`, `WEIGHTED_MEAN`, `AGREES_WITHIN` and more); the fit and line functions are named on the page as not offered, with the reason; a coverage test reads the C header.
 - Ada tests: the AUnit dependency is pinned to `^26.0.0`, because AUnit 27.0.0 crashes in its text reporter after the tests pass (`ada/tests/alire.toml`; only the test manifest needs AUnit, the library manifest is unchanged).
