@@ -252,8 +252,10 @@ static mxArray *monte_carlo_call(const mxArray *inputs[])
     out[3] = summary.high; out[4] = (double)summary.samples;
     return result;
 }
+#include "mex_stats.h"
 static mxArray *dispatch(const char *name, int count, const mxArray *inputs[])
 {
+    if (is_stats_name(name)) { return stats_call(name, count, inputs); }
     if ((count == 2 && strcmp(name, "correlated_values") == 0) ||
         (count == 1 && strcmp(name, "covariance_matrix") == 0)) {
         return slice_call(name, inputs);

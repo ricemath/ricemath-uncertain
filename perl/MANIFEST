@@ -7,7 +7,10 @@ Makefile.PL
 README.md
 examples/example.pl
 lib/Math/RiceMath/Uncertain.pm
+lib/Math/RiceMath/Uncertain/Combine.pm
 lib/Math/RiceMath/Uncertain/Error.pm
+lib/Math/RiceMath/Uncertain/Fit.pm
+lib/Math/RiceMath/Uncertain/Line.pm
 lib/Math/RiceMath/Uncertain/Fixed.pm
 lib/Math/RiceMath/Uncertain/Mc.pm
 lib/Math/RiceMath/Uncertain/Uncertain.pm
@@ -15,6 +18,9 @@ t/00-dist.t
 t/12-uncertain.t
 t/13-mc.t
 t/14-fixed.t
+t/15-fit.t
+t/16-coverage.t
+t/17-line.t
 t/20-docs.t
 t/21-dist.t
 t/22-pod.t

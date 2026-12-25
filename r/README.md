@@ -65,7 +65,7 @@ Angles are in radians.
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 The batch functions work on arrays, and R code can loop over values instead.
-The fit functions of the Rust crate are not in this package either.
+The text functions `format_f32` and `parse` are not in this package: R has no float form, and `format()` writes a value with its uncertainty.
 
 ### uncertain_new
 
@@ -247,3 +247,43 @@ The same functions with more detail are in [the function list](https://github.co
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+### Fits: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls
+
+**In plain words:** Fit a line, a polynomial or a linear model through points that have uncertainties.
+
+**Inputs:** `x`, `y` and `sy` are numeric vectors of one length. `fit_line_york(x, y, sx, sy, rho = NULL)` also takes `sx` (uncertainty in x) and `rho` (correlation of x and y errors, or `NULL`). `fit_polynomial(x, y, sy, degree)` takes the highest power. `fit_linear_model(design, y, sy)` takes a matrix `design` with one row per point. `fit_gls(design, y, cov_y)` takes the n by n covariance matrix of `y`. Each function has `scale = FALSE`; `TRUE` multiplies the covariance by chi2 per degree of freedom.
+
+**Result:** A list with `params`, `cov` (a matrix), `chi2`, `dof` and `scale`.
+
+**It fails when:** there are too few points, a value is not finite, an uncertainty is not above 0, the matrix is singular or not positive definite, or the lengths differ (error class `uncertain_error`).
+
+### line_predict and fit_parameters
+
+**In plain words:** `line_predict(params, cov, x)` gives the value of a fitted line at `x` and its standard deviation. `fit_parameters(params, cov)` turns a fit into a list of correlated uncertain numbers.
+
+**Inputs:** `params` and `cov` from a fit (a line for `line_predict`).
+
+**Result:** `line_predict` gives a list with `value` and `std_dev`. `fit_parameters` gives a list of uncertain numbers.
+
+**It fails when:** the lengths of `params` and `cov` do not match, or `cov` is not a covariance matrix (error class `uncertain_error`).
+
+### Line fits with scatter: fit_line_bces, line_chi2, line_ln_likelihood, fit_line_scatter, line_scatter_at_chi2, fit_line_scatter_ml, fit_line_bayes
+
+**In plain words:** Fit a line when both x and y have errors and the points scatter more than the errors say.
+
+**Inputs:** `x`, `y`, `sx`, `sy` and `rho = NULL`. `fit_line_bces(..., line)` takes `line` 0 (y on x), 1 (x on y), 2 (bisector) or 3 (orthogonal). `line_chi2` and `line_ln_likelihood` take `params` (intercept and slope) and `intrinsic_sd`. `line_scatter_at_chi2` takes `target_chi2`. `fit_line_bayes` takes `upper_limit` (logical vector or `NULL`), `components = 3`, `burn_in = 5000`, `samples = 20000`, `thin = 1`, `seed = 0` and `keep_chain = FALSE`.
+
+**Result:** `line_chi2` and `line_ln_likelihood` give one number. The fits give a list with `params`, `cov` and the extra values of the fit (for example `intrinsic_sd`, `chi2`, `dof`, `ln_likelihood`, `scatter_mean`, `scatter_sd`, `samples`, `chain`).
+
+**It fails when:** the input is too short, not finite, has a bad uncertainty, `line` is not 0 to 3, or the lengths differ (error class `uncertain_error`).
+
+### Weighted means: weighted_mean, weighted_mean_scaled, weighted_mean_correlated, weights_of_mean, agrees_within, weighted_mean_of
+
+**In plain words:** Combine measurements of one quantity, and test whether two values agree.
+
+**Inputs:** `weighted_mean(values, u)` and `weighted_mean_scaled(values, u)` take values and uncertainties above 0. `weighted_mean_correlated(values, cov)` takes a covariance matrix. `weights_of_mean(u)` gives weights that sum to 1. `agrees_within(a, u_a, b, u_b, correlation = 0, k = 1)` is `TRUE` when the values are within `k` sigma. `weighted_mean_of(values)` takes a list of uncertain numbers.
+
+**Result:** A list with `mean`, `u_internal`, `chi2`, `dof`, `birge_ratio` and `u_external` (`weighted_mean_of`: a list with `value`, an uncertain number, and `stats`).
+
+**It fails when:** there are no values, a value is not finite, an uncertainty is not above 0, or the matrix is not positive definite (error class `uncertain_error`).
