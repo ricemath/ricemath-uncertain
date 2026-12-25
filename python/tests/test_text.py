@@ -15,7 +15,6 @@ from pyrmathuncertain._text import (
     parse_uncertain,
     weighted_mean,
     weighted_mean_correlated,
-    weighted_mean_of,
     weighted_mean_scaled,
     weights_of_mean,
 )
@@ -89,6 +88,6 @@ def test_mean_errors_and_helpers() -> None:
         weighted_mean([1.0, 2.0], [1.0, 0.0])
     with pytest.raises(UncertainError):
         weighted_mean([1.0, 2.0], [1.0])
-    assert agrees_within(1.0, 1.0, 2.0, 1.0, 0.0, 1.0)
-    mean, _ = weighted_mean_of([Uncertain(10.0, 1.0), Uncertain(12.0, 2.0)])
+    assert agrees_within((1.0, 1.0), (2.0, 1.0), 0.0, 1.0)
+    mean, _ = Uncertain.weighted_mean_of([Uncertain(10.0, 1.0), Uncertain(12.0, 2.0)])
     assert abs(mean.nominal - 10.4) < 1e-13  # type: ignore[attr-defined]

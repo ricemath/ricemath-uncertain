@@ -78,7 +78,7 @@ def _arr(values: Sequence[float]) -> c.Array[c.c_double]:
     return (c.c_double * len(values))(*values)
 
 
-def _result(stats: CombineStats) -> CombineResult:
+def combine_result(stats: CombineStats) -> CombineResult:
     return CombineResult(
         stats.mean, stats.u_internal, stats.chi2, stats.dof, stats.birge_ratio, stats.u_external
     )
@@ -89,7 +89,7 @@ def _mean(call: object, values: Sequence[float], u: Sequence[float]) -> CombineR
         raise DimensionMismatchError(2)
     out = CombineStats()
     check(call(_arr(values), _arr(u), len(values), c.byref(out)))  # type: ignore[operator]
-    return _result(out)
+    return combine_result(out)
 
 
 def weighted_mean(values: Sequence[float], u: Sequence[float]) -> CombineResult:
@@ -115,17 +115,7 @@ def weighted_mean_correlated(values: Sequence[float], cov: Sequence[float]) -> C
             _arr(values), _arr(cov), n, work, size.value, c.byref(out)
         )
     )
-    return _result(out)
-
-
-def weighted_mean_of(values: Sequence[object]) -> tuple[object, CombineResult]:
-    """Mean of Uncertain values as a new Uncertain, with the statistics."""
-    from ._value import Uncertain  # noqa: PLC0415  # _value imports this module
-
-    handles = (c.c_void_p * max(len(values), 1))(*[v._as_parameter_ for v in values])  # type: ignore[attr-defined]
-    out, stats = c.c_void_p(), CombineStats()
-    check(lib.rm_uncertain_weighted_mean_of(handles, len(values), c.byref(out), c.byref(stats)))
-    return Uncertain._owned(out), _result(stats)  # noqa: SLF001
+    return combine_result(out)
 
 
 def weights_of_mean(u: Sequence[float]) -> tuple[float, ...]:
@@ -135,10 +125,10 @@ def weights_of_mean(u: Sequence[float]) -> tuple[float, ...]:
     return tuple(out[: len(u)])
 
 
-def agrees_within(  # noqa: PLR0913, PLR0917
-    a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
+def agrees_within(
+    a: tuple[float, float], b: tuple[float, float], correlation: float, k: float
 ) -> bool:
-    """Test whether a and b differ by at most k standard deviations of the difference."""
+    """Test whether a and b, each (value, uncertainty), differ by at most k deviations."""
     out = c.c_int32()
-    check(lib.rm_uncertain_agrees_within(a, u_a, b, u_b, correlation, k, c.byref(out)))
+    check(lib.rm_uncertain_agrees_within(*a, *b, correlation, k, c.byref(out)))
     return bool(out.value)
