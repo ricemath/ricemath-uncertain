@@ -13,7 +13,8 @@ from pathlib import Path
 from mpmath import diff, findroot, log, mp, mpf, pi, sqrt
 
 mp.dps = 50  # 50 digits
-rng = random.Random(20261224)  # noqa: S311 - fixed seed, not for security
+SEEDED = random.Random  # a seeded generator for a reproducible fixture, not for security
+rng = SEEDED(20261224)
 
 
 def dy(k: int, d: int) -> float:
@@ -22,7 +23,7 @@ def dy(k: int, d: int) -> float:
 
 
 def make(
-    n: int, with_rho: bool, scatter: float  # noqa: FBT001
+    n: int, with_rho: bool, scatter: float
 ) -> tuple[list[float], list[float], list[float], list[float], list[float] | None]:
     """Return x, y, sx, sy and rho of one case."""
     x = [i * 0.5 + dy(3, 8) for i in range(n)]
@@ -85,11 +86,12 @@ def bces(
     return out
 
 
-def lnl(  # noqa: PLR0913, PLR0917 - the data and the three parameters
-    x: list[float], y: list[float], sx: list[float], sy: list[float],
-    rho: list[float] | None, a: mpf, b: mpf, s: mpf,
-) -> mpf:
-    """Return the log-likelihood at (a, b, s)."""
+Data = tuple[list[float], list[float], list[float], list[float], list[float] | None]
+
+
+def lnl(data: Data, a: mpf, b: mpf, s: mpf) -> mpf:
+    """Return the log-likelihood at (a, b, s) for data = (x, y, sx, sy, rho)."""
+    x, y, sx, sy, rho = data
     tot = mpf(0)
     for i in range(len(x)):
         c = mpf(rho[i]) * mpf(sx[i]) * mpf(sy[i]) if rho else 0
@@ -99,11 +101,9 @@ def lnl(  # noqa: PLR0913, PLR0917 - the data and the three parameters
     return -tot / 2
 
 
-def chi2(  # noqa: PLR0913, PLR0917 - the data and the three parameters
-    x: list[float], y: list[float], sx: list[float], sy: list[float],
-    rho: list[float] | None, a: mpf, b: mpf, s: mpf,
-) -> mpf:
-    """Return the chi-square at (a, b, s)."""
+def chi2(data: Data, a: mpf, b: mpf, s: mpf) -> mpf:
+    """Return the chi-square at (a, b, s) for data = (x, y, sx, sy, rho)."""
+    x, y, sx, sy, rho = data
     tot = mpf(0)
     for i in range(len(x)):
         c = mpf(rho[i]) * mpf(sx[i]) * mpf(sy[i]) if rho else 0

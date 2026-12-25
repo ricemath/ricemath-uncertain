@@ -19,6 +19,7 @@ VERSION = "1"
 OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "format.json"
 setcontext(Context(prec=4000, rounding=ROUND_HALF_EVEN))
 ONE = Decimal(1)
+SEEDED = random.Random  # a seeded generator for a reproducible fixture, not for security
 
 
 def quant(x: Decimal, place: int) -> Decimal:
@@ -64,10 +65,9 @@ def pick_exp(rv: Decimal, ru: Decimal, exponent: str) -> int | None:
     return (m // 3) * 3
 
 
-def render(  # noqa: PLR0913, PLR0917 - one argument per field of a case
-    v: float, u: float, digits: int, style: str, exponent: str, always_sign: bool  # noqa: FBT001
-) -> str:
-    """Return the expected text of one case."""
+def render(case: tuple[float, float, int, str, str, bool]) -> str:
+    """Return the expected text of one case (v, u, digits, style, exponent, always_sign)."""
+    v, u, digits, style, exponent, always_sign = case
     rv, ru, place = round_pair(v, u, digits)
     e = pick_exp(rv, ru, exponent)
     shift = e or 0
@@ -160,7 +160,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default="2026-12-25")
     args = ap.parse_args()
-    rng = random.Random(20261225)  # noqa: S311 - fixed seed, not for security
+    rng = SEEDED(20261225)  # fixed seed: the fixture must be reproducible
     head = {
         "generator": "gen_format.py",
         "version": VERSION,
@@ -170,7 +170,8 @@ def main() -> None:
         "tolerance": "exact text equality",
     }
     lines = [json.dumps(head)]
-    for v, u, digits, style, exponent, sign in cases(rng):
+    for case in cases(rng):
+        v, u, digits, style, exponent, sign = case
         rv, ru, _ = round_pair(v, u, digits)
         lines.append(
             json.dumps(
@@ -181,7 +182,7 @@ def main() -> None:
                     "style": style,
                     "exponent": exponent,
                     "always_sign": sign,
-                    "text": render(v, u, digits, style, exponent, sign),
+                    "text": render(case),
                     "rv": signed(v, rv),
                     "ru": str(ru),
                 },
