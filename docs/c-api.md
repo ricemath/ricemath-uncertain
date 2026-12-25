@@ -2932,7 +2932,7 @@ These functions write a value with its uncertainty as text, read such text, and 
 int32_t rm_uncertain_format(double value, double uncertainty, const rm_uncertain_format_options *options, uint8_t *buf, size_t cap, size_t *needed);
 ```
 
-**Inputs:** `options` is `NULL` (default: two digits, `+/-`, exponent only when the number is very small or large) or points to `digits` (1, 2 or 3), `style` (0 `+/-`, 1 `±`, 2 parenthesis, 3 LaTeX, 4 percent), `exponent` (0 auto, 1 never, 2 always, 3 engineering) and `always_sign` (0 or 1). `buf` has `cap` bytes; it may be `NULL` when `cap` is 0.
+**Inputs:** `options` must not be `NULL` (it gives status 5). The default is `{2, 0, 0, 0}`: two digits, `+/-`, exponent only when the number is very small or large. It points to `digits` (1, 2 or 3), `style` (0 `+/-`, 1 `±`, 2 parenthesis, 3 LaTeX, 4 percent), `exponent` (0 auto, 1 never, 2 always, 3 engineering) and `always_sign` (0 or 1). `buf` has `cap` bytes; it may be `NULL` when `cap` is 0.
 
 **Result:** `*needed` always holds the length of the text without the zero byte. The text and the zero byte are written when `needed < cap`. When the buffer is too small, call again with a buffer of `needed + 1` bytes.
 
@@ -2944,7 +2944,8 @@ int32_t rm_uncertain_format(double value, double uncertainty, const rm_uncertain
 ```c
 uint8_t buf[32];
 size_t needed;
-rm_uncertain_format(1.234, 0.056, NULL, buf, sizeof buf, &needed);
+rm_uncertain_format_options options = {2, 0, 0, 0};
+rm_uncertain_format(1.234, 0.056, &options, buf, sizeof buf, &needed);
 printf("%s %zu\n", (char *)buf, needed);
 ```
 
