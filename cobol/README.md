@@ -2057,7 +2057,6 @@ CALL "rm_uncertain_fit_line_weighted" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2111,7 +2110,6 @@ CALL "rm_uncertain_fit_line_york" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2387,7 +2385,6 @@ CALL "rm_uncertain_line_predict" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2429,7 +2426,6 @@ CALL "rm_uncertain_fit_parameters" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2483,7 +2479,6 @@ CALL "rm_uncertain_fit_line_bces" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2535,7 +2530,6 @@ CALL "rm_uncertain_line_chi2" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2587,7 +2581,6 @@ CALL "rm_uncertain_line_ln_likelihood" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2639,7 +2632,6 @@ CALL "rm_uncertain_fit_line_scatter" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2693,7 +2685,6 @@ CALL "rm_uncertain_line_scatter_at_chi2" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
@@ -2745,7 +2736,6 @@ CALL "rm_uncertain_fit_line_scatter_ml" USING
 - `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
 - `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
 - `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
-- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
 - `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
 - `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
 - `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.

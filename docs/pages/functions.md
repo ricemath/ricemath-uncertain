@@ -1407,7 +1407,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points (`TooFewPoints`), different lengths (`DimensionMismatch`), a non-finite value (`NonFinite`), a negative error or a correlation outside (-1, 1) (`InvalidUncertainty`), or a corrected variance or covariance that is not above 0 where the line needs it (`Singular`).
 
-**Other languages:** C has `rm_uncertain_fit_line_bces`. C# / Java / Python have FitLineBces / fitLineBces / fit_line_bces (see their pages). R has `fit_line_bces` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_bces` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_bces` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_bces`. C# / Java / Python have FitLineBces / fitLineBces / fit_line_bces (see their pages). R has `fit_line_bces` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_bces` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_bces` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 ### line_chi2
 
@@ -1421,7 +1421,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** The input errors of `fit_line_york`, a negative `intrinsic_sd` (`InvalidUncertainty`), or a non-finite parameter (`NonFinite`).
 
-**Other languages:** C has `rm_uncertain_line_chi2`. C# / Java / Python have LineChi2 / lineChi2 / line_chi2 (see their pages). R has `line_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_chi2` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_chi2` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_chi2`. C# / Java / Python have LineChi2 / lineChi2 / line_chi2 (see their pages). R has `line_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_chi2` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_chi2` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 ### line_ln_likelihood
 
@@ -1433,7 +1433,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** `-(1/2) sum (ln(2 pi V) + r^2 / V)`.
 
-**Other languages:** C has `rm_uncertain_line_ln_likelihood`. C# / Java / Python have LineLnLikelihood / lineLnLikelihood / line_ln_likelihood (see their pages). R has `line_ln_likelihood` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_ln_likelihood` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_ln_likelihood` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_ln_likelihood`. C# / Java / Python have LineLnLikelihood / lineLnLikelihood / line_ln_likelihood (see their pages). R has `line_ln_likelihood` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_ln_likelihood` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_ln_likelihood` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 ### line_scatter_at_chi2
 
@@ -1447,7 +1447,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points, a target that is not above 0 (`InvalidUncertainty`), and the errors of `fit_line_york`.
 
-**Other languages:** C has `rm_uncertain_line_scatter_at_chi2`. C# / Java / Python have LineScatterAtChi2 / lineScatterAtChi2 / fit_line_scatter with target_chi2 (see their pages). Excel has the option `targetChi2` of `FIT_LINE_SCATTER`. R has `line_scatter_at_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_scatter_at_chi2` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_scatter_at_chi2` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_scatter_at_chi2`. C# / Java / Python have LineScatterAtChi2 / lineScatterAtChi2 / fit_line_scatter with target_chi2 (see their pages). Excel has the option `targetChi2` of `FIT_LINE_SCATTER`. R has `line_scatter_at_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_scatter_at_chi2` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_scatter_at_chi2` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 ### fit_line_scatter
 
@@ -1461,7 +1461,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Fewer than 3 points and the errors of `line_scatter_at_chi2`.
 
-**Other languages:** C has `rm_uncertain_fit_line_scatter`. C# / Java / Python have FitLineScatter / fitLineScatter / fit_line_scatter (see their pages). R has `fit_line_scatter` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_scatter` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_scatter` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_scatter`. C# / Java / Python have FitLineScatter / fitLineScatter / fit_line_scatter (see their pages). R has `fit_line_scatter` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_scatter` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_scatter` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 ### fit_line_scatter_ml
 
@@ -1477,7 +1477,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
-**Other languages:** C has `rm_uncertain_fit_line_scatter_ml`. C# / Java / Python have FitLineScatterMl / fitLineScatterMl / fit_line_scatter_ml (see their pages). R has `fit_line_scatter_ml` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_scatter_ml` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_scatter_ml` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_scatter_ml`. C# / Java / Python have FitLineScatterMl / fitLineScatterMl / fit_line_scatter_ml (see their pages). R has `fit_line_scatter_ml` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_scatter_ml` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_scatter_ml` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 ### fit_line_bayes
 
@@ -1495,7 +1495,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** Slice lengths differ, fewer than 5 points are no upper limit, a value is not finite, an error is negative, an upper limit has no `sy` or has a correlation, an option is out of range, the work or chain slice is too short, or a state is not finite.
 
-**Other languages:** C has `rm_uncertain_fit_line_bayes`. C# / Java / Python have FitLineBayes / fitLineBayes / fit_line_bayes (see their pages). R has `fit_line_bayes` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_bayes` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_bayes` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_fit_line_bayes`. C# / Java / Python have FitLineBayes / fitLineBayes / fit_line_bayes (see their pages). R has `fit_line_bayes` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_bayes` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_bayes` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 <!-- user-page -->
 
@@ -1510,7 +1510,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Result:** A count of numbers.
 
-**Other languages:** C has `rm_uncertain_line_bayes_work_len`. C# / Java / Python have LineBayesWorkLen / lineBayesWorkLen / line_bayes_work_len (see their pages). R has `line_bayes_work_len` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has no function of that name: `fit_line_bayes` owns its work memory. Fortran has `rm_uncertain_line_bayes_work_len` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL and the pyo3 package have no fit functions yet.
+**Other languages:** C has `rm_uncertain_line_bayes_work_len`. C# / Java / Python have LineBayesWorkLen / lineBayesWorkLen / line_bayes_work_len (see their pages). R has `line_bayes_work_len` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has no function of that name: `fit_line_bayes` owns its work memory. Fortran has `rm_uncertain_line_bayes_work_len` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
 
 <!-- user-page -->
