@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Python: `wheels.yml` builds a source package (no built C library; `tools/python/sdist_install_check.sh` checks it) and free-threaded wheels for Python 3.14t (feature `free-threaded`); both are `extra-` artifacts and are not published.
 - Rust: module `format` with `write_uncertain`, `format_uncertain`, `parse_uncertain` (and `f32` writers), `Display` and `FromStr` for `Uncertain`: a value with its uncertainty as text (`1.234+/-0.056`, `1.234(56)`, LaTeX, percent) and back.
 - Rust: module `combine` with `weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within` and `weighted_mean_of` (weighted mean with chi squared, Birge ratio and correlated inputs).
 - Rust: the gate step `tools/check_exact_numbers.py` stops on a rounded decimal literal in the files of `tools/exact_scope.txt` (`src/line_scatter.rs`, `src/line_bayes.rs`); exact numbers stay fractions.
