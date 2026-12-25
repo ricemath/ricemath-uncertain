@@ -162,6 +162,7 @@ Every function is called as `ricemath.uncertain.<name>`. A value is an opaque ha
 | [`covariance_matrix`](#covariance_matrix) | `c = ricemath.uncertain.covariance_matrix(values)` |
 | [`correlated_values`](#correlated_values) | `x = ricemath.uncertain.correlated_values(nominals, cov)` |
 | [`monte_carlo`](#monte_carlo) | `r = ricemath.uncertain.monte_carlo(inputs, f, samples, seed)` |
+| [`agrees_within`](#agrees_within) | `r = ricemath.uncertain.agrees_within(a, u_a, b, u_b, correlation, k)` |
 | [`status_name`](#status_name) | `s = ricemath.uncertain.status_name(status)` |
 | [`version`](#version) | `v = ricemath.uncertain.version()` |
 
@@ -1711,6 +1712,38 @@ fprintf('%.6g\n', r);
 ```
 
 **Method:** It draws from a normal distribution with the covariance of the inputs and summarises the results of `f`.
+
+### `agrees_within`
+
+**In plain words:** Tests whether two measured values agree. They agree when they differ by at most k combined standard deviations.
+
+**Call:** `r = ricemath.uncertain.agrees_within(a, u_a, b, u_b, correlation, k)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a`, `b` | real scalar (`double`) | any, the same for both | The two values. | Finite. |
+| `u_a`, `u_b` | real scalar (`double`) | the unit of the value | The standard uncertainty of each value. | Finite and not negative. |
+| `correlation` | real scalar (`double`) | none | Correlation of the two values. | From -1 to 1. |
+| `k` | real scalar (`double`) | none | Number of standard deviations allowed. | Finite and not negative. |
+
+**Result:** 1 when the values agree, 0 when they do not.
+
+**Errors:** A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. A bad number gives the error of the C status name.
+
+**Example:**
+
+```matlab
+fprintf('%d %d\n', ricemath.uncertain.agrees_within(1, 0.1, 1.1, 0.1, 0, 2), ...
+        ricemath.uncertain.agrees_within(1, 0.1, 2, 0.1, 0, 2));
+```
+
+```text
+1 0
+```
+
+**Method:** The test is |a - b| <= k * sqrt(u_a^2 + u_b^2 - 2 * correlation * u_a * u_b).
 
 ### `status_name`
 
