@@ -25,15 +25,19 @@ def test_four_threads_equal_one_thread() -> None:
 
 def test_import_keeps_the_gil_state() -> None:
     """Given the GIL is off before the import, when the package loads, then it is still off."""
-    code = (
-        "import sys\n"
-        "check = getattr(sys, '_is_gil_enabled', None)\n"
-        "before = None if check is None else check()\n"
-        "import pyrmathuncertain\n"
-        "if before is False:\n"
-        "    assert check() is False, 'the import turned the GIL on'\n"
-    )
-    result = subprocess.run(  # noqa: S603 - fixed argument list, no outside input
-        [sys.executable, "-c", code], capture_output=True, text=True, check=False
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys\n"
+            "check = getattr(sys, '_is_gil_enabled', None)\n"
+            "before = None if check is None else check()\n"
+            "import pyrmathuncertain\n"
+            "if before is False:\n"
+            "    assert check() is False, 'the import turned the GIL on'\n",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
