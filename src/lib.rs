@@ -53,6 +53,9 @@ pub mod fit;
 /// Weighted mean of several measurements with the chi-squared check (not re-exported at the crate root).
 pub mod combine;
 
+/// Honest limits for the ratio of two measured numbers (not re-exported at the crate root).
+pub mod ratio;
+
 pub mod line_scatter;
 
 pub mod line_bayes;

@@ -1659,6 +1659,36 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 
 **It fails when:** as `weighted_mean_correlated`; inputs that are fully correlated or exact give `NotPositiveDefinite`.
 
+## Honest limits for a ratio (module `ratio`)
+
+For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a large uncertainty: the true range is not symmetric and it can have no end. In a simulation with a nominal 95 % range the usual form held the true ratio in 93.5 % of the cases for a 20 % uncertainty of `b` and in 87 % for 60 %; the interval of this module held it in 95.0 %. The inputs are taken as normal; `k` = 1.96 gives about 95 %; for a standard deviation from few readings use the Student t factor. The usual form is enough when `u_b / b` is below about 5 % (a guide, not a limit in code). The division of the crate and its standard deviation do not change.
+
+### ratio_interval
+
+**In plain words:** Gives every ratio of two measured numbers that agrees with the data, and tells when the range is in two parts or has no end.
+
+**Example:** `ratio_interval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96)` is `Bounded { lower: 1.7657, upper: 4.1421 }` (to 4 decimals).
+
+**Inputs:** `a`, `u_a`, `b`, `u_b` (standard deviations 0 or more), `correlation` in [-1, 1], `k` above 0; the same for `f32`.
+
+**Result:** a `RatioInterval`: `Bounded { lower, upper }`, `Outside { at_most, at_least }` (every ratio up to `at_most` or from `at_least`), `AtMost(x)`, `AtLeast(x)` or `Unlimited`. `contains(r)` tests one ratio.
+
+**It fails when:** a value is not finite (`NonFinite`); a negative standard deviation (`NegativeStdDev`); a correlation outside [-1, 1] (`InvalidCorrelation`); `k` not above 0 (`InvalidFactor`); `b` is 0 with `u_b` 0 (`ZeroDenominator`).
+
+**Sources:** Fieller, E. C. (1954). Some Problems in Interval Estimation. Journal of the Royal Statistical Society Series B 16(2), 175-185. doi:10.1111/j.2517-6161.1954.tb00159.x (locator: missing; read: none). The formula is derived again in `docs/expansion/ratio-interval-rs.md`.
+
+### ratio_interval_of
+
+**In plain words:** The same interval for two values of the crate; the covariance comes from the shared inputs.
+
+**Example:** a value divided by itself with a mean more than `k` standard deviations from 0 gives both limits 1.
+
+**Inputs:** two `Uncertain` values (needs `alloc`) and `k`. **Result:** a `RatioInterval`. `ratio_interval_of_n` does the same for `UncertainN` without allocation.
+
+**It fails when:** as `ratio_interval`.
+
+**Sources:** as `ratio_interval`.
+
 ## Text forms and the weighted mean in other languages
 
 The functions of the module `format` and of the module `combine` are in the C library, C#, Java, Python (ctypes layer) and Go. Go has them as native code: `FormatUncertain`, `FormatUncertainF32`, `ParseUncertain`, `WeightedMean`, `WeightedMeanScaled`, `WeightedMeanCorrelated`, `WorkLenCorrelated`, `WeightsOfMean`, `AgreesWithin` and `WeightedMeanOf` (see [Go](../go.md)). Each of these languages has a plain call, for example `rm_uncertain_format` in C, `Uncertain.Format` in C#, `Uncertain.format` in Java and `format_uncertain` in Python. The text goes into a buffer that the caller owns; when the buffer is too small, the call reports the needed length and a second call with a larger buffer works. WebAssembly and JavaScript have the functions of the module `combine` as `weightedMean`, `weightedMeanScaled`, `weightedMeanCorrelated`, `weightsOfMean`, `agreesWithin` and `weightedMeanOf`, with the result as an object and the work memory owned by the wrapper; they do not offer the text functions yet, and the page of the package gives the reason. Ada has the functions of the module `combine` as native code in `Numbers.Combine` (`Weighted_Mean`, `Weighted_Mean_Scaled`, `Weighted_Mean_Correlated`, `Weights_Of_Mean`, `Agrees_Within` and `Weighted_Mean_Of`); it does not offer the text functions yet. The Excel add-in has the functions of the module `combine` as custom functions (`WEIGHTED_MEAN`, `WEIGHTED_MEAN_SCALED`, `WEIGHTED_MEAN_CORRELATED`, `WEIGHTS_OF_MEAN`, `AGREES_WITHIN` and `WEIGHTED_MEAN_OF`); the result of the first three is one row of six numbers. It has no text functions: Excel formats and reads numbers itself. R has the functions of the module `combine` with the same names as C (without the prefix); `format` is the R method `format()` and `parse` and `format_f32` are not offered (R has no float form). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB and Octave have the functions of the module `combine` and the fit functions with the same names as C (without the prefix); the result is a struct, and `fit_parameters` is `correlated_values` applied to a fit result (see [the MATLAB page](../matlab.md)). Fortran binds every function of the C header under its C name, for example `rm_uncertain_weighted_mean`, `rm_uncertain_fit_gls` and `rm_uncertain_parse` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). MATLAB and Octave, COBOL, the Excel XLL and the compiled Python module do not offer the text functions yet; the page of each language gives the reason. The page [C API](../c-api.md) has the exact signatures and examples that the gate checks. The Excel XLL has 36 math and arithmetic functions and the weighted mean as `UNCERTAIN.` functions on affine ranges (for example `UNCERTAIN.HYPOT`, `UNCERTAIN.POWI`, `UNCERTAIN.STD_DEV`, `UNCERTAIN.WEIGHTED_MEAN` and `UNCERTAIN.AGREES_WITHIN`); it does not offer the fit and line functions, because each takes more than two arguments (see [the XLL page](../excel-xll.md)). COBOL binds the functions of the module `combine` and the fit functions under their C names (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). MATLAB and Octave, COBOL, the Excel XLL and the compiled Python module do not offer the text functions yet; the page of each language gives the reason. The page [C API](../c-api.md) has the exact signatures and examples that the gate checks.
