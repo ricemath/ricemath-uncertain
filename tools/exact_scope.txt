@@ -1,3 +1,2 @@
 src/line_scatter.rs
 src/line_bayes.rs
-ada/src/ricemath_uncertain-numbers-line_scatter.adb
