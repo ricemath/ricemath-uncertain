@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from types import NotImplementedType
 
+from . import _display
 from ._errors import DimensionMismatchError, check
 from ._native import CombineStats, lib
 from ._text import CombineResult, TextOptions, combine_result, format_uncertain
@@ -187,6 +188,18 @@ class Uncertain:
     def format(self, options: TextOptions | None = None) -> str:
         """Write this value as text, for example 1.234+/-0.056; __str__ stays the repr."""
         return format_uncertain(self.nominal, self.std_dev, options)
+
+    def __format__(self, format_spec: str) -> str:
+        """Format with `.1u`, `.2u` and the letters S, L, P and e; empty text gives the repr."""
+        if not format_spec:
+            return repr(self)
+        return _display.format_spec(self.nominal, self.std_dev, format_spec)
+
+    def _repr_latex_(self) -> str:
+        return _display.repr_latex(self.nominal, self.std_dev)
+
+    def _repr_html_(self) -> str:
+        return _display.repr_html(self.nominal, self.std_dev)
 
     def __repr__(self) -> str:
         return f"Uncertain(nominal={self.nominal!r}, std_dev={self.std_dev!r})"
