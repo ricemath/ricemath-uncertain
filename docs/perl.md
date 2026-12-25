@@ -131,6 +131,13 @@ Each section below has its own example. Notes on the other names are after the s
 - [`gamma`](#gamma)
 - [`fit_line_weighted`](#fit_line_weighted)
 - [`fit_line_york`](#fit_line_york)
+- [`fit_line_bces`](#fit_line_bces)
+- [`line_chi2`](#line_chi2)
+- [`line_ln_likelihood`](#line_ln_likelihood)
+- [`fit_line_scatter`](#fit_line_scatter)
+- [`line_scatter_at_chi2`](#line_scatter_at_chi2)
+- [`fit_line_scatter_ml`](#fit_line_scatter_ml)
+- [`fit_line_bayes`](#fit_line_bayes)
 - [`fit_polynomial`](#fit_polynomial)
 - [`fit_linear_model`](#fit_linear_model)
 - [`fit_gls`](#fit_gls)
@@ -145,7 +152,7 @@ Each section below has its own example. Notes on the other names are after the s
 - [`monte_carlo`](#monte_carlo)
 - [`McResult::agrees_with`](#mcresultagrees_with)
 
-Not in this language: format, format_f32, parse (the text forms are not written for this dist), fit_line_bces, line_chi2, line_ln_likelihood, fit_line_scatter, line_scatter_at_chi2, fit_line_scatter_ml, fit_line_bayes (the line fits with scatter and the Bayesian line fit are not in this dist; they need a long port of the Rust sampler), add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+Not in this language: format, format_f32, parse (the text forms are not written for this dist), add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 ### `Uncertain::new`
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
@@ -541,6 +548,187 @@ printf "%.4f %.4f %.4f\n", @{ $r->{params} }, $r->{chi2};
 
 ```text
 0.1909 0.9546 4.7892
+```
+
+### `fit_line_bces`
+**In plain words:** BCES line fit: slope and intercept with errors in both variables and intrinsic scatter.
+
+- **Call:** `fit_line_bces(\@x, \@y, \@sx, \@sy, $rho, $line)`
+- **Inputs:** x, y, sx, sy: array references of one length (3 points or more; sx and sy may be 0); rho: array reference of correlations or undef; line: 0 or "y_on_x", 1 or "x_on_y", 2 or "bisector", 3 or "orthogonal" (default 0).
+- **Result:** A hash reference with params ([intercept, slope]), cov (2 by 2 rows), mean_x, mean_y and intrinsic_variance.
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(fit_line_bces);
+my @x = ( 0, 1, 2, 3, 4 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+my @sx = (0.1) x 5;
+my @sy = (0.2) x 5;
+my $r = fit_line_bces( \@x, \@y, \@sx, \@sy, undef, "y_on_x" );
+printf "%.4f %.4f\n", @{ $r->{params} };
+```
+
+<!-- example output -->
+
+```text
+0.1905 0.9548
+```
+
+### `line_chi2`
+**In plain words:** Gives the chi squared of a line with intrinsic scatter in y.
+
+- **Call:** `line_chi2(\@x, \@y, \@sx, \@sy, $rho, $params, $intrinsic_sd)`
+- **Inputs:** x, y, sx, sy, rho: as for fit_line_york (sy above 0); params: [intercept, slope]; intrinsic_sd: the scatter, 0 or more.
+- **Result:** The chi squared as a number.
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(line_chi2);
+my @x = ( 0, 1, 2, 3, 4 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+my @sx = (0.1) x 5;
+my @sy = (0.2) x 5;
+printf "%.4f\n", line_chi2( \@x, \@y, \@sx, \@sy, undef, [ 0.1, 0.9 ], 0.1 );
+```
+
+<!-- example output -->
+
+```text
+7.9174
+```
+
+### `line_ln_likelihood`
+**In plain words:** Gives the natural logarithm of the likelihood of a line with intrinsic scatter in y.
+
+- **Call:** `line_ln_likelihood(\@x, \@y, \@sx, \@sy, $rho, $params, $intrinsic_sd)`
+- **Inputs:** The same as for line_chi2.
+- **Result:** The log likelihood as a number.
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(line_ln_likelihood);
+my @x = ( 0, 1, 2, 3, 4 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+my @sx = (0.1) x 5;
+my @sy = (0.2) x 5;
+printf "%.4f\n", line_ln_likelihood( \@x, \@y, \@sx, \@sy, undef, [ 0.1, 0.9 ], 0.1 );
+```
+
+<!-- example output -->
+
+```text
+-1.4394
+```
+
+### `fit_line_scatter`
+**In plain words:** Finds the intrinsic scatter in y for which the chi squared per degree of freedom is 1.
+
+- **Call:** `fit_line_scatter(\@x, \@y, \@sx, \@sy, $rho)`
+- **Inputs:** x, y, sx, sy, rho: as for fit_line_york, with 3 points or more.
+- **Result:** A hash reference with params, cov, intrinsic_sd, chi2 and dof.
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(fit_line_scatter);
+my @x = ( 0, 1, 2, 3, 4 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+my @sx = (0.1) x 5;
+my @sy = (0.2) x 5;
+my $r = fit_line_scatter( \@x, \@y, \@sx, \@sy, undef );
+printf "%.4f %.4f %d\n", $r->{intrinsic_sd}, $r->{chi2}, $r->{dof};
+```
+
+<!-- example output -->
+
+```text
+0.1711 3.0000 3
+```
+
+### `line_scatter_at_chi2`
+**In plain words:** Finds the smallest intrinsic scatter in y for which the chi squared is not above a target.
+
+- **Call:** `line_scatter_at_chi2(\@x, \@y, \@sx, \@sy, $rho, $target_chi2)`
+- **Inputs:** x, y, sx, sy, rho: as for fit_line_york, with 3 points or more; target_chi2: a number above 0.
+- **Result:** A hash reference as for fit_line_scatter.
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(line_scatter_at_chi2);
+my @x = ( 0, 1, 2, 3, 4 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+my @sx = (0.1) x 5;
+my @sy = (0.2) x 5;
+my $r = line_scatter_at_chi2( \@x, \@y, \@sx, \@sy, undef, 3 );
+printf "%.4f %.4f\n", $r->{intrinsic_sd}, $r->{chi2};
+```
+
+<!-- example output -->
+
+```text
+0.1711 3.0000
+```
+
+### `fit_line_scatter_ml`
+**In plain words:** Fits a line and its intrinsic scatter in y by maximum likelihood.
+
+- **Call:** `fit_line_scatter_ml(\@x, \@y, \@sx, \@sy, $rho)`
+- **Inputs:** x, y, sx, sy, rho: as for fit_line_york, with 4 points or more.
+- **Result:** A hash reference with params, cov, intrinsic_sd, intrinsic_variance, intrinsic_variance_sd (undef when the scatter is 0) and ln_likelihood.
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(fit_line_scatter_ml);
+my @x = ( 0, 1, 2, 3, 4 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+my @sx = (0.1) x 5;
+my @sy = (0.2) x 5;
+my $r = fit_line_scatter_ml( \@x, \@y, \@sx, \@sy, undef );
+printf "%.4f %.4f %.4f\n", @{ $r->{params} }, $r->{intrinsic_sd};
+```
+
+<!-- example output -->
+
+```text
+0.2004 0.9498 0.0000
+```
+
+### `fit_line_bayes`
+**In plain words:** Fits a line with a Bayesian sampler that allows upper limits in y.
+
+- **Call:** `fit_line_bayes(\@x, \@y, \@sx, \@sy, $rho, $upper_limit, \%options)`
+- **Inputs:** x, y, sx, sy, rho: as for fit_line_york; upper_limit: array reference of true or false values (one per point) or undef; options: hash reference with components (3), burn_in (5000), samples (20000), thin (1) and seed (0). At least 5 points must not be upper limits. The same seed gives the same chain.
+- **Result:** A hash reference with params (posterior means), cov (posterior covariance), scatter_mean, scatter_sd, samples and chain (rows of [intercept, slope, scatter variance]).
+- **Errors:** FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitNoDegreesOfFreedom, FitSingular. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(fit_line_bayes);
+my @x = ( 0 .. 9 );
+my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8, 5.2, 5.9, 7.1, 8.2, 8.8 );
+my @sx = (0.1) x 10;
+my @sy = (0.2) x 10;
+my $r = fit_line_bayes( \@x, \@y, \@sx, \@sy, undef, undef,
+    { burn_in => 200, samples => 500, seed => 1 } );
+printf "%.4f %.4f %d\n", @{ $r->{params} }, $r->{samples};
+```
+
+<!-- example output -->
+
+```text
+0.1343 0.9832 500
 ```
 
 ### `fit_polynomial`
