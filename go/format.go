@@ -110,9 +110,11 @@ type ParseError struct {
 }
 
 func (e *ParseError) Error() string {
-	what := [...]string{"", "empty text", "a number has no digit", "two decimal points", "an exponent has no digit",
+	what := [...]string{
+		"", "empty text", "a number has no digit", "two decimal points", "an exponent has no digit",
 		"missing closing parenthesis", "negative uncertainty", "unexpected character", "text after the end",
-		"number too long", "not a valid uncertain value"}
+		"number too long", "not a valid uncertain value",
+	}
 	return fmt.Sprintf("%s at byte %d", what[e.Kind], e.Pos)
 }
 
