@@ -110,6 +110,234 @@ public final class Uncertain implements AutoCloseable {
         }
     }
 
+    private static MemorySegment optionStruct(Arena arena, TextOptions o) {
+        MemorySegment s = arena.allocate(16, 4);
+        s.set(ValueLayout.JAVA_INT, 0, o.digits());
+        s.set(ValueLayout.JAVA_INT, 4, o.style());
+        s.set(ValueLayout.JAVA_INT, 8, o.exponent());
+        s.set(ValueLayout.JAVA_INT, 12, o.alwaysSign() ? 1 : 0);
+        return s;
+    }
+
+    private static String text(String function, TextOptions options, Object value, Object uncertainty) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment o = optionStruct(arena, options == null ? TextOptions.DEFAULT : options);
+            MemorySegment needed = arena.allocate(ValueLayout.JAVA_LONG);
+            Native.call(function, value, uncertainty, o, MemorySegment.NULL, 0L, needed);
+            long length = needed.get(ValueLayout.JAVA_LONG, 0);
+            MemorySegment buf = arena.allocate(length + 1);
+            Native.call(function, value, uncertainty, o, buf, length + 1, needed);
+            return new String(buf.asSlice(0, needed.get(ValueLayout.JAVA_LONG, 0)).toArray(ValueLayout.JAVA_BYTE),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * Writes a value and its uncertainty as text, for example {@code 1.234+/-0.056}.
+     *
+     * @param value the value
+     * @param uncertainty the standard deviation; zero or above
+     * @param options the options; null for the default
+     * @return the text
+     * @throws UncertainException when the uncertainty is negative
+     */
+    public static String format(double value, double uncertainty, TextOptions options) {
+        return text("format", options, value, uncertainty);
+    }
+
+    /**
+     * Writes a float value and its uncertainty as text.
+     *
+     * @param value the value
+     * @param uncertainty the standard deviation; zero or above
+     * @param options the options; null for the default
+     * @return the text
+     * @throws UncertainException when the uncertainty is negative
+     */
+    public static String formatF32(float value, float uncertainty, TextOptions options) {
+        return text("format_f32", options, value, uncertainty);
+    }
+
+    /**
+     * Reads text such as {@code 1.234(56)} or {@code 1.234 +/- 0.056}.
+     *
+     * @param text the text
+     * @param impliedLastDigit true to give a plain number the uncertainty 1 at its last digit
+     * @return the value and the uncertainty, in this order
+     * @throws UncertainException when the text is not valid; {@link UncertainException#position()} is the byte position
+     */
+    public static double[] parse(String text, boolean impliedLastDigit) {
+        byte[] bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(16, 8);
+            MemorySegment kind = arena.allocate(ValueLayout.JAVA_INT);
+            MemorySegment position = arena.allocate(ValueLayout.JAVA_LONG);
+            int status = Native.callStatus("parse", arena.allocateFrom(ValueLayout.JAVA_BYTE, bytes), (long) bytes.length,
+                    impliedLastDigit ? 1 : 0, out, out.asSlice(8), kind, position);
+            if (status == 21) {
+                throw new UncertainException("rm_uncertain_parse", (int) position.get(ValueLayout.JAVA_LONG, 0));
+            }
+            if (status != 0) {
+                throw new UncertainException(ErrorKind.fromStatus(status), "rm_uncertain_parse", "status " + status);
+            }
+            return new double[] {out.get(ValueLayout.JAVA_DOUBLE, 0), out.get(ValueLayout.JAVA_DOUBLE, 8)};
+        }
+    }
+
+    /**
+     * Writes this value and its standard deviation as text, with the default options.
+     *
+     * @return the text, for example {@code 1.234+/-0.056}
+     */
+    @Override
+    public String toString() {
+        return format(nominal(), stdDev(), null);
+    }
+
+    /**
+     * Writes this value as text with the given options.
+     *
+     * @param options the options; null for the default
+     * @return the text
+     */
+    public String toString(TextOptions options) {
+        return format(nominal(), stdDev(), options);
+    }
+
+    private static CombineResult readCombine(MemorySegment s) {
+        return new CombineResult(s.get(ValueLayout.JAVA_DOUBLE, 0), s.get(ValueLayout.JAVA_DOUBLE, 8),
+                s.get(ValueLayout.JAVA_DOUBLE, 16), s.get(ValueLayout.JAVA_LONG, 24), s.get(ValueLayout.JAVA_DOUBLE, 32),
+                s.get(ValueLayout.JAVA_DOUBLE, 40));
+    }
+
+    private static CombineResult combine(String function, double[] values, double[] u) {
+        sameLength(function, values.length, u);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(48, 8);
+            Native.call(function, arena.allocateFrom(ValueLayout.JAVA_DOUBLE, values),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, u), (long) values.length, out);
+            return readCombine(out);
+        }
+    }
+
+    /**
+     * Combines measurements by inverse-variance weights; the quoted uncertainty is {@code uInternal} times the Birge ratio.
+     *
+     * @param values the measured values
+     * @param u the standard deviations; each above zero
+     * @return the mean and its statistics
+     * @throws UncertainException when an input is invalid
+     */
+    public static CombineResult weightedMean(double[] values, double[] u) {
+        return combine("weighted_mean", values, u);
+    }
+
+    /**
+     * As {@link #weightedMean}, but the quoted uncertainty is {@code uInternal} times the larger of 1 and the Birge ratio.
+     *
+     * @param values the measured values
+     * @param u the standard deviations; each above zero
+     * @return the mean and its statistics
+     * @throws UncertainException when an input is invalid
+     */
+    public static CombineResult weightedMeanScaled(double[] values, double[] u) {
+        return combine("weighted_mean_scaled", values, u);
+    }
+
+    /**
+     * Gives the work length, in doubles, of the correlated weighted mean.
+     *
+     * @param n the number of values
+     * @return {@code n*n + 2*n}
+     */
+    public static long combineWorkLen(int n) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_LONG);
+            Native.call("combine_work_len", (long) n, out);
+            return out.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    /**
+     * Combines measurements that have a covariance table.
+     *
+     * @param values the measured values
+     * @param cov the row-major covariance table, n by n
+     * @return the mean and its statistics
+     * @throws UncertainException when an input is invalid or the table is not positive definite
+     */
+    public static CombineResult weightedMeanCorrelated(double[] values, double[] cov) {
+        int n = values.length;
+        if ((long) n * n != cov.length) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_weighted_mean_correlated", "dimension_mismatch");
+        }
+        long workLen = combineWorkLen(n);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(48, 8);
+            Native.call("weighted_mean_correlated", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, values),
+                    arena.allocateFrom(ValueLayout.JAVA_DOUBLE, cov), (long) n,
+                    arena.allocate(ValueLayout.JAVA_DOUBLE, Math.max(workLen, 1)), workLen, out);
+            return readCombine(out);
+        }
+    }
+
+    /**
+     * Gives the weights of the inverse-variance mean; they sum to 1.
+     *
+     * @param u the standard deviations; each above zero
+     * @return one weight for each input
+     * @throws UncertainException when an input is invalid
+     */
+    public static double[] weightsOfMean(double[] u) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment w = arena.allocate(ValueLayout.JAVA_DOUBLE, Math.max(u.length, 1));
+            Native.call("weights_of_mean", arena.allocateFrom(ValueLayout.JAVA_DOUBLE, u), (long) u.length, w);
+            return w.asSlice(0, 8L * u.length).toArray(ValueLayout.JAVA_DOUBLE);
+        }
+    }
+
+    /**
+     * Tests whether two values agree within k standard deviations of their difference.
+     *
+     * @param a the first value
+     * @param uA its standard deviation
+     * @param b the second value
+     * @param uB its standard deviation
+     * @param correlation their correlation, from -1 to 1
+     * @param k the number of standard deviations
+     * @return true when the difference is within {@code k} standard deviations
+     * @throws UncertainException when an input is invalid
+     */
+    public static boolean agreesWithin(double a, double uA, double b, double uB, double correlation, double k) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_INT);
+            Native.call("agrees_within", a, uA, b, uB, correlation, k, out);
+            return out.get(ValueLayout.JAVA_INT, 0) != 0;
+        }
+    }
+
+    /**
+     * Combines values of this library by inverse-variance weights, as a new value.
+     *
+     * @param values the values to combine
+     * @return the mean as a value that goes on in a propagation, and the statistics
+     * @throws UncertainException when an input is invalid
+     */
+    public static Object[] weightedMeanOf(Uncertain... values) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment in = arena.allocate(ValueLayout.ADDRESS, Math.max(values.length, 1));
+            for (int i = 0; i < values.length; i++) {
+                in.setAtIndex(ValueLayout.ADDRESS, i, values[i].segment());
+            }
+            MemorySegment out = arena.allocate(ValueLayout.ADDRESS);
+            MemorySegment stats = arena.allocate(48, 8);
+            Native.call("weighted_mean_of", in, (long) values.length, out, stats);
+            return new Object[] {new Uncertain(out.get(ValueLayout.ADDRESS, 0)), readCombine(stats)};
+        } finally {
+            Reference.reachabilityFence(values);
+        }
+    }
+
     /** Frees the handle. Calling it more than once is safe. */
     @Override
     public void close() {
