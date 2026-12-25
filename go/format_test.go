@@ -52,7 +52,11 @@ func TestFormatReplayFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = f.Close() }()
+	defer func() {
+		if cerr := f.Close(); cerr != nil {
+			t.Error(cerr)
+		}
+	}()
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	sc.Scan() // header
@@ -80,8 +84,8 @@ func TestFormatReplayFixture(t *testing.T) {
 			continue
 		}
 		v, u, err := ParseUncertain(c.Text, ParseOptions{})
-		rv, _ := strconv.ParseFloat(c.Rv, 64)
-		ru, _ := strconv.ParseFloat(c.Ru, 64)
+		rv := mustFloat(t, c.Rv)
+		ru := mustFloat(t, c.Ru)
 		if err != nil || math.Float64bits(v) != math.Float64bits(rv) || math.Float64bits(u) != math.Float64bits(ru) {
 			t.Fatalf("parse(%q) = %v, %v, %v; want %v, %v", c.Text, v, u, err, rv, ru)
 		}
@@ -113,10 +117,13 @@ func TestFormatDocumentedForms(t *testing.T) {
 			t.Errorf("format(%v, %v) = %q, %v; want %q", c.v, c.u, got, err, c.want)
 		}
 	}
-	if got, _ := FormatUncertainF32(0.5, 0.25, FormatOptions{}); got != "0.50+/-0.25" {
+	if got, ferr := FormatUncertainF32(0.5, 0.25, FormatOptions{}); ferr != nil || got != "0.50+/-0.25" {
 		t.Errorf("f32: %q", got)
 	}
-	x, _ := New(1.234, 0.056)
+	x, nerr := New(1.234, 0.056)
+	if nerr != nil {
+		t.Fatal(nerr)
+	}
 	if x.String() != "1.234+/-0.056" {
 		t.Errorf("String: %q", x.String())
 	}
@@ -135,8 +142,8 @@ func TestParseTexts(t *testing.T) {
 			t.Errorf("parse(%q): %v", c.text, err)
 			continue
 		}
-		ev, _ := strconv.ParseFloat(c.v, 64)
-		eu, _ := strconv.ParseFloat(c.u, 64)
+		ev := mustFloat(t, c.v)
+		eu := mustFloat(t, c.u)
 		if math.Float64bits(gv) != math.Float64bits(ev) {
 			t.Errorf("value of %q: %v want %v", c.text, gv, ev)
 		}
@@ -154,10 +161,10 @@ func TestParseSpecialAndImplied(t *testing.T) {
 	if v, u, err := ParseUncertain("nan+/-0.50", ParseOptions{}); err != nil || !math.IsNaN(v) || u != 0.5 {
 		t.Errorf("nan: %v %v %v", v, u, err)
 	}
-	if v, u, _ := ParseUncertain("-inf +/- 1", ParseOptions{}); !math.IsInf(v, -1) || u != 1 {
+	if v, u, perr := ParseUncertain("-inf +/- 1", ParseOptions{}); perr != nil || !math.IsInf(v, -1) || u != 1 {
 		t.Errorf("-inf: %v %v", v, u)
 	}
-	if _, u, _ := ParseUncertain("0.5+/-inf", ParseOptions{}); !math.IsInf(u, 1) {
+	if _, u, perr := ParseUncertain("0.5+/-inf", ParseOptions{}); perr != nil || !math.IsInf(u, 1) {
 		t.Errorf("inf: %v", u)
 	}
 	o := ParseOptions{ImpliedLastDigit: true}
@@ -188,4 +195,13 @@ func TestParseInvalidTexts(t *testing.T) {
 	if !errors.As(err, &pe) || pe.Kind != ParseTooLong {
 		t.Errorf("long text: %v", err)
 	}
+}
+
+func mustFloat(t *testing.T, text string) float64 {
+	t.Helper()
+	v, err := strconv.ParseFloat(text, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v
 }

@@ -57,15 +57,15 @@ func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk 
 	tol := generic.Header.Tol
 	str := func(c map[string]json.RawMessage, k string) string {
 		var s string
-		if err := json.Unmarshal(c[k], &s); err != nil {
-			t.Fatal(k, err)
+		if uerr := json.Unmarshal(c[k], &s); uerr != nil {
+			t.Fatal(k, uerr)
 		}
 		return s
 	}
 	list := func(c map[string]json.RawMessage, k string) []string {
 		var s []string
-		if err := json.Unmarshal(c[k], &s); err != nil {
-			t.Fatal(k, err)
+		if uerr := json.Unmarshal(c[k], &s); uerr != nil {
+			t.Fatal(k, uerr)
 		}
 		return s
 	}
@@ -81,7 +81,7 @@ func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk 
 			combClose(t, r.BirgeRatio, str(c, "birge_ratio"), tol, name+" birge")
 			combClose(t, r.UExternal, str(c, "u_external"), tol, name+" u_external")
 			var dof int
-			if err := json.Unmarshal(c["dof"], &dof); err != nil || dof != r.Dof {
+			if derr := json.Unmarshal(c["dof"], &dof); derr != nil || dof != r.Dof {
 				t.Errorf("%s dof %d vs %d", name, r.Dof, dof)
 			}
 		}
@@ -153,8 +153,11 @@ func TestCombineHandCaseAndInvalid(t *testing.T) {
 }
 
 func TestWeightedMeanOfSharesSources(t *testing.T) {
-	a, _ := New(10, 1)
-	b, _ := New(12, 2)
+	a, aerr := New(10, 1)
+	b, berr := New(12, 2)
+	if aerr != nil || berr != nil {
+		t.Fatal(aerr, berr)
+	}
 	m, r, err := WeightedMeanOf([]Uncertain{a, b})
 	if err != nil || math.Abs(m.Nominal()-10.4) > 1e-12 || math.Abs(m.StdDev()-r.UInternal) > 1e-12 {
 		t.Fatalf("mean of: %v %v %v", m, r, err)
