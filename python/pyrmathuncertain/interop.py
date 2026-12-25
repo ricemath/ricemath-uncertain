@@ -27,10 +27,6 @@ class _HasUnits(Protocol):
     units: object
 
 
-class _HasUfloat(Protocol):
-    def ufloat(self, nominal: float, std_dev: float) -> object: ...
-
-
 def from_ufloat(obj: _HasNominal) -> Uncertain:
     """Make a value from any object with `nominal_value` and `std_dev`."""
     return Uncertain(obj.nominal_value, obj.std_dev)
