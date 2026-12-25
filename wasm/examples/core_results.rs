@@ -148,11 +148,39 @@ fn case_records(
     let op = expression["op"].as_str().ok_or("operation name")?;
     let first = expression["args"].get(0).ok_or("first argument")?;
     let argument = evaluate_core(first, inputs)?;
-    if ["erf", "erfc", "gamma"].contains(&op) {
+    const UNARY: [&str; 21] = [
+        "erf", "erfc", "gamma", "abs", "acos", "acosh", "asinh", "atan", "atanh", "cbrt", "cos",
+        "cosh", "exp2", "exp_m1", "ln_1p", "log10", "log2", "neg", "sinh", "tan", "tanh",
+    ];
+    const BINARY: [&str; 5] = ["atan2", "div", "hypot", "pow", "sub"];
+    const SCALAR: [&str; 3] = ["log", "powf", "powi"];
+    let second = expression["args"].get(1);
+    let side = |index: usize| -> Outcome<Vec<Vec<f64>>> {
+        let value = evaluate_core(&expression["args"][index], inputs)?;
+        affine(core::slice::from_ref(&value), inputs)
+    };
+    if UNARY.contains(&op) {
         record(
             op,
             &affine(core::slice::from_ref(&argument), inputs)?,
             &[],
+            &affine(core::slice::from_ref(result), inputs)?,
+        )?;
+    } else if BINARY.contains(&op) && second.is_some() {
+        record(
+            op,
+            &side(0)?,
+            &side(1)?,
+            &affine(core::slice::from_ref(result), inputs)?,
+        )?;
+    } else if SCALAR.contains(&op) && second.is_some() {
+        let constant = second
+            .and_then(|arg| arg["constant"].as_f64())
+            .ok_or("scalar argument")?;
+        record(
+            op,
+            &affine(core::slice::from_ref(&argument), inputs)?,
+            &[vec![constant]],
             &affine(core::slice::from_ref(result), inputs)?,
         )?;
     } else {
