@@ -20,7 +20,10 @@ def test_diagonal_oracle_derivatives() -> None:
     for filename, case in load_cases():
         covariance = case["covariance"]
         if any(
-            value != 0 for i, row in enumerate(covariance) for j, value in enumerate(row) if i != j
+            value != 0
+            for i, row in enumerate(covariance)
+            for j, value in enumerate(row)
+            if i != j
         ):
             continue
         header, rows = fixtures[filename]
@@ -31,7 +34,10 @@ def test_diagonal_oracle_derivatives() -> None:
         ]
         result = evaluate(case["expression"], inputs)
         if "derivatives" not in reference:
-            assert reference["o_outcome"] in {"undefined_derivative", "nonfinite_nominal"}
+            assert reference["o_outcome"] in {
+                "undefined_derivative",
+                "nonfinite_nominal",
+            }
             assert math.isnan(result.std_dev)
             assert result.nominal == float(reference["nominal"])
             continue
@@ -64,7 +70,9 @@ def test_derivative_identities_and_errors() -> None:
         assert error.value.status_name == "not an input"
 
 
-def _same_bits(actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncertain]) -> None:
+def _same_bits(
+    actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncertain]
+) -> None:
     for field in ("nominal", "std_dev", "variance"):
         assert struct.pack("!d", getattr(actual, field)) == struct.pack(
             "!d", getattr(expected, field)
@@ -76,7 +84,8 @@ def _same_bits(actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncert
 
 
 @pytest.mark.parametrize(
-    "exponent", [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0, True, False]
+    "exponent",
+    [0, 1, -3, 3, -(2**31), 2**31 - 1, -(2**31) - 1, 2**31, 2.5, 3.0, True, False],
 )
 @pytest.mark.parametrize("nominal", [1.0, 1.25, -1.25])
 def test_power_scalar_bits(exponent: float, nominal: float) -> None:

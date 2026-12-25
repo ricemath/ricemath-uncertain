@@ -28,7 +28,9 @@ def test_round_trip() -> None:
         ([[1, 2], [2, 1]], u.NotPositiveSemidefiniteError, 8),
     ],
 )
-def test_errors(cov: list[list[float]], error: type[u.UncertainError], status: int) -> None:
+def test_errors(
+    cov: list[list[float]], error: type[u.UncertainError], status: int
+) -> None:
     """Given invalid covariance, when converted, then its typed status is preserved."""
     with pytest.raises(error) as caught:
         u.correlated_values([1, 2], cov)

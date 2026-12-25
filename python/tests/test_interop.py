@@ -1,9 +1,11 @@
 """Interop with uncertainties and pint through stand-in classes; format letters; notebook text."""
 
+from typing import Any
+
 import pytest
 from pyrmathuncertain import _value, interop
 
-CtypesUncertain = _value.Uncertain
+CtypesUncertain: Any = _value.Uncertain
 
 
 class FakeUfloat:
@@ -41,14 +43,16 @@ def test_from_ufloat() -> None:
 @pytest.mark.skipif(not _missing("uncertainties"), reason="uncertainties is installed")
 def test_to_ufloat_without_package() -> None:
     """Check to ufloat without package."""
-    with pytest.raises(ImportError, match="install the package uncertainties to use to_ufloat"):
+    with pytest.raises(
+        ImportError, match="install the package uncertainties to use to_ufloat"
+    ):
         interop.to_ufloat(CtypesUncertain(1.0, 0.1))
 
 
 def test_to_ufloat_real() -> None:
     """Check to ufloat real."""
     uncertainties = pytest.importorskip("uncertainties")
-    u = interop.to_ufloat(CtypesUncertain(1.0, 0.1))
+    u: Any = interop.to_ufloat(CtypesUncertain(1.0, 0.1))
     assert (u.nominal_value, u.std_dev) == (1.0, 0.1)
     assert uncertainties is not None
 
@@ -84,6 +88,7 @@ def test_to_ufloats_without_package() -> None:
 def test_from_quantity_float_and_ufloat() -> None:
     """Check from quantity float and ufloat."""
     assert interop.from_quantity(FakeQuantity(2.5, "meter")) == (2.5, "meter")
+    v: Any
     v, units = interop.from_quantity(FakeQuantity(FakeUfloat(2.0, 0.5), "second"))
     assert (v.nominal, v.std_dev, units) == (2.0, 0.5, "second")
 

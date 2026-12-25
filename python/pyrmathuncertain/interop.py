@@ -39,9 +39,11 @@ def _import(name: str, message: str) -> ModuleType:
         raise ImportError(message) from error
 
 
-def to_ufloat(value: Uncertain) -> object:
+def to_ufloat(value: Any) -> Any:  # noqa: ANN401 - duck-typed value; result of an optional package
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
-    module = _import("uncertainties", "install the package uncertainties to use to_ufloat")
+    module = _import(
+        "uncertainties", "install the package uncertainties to use to_ufloat"
+    )
     return module.ufloat(value.nominal, value.std_dev)
 
 
@@ -63,7 +65,9 @@ def from_ufloats(objs: Sequence[Any]) -> list[Uncertain]:
 
 def to_ufloats(values: Sequence[Any]) -> list[Any]:
     """Give ufloat objects that keep the correlations of the values."""
-    module = _import("uncertainties", "install the package uncertainties to use to_ufloats")
+    module = _import(
+        "uncertainties", "install the package uncertainties to use to_ufloats"
+    )
     cov = covariance_matrix(list(values))
     return list(module.correlated_values([v.nominal for v in values], cov))
 
@@ -74,7 +78,7 @@ def from_quantity(obj: _HasUnits) -> tuple[Uncertain | float, str]:
     The magnitude may be a float or an object with `nominal_value` and `std_dev`.
     No unit conversion happens. Not checked against pint.
     """
-    magnitude = obj.magnitude
+    magnitude: Any = obj.magnitude
     if hasattr(magnitude, "nominal_value") and hasattr(magnitude, "std_dev"):
         return from_ufloat(magnitude), str(obj.units)
     return float(magnitude), str(obj.units)

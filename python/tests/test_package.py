@@ -16,11 +16,15 @@ def test_stubs_and_version() -> None:
     """Given the stub, public names and callable parameter names match runtime."""
     tree = ast.parse(Path("python/pyrmathuncertain/__init__.pyi").read_text())
     nodes = {
-        node.name: node for node in tree.body if isinstance(node, (ast.ClassDef, ast.FunctionDef))
+        node.name: node
+        for node in tree.body
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef))
     }
     for name in vars(u)["__all__"]:
         if name == "__version__":
-            assert any(isinstance(n, ast.AnnAssign) and n.target.id == name for n in tree.body)
+            assert any(
+                isinstance(n, ast.AnnAssign) and n.target.id == name for n in tree.body
+            )
             continue
         assert name in nodes
         node, obj = nodes[name], getattr(u, name)
@@ -34,10 +38,14 @@ def test_stubs_and_version() -> None:
                     a.arg for a in declaration.args.args if a.arg != "cls"
                 ]
         else:
-            assert list(inspect.signature(obj).parameters) == [a.arg for a in node.args.args]
+            assert list(inspect.signature(obj).parameters) == [
+                a.arg for a in node.args.args
+            ]
     assert (
         u.__version__
-        == re.search(r'^version = "([^"]+)"', Path("Cargo.toml").read_text(), re.MULTILINE)[1]
+        == re.search(
+            r'^version = "([^"]+)"', Path("Cargo.toml").read_text(), re.MULTILINE
+        )[1]
     )
 
 

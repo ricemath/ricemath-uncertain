@@ -137,7 +137,9 @@ def test_monte_carlo() -> None:
     for name in ("mean", "std_dev", "low", "high"):
         assert bits(getattr(mine, name)) == bits(getattr(theirs, name))
     assert mine.samples == theirs.samples == 20_000
-    assert native.McResult(1.0, 2.0, 3.0, 4.0, 5) == native.McResult(1.0, 2.0, 3.0, 4.0, 5)
+    assert native.McResult(1.0, 2.0, 3.0, 4.0, 5) == native.McResult(
+        1.0, 2.0, 3.0, 4.0, 5
+    )
     x = native.Uncertain(2.0, 0.3)
     run = native.monte_carlo([x], lambda v: 3.0 * v[0], 50_000, 1)
     assert run.agrees_with(3.0 * x, 0.05)

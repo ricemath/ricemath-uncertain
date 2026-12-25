@@ -36,7 +36,8 @@ class McResult:
         """
         limit = rel_tol * self.std_dev
         return (
-            abs(linear.std_dev - self.std_dev) <= limit and abs(linear.nominal - self.mean) <= limit
+            abs(linear.std_dev - self.std_dev) <= limit
+            and abs(linear.nominal - self.mean) <= limit
         )
 
 
@@ -69,15 +70,21 @@ def monte_carlo(
                 result = f(tuple(values[i] for i in range(n)))
                 if isinstance(result, Real):
                     return float(result)
-                failure.error = TypeError("Monte Carlo callback must return a real number")
+                failure.error = TypeError(
+                    "Monte Carlo callback must return a real number"
+                )
         return float("nan")
 
     output = MonteCarloResult()
-    handles = (c.c_void_p * len(inputs))(*(c.c_void_p.from_param(value) for value in inputs))
+    handles = (c.c_void_p * len(inputs))(
+        *(c.c_void_p.from_param(value) for value in inputs)
+    )
     status = lib.rm_uncertain_monte_carlo(
         handles, len(inputs), callback, None, samples, seed, c.byref(output)
     )
     if failure.error is not None:
         raise failure.error
     check(status)
-    return McResult(output.mean, output.std_dev, output.low, output.high, output.samples)
+    return McResult(
+        output.mean, output.std_dev, output.low, output.high, output.samples
+    )
