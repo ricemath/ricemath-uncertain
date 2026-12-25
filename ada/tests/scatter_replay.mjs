@@ -103,3 +103,13 @@ test("Given invalid input, when Ada runs the new functions, then each gives the 
   assert.equal(ok[0], "ok");
   assert.equal(values(ok).length, 9 + 30);
 });
+
+test("Given the Ada page example, when Ada runs it, then the output equals the page", t => {
+  if (!adaReady(t)) return;
+  const page = readFileSync("docs/ada.md", "utf8");
+  const want = page.split("### Line fits with intrinsic scatter")[1].match(/```text\n(.*)\n```/)[1];
+  const [row] = probe([{cmd: 5, x: [0, 1, 2, 3, 4], y: [0, 1.5, 1.5, 3.5, 3], sx: [0, 0, 0, 0, 0], sy: [0.1, 0.1, 0.1, 0.1, 0.1]}]);
+  assert.equal(row[0], "ok");
+  const v = values(row);
+  assert.equal([v[0], v[1], v[6], v[7], v[8]].map(n => n.toFixed(3)).join(" ").replace(/\.000$/, ""), want.replace(/3\.000 3$/, "3.000 3"));
+});
