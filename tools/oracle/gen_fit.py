@@ -6,6 +6,7 @@ gradient; the covariance is twice the inverse of the Hessian from mpmath.diff.
 Inputs are dyadic numbers (exact in binary), so the crate and this script read the same data.
 Usage: python3 -I tools/oracle/gen_fit.py [--date YYYY-MM-DD]
 """
+
 import argparse
 import json
 from fractions import Fraction
@@ -56,8 +57,7 @@ def wls(
         for j in range(p)
     ]
     b = [
-        sum(design[i][j] * winv[i][k] * y[k] for i in range(n) for k in range(n))
-        for j in range(p)
+        sum(design[i][j] * winv[i][k] * y[k] for i in range(n) for k in range(n)) for j in range(p)
     ]
     cov = solve_inv(a)
     beta = [sum(cov[j][m] * b[m] for m in range(p)) for j in range(p)]
@@ -108,6 +108,7 @@ def lin_case(
 
 
 def mp(v: Fraction) -> Any:  # noqa: ANN401
+    """Exact mpmath value of a fraction."""
     return mpmath.mpf(v.numerator) / v.denominator
 
 
@@ -137,9 +138,10 @@ def york_case(name: str, data: tuple[list[Fraction], ...]) -> dict[str, Any]:
     )
     a, b = sol[0], sol[1]
     h01 = mpmath.diff(total, (a, b), (1, 1))
-    h = mpmath.matrix([[mpmath.diff(total, (a, b), (2, 0)), h01],
-                       [h01, mpmath.diff(total, (a, b), (0, 2))]])
-    cov = 2 * h ** -1
+    h = mpmath.matrix(
+        [[mpmath.diff(total, (a, b), (2, 0)), h01], [h01, mpmath.diff(total, (a, b), (0, 2))]]
+    )
+    cov = 2 * h**-1
 
     def s(v: Any) -> str:  # noqa: ANN401
         return mpmath.nstr(v, 45)
@@ -170,38 +172,51 @@ def main() -> None:
     y = [f(3, 1) + f(5, 4) * v + f((-1) ** i * (i + 1), 16) for i, v in enumerate(x)]
     sy = [f(1, 4) + f(i, 16) for i in range(8)]
     cases.append(lin_case("weighted_line", "weighted_line", (x, y, sy), [[f(1), v] for v in x]))
-    y2 = [f(1) - f(1, 2) * v + f(1, 4) * v * v + f((-1) ** i, 8) * (1 + f(i % 3, 4))
-          for i, v in enumerate(x)]
-    cases.append(lin_case(
+    y2 = [
+        f(1) - f(1, 2) * v + f(1, 4) * v * v + f((-1) ** i, 8) * (1 + f(i % 3, 4))
+        for i, v in enumerate(x)
+    ]
+    cases.append(
+        lin_case(
             "poly3",
             "polynomial",
             (x, y2, sy),
             [[v**k for k in range(4)] for v in x],
             {"extra": {"degree": 3}},
-        ))
-    cases.append(lin_case(
+        )
+    )
+    cases.append(
+        lin_case(
             "poly2",
             "polynomial",
             (x, y2, sy),
             [[v**k for k in range(3)] for v in x],
             {"extra": {"degree": 2}},
-        ))
+        )
+    )
     d = [[f(1), v, f(1) / (1 + v), v * v] for v in x]
     cases.append(lin_case("linear_model", "linear_model", (x, y2, sy), d))
     # GLS: the covariance of y is a dyadic Gram matrix plus a diagonal.
     n = 6
     xs = x[:n]
     g = [[f((i * 3 + j * 5) % 7 - 3, 8) for j in range(2)] for i in range(n)]
-    cov_y = [[sum(g[i][k] * g[j][k] for k in range(2)) + (f(1, 4) + f(i, 16) if i == j else 0)
-              for j in range(n)] for i in range(n)]
+    cov_y = [
+        [
+            sum(g[i][k] * g[j][k] for k in range(2)) + (f(1, 4) + f(i, 16) if i == j else 0)
+            for j in range(n)
+        ]
+        for i in range(n)
+    ]
     design = [[f(1), v] for v in xs]
-    cases.append(lin_case(
+    cases.append(
+        lin_case(
             "gls",
             "gls",
             (xs, y[:n], None),
             design,
             {"winv": solve_inv(cov_y), "covy": cov_y},
-        ))
+        )
+    )
     # York line: x and y uncertain, without and with correlation.
     base = [f(2, 1) + f(7, 4) * v for v in x[:7]]
     yy = [base[i] + f((-1) ** i * (i % 4 + 1), 8) for i in range(7)]
@@ -209,7 +224,8 @@ def main() -> None:
     sx = [f(1, 4) + f(i % 3, 16) for i in range(7)]
     sy7 = [f(1, 2) + f(i % 2, 8) for i in range(7)]
     cases.append(york_case("york", (xx, yy, sx, sy7, [f(0)] * 7)))
-    cases.append(york_case("york_corr", (xx, yy, sx, sy7, [f(((i % 3) - 1) * 3, 16) for i in range(7)])))
+    rho = [f(((i % 3) - 1) * 3, 16) for i in range(7)]
+    cases.append(york_case("york_corr", (xx, yy, sx, sy7, rho)))
     header = {
         "generator": "gen_fit.py",
         "version": VERSION,
