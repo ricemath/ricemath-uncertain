@@ -1,3 +1,0 @@
-gen_combine: set precision with mpmath.workprec (vulture unused attribute)
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
