@@ -46,8 +46,9 @@ def _import(name: str, message: str) -> ModuleType:
 
 def to_ufloat(value: _HasStd) -> object:
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
-    module = _import("uncertainties", "install the package uncertainties to use to_ufloat")
-    return module.ufloat(value.nominal, value.std_dev)
+    return _import("uncertainties", "install the package uncertainties to use to_ufloat").ufloat(
+        value.nominal, value.std_dev
+    )
 
 
 def from_ufloats(objs: Sequence[Any]) -> list[Uncertain]:
