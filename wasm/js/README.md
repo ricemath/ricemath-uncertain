@@ -1716,6 +1716,189 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 - **Method:** It whitens y and the design with the Cholesky factor of `covY`, then solves the normal equations.
 
+### `fitLineBces`
+
+**In plain words:** Fits a straight line `y = a + b x` when x and y have errors and the points may scatter more than the errors allow, with one of four BCES estimators.
+
+- **Call:** `api.fitLineBces(x, y, sx, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 3 points, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each 0 or above (above 0 except for `fitLineBces`) |
+  | `options` | ``{ rho?: number[], line?: 'y_on_x' | 'x_on_y' | 'bisector' | 'orthogonal' }`` | none | `line` picks the estimator; the plain call uses `y_on_x`. | Optional |
+
+- **Result:** `{ params, cov, meanX, meanY, intrinsicVariance }`: `a` and `b`, their covariance table, the means and the estimate of the scatter variance (unit of `y` squared; it can be negative).
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (a negative uncertainty, or a correlation of -1 or 1 or more), `singular` (the corrected sums of squares are not above 0) or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineBces([0, 1, 2, 3, 4], [1, 3.1, 4.9, 7.2, 8.8], [0.1, 0.1, 0.1, 0.1, 0.1], [0.2, 0.2, 0.2, 0.2, 0.2]);
+  console.log(r.params.map((p) => p.toFixed(3)).join(' '));
+  ```
+
+  ```text
+  1.040 1.980
+  ```
+
+- **Method:** Moment estimators of Akritas and Bershady (1996); the variances are for large `n`.
+
+### `lineChi2`
+
+**In plain words:** Gives the chi-squared of a given line, with an intrinsic scatter that adds to the y errors.
+
+- **Call:** `api.lineChi2(x, y, sx, sy, params, eps, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 2 points, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each 0 or above (above 0 except for `fitLineBces`) |
+  | `params` | `number[]` | `[a, b]` | The line `y = a + b x`. | Two finite numbers |
+  | `eps` | `number` | unit of `y` | The standard deviation of the scatter. | 0 or above, finite |
+  | `options` | ``{ rho?: number[] }`` | none | `rho` is the correlation of the x and y error of each point. | Optional; each `rho` from -1 to 1 (not including them) |
+
+- **Result:** A number: chi-squared, without a unit.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (a negative uncertainty, or a correlation of -1 or 1 or more), `singular` or `no_convergence`.
+- **Example:**
+
+  ```js
+  console.log(api.lineChi2([0, 1, 2], [0, 1, 3], [0, 0, 0], [1, 1, 1], [0, 1], 0).toFixed(3));
+  ```
+
+  ```text
+  1.000
+  ```
+
+- **Method:** It sums the squared residual divided by `sy^2 + b^2 sx^2 - 2 b rho sx sy + eps^2`.
+
+### `lineLnLikelihood`
+
+**In plain words:** Gives the natural logarithm of the likelihood of a given line, with an intrinsic scatter.
+
+- **Call:** `api.lineLnLikelihood(x, y, sx, sy, params, eps, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 2 points, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each 0 or above (above 0 except for `fitLineBces`) |
+  | `params` | `number[]` | `[a, b]` | The line `y = a + b x`. | Two finite numbers |
+  | `eps` | `number` | unit of `y` | The standard deviation of the scatter. | 0 or above, finite |
+  | `options` | ``{ rho?: number[] }`` | none | `rho` is the correlation of the x and y error of each point. | Optional; each `rho` from -1 to 1 (not including them) |
+
+- **Result:** A number: the log-likelihood, without a unit.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (a negative uncertainty, or a correlation of -1 or 1 or more), `singular` or `no_convergence`.
+- **Example:**
+
+  ```js
+  console.log(api.lineLnLikelihood([0, 1], [0, 1], [0, 0], [1, 1], [0, 1], 0).toFixed(3));
+  ```
+
+  ```text
+  -1.838
+  ```
+
+- **Method:** It is minus one half of the sum of `ln(2 pi V) + r^2 / V` for the variance `V` of each residual `r`.
+
+### `fitLineScatter`
+
+**In plain words:** Fits a straight line and finds the intrinsic scatter in y for which chi-squared per degree of freedom is 1. With `targetChi2` it finds the scatter for another chi-squared.
+
+- **Call:** `api.fitLineScatter(x, y, sx, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 3 points, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each 0 or above (above 0 except for `fitLineBces`) |
+  | `options` | ``{ rho?: number[], targetChi2?: number }`` | none | `targetChi2` is the chi-squared to reach; the plain call uses `n - 2`. | Optional; `targetChi2` above 0 |
+
+- **Result:** `{ params, cov, intrinsicSd, chi2, dof }`: `a` and `b`, their covariance table, the scatter (unit of `y`; 0 when the errors explain the data), chi-squared and the degrees of freedom.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (a negative uncertainty, or a correlation of -1 or 1 or more), `singular` or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineScatter([0, 1, 2, 3, 4], [0, 1.5, 1.5, 3.5, 3], [0, 0, 0, 0, 0], [0.1, 0.1, 0.1, 0.1, 0.1]);
+  console.log(r.params.map((p) => p.toFixed(3)).join(' '), r.intrinsicSd.toFixed(3), r.chi2.toFixed(3), r.dof);
+  ```
+
+  ```text
+  0.300 0.800 0.651 3.000 3
+  ```
+
+- **Method:** It bisects the scatter variance, with a York fit at each step (Tremaine et al. 2002, approach (ii)).
+
+### `fitLineScatterMl`
+
+**In plain words:** Fits a straight line and the intrinsic scatter in y together by maximum likelihood.
+
+- **Call:** `api.fitLineScatterMl(x, y, sx, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 4 points, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each 0 or above (above 0 except for `fitLineBces`) |
+  | `options` | ``{ rho?: number[] }`` | none | `rho` is the correlation of the x and y error of each point. | Optional; each `rho` from -1 to 1 (not including them) |
+
+- **Result:** `{ params, cov, intrinsicSd, intrinsicVariance, intrinsicVarianceSd, lnLikelihood }`; `intrinsicVarianceSd` is `null` when the scatter is 0.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (a negative uncertainty, or a correlation of -1 or 1 or more), `singular` or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineScatterMl([0, 1, 2, 3, 4, 5], [0.3, 1.4, 1.6, 3.5, 3.4, 5.4], [0, 0, 0, 0, 0, 0], [0.1, 0.1, 0.1, 0.1, 0.1, 0.1]);
+  console.log(r.intrinsicSd.toFixed(3), r.params[1].toFixed(3));
+  ```
+
+  ```text
+  0.413 0.954
+  ```
+
+- **Method:** Fisher scoring from the fit at reduced chi-squared 1; the covariance is the inverse information matrix.
+
+### `fitLineBayes`
+
+**In plain words:** Fits a straight line by sampling the posterior, with errors in x and y, intrinsic scatter and upper limits in y.
+
+- **Call:** `api.fitLineBayes(x, y, sx, sy, options)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `x` | `number[]` | any | The x values. | At least 5 points, all finite |
+  | `y` | `number[]` | any | The y values. | Same length as `x` |
+  | `sx` | `number[]` | unit of `x` | The standard uncertainty of each x. | Same length, each 0 or above |
+  | `sy` | `number[]` | unit of `y` | The standard uncertainty of each y. | Same length, each 0 or above (above 0 except for `fitLineBces`) |
+  | `options` | ``{ rho?, upperLimit?: boolean[], components?, burnIn?, samples?, thin?, seed?, chain? }`` | none | `upperLimit[i]` marks `y[i]` as an upper limit. The plain call uses 3 components, 5000 burn-in sweeps, 20000 samples, thin 1, seed 0. `chain: true` returns every sample. | Optional; `components`, `thin` above 0; `samples` 2 or more |
+
+- **Result:** `{ params, cov, scatterMean, scatterSd, samples, chain }`: the posterior means of `a` and `b`, their covariance, the mean and spread of the scatter, the count of samples and (with `chain: true`) the rows `[a, b, scatter variance]`, else `null`.
+- **Errors:** `FitError` with `statusName` `too_few_points`, `dimension_mismatch` (arrays of different length), `non_finite`, `invalid_uncertainty` (a negative uncertainty, or a correlation of -1 or 1 or more), `no_degrees_of_freedom` (an option out of range), `singular` or `no_convergence`.
+- **Example:**
+
+  ```js
+  const r = api.fitLineBayes([0, 1, 2, 3, 4, 5, 6, 7], [0.1, 1.2, 1.9, 3.2, 3.9, 5.1, 6.2, 6.8],
+    Array(8).fill(0.1), Array(8).fill(0.2), { burnIn: 200, samples: 400, seed: 7 });
+  console.log(r.params[1].toFixed(1), r.samples, r.scatterMean > 0);
+  ```
+
+  ```text
+  1.0 400 true
+  ```
+
+- **Method:** A Gibbs sampler (Kelly 2007). Compare the results of more than one seed.
+
 ### `linePredict`
 
 **In plain words:** Gives the value of a fitted line at a new x, with its uncertainty.

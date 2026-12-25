@@ -37,3 +37,7 @@ C library (`capi/`, `docs/c-api.md`): `rm_uncertain_fit_line_bces`, `_line_chi2`
 ## Accuracy
 
 `tools/oracle/gen_line_scatter.py` (mpmath, 50 digits, own equations; the maximum is found from numerical derivatives of the log-likelihood) writes `tests/fixtures/line_scatter.json`. `tests/line_scatter.rs` replays it with the relative tolerance in the fixture header (1e-7, scaled by the largest entry of a group); chi squared and likelihood agree within 1e-12.
+
+## Other languages
+
+Go, WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. Ada follows in a later task (UNCERTAIN-SCATTER-FITS-ADA-PORT); until then the Ada package has none of them.

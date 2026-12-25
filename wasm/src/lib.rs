@@ -7,6 +7,8 @@
 // The re-export links capi, so this cdylib exports its C functions.
 pub use ricemath_uncertain_capi as capi;
 
+pub mod scatter;
+
 use core::alloc::Layout;
 use ricemath_uncertain::fit;
 use std::alloc::{alloc, dealloc};
