@@ -125,6 +125,41 @@ int32_t rm_uncertain_fit_linear_model(const double *design, size_t p, const doub
 int32_t rm_uncertain_fit_gls(const double *design, size_t p, const double *y, const double *cov_y, size_t n, int32_t scale, double *params, double *cov, double *work, size_t work_len, rm_uncertain_fit_stats *stats); /* cov_y n by n. */
 int32_t rm_uncertain_line_predict(const double *params, const double *cov, double x, double *value, double *std_dev); /* Line value and deviation at x. */
 int32_t rm_uncertain_fit_parameters(const double *params, const double *cov, size_t p, rm_uncertain **out); /* p correlated handles. */
+/* Text and weighted mean. Status 19 format_negative_uncertainty; 20 format_failed;
+ * 21 parse_error; 22 combine_empty; 23 combine_non_finite; 24 combine_invalid_uncertainty;
+ * 25 combine_not_positive_definite; 26 combine_work_too_small; 27 invalid_option.
+ * Option codes: digits 1..3; style 0 "+/-", 1 "±", 2 parenthesis, 3 LaTeX, 4 percent;
+ * exponent 0 auto, 1 never, 2 always, 3 engineering. Length mismatch gives 2. Errors write nothing.
+ * Format writes UTF-8 and a NUL into buf when *needed < cap; *needed is the length without the NUL,
+ * so a second call with a buffer of *needed + 1 bytes works. buf may be NULL.
+ * Parse error kinds: 0 empty, 1 no digits, 2 two points, 3 bad exponent, 4 missing ")",
+ * 5 negative uncertainty, 6 unexpected character (also bad UTF-8), 7 trailing text, 8 too long,
+ * 9 invalid uncertainty; err_pos is a byte position; err_kind and err_pos may be NULL.
+ * No function here takes a callback. There is no float form of the weighted mean. */
+typedef struct rm_uncertain_format_options {
+    int32_t digits;
+    int32_t style;
+    int32_t exponent;
+    int32_t always_sign;
+} rm_uncertain_format_options;
+typedef struct rm_uncertain_combine_result {
+    double mean;
+    double u_internal;
+    double chi2;
+    size_t dof;
+    double birge_ratio;
+    double u_external;
+} rm_uncertain_combine_result;
+int32_t rm_uncertain_format(double value, double uncertainty, const rm_uncertain_format_options *options, uint8_t *buf, size_t cap, size_t *needed); /* Value with uncertainty as text. */
+int32_t rm_uncertain_format_f32(float value, float uncertainty, const rm_uncertain_format_options *options, uint8_t *buf, size_t cap, size_t *needed); /* Same for float. */
+int32_t rm_uncertain_parse(const uint8_t *text, size_t len, int32_t implied_last_digit, double *value, double *uncertainty, int32_t *err_kind, size_t *err_pos); /* Reads text. */
+int32_t rm_uncertain_weighted_mean(const double *values, const double *u, size_t n, rm_uncertain_combine_result *out); /* Quotes u_internal * birge_ratio. */
+int32_t rm_uncertain_weighted_mean_scaled(const double *values, const double *u, size_t n, rm_uncertain_combine_result *out); /* Quotes u_internal * max(1, birge_ratio). */
+int32_t rm_uncertain_combine_work_len(size_t n, size_t *out); /* n*n + 2*n doubles. */
+int32_t rm_uncertain_weighted_mean_correlated(const double *values, const double *cov, size_t n, double *work, size_t work_len, rm_uncertain_combine_result *out); /* cov row-major n by n. */
+int32_t rm_uncertain_weights_of_mean(const double *u, size_t n, double *weights); /* Weights sum to 1. */
+int32_t rm_uncertain_agrees_within(double a, double u_a, double b, double u_b, double correlation, double k, int32_t *agrees); /* 1 when within k sigma. */
+int32_t rm_uncertain_weighted_mean_of(const rm_uncertain *const *values, size_t n, rm_uncertain **out, rm_uncertain_combine_result *stats); /* stats may be NULL. */
 const char *rm_uncertain_version(void); /* Core version text. */
 
 #ifdef __cplusplus

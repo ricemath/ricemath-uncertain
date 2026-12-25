@@ -9,7 +9,12 @@
 
 use core::ffi::{CStr, c_char, c_void};
 use core::panic::AssertUnwindSafe;
+use ricemath_uncertain::combine::{self, CombineError, CombineResult};
 use ricemath_uncertain::fit::{self, FitError, FitStats};
+use ricemath_uncertain::format::{
+    self, Digits, Exponent, FormatError, FormatOptions, ParseError, ParseErrorKind, ParseOptions,
+    Style,
+};
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
@@ -75,6 +80,15 @@ statuses! {
     RM_UNCERTAIN_FIT_WORK_TOO_SMALL = 16, c"fit_work_too_small", "The work buffer is shorter than required.";
     RM_UNCERTAIN_FIT_NO_DEGREES_OF_FREEDOM = 17, c"fit_no_degrees_of_freedom", "Scaling by reduced chi squared needs one degree of freedom.";
     RM_UNCERTAIN_FIT_NO_CONVERGENCE = 18, c"fit_no_convergence", "The York iteration did not converge.";
+    RM_UNCERTAIN_FORMAT_NEGATIVE_UNCERTAINTY = 19, c"format_negative_uncertainty", "The uncertainty to format is negative.";
+    RM_UNCERTAIN_FORMAT_FAILED = 20, c"format_failed", "The number has too many digits or the writer failed.";
+    RM_UNCERTAIN_PARSE_ERROR = 21, c"parse_error", "The text is not a value with an uncertainty.";
+    RM_UNCERTAIN_COMBINE_EMPTY = 22, c"combine_empty", "A combination has no input.";
+    RM_UNCERTAIN_COMBINE_NON_FINITE = 23, c"combine_non_finite", "A value to combine is NaN or infinite.";
+    RM_UNCERTAIN_COMBINE_INVALID_UNCERTAINTY = 24, c"combine_invalid_uncertainty", "A standard deviation, correlation or factor is invalid.";
+    RM_UNCERTAIN_COMBINE_NOT_POSITIVE_DEFINITE = 25, c"combine_not_positive_definite", "The covariance matrix is not positive definite.";
+    RM_UNCERTAIN_COMBINE_WORK_TOO_SMALL = 26, c"combine_work_too_small", "The work buffer is shorter than required.";
+    RM_UNCERTAIN_INVALID_OPTION = 27, c"invalid_option", "An option code is outside its range.";
 }
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
@@ -864,6 +878,427 @@ pub unsafe extern "C" fn rm_uncertain_fit_parameters(
             RM_UNCERTAIN_OK
         }
         Ok(Err(error)) => error_status(error),
+        Err(status) => status,
+    }
+}
+
+/// Options of the text functions; every field is an integer code (see the header).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RmUncertainFormatOptions {
+    /// Significant digits of the uncertainty: 1, 2 or 3.
+    pub digits: i32,
+    /// 0 plus-minus, 1 plus-minus sign, 2 parenthesis, 3 LaTeX, 4 percent.
+    pub style: i32,
+    /// 0 auto, 1 never, 2 always, 3 engineering.
+    pub exponent: i32,
+    /// Nonzero writes a plus sign for values of 0 or more.
+    pub always_sign: i32,
+}
+
+/// Result of a weighted mean.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainCombineResult {
+    /// The combined value.
+    pub mean: f64,
+    /// Uncertainty from the input uncertainties alone.
+    pub u_internal: f64,
+    /// Chi squared of the inputs about the mean.
+    pub chi2: f64,
+    /// Degrees of freedom.
+    pub dof: usize,
+    /// Birge ratio.
+    pub birge_ratio: f64,
+    /// Uncertainty to quote.
+    pub u_external: f64,
+}
+
+fn format_options(o: &RmUncertainFormatOptions) -> Result<FormatOptions, i32> {
+    Ok(FormatOptions {
+        digits: match o.digits {
+            1 => Digits::One,
+            2 => Digits::Two,
+            3 => Digits::Three,
+            _ => return Err(RM_UNCERTAIN_INVALID_OPTION),
+        },
+        style: match o.style {
+            0 => Style::PlusMinus,
+            1 => Style::PlusMinusSign,
+            2 => Style::Parenthesis,
+            3 => Style::Latex,
+            4 => Style::Percent,
+            _ => return Err(RM_UNCERTAIN_INVALID_OPTION),
+        },
+        exponent: match o.exponent {
+            0 => Exponent::Auto,
+            1 => Exponent::Never,
+            2 => Exponent::Always,
+            3 => Exponent::Engineering,
+            _ => return Err(RM_UNCERTAIN_INVALID_OPTION),
+        },
+        always_sign: o.always_sign != 0,
+    })
+}
+
+fn format_status(error: FormatError) -> i32 {
+    match error {
+        FormatError::NegativeUncertainty => RM_UNCERTAIN_FORMAT_NEGATIVE_UNCERTAINTY,
+        _ => RM_UNCERTAIN_FORMAT_FAILED,
+    }
+}
+
+// Copies `text` to the caller buffer when it and a NUL fit; always reports the length.
+unsafe fn emit_text(text: &str, buf: *mut u8, cap: usize, needed: *mut usize) -> i32 {
+    // SAFETY: needed is non-null and writable (checked by the caller).
+    unsafe { needed.write(text.len()) };
+    if text.len() < cap && !buf.is_null() {
+        // SAFETY: buf has cap bytes, and text.len() + 1 <= cap.
+        unsafe {
+            core::ptr::copy_nonoverlapping(text.as_ptr(), buf, text.len());
+            buf.add(text.len()).write(0);
+        }
+    }
+    RM_UNCERTAIN_OK
+}
+
+/// Writes `value` and `uncertainty` as UTF-8 text with a final NUL into `buf` (`cap` bytes).
+/// `*needed` gets the text length without the NUL. The buffer is written only when
+/// `*needed < cap`; otherwise call again with a buffer of `*needed + 1` bytes. `buf` may be null.
+/// # Safety
+/// `options` and `needed` must be readable and writable; `buf` null or writable for `cap` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_format(
+    value: f64,
+    uncertainty: f64,
+    options: *const RmUncertainFormatOptions,
+    buf: *mut u8,
+    cap: usize,
+    needed: *mut usize,
+) -> i32 {
+    if options.is_null() || needed.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: non-null; the caller supplies a readable struct.
+    let o = match format_options(unsafe { &*options }) {
+        Ok(o) => o,
+        Err(status) => return status,
+    };
+    match guarded(|| format::format_uncertain(value, uncertainty, &o)) {
+        // SAFETY: needed is non-null; buf as documented.
+        Ok(Ok(text)) => unsafe { emit_text(&text, buf, cap, needed) },
+        Ok(Err(error)) => format_status(error),
+        Err(status) => status,
+    }
+}
+
+/// As `rm_uncertain_format` for `float` value and uncertainty.
+/// # Safety
+/// As `rm_uncertain_format`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_format_f32(
+    value: f32,
+    uncertainty: f32,
+    options: *const RmUncertainFormatOptions,
+    buf: *mut u8,
+    cap: usize,
+    needed: *mut usize,
+) -> i32 {
+    if options.is_null() || needed.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: non-null; the caller supplies a readable struct.
+    let o = match format_options(unsafe { &*options }) {
+        Ok(o) => o,
+        Err(status) => return status,
+    };
+    match guarded(|| format::format_uncertain_f32(value, uncertainty, &o)) {
+        // SAFETY: needed is non-null; buf as documented.
+        Ok(Ok(text)) => unsafe { emit_text(&text, buf, cap, needed) },
+        Ok(Err(error)) => format_status(error),
+        Err(status) => status,
+    }
+}
+
+/// Reads `len` bytes of UTF-8 text as a value with an uncertainty. On a parse error the status
+/// is 21, `*err_kind` gets the kind (0 empty, 1 no digits, 2 two points, 3 bad exponent,
+/// 4 missing parenthesis, 5 negative uncertainty, 6 unexpected character, 7 trailing text,
+/// 8 too long, 9 invalid uncertainty) and `*err_pos` the byte position. `err_kind` and
+/// `err_pos` may be null. Text that is not UTF-8 gives kind 6 at the first bad byte.
+/// # Safety
+/// `text` readable for `len` bytes; outputs writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_parse(
+    text: *const u8,
+    len: usize,
+    implied_last_digit: i32,
+    value: *mut f64,
+    uncertainty: *mut f64,
+    err_kind: *mut i32,
+    err_pos: *mut usize,
+) -> i32 {
+    if text.is_null() || value.is_null() || uncertainty.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    if len > isize::MAX as usize {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    }
+    // SAFETY: non-null, size checked; the caller guarantees readability.
+    let bytes = unsafe { core::slice::from_raw_parts(text, len) };
+    let o = ParseOptions {
+        implied_last_digit: implied_last_digit != 0,
+    };
+    let outcome = guarded(|| match core::str::from_utf8(bytes) {
+        Ok(s) => format::parse_uncertain(s, &o),
+        Err(e) => Err(ParseError {
+            kind: ParseErrorKind::UnexpectedChar,
+            pos: e.valid_up_to(),
+        }),
+    });
+    match outcome {
+        Ok(Ok((v, u))) => {
+            // SAFETY: outputs are non-null and writable.
+            unsafe {
+                value.write(v);
+                uncertainty.write(u);
+            }
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => {
+            let kind = match error.kind {
+                ParseErrorKind::Empty => 0,
+                ParseErrorKind::NoDigits => 1,
+                ParseErrorKind::TwoDecimalPoints => 2,
+                ParseErrorKind::BadExponent => 3,
+                ParseErrorKind::MissingCloseParen => 4,
+                ParseErrorKind::NegativeUncertainty => 5,
+                ParseErrorKind::UnexpectedChar => 6,
+                ParseErrorKind::TrailingText => 7,
+                ParseErrorKind::TooLong => 8,
+                _ => 9,
+            };
+            if !err_kind.is_null() {
+                // SAFETY: non-null and writable.
+                unsafe { err_kind.write(kind) };
+            }
+            if !err_pos.is_null() {
+                // SAFETY: non-null and writable.
+                unsafe { err_pos.write(error.pos) };
+            }
+            RM_UNCERTAIN_PARSE_ERROR
+        }
+        Err(status) => status,
+    }
+}
+
+fn combine_status(error: CombineError) -> i32 {
+    match error {
+        CombineError::Empty => RM_UNCERTAIN_COMBINE_EMPTY,
+        CombineError::DimensionMismatch => RM_UNCERTAIN_DIMENSION_MISMATCH,
+        CombineError::NonFinite => RM_UNCERTAIN_COMBINE_NON_FINITE,
+        CombineError::InvalidUncertainty => RM_UNCERTAIN_COMBINE_INVALID_UNCERTAINTY,
+        CombineError::NotPositiveDefinite => RM_UNCERTAIN_COMBINE_NOT_POSITIVE_DEFINITE,
+        CombineError::WorkTooSmall => RM_UNCERTAIN_COMBINE_WORK_TOO_SMALL,
+        _ => RM_UNCERTAIN_UNKNOWN_ERROR,
+    }
+}
+
+fn combine_out(r: CombineResult) -> RmUncertainCombineResult {
+    RmUncertainCombineResult {
+        mean: r.mean,
+        u_internal: r.u_internal,
+        chi2: r.chi2,
+        dof: r.dof,
+        birge_ratio: r.birge_ratio,
+        u_external: r.u_external,
+    }
+}
+
+unsafe fn combine_emit(
+    outcome: Result<Result<CombineResult, CombineError>, i32>,
+    out: *mut RmUncertainCombineResult,
+) -> i32 {
+    match outcome {
+        Ok(Ok(r)) => {
+            // SAFETY: out is non-null and writable (checked by the callers).
+            unsafe { out.write(combine_out(r)) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => combine_status(error),
+        Err(status) => status,
+    }
+}
+
+/// Inverse-variance weighted mean of `n` values with standard deviations `u`.
+/// The quoted uncertainty is `u_internal * birge_ratio`. Errors leave `out` unchanged.
+/// # Safety
+/// `values` and `u` readable for `n` doubles; `out` writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_weighted_mean(
+    values: *const f64,
+    u: *const f64,
+    n: usize,
+    out: *mut RmUncertainCombineResult,
+) -> i32 {
+    let (values, u) = (fit_read!(values, n), fit_read!(u, n));
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: out is non-null and writable.
+    unsafe { combine_emit(guarded(|| combine::weighted_mean(values, u)), out) }
+}
+
+/// As `rm_uncertain_weighted_mean`, with the quoted uncertainty `u_internal * max(1, birge_ratio)`.
+/// # Safety
+/// As `rm_uncertain_weighted_mean`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_weighted_mean_scaled(
+    values: *const f64,
+    u: *const f64,
+    n: usize,
+    out: *mut RmUncertainCombineResult,
+) -> i32 {
+    let (values, u) = (fit_read!(values, n), fit_read!(u, n));
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: out is non-null and writable.
+    unsafe { combine_emit(guarded(|| combine::weighted_mean_scaled(values, u)), out) }
+}
+
+/// Work length in doubles of `rm_uncertain_weighted_mean_correlated`: `n*n + 2*n`.
+/// # Safety
+/// `out` must be null or aligned and writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_combine_work_len(n: usize, out: *mut usize) -> i32 {
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let Some(len) = n
+        .checked_mul(n)
+        .and_then(|s| s.checked_add(n.checked_mul(2)?))
+        .filter(|&l| l <= MAX_ELEMENTS)
+    else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    // SAFETY: out is non-null and writable.
+    unsafe { out.write(len) };
+    RM_UNCERTAIN_OK
+}
+
+/// Weighted mean of `n` values with the row-major `n*n` covariance matrix `cov`.
+/// `work` has `work_len` doubles (at least `n*n + 2*n`).
+/// # Safety
+/// Inputs readable and `work` writable for the stated sizes; `out` writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_weighted_mean_correlated(
+    values: *const f64,
+    cov: *const f64,
+    n: usize,
+    work: *mut f64,
+    work_len: usize,
+    out: *mut RmUncertainCombineResult,
+) -> i32 {
+    let Some(nn) = n.checked_mul(n).filter(|&l| l <= MAX_ELEMENTS) else {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    };
+    let (values, cov) = (fit_read!(values, n), fit_read!(cov, nn));
+    let work = fit_write!(work, work_len);
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: out is non-null and writable.
+    unsafe {
+        combine_emit(
+            guarded(|| combine::weighted_mean_correlated(values, cov, work)),
+            out,
+        )
+    }
+}
+
+/// Weights of the inverse-variance mean (`weights[i]` sums to 1), `n` doubles.
+/// # Safety
+/// `u` readable and `weights` writable for `n` doubles.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_weights_of_mean(
+    u: *const f64,
+    n: usize,
+    weights: *mut f64,
+) -> i32 {
+    let u = fit_read!(u, n);
+    let w = fit_write!(weights, n);
+    match guarded(|| combine::weights_of_mean(u, w)) {
+        Ok(Ok(())) => RM_UNCERTAIN_OK,
+        Ok(Err(error)) => combine_status(error),
+        Err(status) => status,
+    }
+}
+
+/// Writes 1 to `*agrees` when `|a - b| <= k * sigma` of the difference, else 0.
+/// # Safety
+/// `agrees` must be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_agrees_within(
+    a: f64,
+    u_a: f64,
+    b: f64,
+    u_b: f64,
+    correlation: f64,
+    k: f64,
+    agrees: *mut i32,
+) -> i32 {
+    if agrees.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    match guarded(|| combine::agrees_within(a, u_a, b, u_b, correlation, k)) {
+        Ok(Ok(yes)) => {
+            // SAFETY: agrees is non-null and writable.
+            unsafe { agrees.write(i32::from(yes)) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => combine_status(error),
+        Err(status) => status,
+    }
+}
+
+/// Weighted mean of `n` handles (first-order propagation). `out` gets a new handle and
+/// `stats` (may be null) the statistics. The caller frees the handle once.
+/// # Safety
+/// `values` readable for `n` live handles; outputs writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_weighted_mean_of(
+    values: *const *const RmUncertain,
+    n: usize,
+    out: *mut *mut RmUncertain,
+    stats: *mut RmUncertainCombineResult,
+) -> i32 {
+    if values.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    if n > MAX_ELEMENTS {
+        return RM_UNCERTAIN_DIMENSION_MISMATCH;
+    }
+    // SAFETY: non-null; the caller supplies n readable pointers.
+    let pointers = unsafe { core::slice::from_raw_parts(values, n) };
+    if pointers.iter().any(|p| p.is_null()) {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    let outcome = guarded(|| {
+        // SAFETY: each pointer is a live handle.
+        let list: Vec<Uncertain> = pointers.iter().map(|p| unsafe { (**p).0.clone() }).collect();
+        combine::weighted_mean_of(&list)
+    });
+    match outcome {
+        Ok(Ok((value, r))) => {
+            // SAFETY: out is non-null and writable.
+            unsafe { out.write(handle(value)) };
+            if !stats.is_null() {
+                // SAFETY: stats is non-null and writable.
+                unsafe { stats.write(combine_out(r)) };
+            }
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => combine_status(error),
         Err(status) => status,
     }
 }
