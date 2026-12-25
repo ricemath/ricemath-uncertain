@@ -1,4 +1,4 @@
-"""Four threads replay the oracle rows with the bits of one thread; the import keeps the GIL state."""
+"""Four threads replay the oracle rows with serial bits; the import keeps the GIL state."""
 
 import subprocess
 import sys
@@ -33,7 +33,7 @@ def test_import_keeps_the_gil_state() -> None:
         "if before is False:\n"
         "    assert check() is False, 'the import turned the GIL on'\n"
     )
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - fixed argument list, no outside input
         [sys.executable, "-c", code], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr

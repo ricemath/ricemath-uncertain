@@ -604,6 +604,35 @@ step "Python: wheel install and replay through the pyo3 module"
   )
 
 
+step "Python: source package (no built C library), keep.rs list, free-threaded build check"
+  (
+    python3 -I tools/gen_keep.py --check
+    export CARGO_NET_OFFLINE=true
+    python3 -c 'import shutil; shutil.rmtree("target/sdist-out", ignore_errors=True)'
+    (cd python && maturin sdist --out ../target/sdist-out)
+    python3 -I - target/sdist-out <<'SDIST_FILES'
+import sys
+import tarfile
+from pathlib import Path
+
+archives = sorted(Path(sys.argv[1]).glob("*.tar.gz"))
+if len(archives) != 1:
+    sys.exit(f"want one source package in {sys.argv[1]}, found {len(archives)}")
+with tarfile.open(archives[0]) as tar:
+    names = [name.split("/", 1)[1] for name in tar.getnames() if "/" in name]
+bad = [n for n in names if n.endswith((".so", ".dylib", ".dll", ".a", ".lib", ".pyd"))]
+if bad:
+    sys.exit(f"source package holds built files: {bad[:5]}")
+for want in ("Cargo.toml", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
+             "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
+             "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE"):
+    if want not in names:
+        sys.exit(f"source package lacks {want}")
+SDIST_FILES
+    bash tools/python/sdist_install_check.sh target/sdist-out target/python/core_results.jsonl
+    cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --no-default-features --features free-threaded
+  )
+
 step "Perl: perl -c and podchecker (perl/)"
 perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 for f in $perl_files; do

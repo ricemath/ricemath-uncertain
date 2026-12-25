@@ -89,14 +89,15 @@ def check_jobs(jobs: Jobs, errors: list[str]) -> None:
     """Check the job order and the settings of the publish job."""
     names = [name for name, _ in jobs]
     if names != ["wheels", "sdist", "freethreaded", "publish"]:
-        errors.append(f"jobs must be wheels, sdist, freethreaded, then publish, found {names}")
+        errors.append(f"jobs must be wheels, sdist, freethreaded, publish; found {names}")
         return
     if "id-token" in "\n".join("\n".join(lines) for _, lines in jobs[:3]):
         errors.append("id-token permission must be only on publish")
     for name, lines in jobs[1:3]:
         # An extra job may not feed publish: its artifacts are all named extra-*.
         text = "\n".join(lines)
-        artifacts = re.findall(r"^\s+name: (\S+)\s*$", text, ML)
+        upload = r"actions/upload-artifact@.*\n\s+with:\n\s+name: (.+?)\s*$"
+        artifacts = re.findall(upload, text, ML)
         uploads = text.count("actions/upload-artifact@")
         if uploads < 1 or len([a for a in artifacts if a.startswith("extra-")]) != uploads:
             errors.append(f"every artifact of {name} must be named extra-*")
@@ -208,7 +209,7 @@ MUTATIONS = (
     (" # v7.0.2", ""),
     ("  publish:\n", "  upload:\n"),
     ("          name: extra-sdist\n", "          name: wheels-sdist\n"),
-    ("          name: extra-freethreaded-${{ matrix.python }}", "          name: wheels-freethreaded-${{ matrix.python }}"),
+    ("          name: extra-freethreaded-", "          name: wheels-freethreaded-"),
     ("  freethreaded:\n", "  free:\n"),
     ("  sdist:\n", "  source:\n"),
 )
