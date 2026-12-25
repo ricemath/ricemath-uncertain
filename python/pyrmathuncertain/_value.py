@@ -14,9 +14,8 @@ if TYPE_CHECKING:
     from types import NotImplementedType
 
 from ._errors import DimensionMismatchError, check
-from ._native import lib
+from ._native import CombineStats, lib
 from ._text import CombineResult, TextOptions, combine_result, format_uncertain
-from ._native import CombineStats
 
 
 def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
@@ -198,10 +197,14 @@ class Uncertain:
         result._attach(handle)
         return result
 
+    @staticmethod
+    def _handle_of(value: Uncertain) -> c.c_void_p:
+        return value._handle
+
     @classmethod
     def weighted_mean_of(cls, values: Sequence[Uncertain]) -> tuple[Uncertain, CombineResult]:
         """Mean of Uncertain values as a new Uncertain, with the statistics."""
-        handles = (c.c_void_p * max(len(values), 1))(*[v._handle for v in values])
+        handles = (c.c_void_p * max(len(values), 1))(*[cls._handle_of(v) for v in values])
         out, stats = c.c_void_p(), CombineStats()
         check(lib.rm_uncertain_weighted_mean_of(handles, len(values), c.byref(out), c.byref(stats)))
         return cls._owned(out), combine_result(stats)
