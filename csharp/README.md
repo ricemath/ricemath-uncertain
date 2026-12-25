@@ -12,11 +12,22 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-You need .NET 10 or later. Add the package to your project:
+You need .NET 10 or later.
+
+When the package is on NuGet, this command installs it:
 
 ```
 dotnet add package RiceMath.Uncertain
 ```
+
+The package is not on NuGet yet. These steps work today, from a copy of this repository:
+
+1. Build the C library: `cargo build --release -p ricemath-uncertain-capi`
+2. Build the assembly: `dotnet build csharp/src/RiceMath.Uncertain.csproj`
+3. Add it to your project: `dotnet add reference csharp/src/RiceMath.Uncertain.csproj`
+4. Set the environment variable `RICEMATH_UNCERTAIN_LIB` to the full path of the C library that step 1 built (in `target/release/`).
+
+The text below about the package describes the package that NuGet will give you.
 
 The package has no other .NET package. It holds the C library `ricemath_uncertain_capi` for these platforms, in `runtimes/<rid>/native/`: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. You install no C library. The platform win-arm64 is not built yet, so the package has no library for it. On that platform, set `RICEMATH_UNCERTAIN_LIB` to a library that you built yourself.
 

@@ -12,7 +12,16 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-You need Java 22 or later. The Maven jar includes the C library; no separate native installation is needed on these platforms:
+You need Java 22 or later.
+
+The package is not on Maven Central yet. These steps work today, from a copy of this repository:
+
+1. Build the C library: `cargo build --release -p ricemath-uncertain-capi`
+2. Compile the classes: `javac --release 22 -d build/classes $(find java/src/main/java -name '*.java')`
+3. Make the jar: `jar --create --file ricemath-uncertain.jar -C build/classes .`
+4. Run your program with the system property `ricemath.uncertain.lib` set to the full path of the C library that step 1 built (in `target/release/`), for example `java --enable-native-access=ALL-UNNAMED -Dricemath.uncertain.lib=<path> -cp ricemath-uncertain.jar:. MyProgram`
+
+When the package is on Maven Central, this command installs it. The Maven jar includes the C library; no separate native installation is needed on these platforms:
 
 | OS | Architectures |
 |---|---|
@@ -20,7 +29,9 @@ You need Java 22 or later. The Maven jar includes the C library; no separate nat
 | macOS | x86_64, aarch64 |
 | Windows | x86_64 |
 
-Maven (when version 0.1.2 is published):
+When the package is on Maven Central, this command installs it:
+
+Maven (version 0.1.2):
 
 ```xml
 <dependency>
