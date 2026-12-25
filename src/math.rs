@@ -140,7 +140,6 @@ float! {
     fabs(x) = fabs, fabsf; fmax(x, y) = fmax, fmaxf; copysign(x, y) = copysign, copysignf;
 }
 
-/// Rounds an `f64` constant to `T`.
 /// Convert a slice length to `f64` without an `as` cast; the result is exact below 2^53.
 pub(crate) fn len_to_f64(n: usize) -> f64 {
     let lo = u32::try_from(n & 0xFFFF_FFFF).unwrap_or(u32::MAX);
@@ -148,6 +147,7 @@ pub(crate) fn len_to_f64(n: usize) -> f64 {
     f64::from(hi) * (f64::from(u32::MAX) + 1.0) + f64::from(lo)
 }
 
+/// Rounds an `f64` constant to `T`.
 pub(crate) fn k<T: Float>(value: f64) -> T {
     T::of(value)
 }

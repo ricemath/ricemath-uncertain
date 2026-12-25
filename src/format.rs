@@ -8,8 +8,6 @@
 
 #![expect(
     clippy::indexing_slicing,
-    clippy::too_many_lines,
-    clippy::trivially_copy_pass_by_ref,
     reason = "digit arrays have a fixed size and every index is bounded by `len`; the options are public by-reference arguments"
 )]
 
@@ -448,16 +446,8 @@ fn write_shortest(
         (Prec::F64, false) => write!(w, "{v}"),
         (Prec::F64, true) => write!(w, "{v:e}"),
         // Rounding to f32 is exact here: the caller widened an f32.
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "the value came from an f32"
-        )]
-        (Prec::F32, false) => write!(w, "{}", v as f32),
-        #[expect(
-            clippy::cast_possible_truncation,
-            reason = "the value came from an f32"
-        )]
-        (Prec::F32, true) => write!(w, "{:e}", v as f32),
+        (Prec::F32, false) => write!(w, "{}", crate::math::k::<f32>(v)),
+        (Prec::F32, true) => write!(w, "{:e}", crate::math::k::<f32>(v)),
     }
 }
 
