@@ -9,12 +9,15 @@ use Math::RiceMath::Uncertain::Uncertain
 use Math::RiceMath::Uncertain::Mc qw(monte_carlo);
 use Math::RiceMath::Uncertain::Fit
     qw(fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters);
+use Math::RiceMath::Uncertain::Line
+    qw(fit_line_bces line_chi2 line_ln_likelihood fit_line_scatter line_scatter_at_chi2 fit_line_scatter_ml fit_line_bayes);
 use Math::RiceMath::Uncertain::Combine
     qw(weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 use Math::RiceMath::Uncertain::Fixed ();
 our @EXPORT_OK
     = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma
     fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters
+    fit_line_bces line_chi2 line_ln_likelihood fit_line_scatter line_scatter_at_chi2 fit_line_scatter_ml fit_line_bayes
     weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 sub UncertainN     { return 'Math::RiceMath::Uncertain::UncertainN' }
 sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
@@ -215,6 +218,103 @@ Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch,
     my @sx = (0.1) x 5;
     my $r = fit_line_york( \@x, \@y, \@sx, \@sy );
     printf "%.4f %.4f %.4f\n", @{ $r->{params} }, $r->{chi2};
+
+=head2 fit_line_bces
+
+C<fit_line_bces(\@x, \@y, \@sx, \@sy, $rho, $line)> BCES line fit: slope and intercept with errors in both variables and intrinsic scatter.
+Inputs: x, y, sx, sy: array references of one length (3 points or more; sx and sy may be 0); rho: array reference of correlations or undef; line: 0 or "y_on_x", 1 or "x_on_y", 2 or "bisector", 3 or "orthogonal" (default 0).
+Result: A hash reference with params ([intercept, slope]), cov (2 by 2 rows), mean_x, mean_y and intrinsic_variance.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sx = (0.1) x 5;
+    my @sy = (0.2) x 5;
+    my $r = fit_line_bces( \@x, \@y, \@sx, \@sy, undef, "y_on_x" );
+    printf "%.4f %.4f\n", @{ $r->{params} };
+
+=head2 line_chi2
+
+C<line_chi2(\@x, \@y, \@sx, \@sy, $rho, $params, $intrinsic_sd)> Gives the chi squared of a line with intrinsic scatter in y.
+Inputs: x, y, sx, sy, rho: as for fit_line_york (sy above 0); params: [intercept, slope]; intrinsic_sd: the scatter, 0 or more.
+Result: The chi squared as a number.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sx = (0.1) x 5;
+    my @sy = (0.2) x 5;
+    printf "%.4f\n", line_chi2( \@x, \@y, \@sx, \@sy, undef, [ 0.1, 0.9 ], 0.1 );
+
+=head2 line_ln_likelihood
+
+C<line_ln_likelihood(\@x, \@y, \@sx, \@sy, $rho, $params, $intrinsic_sd)> Gives the natural logarithm of the likelihood of a line with intrinsic scatter in y.
+Inputs: The same as for line_chi2.
+Result: The log likelihood as a number.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sx = (0.1) x 5;
+    my @sy = (0.2) x 5;
+    printf "%.4f\n", line_ln_likelihood( \@x, \@y, \@sx, \@sy, undef, [ 0.1, 0.9 ], 0.1 );
+
+=head2 fit_line_scatter
+
+C<fit_line_scatter(\@x, \@y, \@sx, \@sy, $rho)> Finds the intrinsic scatter in y for which the chi squared per degree of freedom is 1.
+Inputs: x, y, sx, sy, rho: as for fit_line_york, with 3 points or more.
+Result: A hash reference with params, cov, intrinsic_sd, chi2 and dof.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sx = (0.1) x 5;
+    my @sy = (0.2) x 5;
+    my $r = fit_line_scatter( \@x, \@y, \@sx, \@sy, undef );
+    printf "%.4f %.4f %d\n", $r->{intrinsic_sd}, $r->{chi2}, $r->{dof};
+
+=head2 line_scatter_at_chi2
+
+C<line_scatter_at_chi2(\@x, \@y, \@sx, \@sy, $rho, $target_chi2)> Finds the smallest intrinsic scatter in y for which the chi squared is not above a target.
+Inputs: x, y, sx, sy, rho: as for fit_line_york, with 3 points or more; target_chi2: a number above 0.
+Result: A hash reference as for fit_line_scatter.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sx = (0.1) x 5;
+    my @sy = (0.2) x 5;
+    my $r = line_scatter_at_chi2( \@x, \@y, \@sx, \@sy, undef, 3 );
+    printf "%.4f %.4f\n", $r->{intrinsic_sd}, $r->{chi2};
+
+=head2 fit_line_scatter_ml
+
+C<fit_line_scatter_ml(\@x, \@y, \@sx, \@sy, $rho)> Fits a line and its intrinsic scatter in y by maximum likelihood.
+Inputs: x, y, sx, sy, rho: as for fit_line_york, with 4 points or more.
+Result: A hash reference with params, cov, intrinsic_sd, intrinsic_variance, intrinsic_variance_sd (undef when the scatter is 0) and ln_likelihood.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sx = (0.1) x 5;
+    my @sy = (0.2) x 5;
+    my $r = fit_line_scatter_ml( \@x, \@y, \@sx, \@sy, undef );
+    printf "%.4f %.4f %.4f\n", @{ $r->{params} }, $r->{intrinsic_sd};
+
+=head2 fit_line_bayes
+
+C<fit_line_bayes(\@x, \@y, \@sx, \@sy, $rho, $upper_limit, \%options)> Fits a line with a Bayesian sampler that allows upper limits in y.
+Inputs: x, y, sx, sy, rho: as for fit_line_york; upper_limit: array reference of true or false values (one per point) or undef; options: hash reference with components (3), burn_in (5000), samples (20000), thin (1) and seed (0). At least 5 points must not be upper limits. The same seed gives the same chain.
+Result: A hash reference with params (posterior means), cov (posterior covariance), scatter_mean, scatter_sd, samples and chain (rows of [intercept, slope, scatter variance]).
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitNoDegreesOfFreedom, FitSingular.
+
+    my @x = ( 0 .. 9 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8, 5.2, 5.9, 7.1, 8.2, 8.8 );
+    my @sx = (0.1) x 10;
+    my @sy = (0.2) x 10;
+    my $r = fit_line_bayes( \@x, \@y, \@sx, \@sy, undef, undef,
+        { burn_in => 200, samples => 500, seed => 1 } );
+    printf "%.4f %.4f %d\n", @{ $r->{params} }, $r->{samples};
 
 =head2 fit_polynomial
 

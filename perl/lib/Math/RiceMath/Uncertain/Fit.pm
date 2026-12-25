@@ -139,10 +139,20 @@ sub fit_line_york {
     _fail('FitInvalidUncertainty') if grep { POSIX::isnan($_) || $_ < 0 } @{$sx};
     my @r = map { defined $rho ? $rho->[$_] : 0 } 0 .. $n - 1;
     _fail('FitInvalidUncertainty') if grep { !( _finite($_) && $_ > -1 && $_ < 1 ) } @r;
-    my ( undef, $slope ) = _wline_core( $x, $y, $sy, 0 );
+    my ( $chi2, $params, $cov ) = york_core( $x, $y, $sx, $sy, \@r, 0 );
+    return _finish( $chi2, $n, 2, $scale, $cov, $params );
+}
+
+# The York steps with the variance $s added to every sy^2; returns ( chi2, params, cov ).
+# The caller checks the inputs; $r holds one correlation per point.
+sub york_core {
+    my ( $x, $y, $sx, $sy, $r, $s ) = @_;
+    my $n = @{$x};
+    my @r = @{$r};
+    my ( undef, $slope ) = _wline_core( $x, $y, $sy, $s );
     my $v_of = sub {
         my ( $i, $slope ) = @_;
-        return $sy->[$i]**2 + $slope * $slope * $sx->[$i]**2
+        return $sy->[$i]**2 + $s + $slope * $slope * $sx->[$i]**2
             - 2 * $slope * $r[$i] * $sx->[$i] * $sy->[$i];
     };
     my $means = sub {
@@ -195,7 +205,7 @@ sub fit_line_york {
     my $det = $haa * $hbb - $hab * $hab;
     _fail('FitSingular') if !( $det > 0 && $haa > 0 && _finite($det) );
     my @cov = ( [ 2 * $hbb / $det, -2 * $hab / $det ], [ -2 * $hab / $det, 2 * $haa / $det ] );
-    return _finish( $chi2, $n, 2, $scale, \@cov, [ $a, $slope ] );
+    return ( $chi2, [ $a, $slope ], \@cov );
 }
 
 sub _weighted_basis {
