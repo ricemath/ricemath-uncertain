@@ -163,6 +163,24 @@ Every function is called as `ricemath.uncertain.<name>`. A value is an opaque ha
 | [`correlated_values`](#correlated_values) | `x = ricemath.uncertain.correlated_values(nominals, cov)` |
 | [`monte_carlo`](#monte_carlo) | `r = ricemath.uncertain.monte_carlo(inputs, f, samples, seed)` |
 | [`agrees_within`](#agrees_within) | `r = ricemath.uncertain.agrees_within(a, u_a, b, u_b, correlation, k)` |
+| [`fit_line_weighted`](#fit_line_weighted) | `r = ricemath.uncertain.fit_line_weighted(x, y, sy, scale)` |
+| [`fit_line_york`](#fit_line_york) | `r = ricemath.uncertain.fit_line_york(x, y, sx, sy, rho, scale)` |
+| [`fit_polynomial`](#fit_polynomial) | `r = ricemath.uncertain.fit_polynomial(x, y, sy, degree, scale)` |
+| [`fit_linear_model`](#fit_linear_model) | `r = ricemath.uncertain.fit_linear_model(design, y, sy, scale)` |
+| [`fit_gls`](#fit_gls) | `r = ricemath.uncertain.fit_gls(design, y, cov_y, scale)` |
+| [`line_predict`](#line_predict) | `r = ricemath.uncertain.line_predict(params, cov, x)` |
+| [`fit_line_bces`](#fit_line_bces) | `r = ricemath.uncertain.fit_line_bces(x, y, sx, sy, rho, line)` |
+| [`line_chi2`](#line_chi2) | `c = ricemath.uncertain.line_chi2(x, y, sx, sy, rho, params, intrinsic_sd)` |
+| [`line_ln_likelihood`](#line_ln_likelihood) | `ll = ricemath.uncertain.line_ln_likelihood(x, y, sx, sy, rho, params, intrinsic_sd)` |
+| [`fit_line_scatter`](#fit_line_scatter) | `r = ricemath.uncertain.fit_line_scatter(x, y, sx, sy, rho)` |
+| [`line_scatter_at_chi2`](#line_scatter_at_chi2) | `r = ricemath.uncertain.line_scatter_at_chi2(x, y, sx, sy, rho, target_chi2)` |
+| [`fit_line_scatter_ml`](#fit_line_scatter_ml) | `r = ricemath.uncertain.fit_line_scatter_ml(x, y, sx, sy, rho)` |
+| [`fit_line_bayes`](#fit_line_bayes) | `r = ricemath.uncertain.fit_line_bayes(x, y, sx, sy, rho, upper, options)` |
+| [`weighted_mean`](#weighted_mean) | `r = ricemath.uncertain.weighted_mean(values, u)` |
+| [`weighted_mean_scaled`](#weighted_mean_scaled) | `r = ricemath.uncertain.weighted_mean_scaled(values, u)` |
+| [`weighted_mean_correlated`](#weighted_mean_correlated) | `r = ricemath.uncertain.weighted_mean_correlated(values, cov)` |
+| [`weights_of_mean`](#weights_of_mean) | `w = ricemath.uncertain.weights_of_mean(u)` |
+| [`weighted_mean_of`](#weighted_mean_of) | `r = ricemath.uncertain.weighted_mean_of(values)` |
 | [`status_name`](#status_name) | `s = ricemath.uncertain.status_name(status)` |
 | [`version`](#version) | `v = ricemath.uncertain.version()` |
 
@@ -1801,9 +1819,673 @@ fprintf('%s\n', ricemath.uncertain.version());
 
 **Method:** It reads the version string of the C library.
 
-## Not offered yet: text forms and the weighted mean
+### `fit_line_weighted`
 
-The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header, and it does not yet hold the functions `rm_uncertain_format`, `rm_uncertain_parse`, `rm_uncertain_weighted_mean` and the related ones (see `docs/c-api.md`). They need a text buffer and a result struct in the gateway, and a new run of the generator with the MATLAB gate steps. A later task does that.
+**In plain words:** Fits a straight line `y = a + b x` when only the y values have errors. Use it for the usual weighted least squares line.
+
+**Call:** `r = ricemath.uncertain.fit_line_weighted(x, y, sy, scale)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `scale` | real `double` | none | 0 keeps the errors as given. 1 scales the covariance by chi2 / dof. | 0 or 1. |
+
+**Result:** A struct with `params` (the intercept and slope), `cov` (2 by 2), `chi2`, `dof` and `scale`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_line_weighted(x, y, sy, 0);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g %d\n', r.chi2, r.dof);
+```
+
+```text
+0.05 1.99
+10.7 3
+```
+
+**Method:** It solves the weighted normal equations. The covariance is the inverse of the normal matrix.
+
+### `fit_line_york`
+
+**In plain words:** Fits a straight line when both x and y have errors. Use it for the York fit.
+
+**Call:** `r = ricemath.uncertain.fit_line_york(x, y, sx, sy, rho, scale)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+| `scale` | real `double` | none | 0 keeps the errors as given. 1 scales the covariance by chi2 / dof. | 0 or 1. |
+
+**Result:** A struct with `params` (the intercept and slope), `cov` (2 by 2), `chi2`, `dof` and `scale`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_line_york(x, y, sx, sy, rho, 0);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g %d\n', r.chi2, r.dof);
+```
+
+```text
+0.0371158 1.99429
+2.1535 3
+```
+
+**Method:** It uses the iteration of York with correlated errors. The covariance comes from the last weights.
+
+### `fit_polynomial`
+
+**In plain words:** Fits a polynomial of a chosen degree to values with y errors.
+
+**Call:** `r = ricemath.uncertain.fit_polynomial(x, y, sy, degree, scale)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `degree` | real `double` | none | The degree of the polynomial. | A whole number from 0 up to n - 1. |
+| `scale` | real `double` | none | 0 keeps the errors as given. 1 scales the covariance by chi2 / dof. | 0 or 1. |
+
+**Result:** A struct with `params` (the coefficients from the constant term up), `cov`, `chi2`, `dof` and `scale`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_polynomial(x, y, sy, 2, 0);
+fprintf('%.6g %.6g %.6g\n', r.params(1), r.params(2), r.params(3));
+fprintf('%.6g %d\n', r.chi2, r.dof);
+```
+
+```text
+0.2 1.86143 0.0214286
+10.0571 2
+```
+
+**Method:** It is a linear model with the columns 1, x, x^2 and so on.
+
+### `fit_linear_model`
+
+**In plain words:** Fits any linear model `y = design * params` with y errors. You give the design matrix.
+
+**Call:** `r = ricemath.uncertain.fit_linear_model(design, y, sy, scale)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `design` | real `double` matrix | none | One row for each point, one column for each parameter. | n rows, p columns, n at least p. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `scale` | real `double` | none | 0 keeps the errors as given. 1 scales the covariance by chi2 / dof. | 0 or 1. |
+
+**Result:** A struct with `params`, `cov` (p by p), `chi2`, `dof` and `scale`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_linear_model([ones(5, 1), x], y, sy, 0);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g %d\n', r.chi2, r.dof);
+```
+
+```text
+0.05 1.99
+10.7 3
+```
+
+**Method:** It solves the weighted normal equations of the design matrix.
+
+### `fit_gls`
+
+**In plain words:** Fits a linear model when the errors of the y values are correlated. You give the covariance matrix of y.
+
+**Call:** `r = ricemath.uncertain.fit_gls(design, y, cov_y, scale)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `design` | real `double` matrix | none | One row for each point, one column for each parameter. | n rows, p columns. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `cov_y` | real `double` matrix | as `y` squared | The covariance matrix of the y values. | n by n, symmetric, above 0 on the diagonal. |
+| `scale` | real `double` | none | 0 keeps the errors as given. 1 scales the covariance by chi2 / dof. | 0 or 1. |
+
+**Result:** A struct with `params`, `cov`, `chi2`, `dof` and `scale`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_gls([ones(5, 1), x], y, 0.01 * eye(5), 0);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g %d\n', r.chi2, r.dof);
+```
+
+```text
+0.05 1.99
+10.7 3
+```
+
+**Method:** It is the generalised least squares solution with the inverse of `cov_y`.
+
+### `line_predict`
+
+**In plain words:** Gives the value of a fitted line at one x with its uncertainty. Use it with the result of a line fit.
+
+**Call:** `r = ricemath.uncertain.line_predict(params, cov, x)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `params` | real `double` column | intercept, slope | The line `[a; b]`. | Two finite numbers. |
+| `cov` | real `double` 2 by 2 matrix | as `params` squared | The covariance of the two parameters. | Symmetric. |
+| `x` | real `double` | as the data | The place to predict at. | Finite. |
+
+**Result:** A struct with `value` and `std_dev`.
+
+**Errors:** `ricemath:uncertain:non_finite` for a value that is not finite. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+r = ricemath.uncertain.line_predict([1; 2], [0.01, 0; 0, 0.04], 3);
+fprintf('%.6g %.6g\n', r.value, r.std_dev);
+```
+
+```text
+7 0.608276
+```
+
+**Method:** The value is a + b x. The variance is var(a) + 2 x cov(a, b) + x^2 var(b).
+
+### `fit_line_bces`
+
+**In plain words:** Fits a line with the BCES method for errors in both coordinates. You choose the kind of line.
+
+**Call:** `r = ricemath.uncertain.fit_line_bces(x, y, sx, sy, rho, line)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+| `line` | real `double` | none | 0 is Y on X, 1 is X on Y, 2 is the bisector, 3 is the orthogonal line. | 0, 1, 2 or 3. |
+
+**Result:** A struct with `params`, `cov`, `mean_x`, `mean_y` and `intrinsic_variance`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_line_bces(x, y, sx, sy, rho, 0);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+```
+
+```text
+0.02 2
+```
+
+**Method:** It uses the moment estimators of Akritas and Bershady.
+
+### `line_chi2`
+
+**In plain words:** Gives chi-squared of a given line, with an extra scatter if you want one.
+
+**Call:** `c = ricemath.uncertain.line_chi2(x, y, sx, sy, rho, params, intrinsic_sd)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+| `params` | real `double` column | intercept, slope | The line `[a; b]`. | Two finite numbers. |
+| `intrinsic_sd` | real `double` | as `y` | The scatter of the line, not due to the errors. | 0 or more. |
+
+**Result:** A real `double`: chi-squared.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+c = ricemath.uncertain.line_chi2(x, y, sx, sy, rho, [0; 2], 0.1);
+fprintf('%.6g\n', c);
+```
+
+```text
+1.83333
+```
+
+**Method:** Each point adds its squared residual divided by its variance. The variance holds the intrinsic scatter.
+
+### `line_ln_likelihood`
+
+**In plain words:** Gives the log-likelihood of a given line, with an extra scatter if you want one.
+
+**Call:** `ll = ricemath.uncertain.line_ln_likelihood(x, y, sx, sy, rho, params, intrinsic_sd)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+| `params` | real `double` column | intercept, slope | The line `[a; b]`. | Two finite numbers. |
+| `intrinsic_sd` | real `double` | as `y` | The scatter of the line, not due to the errors. | 0 or more. |
+
+**Result:** A real `double`: the log-likelihood.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+ll = ricemath.uncertain.line_ln_likelihood(x, y, sx, sy, rho, [0; 2], 0.1);
+fprintf('%.6g\n', ll);
+```
+
+```text
+1.52217
+```
+
+**Method:** It is `-(1/2) sum (ln(2 pi V) + r^2 / V)`.
+
+### `fit_line_scatter`
+
+**In plain words:** Fits a line and finds the extra scatter that makes chi-squared equal to its degrees of freedom.
+
+**Call:** `r = ricemath.uncertain.fit_line_scatter(x, y, sx, sy, rho)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+
+**Result:** A struct with `params`, `cov`, `intrinsic_sd`, `chi2` and `dof`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_line_scatter(x, y, sx, sy, rho);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g %d\n', r.intrinsic_sd, r.dof);
+```
+
+```text
+0.0371158 1.99429
+0 3
+```
+
+**Method:** It increases the scatter until chi-squared per degree of freedom is 1. The scatter is 0 when the data already fit.
+
+### `line_scatter_at_chi2`
+
+**In plain words:** Fits a line and finds the extra scatter that makes chi-squared equal to a target value you choose.
+
+**Call:** `r = ricemath.uncertain.line_scatter_at_chi2(x, y, sx, sy, rho, target_chi2)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+| `target_chi2` | real `double` | none | The wanted chi-squared. | Above 0. |
+
+**Result:** A struct with `params`, `cov`, `intrinsic_sd`, `chi2` and `dof`.
+
+**Errors:** `ricemath:uncertain:invalid_uncertainty` for a target that is not above 0, and the errors of `fit_line_york`. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.line_scatter_at_chi2(x, y, sx, sy, rho, 3);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g %.6g\n', r.intrinsic_sd, r.chi2);
+```
+
+```text
+0.0371158 1.99429
+0 2.1535
+```
+
+**Method:** It is the same search as `fit_line_scatter` with your target in place of the degrees of freedom.
+
+### `fit_line_scatter_ml`
+
+**In plain words:** Fits a line and the extra scatter together by maximum likelihood.
+
+**Call:** `r = ricemath.uncertain.fit_line_scatter_ml(x, y, sx, sy, rho)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+
+**Result:** A struct with `params`, `cov`, `intrinsic_sd`, `intrinsic_variance`, `intrinsic_variance_sd` and `ln_likelihood`.
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_line_scatter_ml(x, y, sx, sy, rho);
+fprintf('%.6g %.6g\n', r.params(1), r.params(2));
+fprintf('%.6g\n', r.ln_likelihood);
+```
+
+```text
+0.0668277 1.98439
+1.83927
+```
+
+**Method:** It maximises the log-likelihood of the line and the scatter variance. `intrinsic_variance_sd` is NaN when the variance is at the limit 0.
+
+### `fit_line_bayes`
+
+**In plain words:** Fits a line with a Gibbs sampler. It accepts upper limits. It gives the chain of the samples.
+
+**Call:** `r = ricemath.uncertain.fit_line_bayes(x, y, sx, sy, rho, upper, options)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | real `double` column | as the data | The x values. | Length n, at least 3, finite. |
+| `y` | real `double` column | as the data | The y values. | Length n, same as `x`. |
+| `sx` | real `double` column | as `x` | The error of each x value. | Length n, 0 or more. |
+| `sy` | real `double` column | as `y` | The error of each y value. | Length n, 0 or more. |
+| `rho` | real `double` column or `[]` | none | The correlation of the x and y errors of each point. | Length n, each in (-1, 1). `[]` means 0. |
+| `upper` | real `double` column | none | 1 for a point that is an upper limit, else 0. | Length n. |
+| `options` | real `double` row of 5 | none | `[components, 0, sweeps, thin, seed]`. | Whole numbers; sweeps at least 1. |
+
+**Result:** A struct with `params`, `cov`, `scatter_mean`, `scatter_sd`, `samples` and `chain` (3 rows, one column for each sweep).
+
+**Errors:** `ricemath:uncertain:dimension_mismatch` for vectors of different length, `ricemath:uncertain:too_few_points` for fewer than 3 points, `ricemath:uncertain:non_finite` for a value that is not finite, `ricemath:uncertain:invalid_uncertainty` for a negative error. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`. With two outputs, the status is in the second output and nothing is thrown.
+
+**Example:**
+
+```matlab
+x = [1; 2; 3; 4; 5];
+y = [2.1; 3.9; 6.2; 7.8; 10.1];
+sx = 0.1 * ones(5, 1);
+sy = 0.1 * ones(5, 1);
+rho = zeros(5, 1);
+r = ricemath.uncertain.fit_line_bayes(x, y, sx, sy, rho, zeros(5, 1), [1, 0, 50, 1, 7]);
+fprintf('%d %d\n', size(r.chain, 1), size(r.chain, 2));
+```
+
+```text
+3 50
+```
+
+**Method:** It draws the line and the scatter by Gibbs steps. The same seed gives the same chain.
+
+### `weighted_mean`
+
+**In plain words:** Gives the weighted mean of values that have an error each, with the checks of the fit.
+
+**Call:** `r = ricemath.uncertain.weighted_mean(values, u)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | real `double` column | as the data | The values. | At least 1, finite. |
+| `u` | real `double` column | as the data | The error of each value. | Same length, above 0. |
+
+**Result:** A struct with `mean`, `u_internal`, `u_external`, `chi2`, `dof` and `birge_ratio`.
+
+**Errors:** `ricemath:uncertain:combine_empty` for no values, `ricemath:uncertain:combine_invalid_uncertainty` for an error that is not above 0, `ricemath:uncertain:dimension_mismatch` for different lengths. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+r = ricemath.uncertain.weighted_mean([10; 10.2; 9.9], [0.1; 0.2; 0.1]);
+fprintf('%.6g %.6g %.6g\n', r.mean, r.u_internal, r.u_external);
+fprintf('%.6g %d\n', r.chi2, r.dof);
+```
+
+```text
+9.97778 0.0666667 0.0647884
+1.88889 2
+```
+
+**Method:** The weight of each value is 1 / u^2. `u_external` is `u_internal` times the Birge ratio. It is not made larger when the values agree better than their errors say.
+
+### `weighted_mean_scaled`
+
+**In plain words:** Gives the weighted mean and makes the error larger when the values do not agree.
+
+**Call:** `r = ricemath.uncertain.weighted_mean_scaled(values, u)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | real `double` column | as the data | The values. | At least 1, finite. |
+| `u` | real `double` column | as the data | The error of each value. | Same length, above 0. |
+
+**Result:** A struct with `mean`, `u_internal`, `u_external`, `chi2`, `dof` and `birge_ratio`.
+
+**Errors:** `ricemath:uncertain:combine_empty` for no values, `ricemath:uncertain:combine_invalid_uncertainty` for an error that is not above 0, `ricemath:uncertain:dimension_mismatch` for different lengths. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+r = ricemath.uncertain.weighted_mean_scaled([10; 10.2; 9.9], [0.1; 0.2; 0.1]);
+fprintf('%.6g %.6g\n', r.mean, r.u_external);
+```
+
+```text
+9.97778 0.0666667
+```
+
+**Method:** The error is `u_internal` times the larger of 1 and the Birge ratio.
+
+### `weighted_mean_correlated`
+
+**In plain words:** Gives the weighted mean of values whose errors are correlated. You give the covariance matrix.
+
+**Call:** `r = ricemath.uncertain.weighted_mean_correlated(values, cov)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | real `double` column | as the data | The values. | At least 1, finite. |
+| `cov` | real `double` matrix | as the data squared | The covariance matrix of the values. | n by n, symmetric, positive definite. |
+
+**Result:** A struct with `mean`, `u_internal`, `u_external`, `chi2`, `dof` and `birge_ratio`.
+
+**Errors:** `ricemath:uncertain:combine_empty` for no values, `ricemath:uncertain:combine_invalid_uncertainty` for an error that is not above 0, `ricemath:uncertain:dimension_mismatch` for different lengths. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+r = ricemath.uncertain.weighted_mean_correlated([10; 10.2], [0.01, 0.005; 0.005, 0.04]);
+fprintf('%.6g %.6g\n', r.mean, r.u_internal);
+```
+
+```text
+10.025 0.0968246
+```
+
+**Method:** The weights come from the inverse covariance matrix, as in the generalised least squares mean.
+
+### `weights_of_mean`
+
+**In plain words:** Gives the weight of each value in the weighted mean. The weights add up to 1.
+
+**Call:** `w = ricemath.uncertain.weights_of_mean(u)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `u` | real `double` column | as the data | The error of each value. | At least 1, above 0. |
+
+**Result:** A real `double` column of weights.
+
+**Errors:** `ricemath:uncertain:combine_empty` for no values, `ricemath:uncertain:combine_invalid_uncertainty` for an error that is not above 0, `ricemath:uncertain:dimension_mismatch` for different lengths. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+w = ricemath.uncertain.weights_of_mean([0.1; 0.2; 0.1]);
+fprintf('%.6g %.6g %.6g\n', w(1), w(2), w(3));
+```
+
+```text
+0.444444 0.111111 0.444444
+```
+
+**Method:** Each weight is (1 / u^2) divided by the sum of these numbers.
+
+### `weighted_mean_of`
+
+**In plain words:** Gives the weighted mean of uncertain values (handles). The result keeps the correlation to the inputs.
+
+**Call:** `r = ricemath.uncertain.weighted_mean_of(values)`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | handle array (`double`) | same as the handles | The uncertain values. | At least 1; each element a live handle ID. |
+
+**Result:** A struct like that of `weighted_mean`, and the field `value`: a new handle that you must free.
+
+**Errors:** `ricemath:uncertain:combine_empty` for no values, `ricemath:uncertain:combine_invalid_uncertainty` for an error that is not above 0, `ricemath:uncertain:dimension_mismatch` for different lengths. A wrong argument count or type gives `ricemath:uncertain:invalid_argument`.
+
+**Example:**
+
+```matlab
+a = ricemath.uncertain.new(1, 0.1);
+b = ricemath.uncertain.new(3, 0.1);
+r = ricemath.uncertain.weighted_mean_of([a, b]);
+fprintf('%.6g %.6g\n', ricemath.uncertain.nominal(r.value), ricemath.uncertain.std_dev(r.value));
+ricemath.uncertain.free([a, b, r.value]);
+```
+
+```text
+2 0.0707107
+```
+
+**Method:** It reads the value and the covariance of the handles and forms the weighted mean. The result handle keeps the correlation to the inputs.
+
+## Not offered yet: text forms
+
+The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the gateway. A later task does that.
+
+The C function `rm_uncertain_fit_parameters` has no MATLAB function of that name. Use `correlated_values` with the `params` and `cov` of a fit result: it gives the same correlated handles. The C `fit_work_len_*`, `combine_work_len` and `line_bayes_work_len` functions give the size of the work memory. The fit functions of MATLAB own that memory, so these functions are not needed.
 
 ## Errors
 
