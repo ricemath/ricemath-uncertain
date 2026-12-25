@@ -10,6 +10,30 @@ DEST = ROOT / "matlab/generated"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
 
+# Data-array functions: name -> MATLAB argument names.
+# mex_stats.h implements them by hand.
+STATS = {
+    "fit_line_weighted": ["x", "y", "sy", "scale"],
+    "fit_line_york": ["x", "y", "sx", "sy", "rho", "scale"],
+    "fit_polynomial": ["x", "y", "sy", "degree", "scale"],
+    "fit_linear_model": ["design", "y", "sy", "scale"],
+    "fit_gls": ["design", "y", "cov_y", "scale"],
+    "line_predict": ["params", "cov", "x"],
+    "fit_line_bces": ["x", "y", "sx", "sy", "rho", "line"],
+    "line_chi2": ["x", "y", "sx", "sy", "rho", "params", "intrinsic_sd"],
+    "line_ln_likelihood": ["x", "y", "sx", "sy", "rho", "params", "intrinsic_sd"],
+    "fit_line_scatter": ["x", "y", "sx", "sy", "rho"],
+    "line_scatter_at_chi2": ["x", "y", "sx", "sy", "rho", "target_chi2"],
+    "fit_line_scatter_ml": ["x", "y", "sx", "sy", "rho"],
+    "fit_line_bayes": ["x", "y", "sx", "sy", "rho", "upper_limit", "options"],
+    "weighted_mean": ["values", "u"],
+    "weighted_mean_scaled": ["values", "u"],
+    "weighted_mean_correlated": ["values", "cov"],
+    "weights_of_mean": ["u"],
+    "weighted_mean_of": ["values"],
+}
+
+
 def adapter(name: str, params: list[str]) -> str:
     """Emit a typed C adapter; opaque handles never cross the MEX boundary."""
     output = params[-1]
@@ -46,11 +70,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     files = {"miss_hit.cfg": "enable: false\n"}
     names, skipped, adapters, rows = [], [], [], []
     for name, signature in declarations:
-        vector_args = {
-            "correlated_values": ["nominals", "cov"],
-            "covariance_matrix": ["values"],
-            "monte_carlo": ["inputs", "f", "samples", "seed"],
-        }.get(name)
+        vector_args = (
+            {
+                "correlated_values": ["nominals", "cov"],
+                "covariance_matrix": ["values"],
+                "monte_carlo": ["inputs", "f", "samples", "seed"],
+            }
+            | STATS
+        ).get(name)
         if not vector_args and any(
             token in signature for token in ("size_t", "mc_fn", "const double *")
         ):
@@ -65,25 +92,39 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"%   {arg}: "
             + ("opaque handle ID (unitless).\n" if "rm_uncertain" in param
                else "real array (caller units; angles in radians).\n")
-            for arg, param in zip(args, inputs[:len(args)], strict=True)
+            for arg, param in zip(args, inputs[:len(args)], strict=False)
         )
         output_help = ("text" if name in {"version", "status_name"}
                        else "double array; value operations return owned handle IDs")
-        if vector_args:
-            help_inputs = "% Slice inputs: full real vectors; covariance is flattened row-major.\n"
+        if name in STATS:
+            help_inputs = ("%   Data vectors are real columns of one length n; "
+                           "rho (and upper) may be []; "
+                           "matrices are MATLAB matrices.\n"
+                           "%   scale: 0 or 1. Names follow the C header.\n")
+            output_help = ("a struct (fit and mean results: params, cov, chi2, dof, ...), "
+                           "a number, or a column of weights; "
+                           "values are never handles except "
+                           "the field value of weighted_mean_of, which is owned")
+        elif vector_args:
+            help_inputs = ("% Slice inputs: full real vectors; "
+                           "covariance is flattened row-major.\n")
             output_help = ("column [mean; std_dev; low; high; samples]; "
                            "f receives a column vector; seed accepts uint64"
                            if name == "monte_carlo" else
-                           "column vector; covariance entries are row-major, handles are owned")
+                           "column vector; covariance entries are row-major, "
+                           "handles are owned")
         files[f"+ricemath/+uncertain/{name}.m"] = (
             f"function varargout = {name}({', '.join(args)})\n"
             f"% {name.upper()} Call the C library {name} operation.\n"
             f"% Usage: [result, err] = ricemath.uncertain.{name}({', '.join(args)}).\n"
-            "% With one output a C status throws; with two, err holds the status, no throw.\n"
+            "% With one output a C status throws; "
+            "with two, err holds the status, no throw.\n"
             f"{help_inputs}% Output: {output_help}.\n"
-            "% Free owned IDs with ricemath.uncertain.free; clones retain correlations.\n"
+            "% Free owned IDs with ricemath.uncertain.free; "
+            "clones retain correlations.\n"
             "% Errors: ricemath:uncertain:<C status name>, or invalid_argument.\n"
-            f"{COPYRIGHT}    [varargout{{1:max(nargout, 1)}}] = ricemath_uncertain_call('{name}'"
+            f"{COPYRIGHT}    [varargout{{1:max(nargout, 1)}}] = "
+            f"ricemath_uncertain_call('{name}'"
             f"{''.join(', ' + arg for arg in args)});\nend\n"
         )
         if not special and not vector_args:
@@ -112,7 +153,9 @@ def main() -> int:
         if selected:
             print("\n".join(selected))
         return 0
-    existing = {str(path.relative_to(DEST)) for path in DEST.rglob("*") if path.is_file()}
+    existing = {
+        str(path.relative_to(DEST)) for path in DEST.rglob("*") if path.is_file()
+    }
     failed = False
     for name in sorted(existing | files.keys()):
         path = DEST / name
@@ -121,7 +164,7 @@ def main() -> int:
         if options.check and (before != after or name not in files):
             print("".join(difflib.unified_diff(
                 before.splitlines(keepends=True), after.splitlines(keepends=True),
-                                             fromfile=name, tofile=name + " (generated)")))
+                fromfile=name, tofile=name + " (generated)")))
             print(f"Generated file mismatch: {name}")
             failed = True
         elif not options.check:
