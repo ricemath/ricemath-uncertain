@@ -10,7 +10,8 @@ DEST = ROOT / "matlab/generated"
 COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 
 
-# Data-array functions: name -> MATLAB argument names. mex_stats.h implements them by hand.
+# Data-array functions: name -> MATLAB argument names.
+# mex_stats.h implements them by hand.
 STATS = {
     "fit_line_weighted": ["x", "y", "sy", "scale"],
     "fit_line_york": ["x", "y", "sx", "sy", "rho", "scale"],
@@ -99,23 +100,29 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                            "matrices are MATLAB matrices.\n"
                            "%   scale: 0 or 1. Names follow the C header.\n")
             output_help = ("a struct (fit and mean results: params, cov, chi2, dof, ...), "
-                           "a number, or a column of weights; values are never handles except "
+                           "a number, or a column of weights; "
+                           "values are never handles except "
                            "the field value of weighted_mean_of, which is owned")
         elif vector_args:
-            help_inputs = "% Slice inputs: full real vectors; covariance is flattened row-major.\n"
+            help_inputs = ("% Slice inputs: full real vectors; "
+                           "covariance is flattened row-major.\n")
             output_help = ("column [mean; std_dev; low; high; samples]; "
                            "f receives a column vector; seed accepts uint64"
                            if name == "monte_carlo" else
-                           "column vector; covariance entries are row-major, handles are owned")
+                           "column vector; covariance entries are row-major, "
+                           "handles are owned")
         files[f"+ricemath/+uncertain/{name}.m"] = (
             f"function varargout = {name}({', '.join(args)})\n"
             f"% {name.upper()} Call the C library {name} operation.\n"
             f"% Usage: [result, err] = ricemath.uncertain.{name}({', '.join(args)}).\n"
-            "% With one output a C status throws; with two, err holds the status, no throw.\n"
+            "% With one output a C status throws; "
+            "with two, err holds the status, no throw.\n"
             f"{help_inputs}% Output: {output_help}.\n"
-            "% Free owned IDs with ricemath.uncertain.free; clones retain correlations.\n"
+            "% Free owned IDs with ricemath.uncertain.free; "
+            "clones retain correlations.\n"
             "% Errors: ricemath:uncertain:<C status name>, or invalid_argument.\n"
-            f"{COPYRIGHT}    [varargout{{1:max(nargout, 1)}}] = ricemath_uncertain_call('{name}'"
+            f"{COPYRIGHT}    [varargout{{1:max(nargout, 1)}}] = "
+            f"ricemath_uncertain_call('{name}'"
             f"{''.join(', ' + arg for arg in args)});\nend\n"
         )
         if not special and not vector_args:
@@ -144,7 +151,9 @@ def main() -> int:
         if selected:
             print("\n".join(selected))
         return 0
-    existing = {str(path.relative_to(DEST)) for path in DEST.rglob("*") if path.is_file()}
+    existing = {
+        str(path.relative_to(DEST)) for path in DEST.rglob("*") if path.is_file()
+    }
     failed = False
     for name in sorted(existing | files.keys()):
         path = DEST / name
@@ -153,7 +162,7 @@ def main() -> int:
         if options.check and (before != after or name not in files):
             print("".join(difflib.unified_diff(
                 before.splitlines(keepends=True), after.splitlines(keepends=True),
-                                             fromfile=name, tofile=name + " (generated)")))
+                fromfile=name, tofile=name + " (generated)")))
             print(f"Generated file mismatch: {name}")
             failed = True
         elif not options.check:
