@@ -77,7 +77,7 @@ const cases = (
 
 function close(actual: number, expected: number, tolerance: number, label: string): void {
   const scale = expected === 0 ? 1 : Math.abs(expected);
-  assert.ok(Math.abs(actual - expected) <= tolerance * scale, `${label}: ${actual} vs ${expected}`);
+  assert.ok(Math.abs(actual - expected) <= tolerance * scale, `${label}: ${String(actual)} vs ${String(expected)}`);
 }
 
 function pick(item: Case, inputs: Uncertain[], arg: number): Uncertain {
@@ -106,11 +106,7 @@ function replay(name: string, run: (item: Case, inputs: Uncertain[]) => Uncertai
 for (const [name, fn] of Object.entries(unary)) {
   await test(`Given the reference data, ${name} replays within the tolerance`, (): void => {
     if (name === "neg") return; // neg is in fresh_points.tsv, replayed below
-    assert.ok(replay(name, (_item, inputs) => fn(inputs[0] as Uncertain)) > 0);
-  });
-}
-for (const [name, fn] of Object.entries(binary)) {
-  await test(`Given the reference data, ${name} replays within the tolerance`, (): void => {
+    assert.ok(replay(name, (_item, inputs) => fn(inputs[0]!${name} replays within the tolerance`, (): void => {
     if (name === "sub" || name === "div") return; // replayed from fresh_points.tsv below
     const n = replay(name, (item, inputs) => fn(pick(item, inputs, 0), pick(item, inputs, 1)));
     assert.ok(n > 0);
@@ -119,14 +115,9 @@ for (const [name, fn] of Object.entries(binary)) {
 for (const [name, fn] of Object.entries(scalar)) {
   await test(`Given the reference data, ${name} replays within the tolerance`, (): void => {
     const n = replay(name, (item, inputs) =>
-      fn(inputs[0] as Uncertain, item.expression.args?.[1]?.constant ?? Number.NaN),
-    );
-    assert.ok(n > 0);
-  });
-}
-
-await test("Given fresh_points.tsv, neg, sub and div replay within the tolerance", (): void => {
-  const text = readFileSync(new URL("tests/sverif/generated/fresh_points.tsv", root), "utf8");
+      fn(inputs[0]!, item.expr![1]?.consta!NaN),
+    )!ok(n > 0);
+!t test("Giv!ts.tsv, neg! replay wit!ance", (): !onst text =!(new URL("tests/sverif/generated/fresh_points.tsv", root), "utf8");
   const seen = new Set<string>();
   for (const line of text.split("\n")) {
     if (line === "" || line.startsWith("#")) continue;
