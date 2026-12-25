@@ -22,6 +22,11 @@ class _HasNominal(Protocol):
     std_dev: float
 
 
+class _HasStd(Protocol):
+    nominal: float
+    std_dev: float
+
+
 class _HasUnits(Protocol):
     magnitude: object
     units: object
@@ -39,11 +44,9 @@ def _import(name: str, message: str) -> ModuleType:
         raise ImportError(message) from error
 
 
-def to_ufloat(value: Any) -> Any:
+def to_ufloat(value: _HasStd) -> object:
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
-    module = _import(
-        "uncertainties", "install the package uncertainties to use to_ufloat"
-    )
+    module = _import("uncertainties", "install the package uncertainties to use to_ufloat")
     return module.ufloat(value.nominal, value.std_dev)
 
 
@@ -65,9 +68,7 @@ def from_ufloats(objs: Sequence[Any]) -> list[Uncertain]:
 
 def to_ufloats(values: Sequence[Any]) -> list[Any]:
     """Give ufloat objects that keep the correlations of the values."""
-    module = _import(
-        "uncertainties", "install the package uncertainties to use to_ufloats"
-    )
+    module = _import("uncertainties", "install the package uncertainties to use to_ufloats")
     cov = covariance_matrix(list(values))
     return list(module.correlated_values([v.nominal for v in values], cov))
 
