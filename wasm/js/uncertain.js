@@ -33,6 +33,21 @@
  *     scale: number, out: number) => number,
  *   rm_wasm_fit_gls: (design: number, p: number, y: number, covY: number, n: number,
  *     scale: number, out: number) => number,
+ *   rm_wasm_fit_line_bces: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     line: number, out: number) => number,
+ *   rm_wasm_line_chi2: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     a: number, b: number, eps: number, out: number) => number,
+ *   rm_wasm_line_ln_likelihood: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     a: number, b: number, eps: number, out: number) => number,
+ *   rm_wasm_fit_line_scatter: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     out: number) => number,
+ *   rm_wasm_line_scatter_at_chi2: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     target: number, out: number) => number,
+ *   rm_wasm_fit_line_scatter_ml: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
+ *     out: number) => number,
+ *   rm_wasm_fit_line_bayes: (x: number, y: number, sx: number, sy: number, rho: number, upper: number,
+ *     n: number, components: number, burnIn: number, samples: number, thin: number, seed: bigint,
+ *     chain: number, out: number) => number,
  *   rm_wasm_line_predict: (params: number, cov: number, x: number, out: number) => number,
  *   rm_wasm_libm_exp: (x: number) => number,
  *   rm_wasm_libm_ln: (x: number) => number,
@@ -193,6 +208,24 @@ function fitCall(state, _name, arrays, run, p) {
     };
   }));
 }
+/** Run an exported line-fit function with `outLength` result doubles; returns a copy of them.
+ * @param {WasmState} state @param {(ArrayLike<number> | null)[]} arrays
+ * @param {number} outLength @param {(pointers: number[], out: number) => number} run
+ * @returns {Float64Array}
+ */
+function rawCall(state, arrays, outLength, run) {
+  return withArrays(state, arrays, (pointers) => area(state, outLength * 8, (out) => {
+    const status = run(pointers, out);
+    if (status !== 0) throw new FitError(status);
+    return new Float64Array(state.memory.buffer, out, outLength).slice();
+  }));
+}
+/** The first six numbers of a line-fit result as parameters and covariance rows.
+ * @param {Float64Array} v @returns {{ params: number[], cov: number[][] }} */
+function lineParams(v) {
+  return { params: [v[0], v[1]], cov: [[v[2], v[3]], [v[4], v[5]]] };
+}
+const bcesLines = { y_on_x: 0, x_on_y: 1, bisector: 2, orthogonal: 3 };
 /** Fail with dimension_mismatch unless every array has the length n.
  * @param {number} n @param {(ArrayLike<number> | undefined)[]} arrays @returns {void} */
 function sameLength(n, ...arrays) {
@@ -365,6 +398,98 @@ export async function load(source) {
       return fitCall(state, 'fit_gls', [flat(design), y, flat(covY)], ([pd, py, pc], out) => {
         return state.rm_wasm_fit_gls(pd, p, py, pc, y.length, scale, out);
       }, p);
+    },
+    /** BCES line fit with errors in both variables; `line` is y_on_x (default), x_on_y, bisector or orthogonal.
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {{ rho?: number[], line?: 'y_on_x' | 'x_on_y' | 'bisector' | 'orthogonal' }} [options]
+     * @returns {import('./uncertain.d.ts').BcesResult} */
+    fitLineBces(x, y, sx, sy, options = {}) {
+      const n = x.length, line = bcesLines[options.line ?? 'y_on_x'];
+      if (line === undefined) throw new FitError(4);
+      sameLength(n, y, sx, sy, options.rho);
+      const v = rawCall(state, [x, y, sx, sy, options.rho ?? null], 9, ([px, py, pa, ps, pr], out) => {
+        return state.rm_wasm_fit_line_bces(px, py, pa, ps, pr, n, line, out);
+      });
+      return { ...lineParams(v), meanX: v[6], meanY: v[7], intrinsicVariance: v[8] };
+    },
+    /** Chi squared of the line a + b x with intrinsic scatter eps.
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {number[]} params @param {number} eps @param {{ rho?: number[] }} [options]
+     * @returns {number} */
+    lineChi2(x, y, sx, sy, params, eps, options = {}) {
+      const n = x.length;
+      sameLength(n, y, sx, sy, options.rho);
+      if (params.length !== 2) throw new FitError(2);
+      return /** @type {number} */ (rawCall(state, [x, y, sx, sy, options.rho ?? null], 1, ([px, py, pa, ps, pr], out) => {
+        return state.rm_wasm_line_chi2(px, py, pa, ps, pr, n, params[0], params[1], eps, out);
+      })[0]);
+    },
+    /** Natural logarithm of the likelihood of the line a + b x with intrinsic scatter eps.
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {number[]} params @param {number} eps @param {{ rho?: number[] }} [options]
+     * @returns {number} */
+    lineLnLikelihood(x, y, sx, sy, params, eps, options = {}) {
+      const n = x.length;
+      sameLength(n, y, sx, sy, options.rho);
+      if (params.length !== 2) throw new FitError(2);
+      return /** @type {number} */ (rawCall(state, [x, y, sx, sy, options.rho ?? null], 1, ([px, py, pa, ps, pr], out) => {
+        return state.rm_wasm_line_ln_likelihood(px, py, pa, ps, pr, n, params[0], params[1], eps, out);
+      })[0]);
+    },
+    /** Intrinsic scatter in y for a reduced chi squared of 1 (the target is n - 2 unless given).
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {{ rho?: number[], targetChi2?: number }} [options]
+     * @returns {import('./uncertain.d.ts').ScatterResult} */
+    fitLineScatter(x, y, sx, sy, options = {}) {
+      const n = x.length;
+      sameLength(n, y, sx, sy, options.rho);
+      const target = options.targetChi2;
+      const v = rawCall(state, [x, y, sx, sy, options.rho ?? null], 9, ([px, py, pa, ps, pr], out) => {
+        return target === undefined
+          ? state.rm_wasm_fit_line_scatter(px, py, pa, ps, pr, n, out)
+          : state.rm_wasm_line_scatter_at_chi2(px, py, pa, ps, pr, n, target, out);
+      });
+      return { ...lineParams(v), intrinsicSd: v[6], chi2: v[7], dof: v[8] };
+    },
+    /** Maximum-likelihood line with intrinsic scatter; needs 4 or more points.
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {{ rho?: number[] }} [options]
+     * @returns {import('./uncertain.d.ts').ScatterMlResult} */
+    fitLineScatterMl(x, y, sx, sy, options = {}) {
+      const n = x.length;
+      sameLength(n, y, sx, sy, options.rho);
+      const v = rawCall(state, [x, y, sx, sy, options.rho ?? null], 10, ([px, py, pa, ps, pr], out) => {
+        return state.rm_wasm_fit_line_scatter_ml(px, py, pa, ps, pr, n, out);
+      });
+      return {
+        ...lineParams(v), intrinsicSd: v[6], intrinsicVariance: v[7],
+        intrinsicVarianceSd: Number.isNaN(v[8]) ? null : v[8], lnLikelihood: v[9],
+      };
+    },
+    /** Bayesian line fit with errors in x and y and upper limits in y (Gibbs sampler).
+     * @param {number[]} x @param {number[]} y @param {number[]} sx @param {number[]} sy
+     * @param {import('./uncertain.d.ts').BayesOptions} [options]
+     * @returns {import('./uncertain.d.ts').BayesResult} */
+    fitLineBayes(x, y, sx, sy, options = {}) {
+      const n = x.length, samples = options.samples ?? 20000;
+      sameLength(n, y, sx, sy, options.rho);
+      sameLength(n, options.upperLimit?.map(Number));
+      const upper = options.upperLimit ? options.upperLimit.map(Number) : null;
+      return withArrays(state, [x, y, sx, sy, options.rho ?? null, upper], ([px, py, pa, ps, pr, pu]) => {
+        const chainLength = options.chain ? samples * 3 : 0;
+        return area(state, Math.max(chainLength, 1) * 8, (chain) => area(state, 72, (out) => {
+          const status = state.rm_wasm_fit_line_bayes(px, py, pa, ps, pr, pu, n, options.components ?? 3,
+            options.burnIn ?? 5000, samples, options.thin ?? 1, BigInt(options.seed ?? 0),
+            options.chain ? chain : 0, out);
+          if (status !== 0) throw new FitError(status);
+          const v = new Float64Array(state.memory.buffer, out, 9).slice();
+          const rows = options.chain ? new Float64Array(state.memory.buffer, chain, chainLength).slice() : null;
+          return {
+            ...lineParams(v), scatterMean: v[6], scatterSd: v[7], samples: v[8],
+            chain: rows === null ? null : Array.from({ length: samples }, (_, i) => Array.from(rows.subarray(3 * i, 3 * i + 3))),
+          };
+        }));
+      });
     },
     /** Value and standard deviation of a + b x for a fitted line.
      * @param {number[]} params @param {number[][]} cov @param {number} x

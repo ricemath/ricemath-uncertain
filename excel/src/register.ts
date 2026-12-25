@@ -18,6 +18,14 @@ import {
   erfc,
   gamma,
 } from "./functions.ts";
+import {
+  fitLineBayes,
+  fitLineBces,
+  fitLineScatter,
+  fitLineScatterMl,
+  lineChi2,
+  lineLnLikelihood,
+} from "./linefits.ts";
 
 type ErrorCode = "invalidNumber" | "notAvailable" | "invalidValue";
 
@@ -50,6 +58,12 @@ export const customFunctions = {
   FIT_GLS: fitGls,
   LINE_PREDICT: linePredict,
   FIT_PARAMETERS: fitParameters,
+  FIT_LINE_BCES: fitLineBces,
+  LINE_CHI2: lineChi2,
+  LINE_LN_LIKELIHOOD: lineLnLikelihood,
+  FIT_LINE_SCATTER: fitLineScatter,
+  FIT_LINE_SCATTER_ML: fitLineScatterMl,
+  FIT_LINE_BAYES: fitLineBayes,
 } as const;
 
 declare const CustomFunctions: {

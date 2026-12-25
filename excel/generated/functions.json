@@ -381,6 +381,306 @@
         "type": "any",
         "dimensionality": "scalar"
       }
+    },
+    {
+      "id": "FIT_LINE_BCES",
+      "name": "FIT_LINE_BCES",
+      "description": "Fits a straight line with errors in x and y by a BCES estimator, when the points scatter more than the errors allow.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers, at least 3.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, zero or more, in the unit of y.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them). Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "line",
+          "description": "Optional. The estimator: y_on_x (default), x_on_y, bisector or orthogonal.",
+          "type": "string",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "LINE_CHI2",
+      "name": "LINE_CHI2",
+      "description": "Gives the chi squared of a straight line when the points scatter around it by an intrinsic standard deviation.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers, at least 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them). Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "params",
+          "description": "The two line parameters, intercept then slope.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The intrinsic scatter in y, zero or more, in the unit of y.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "LINE_LN_LIKELIHOOD",
+      "name": "LINE_LN_LIKELIHOOD",
+      "description": "Gives the natural logarithm of the likelihood of a straight line when the points scatter around it by an intrinsic standard deviation.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers, at least 2.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them). Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "params",
+          "description": "The two line parameters, intercept then slope.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "eps",
+          "description": "The intrinsic scatter in y, zero or more, in the unit of y.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "scalar"
+      }
+    },
+    {
+      "id": "FIT_LINE_SCATTER",
+      "name": "FIT_LINE_SCATTER",
+      "description": "Fits a straight line and finds the intrinsic scatter in y for which chi squared per degree of freedom is 1.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers, at least 3.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them). Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "targetChi2",
+          "description": "Optional. The chi squared to reach, above 0. The default is the number of points minus 2.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_LINE_SCATTER_ML",
+      "name": "FIT_LINE_SCATTER_ML",
+      "description": "Fits a straight line and the intrinsic scatter in y together by maximum likelihood.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers, at least 4.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, above 0, in the unit of y.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them). Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
+    },
+    {
+      "id": "FIT_LINE_BAYES",
+      "name": "FIT_LINE_BAYES",
+      "description": "Fits a straight line by sampling the posterior, with errors in x and y, intrinsic scatter and upper limits in y.",
+      "parameters": [
+        {
+          "name": "x",
+          "description": "X values of the points, finite numbers, at least 5 of them without an upper limit.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "y",
+          "description": "Y values, finite numbers, same count as x. For an upper limit this is the limit.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sx",
+          "description": "Standard uncertainty of each x, zero or more, in the unit of x.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "sy",
+          "description": "Standard uncertainty of each y, zero or more, in the unit of y. Above 0 for an upper limit.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "rho",
+          "description": "Correlation of the x and y errors of each point, between -1 and 1 (not including them). Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "upperLimit",
+          "description": "One value per point: 1 or TRUE marks y as an upper limit. Pass an empty range for none.",
+          "type": "any",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "samples",
+          "description": "Optional. The number of samples to keep, 2 or more. The default is 20000.",
+          "type": "number",
+          "dimensionality": "scalar"
+        },
+        {
+          "name": "seed",
+          "description": "Optional. A whole number that starts the generator. The default is 0.",
+          "type": "number",
+          "dimensionality": "scalar"
+        }
+      ],
+      "result": {
+        "type": "number",
+        "dimensionality": "matrix"
+      }
     }
   ]
 }

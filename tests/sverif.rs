@@ -1182,9 +1182,10 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     // C header. Only fitWorkLenNormal and fitWorkLenGls (work-length helpers) are not named, so 28 + 2 are missing.
     // The 10 calls of the text-format and weighted-mean C exports (format, formatF32, parse,
     // weightedMean, weightedMeanScaled, combineWorkLen, weightedMeanCorrelated, weightsOfMean,
-    // agreesWithin, weightedMeanOf) and the 8 calls for line fits with scatter and upper limits
-    // (fitLineBces to fitLineBayes) are C-only for now: 30 + 10 + 8 are missing.
-    assert_eq!(missing_w.len(), 48, "docs/wasm.md misses: {missing_w:?}");
+    // agreesWithin, weightedMeanOf) are C-only for now. Of the 8 calls for line fits with scatter and
+    // upper limits, docs/wasm.md names 6 (`lineScatterAtChi2` is the `targetChi2` option of
+    // `fitLineScatter`; `lineBayesWorkLen` is internal): 30 + 10 + 2 are missing.
+    assert_eq!(missing_w.len(), 42, "docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry

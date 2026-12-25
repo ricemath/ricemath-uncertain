@@ -106,6 +106,37 @@ a=1.0000 b=2.0000 dof=2
 at 4: 9.0000 +/- 0.1225
 ```
 
+## Line fits with intrinsic scatter and upper limits
+
+These functions fit y = a + b x when x and y both have errors and the points scatter more than the errors allow. The scatter is in y, in the unit of y. Subtract a pivot (for example the mean) from x first, so that a and b do not correlate strongly. Pass `nil` for `rho` in the plain call.
+
+- `FitLineScatter(x, y, sx, sy, rho)` returns `params` (a, b), the row-major `cov` and a `LineScatterFit` with `IntrinsicSD`, `Chi2` and `DoF`. The scatter makes chi-squared per degree of freedom equal to 1.
+- `LineScatterAtChi2(x, y, sx, sy, rho, target)` does the same for any target chi-squared above 0.
+- `FitLineScatterMl(x, y, sx, sy, rho)` finds the maximum-likelihood line. It needs 4 or more points. `LineScatterMlFit.HasVarianceSD` is false when the scatter is 0.
+- `FitLineBces(x, y, sx, sy, rho, line)` is the BCES fit; `line` is `BcesYOnX`, `BcesXOnY`, `BcesBisector` or `BcesOrthogonal`. `sy` may be 0 here.
+- `LineChi2` and `LineLnLikelihood` give chi-squared and the log-likelihood of a line `[a, b]` at a given scatter.
+- `FitLineBayes(&LineBayesData{...}, options)` samples the posterior of the line with upper limits in y (`UpperLimit` flags; `y` is then the limit). Start from `DefaultLineBayesOptions()`; it returns the means, their covariance, the whole chain (alpha, beta, sigma squared per kept sweep) and the mean and spread of sigma. `LineBayesWorkLen(n, components)` gives the work length of the Rust function.
+
+Invalid input returns a `FitError`: slices of different length, too few points, a value that is not finite, a negative uncertainty, or `|rho|` of 1 or more. Rust's `work` and `chain` slices do not exist in Go; the function allocates them. The functions are Go ports of the Rust code and follow its steps.
+
+```go
+x := []float64{0, 1, 2, 3, 4}
+y := []float64{0, 1.5, 1.5, 3.5, 3}
+sx := []float64{0, 0, 0, 0, 0}
+sy := []float64{0.1, 0.1, 0.1, 0.1, 0.1}
+params, _, fit, err := uncertain.FitLineScatter(x, y, sx, sy, nil)
+if err != nil {
+	panic(err)
+}
+fmt.Printf("a=%.3f b=%.3f scatter=%.3f chi2=%.3f dof=%d\n", params[0], params[1], fit.IntrinsicSD, fit.Chi2, fit.DoF)
+```
+
+```text
+a=0.300 b=0.800 scatter=0.651 chi2=3.000 dof=3
+```
+
+The test `ExampleFitLineScatter` in `go/line_scatter_example_test.go` runs this code and checks the output.
+
 Rust's batch functions have no Go counterparts; Go callers can loop over scalar values.
 
 ## Errors

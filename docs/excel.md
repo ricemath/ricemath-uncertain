@@ -80,6 +80,12 @@ All functions use double precision. Each function has its own section below.
 | [`UNCERTAIN.FIT_GLS`](#fit_gls) | The same, when the errors of y are linked. |
 | [`UNCERTAIN.LINE_PREDICT`](#line_predict) | A y value on a fitted line, with its uncertainty. |
 | [`UNCERTAIN.FIT_PARAMETERS`](#fit_parameters) | Fit parameters as linked uncertain values. |
+| [`UNCERTAIN.FIT_LINE_BCES`](#fit_line_bces) | BCES line fit when x and y have errors and the points scatter. |
+| [`UNCERTAIN.LINE_CHI2`](#line_chi2) | Chi squared of a given line with intrinsic scatter. |
+| [`UNCERTAIN.LINE_LN_LIKELIHOOD`](#line_ln_likelihood) | Log-likelihood of a given line with intrinsic scatter. |
+| [`UNCERTAIN.FIT_LINE_SCATTER`](#fit_line_scatter) | Line and the scatter that gives reduced chi squared 1. |
+| [`UNCERTAIN.FIT_LINE_SCATTER_ML`](#fit_line_scatter_ml) | Line and scatter by maximum likelihood. |
+| [`UNCERTAIN.FIT_LINE_BAYES`](#fit_line_bayes) | Line from the posterior, with upper limits in y. |
 
 In each example, `x` and `y` are the correlated inputs of the [example run](#example-run): nominals 1 and 2, deviations 0.1 and 0.2, covariance 0.01.
 
@@ -401,6 +407,165 @@ In each example, `x` and `y` are the correlated inputs of the [example run](#exa
 
 - **Method:** A Cholesky factorisation of the covariance table, as in CORRELATED_VALUES. The example prints the sum of the standard deviations.
 
+### `FIT_LINE_BCES`
+
+**In plain words:** Fits a straight line when x and y have errors and the points may scatter more than the errors allow, with a BCES estimator.
+
+- **Call:** `=UNCERTAIN.FIT_LINE_BCES(x, y, sx, sy, rho, [line])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, 0 or more. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. Pass `{}` for none. |
+| ``line`` | text, optional | none | `y_on_x` (default), `x_on_y`, `bisector` or `orthogonal`. |
+
+- **Result:** Result table: row 1 holds intercept and slope; the next two rows hold the covariance table; the last row is described below. Cells that a row does not need hold NaN. The last row is the mean of x, the mean of y and the estimate of the scatter variance (unit of y squared; it can be negative). At least 3 points.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty or correlation, or too few points: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINE_BCES(x,y,sx,sy,{}) | [[0.206077981651,0.957568807339,NaN],[0.034599328654,-0.0100821975489,NaN],[-0.0100821975489,0.00734594189306,NaN],[2.5,2.6,0.161433486239]]
+```
+
+- **Method:** Moment estimators of Akritas and Bershady (1996); the variances are for many points.
+
+### `LINE_CHI2`
+
+**In plain words:** Gives the chi squared of a line you name, when the points scatter around it by `eps`.
+
+- **Call:** `=UNCERTAIN.LINE_CHI2(x, y, sx, sy, rho, params, eps)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. Pass `{}` for none. |
+| ``params`` | column of two numbers | intercept, slope | The line to test. |
+| ``eps`` | number | unit of y | The intrinsic scatter, 0 or more. |
+
+- **Result:** A number: chi squared, without a unit.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty or correlation, or too few points: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.LINE_CHI2(x,y,sx,sy,{},params,0.3) | 11.8
+```
+
+- **Method:** Sums the squared residual divided by the variance of the residual, which adds `eps` squared to the y variance.
+
+### `LINE_LN_LIKELIHOOD`
+
+**In plain words:** Gives the natural logarithm of the likelihood of a line you name, when the points scatter around it by `eps`.
+
+- **Call:** `=UNCERTAIN.LINE_LN_LIKELIHOOD(x, y, sx, sy, rho, params, eps)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. Pass `{}` for none. |
+| ``params`` | column of two numbers | intercept, slope | The line to test. |
+| ``eps`` | number | unit of y | The intrinsic scatter, 0 or more. |
+
+- **Result:** A number: the log-likelihood, without a unit.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty or correlation, or too few points: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.LINE_LN_LIKELIHOOD(x,y,sx,sy,{},params,0.3) | -4.50587592025
+```
+
+- **Method:** Minus one half of the sum of ln(2 pi V) plus residual squared over V.
+
+### `FIT_LINE_SCATTER`
+
+**In plain words:** Fits a straight line and finds the intrinsic scatter in y that gives a chi squared per degree of freedom of 1.
+
+- **Call:** `=UNCERTAIN.FIT_LINE_SCATTER(x, y, sx, sy, rho, [targetChi2])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. Pass `{}` for none. |
+| ``targetChi2`` | number, optional | none | The chi squared to reach, above 0. The default is the number of points minus 2. |
+
+- **Result:** Result table: row 1 holds intercept and slope; the next two rows hold the covariance table; the last row is described below. Cells that a row does not need hold NaN. The last row is the scatter (unit of y; 0 when the errors explain the data), chi squared and the degrees of freedom. At least 3 points.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty or correlation, or too few points: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINE_SCATTER(x,y,sx,sy,{}) | [[0.214285714286,0.954285714286,NaN],[0.14187755102,-0.038693877551,NaN],[-0.038693877551,0.0154775510204,NaN],[0.510741757503,4,4]]
+```
+
+- **Method:** Bisects the scatter variance with a York fit at each step (Tremaine et al. 2002).
+
+### `FIT_LINE_SCATTER_ML`
+
+**In plain words:** Fits a straight line and the intrinsic scatter in y together by maximum likelihood.
+
+- **Call:** `=UNCERTAIN.FIT_LINE_SCATTER_ML(x, y, sx, sy, rho)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, above 0. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. Pass `{}` for none. |
+
+- **Result:** Result table: row 1 holds intercept and slope; the next two rows hold the covariance table; the last row is described below. Cells that a row does not need hold NaN. The last row is the scatter, the scatter variance, the standard deviation of that variance (NaN when the scatter is 0) and the log-likelihood. At least 4 points.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty or correlation, or too few points: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINE_SCATTER_ML(x,y,sx,sy,{}) | [[0.214285714286,0.954285714286,NaN,NaN],[0.0945850340136,-0.0257959183673,NaN,NaN],[-0.0257959183673,0.0103183673469,NaN,NaN],[0.413002940149,0.170571428571,0.104252962894,-3.37874463924]]
+```
+
+- **Method:** Fisher scoring from the fit at reduced chi squared 1; the covariance is the inverse information matrix.
+
+### `FIT_LINE_BAYES`
+
+**In plain words:** Fits a straight line from the posterior, with errors in x and y, intrinsic scatter and upper limits in y.
+
+- **Call:** `=UNCERTAIN.FIT_LINE_BAYES(x, y, sx, sy, rho, upperLimit, [samples], [seed])`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| ``x`` | column of numbers | unit of x | The x values, finite. |
+| ``y`` | column of numbers | unit of y | The y values, finite, one per x. |
+| ``sx`` | column of numbers | unit of x | Uncertainty of each x, 0 or more. |
+| ``sy`` | column of numbers | unit of y | Uncertainty of each y, 0 or more. |
+| ``rho`` | column of numbers or empty | none | Correlation of the errors of each point, above -1 and below 1. Pass `{}` for none. |
+| ``upperLimit`` | column of numbers or empty | none | 1 or TRUE marks the y of a point as an upper limit. Pass `{}` for none. |
+| ``samples`` | whole number, optional | none | Samples to keep, 2 or more. The default is 20000. |
+| ``seed`` | whole number, optional | none | Starts the random generator. The default is 0. |
+
+- **Result:** Result table: row 1 holds intercept and slope; the next two rows hold the covariance table; the last row is described below. Cells that a row does not need hold NaN. Row 1 holds the mean intercept and slope. The last row is the mean and the standard deviation of the scatter and the number of samples. At least 5 points without an upper limit.
+- **Errors:** `#NUM!` when the input has the wrong size, a value that is not finite, a bad uncertainty or correlation, or too few points: correct the data. `#VALUE!` for an internal status.
+- **Example:**
+
+```text
+=UNCERTAIN.FIT_LINE_BAYES(x,y,sx,sy,{},{},400,7) | [[0.360044272436,0.913144081315,NaN],[1.35835128715,-0.430056851493,NaN],[-0.430056851493,0.203394511696,NaN],[1.3638003981,1.23280060289,400]]
+```
+
+- **Method:** A Gibbs sampler (Kelly 2007). Compare the results of more than one seed.
+
 ## Errors
 
 The add-in maps each `UncertainError` to a cell error. The hover message says `Input/value: <status name>`.
@@ -555,6 +720,12 @@ Formula | Value (nominal +/- standard deviation for uncertain results)
 =UNCERTAIN.FIT_GLS(design,y,covY) | [[1.09,1.94,NaN],[0.007,-0.003,NaN],[-0.003,0.002,NaN],[8.2,2,1]]
 =UNCERTAIN.LINE_PREDICT(params,cov,1.5) | [[4,0.05]]
 =UNCERTAIN.FIT_PARAMETERS(params,cov) | 0.128387362203
+=UNCERTAIN.FIT_LINE_BCES(x,y,sx,sy,{}) | [[0.206077981651,0.957568807339,NaN],[0.034599328654,-0.0100821975489,NaN],[-0.0100821975489,0.00734594189306,NaN],[2.5,2.6,0.161433486239]]
+=UNCERTAIN.LINE_CHI2(x,y,sx,sy,{},params,0.3) | 11.8
+=UNCERTAIN.LINE_LN_LIKELIHOOD(x,y,sx,sy,{},params,0.3) | -4.50587592025
+=UNCERTAIN.FIT_LINE_SCATTER(x,y,sx,sy,{}) | [[0.214285714286,0.954285714286,NaN],[0.14187755102,-0.038693877551,NaN],[-0.038693877551,0.0154775510204,NaN],[0.510741757503,4,4]]
+=UNCERTAIN.FIT_LINE_SCATTER_ML(x,y,sx,sy,{}) | [[0.214285714286,0.954285714286,NaN,NaN],[0.0945850340136,-0.0257959183673,NaN,NaN],[-0.0257959183673,0.0103183673469,NaN,NaN],[0.413002940149,0.170571428571,0.104252962894,-3.37874463924]]
+=UNCERTAIN.FIT_LINE_BAYES(x,y,sx,sy,{},{},400,7) | [[0.360044272436,0.913144081315,NaN],[1.35835128715,-0.430056851493,NaN],[-0.430056851493,0.203394511696,NaN],[1.3638003981,1.23280060289,400]]
 =UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy with a 0) | #NUM!: Input/value: invalid_uncertainty
 Internal status demonstration | #VALUE!: Input/value: unknown_error
 ```
@@ -584,6 +755,14 @@ import {
   fitPolynomial,
   linePredict,
 } from "../src/fits.ts";
+import {
+  fitLineBayes,
+  fitLineBces,
+  fitLineScatter,
+  fitLineScatterMl,
+  lineChi2,
+  lineLnLikelihood,
+} from "../src/linefits.ts";
 
 export function formatNumber(value: number): string {
   return String(Number(value.toPrecision(12)));
@@ -677,6 +856,28 @@ async function main(): Promise<void> {
         for (const value of values) value.free();
       }
     });
+    const sx0 = [[0], [0], [0], [0], [0], [0]];
+    const lx = [[0], [1], [2], [3], [4], [5]];
+    const ly = [[0.3], [1.4], [1.6], [3.5], [3.4], [5.4]];
+    const ls = [[0.1], [0.1], [0.1], [0.1], [0.1], [0.1]];
+    cell("=UNCERTAIN.FIT_LINE_BCES(x,y,sx,sy,{})", (): number[][] =>
+      fitLineBces(lx, ly, ls, ls, []),
+    );
+    cell("=UNCERTAIN.LINE_CHI2(x,y,sx,sy,{},params,0.3)", (): number =>
+      lineChi2(lx, ly, sx0, ls, [], [[0], [1]], 0.3),
+    );
+    cell("=UNCERTAIN.LINE_LN_LIKELIHOOD(x,y,sx,sy,{},params,0.3)", (): number =>
+      lineLnLikelihood(lx, ly, sx0, ls, [], [[0], [1]], 0.3),
+    );
+    cell("=UNCERTAIN.FIT_LINE_SCATTER(x,y,sx,sy,{})", (): number[][] =>
+      fitLineScatter(lx, ly, sx0, ls, []),
+    );
+    cell("=UNCERTAIN.FIT_LINE_SCATTER_ML(x,y,sx,sy,{})", (): number[][] =>
+      fitLineScatterMl(lx, ly, sx0, ls, []),
+    );
+    cell("=UNCERTAIN.FIT_LINE_BAYES(x,y,sx,sy,{},{},400,7)", (): number[][] =>
+      fitLineBayes(lx, ly, ls, ls, [], [], 400, 7),
+    );
     cell("=UNCERTAIN.FIT_LINE_WEIGHTED(x,y,sy with a 0)", (): number[][] =>
       fitLineWeighted(px, py, [[0], [0.1], [0.1], [0.1]]),
     );
