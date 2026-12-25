@@ -1180,11 +1180,11 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     // Finding of fix R3-1: docs/wasm.md names 15 methods and defers the other 28 to wasm/js/uncertain.d.ts.
     // The "Fits of data with uncertainties" section of docs/wasm.md names 7 of the 9 fit calls of the
     // C header. Only fitWorkLenNormal and fitWorkLenGls (work-length helpers) are not named, so 28 + 2 are missing.
+    // Of the 8 calls for line fits with scatter and upper limits, docs/wasm.md names 6 (`lineScatterAtChi2`
+    // is the `targetChi2` option of `fitLineScatter`; `lineBayesWorkLen` is internal), so 30 + 2 are missing.
     // The 10 calls of the text-format and weighted-mean C exports (format, formatF32, parse,
     // weightedMean, weightedMeanScaled, combineWorkLen, weightedMeanCorrelated, weightsOfMean,
-    // agreesWithin, weightedMeanOf) are C-only for now. Of the 8 calls for line fits with scatter and
-    // upper limits, docs/wasm.md names 6 (`lineScatterAtChi2` is the `targetChi2` option of
-    // `fitLineScatter`; `lineBayesWorkLen` is internal): 30 + 10 + 2 are missing.
+    // agreesWithin, weightedMeanOf) are C-only for now: 32 + 10 are missing.
     assert_eq!(missing_w.len(), 42, "docs/wasm.md misses: {missing_w:?}");
 }
 
