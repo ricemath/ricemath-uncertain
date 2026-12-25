@@ -28,7 +28,7 @@ fn num(case: &Value, key: &str) -> f64 {
 
 fn close(got: f64, want: f64, tol: f64, what: &str) {
     if want == 0.0 {
-        assert_eq!(got, 0.0, "{what}");
+        assert!(got.abs() <= tol, "{what}: {got} must be 0 within the tolerance");
     } else {
         assert!((got - want).abs() <= tol * want.abs(), "{what}: {got} vs {want}");
     }

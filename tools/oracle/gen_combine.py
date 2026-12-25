@@ -114,7 +114,7 @@ def main():
               "backend": "fractions; mpmath " + mpmath.__version__,
               "precision": "exact rational; 50 decimal digits", "date": date,
               "tolerance_rel": 1e-13,
-              "note": "tolerance_rel is relative to each value; a reference 0 must come out as 0"}
+              "note": "tolerance_rel is relative to each value; a reference 0 must come out within tolerance_rel of 0 in absolute terms (rounding of the mean leaves about 1e-28 in chi2)"}
     OUT.write_text(json.dumps({"header": header, "cases": cases}, indent=1) + "\n")
 
 
