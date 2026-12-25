@@ -25,6 +25,12 @@ Wheels are built for these platforms:
 
 A wheel has no runtime dependency.
 
+| Platform | Package | State |
+| --- | --- | --- |
+| Linux, macOS and Windows with CPython 3.11 or newer | wheels (abi3) | on PyPI |
+| Other systems that have Rust (for example FreeBSD, riscv64, ppc64le) | source package | not on PyPI yet |
+| Free-threaded Python 3.14t | free-threaded wheels | built and tested; not on PyPI yet |
+
 Read the [install guide](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-install.md), the [wheel notes](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-wheels.md) and the [notes for Python users](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/python-notes.md).
 
 Import the package with `import pyrmathuncertain`.

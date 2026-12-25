@@ -1,6 +1,7 @@
 """Load the C library and declare its complete ABI."""
 
 import ctypes as c
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -97,6 +98,12 @@ def _text_groups(
     ]
 
 
+def _module_file() -> str | None:
+    """Return the path of the compiled module file, found without importing it."""
+    spec = importlib.util.find_spec(f"{__package__}._native_pyo3")
+    return None if spec is None else spec.origin
+
+
 def load() -> c.CDLL:
     """Load the selected shared library and set every function prototype."""
     filename = {
@@ -107,19 +114,22 @@ def load() -> c.CDLL:
     bundled = here / "_lib" / filename
     fallback = here.parents[1] / "target" / "release" / filename
     configured = os.environ.get("RICEMATH_UNCERTAIN_LIB")
+    module_file = _module_file()
     if configured is not None:
         selected = configured
     elif bundled.is_file():
         selected = str(bundled)
-    else:
+    elif fallback.is_file() or module_file is None:
         selected = str(fallback)
+    else:
+        selected = module_file
     try:
         lib = c.CDLL(selected)
     except OSError as error:
         message = (
             f"Cannot load the C library {selected!r}; tried in order: "
             f"RICEMATH_UNCERTAIN_LIB={configured!r}, installed wheel library: {bundled}, "
-            f"repository default: {fallback}"
+            f"repository default: {fallback}, compiled module file: {module_file}"
         )
         raise LibraryNotFoundError(message) from error
     handle, double, size = c.c_void_p, c.c_double, c.c_size_t
