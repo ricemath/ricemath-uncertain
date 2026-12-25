@@ -70,6 +70,8 @@ MAIN.
     PERFORM T-MEAN
     PERFORM T-MEAN-ERRORS
     DISPLAY "fits: " CHECKS " checks, " FAILS " failed"
+    *> A CALL to a C function sets RETURN-CODE to its result: reset it first.
+    MOVE 0 TO RETURN-CODE
     IF FAILS > 0
         MOVE 1 TO RETURN-CODE
     END-IF
