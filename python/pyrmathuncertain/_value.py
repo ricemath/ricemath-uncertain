@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 from ._errors import DimensionMismatchError, check
 from ._native import lib
+from ._text import TextOptions, format_uncertain
 
 
 def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
@@ -182,6 +183,10 @@ class Uncertain:
     def hypot(self, other: Uncertain) -> Uncertain:
         """Apply native hypot with a correlated operand."""
         return self._combine(other, "hypot", reverse=False)
+
+    def format(self, options: TextOptions | None = None) -> str:
+        """Write this value as text, for example 1.234+/-0.056; __str__ stays the repr."""
+        return format_uncertain(self.nominal, self.std_dev, options)
 
     def __repr__(self) -> str:
         return f"Uncertain(nominal={self.nominal!r}, std_dev={self.std_dev!r})"
