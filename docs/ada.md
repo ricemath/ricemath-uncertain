@@ -709,6 +709,42 @@ These functions are in the generic child package `Ricemath_Uncertain.Numbers.Fit
 
 **Example:** `V := Fit.Fit_Parameters (R.Params, R.Cov);`
 
+### Line fits with intrinsic scatter and upper limits
+
+These functions are in the generic child package `Ricemath_Uncertain.Numbers.Line_Scatter`. Make an instance with `package S is new Numbers.Line_Scatter;`. The fits take `X`, `Y`, `Sx`, `Sy` and `Rho` (all `Real_Array`; `Rho` may be empty for no correlation). `Sx` holds the x uncertainties and may hold zeros; `Sy` holds the y uncertainties. A fit returns a `Line_Result` record. When `Success` is true it holds `Params` (a, b), the flat row-major `Cov` and the fields of the function. When `Success` is false it holds `Error`, a `Fit_Error` as in the fits above. `Line_Chi2` and `Line_Ln_Likelihood` return a `Real_Result` with `Value`. Exact numbers stay fractions of integers, as in the Rust code.
+
+**Call:** `function Fit_Line_Scatter (X, Y, Sx, Sy, Rho : Real_Array) return Line_Result`
+
+**In plain words:** Finds the scatter in y that makes the reduced chi squared of the best line equal to 1.
+
+**Result:** `Intrinsic_Sd` (in y units), `Chi2` and `Dof` (n - 2), with `Params` and `Cov`.
+
+**It fails when:** There are fewer than 3 points, the lengths differ, a value is not finite or an uncertainty is not valid.
+
+**Example:** the program below prints the line, the scatter, chi squared and the degrees of freedom. The gate checks the output.
+
+```ada
+R : constant S.Line_Result :=
+  S.Fit_Line_Scatter
+    ([0.0, 1.0, 2.0, 3.0, 4.0], [0.0, 1.5, 1.5, 3.5, 3.0],
+     [0.0, 0.0, 0.0, 0.0, 0.0], [0.1, 0.1, 0.1, 0.1, 0.1], []);
+```
+
+```text
+0.300 0.800 0.651 3.000 3
+```
+
+The values are `Params (1)`, `Params (2)`, `Intrinsic_Sd`, `Chi2` and `Dof`, each with 3 digits.
+
+Other functions of the package, with the same inputs and errors:
+
+- `Fit_Line_Bces (X, Y, Sx, Sy, Rho, Line)`: BCES line (`Y_On_X`, `X_On_Y`, `Bisector`, `Orthogonal`). Result: `Mean_X`, `Mean_Y`, `Intrinsic_Variance`.
+- `Line_Chi2 (X, Y, Sx, Sy, Rho, Params, Intrinsic_Sd)`: chi squared of a given line.
+- `Line_Ln_Likelihood (X, Y, Sx, Sy, Rho, Params, Intrinsic_Sd)`: natural log of the likelihood.
+- `Line_Scatter_At_Chi2 (X, Y, Sx, Sy, Rho, Target_Chi2)`: smallest scatter for a chi squared not above the target.
+- `Fit_Line_Scatter_Ml (X, Y, Sx, Sy, Rho)`: line and scatter by maximum likelihood (4 points or more). Result: `Intrinsic_Sd`, `Intrinsic_Variance`, `Variance_Sd` (when `Has_Variance_Sd`), `Ln_Likelihood`.
+- `Fit_Line_Bayes (X, Y, Sx, Sy, Rho, Upper_Limit, Options)`: Bayesian line with upper limits in y, by a Gibbs sampler. `Options` has `Components`, `Burn_In`, `Samples`, `Thin` and `Seed`. Result: posterior means in `Params`, `Cov`, `Scatter_Mean`, `Scatter_Sd` and the `Chain`. `Line_Bayes_Work_Len (N, Components)` gives the work length of the Rust code.
+
 ## Release notes
 
 - 0.1.1: the first Ada release. It has every public function of the Rust library except the batch and fixed-size ones. Install it with Alire.
