@@ -228,6 +228,16 @@ Index:
 
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many
+
+Not in this language: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls, line_predict, fit_parameters, work_len_normal, work_len_gls, fit_line_bces, line_chi2, line_ln_likelihood, line_scatter_at_chi2, fit_line_scatter, fit_line_scatter_ml, fit_line_bayes, line_bayes_work_len, ratio_interval, ratio_interval_of
+
+Not in this language: write_uncertain, write_uncertain_f32, format_uncertain, format_uncertain_f32, parse_uncertain
+
+Not in this language: weighted_mean, weighted_mean_scaled, weighted_mean_correlated, work_len_correlated, weights_of_mean, agrees_within, weighted_mean_of
+
+The copybooks of COBOL bind none of the line fit, text and weighted mean functions above, so this page has no section for them. The section "Not offered yet" tells why.
+
 Use a loop over the single-value calls. The fixed-size type `UncertainN` and single precision (`f32`) are not in this binding.
 
 ### `rm_uncertain_new`
@@ -265,7 +275,7 @@ CALL "rm_uncertain_new" USING
 
 ### `rm_uncertain_exact`
 
-**In plain words:** Makes a constant for a fixed-size calculation.
+**In plain words:** Makes a constant that has no uncertainty. Use it for a number that you know exactly, such as a conversion factor.
 
 **Call:**
 
@@ -1499,7 +1509,7 @@ CALL "rm_uncertain_variance" USING
 
 ### `rm_uncertain_derivative`
 
-**In plain words:** Tells how fast a result changes when one input changes.
+**In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
 
 **Call:**
 
