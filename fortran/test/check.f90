@@ -36,6 +36,7 @@ program check
   call test_stats_replay()
   call test_stats_direct()
   call test_stats_errors()
+  call test_coverage()
 
   print '(a,i0,a,i0,a)', "checks: ", checks, ", failures: ", failures, "."
   if (failures > 0) error stop 1
@@ -670,5 +671,110 @@ contains
     case default; apply = RM_UNKNOWN_ERROR
     end select
   end function apply
+
+  ! Coverage: each function of the C header is bound in src/ricemath_uncertain.f90 under its C name.
+  ! The module has no exceptions. The test runs from the folder fortran/ (fpm test).
+  subroutine test_coverage()
+    character(len=:), allocatable :: header, source, copy, gone
+    header = slurp("../capi/include/ricemath_uncertain.h")
+    source = slurp("src/ricemath_uncertain.f90")
+    call expect(len(header) > 1000 .and. len(source) > 1000, "coverage: header and module are read")
+    call expect(count_functions(header) > 50, "coverage: function names found in the C header")
+    gone = unbound(header, source)
+    call expect(len_trim(gone) == 0, "coverage: every function of the C header is bound: " // trim(gone))
+    ! Given a copy of the module without two functions, the test names both.
+    copy = hide(hide(source, "weights_of_mean"), "agrees_within")
+    gone = unbound(header, copy)
+    call expect(trim(gone) == "agrees_within weights_of_mean" .or. trim(gone) == "weights_of_mean agrees_within", &
+      "coverage: a module without a function names it: " // trim(gone))
+  end subroutine test_coverage
+
+  function slurp(path) result(text)
+    character(len=*), intent(in) :: path
+    character(len=:), allocatable :: text
+    integer :: unit, ios, size
+    text = ""
+    open (newunit=unit, file=path, status="old", action="read", access="stream", form="unformatted", iostat=ios)
+    if (ios /= 0) return
+    inquire (unit=unit, size=size)
+    allocate (character(len=size) :: text)
+    read (unit, iostat=ios) text
+    close (unit)
+  end function slurp
+
+  ! The C name is bound when the module holds bind(C, name="rm_uncertain_<name>").
+  function hide(source, name) result(copy)
+    character(len=*), intent(in) :: source, name
+    character(len=:), allocatable :: copy
+    integer :: at
+    copy = source
+    do
+      at = index(copy, 'name="rm_uncertain_' // name // '"')
+      if (at == 0) exit
+      copy(at + 6:at + 6) = "X"
+    end do
+  end function hide
+
+  integer function count_functions(header) result(total)
+    character(len=*), intent(in) :: header
+    character(len=256) :: name
+    integer :: pos, from
+    total = 0
+    from = 1
+    do
+      call next_name(header, from, pos, name)
+      if (pos == 0) exit
+      total = total + 1
+    end do
+  end function count_functions
+
+  function unbound(header, source) result(list)
+    character(len=*), intent(in) :: header, source
+    character(len=:), allocatable :: list
+    character(len=256) :: name
+    integer :: pos, from
+    list = ""
+    from = 1
+    do
+      call next_name(header, from, pos, name)
+      if (pos == 0) exit
+      if (index(source, 'name="rm_uncertain_' // trim(name) // '"') == 0) list = trim(list) // " " // trim(name)
+    end do
+    list = adjustl(list)
+  end function unbound
+
+  ! Finds the next "rm_uncertain_<name>(" of the header from position from. pos is 0 at the end.
+  subroutine next_name(header, from, pos, name)
+    character(len=*), intent(in) :: header
+    integer, intent(inout) :: from
+    integer, intent(out) :: pos
+    character(len=*), intent(out) :: name
+    integer :: at, last
+    character(len=*), parameter :: prefix = "rm_uncertain_"
+    character(len=*), parameter :: chars = "abcdefghijklmnopqrstuvwxyz0123456789_"
+    pos = 0
+    name = ""
+    do while (from <= len(header))
+      at = index(header(from:), prefix)
+      if (at == 0) then
+        from = len(header) + 1
+        return
+      end if
+      at = from + at - 1
+      last = at + len(prefix)
+      do while (last <= len(header))
+        if (index(chars, header(last:last)) == 0) exit
+        last = last + 1
+      end do
+      from = last
+      if (last <= len(header) .and. last > at + len(prefix)) then
+        if (header(last:last) == "(") then
+          pos = at
+          name = header(at + len(prefix):last - 1)
+          return
+        end if
+      end if
+    end do
+  end subroutine next_name
 
 end program check
