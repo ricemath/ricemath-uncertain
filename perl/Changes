@@ -1,5 +1,8 @@
 Revision history for Math-RiceMath-Uncertain
 
+Unreleased
+    - Add fit functions and weighted mean functions (Fit.pm, Combine.pm).
+
 v0.1.2 2026-12-14
     - Use a strict CPAN version string.
     - Add AUTHOR and META_MERGE resources.

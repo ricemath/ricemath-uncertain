@@ -6,10 +6,16 @@ our $VERSION = 'v0.1.2';
 use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
-use Math::RiceMath::Uncertain::Mc    qw(monte_carlo);
+use Math::RiceMath::Uncertain::Mc qw(monte_carlo);
+use Math::RiceMath::Uncertain::Fit
+    qw(fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters);
+use Math::RiceMath::Uncertain::Combine
+    qw(weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 use Math::RiceMath::Uncertain::Fixed ();
 our @EXPORT_OK
-    = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma);
+    = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma
+    fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters
+    weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 sub UncertainN     { return 'Math::RiceMath::Uncertain::UncertainN' }
 sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
@@ -182,6 +188,164 @@ C<new(%fields)> returns a hash-based object. It stores supplied fields without v
 It throws no library error. Normally, obtain it from C<monte_carlo>.
 
     my $mc = McResult()->new( samples => 3, mean => 0, std_dev => 2, low => -2, high => 2 );
+
+=head2 fit_line_weighted
+
+C<fit_line_weighted(\@x, \@y, \@sy, $scale)> fits a straight line through points that have y uncertainties.
+Inputs: x, y, sy: array references of one length; scale: true to multiply the covariance by chi2 per degree of freedom.
+Result: A hash reference with params ([intercept, slope]), cov (2 by 2 rows), chi2, dof and scale.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitNoDegreesOfFreedom.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my $r = fit_line_weighted( \@x, \@y, \@sy );
+    printf "%.4f %.4f %.4f\n", @{ $r->{params} }, $r->{chi2};
+
+=head2 fit_line_york
+
+C<fit_line_york(\@x, \@y, \@sx, \@sy, $rho, $scale)> fits a straight line when x and y both have uncertainties (York).
+Inputs: x, y, sx, sy: array references of one length; rho: array reference of correlations or undef.
+Result: A hash reference as for fit_line_weighted.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular, FitNoConvergence.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my @sx = (0.1) x 5;
+    my $r = fit_line_york( \@x, \@y, \@sx, \@sy );
+    printf "%.4f %.4f %.4f\n", @{ $r->{params} }, $r->{chi2};
+
+=head2 fit_polynomial
+
+C<fit_polynomial(\@x, \@y, \@sy, $degree, $scale)> fits a polynomial of the degree you choose through points with y uncertainties.
+Inputs: x, y, sy: array references of one length; degree: the highest power, zero or more.
+Result: A hash reference with params from the lowest power, cov, chi2, dof and scale.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my $r = fit_polynomial( \@x, \@y, \@sy, 2 );
+    printf "%.4f %.4f %.4f\n", @{ $r->{params} };
+
+=head2 fit_linear_model
+
+C<fit_linear_model($design, \@y, \@sy, $scale)> fits a linear model with the basis functions you choose.
+Inputs: design: array reference of n rows with p numbers each; y, sy: array references of n numbers.
+Result: A hash reference as for fit_polynomial.
+Errors: FitTooFewPoints, FitNonFinite, FitInvalidUncertainty, DimensionMismatch, FitSingular.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my @design = map { [ 1, $_ ] } @x;
+    my $r = fit_linear_model( \@design, \@y, \@sy );
+    printf "%.4f %.4f\n", @{ $r->{params} };
+
+=head2 fit_gls
+
+C<fit_gls($design, \@y, $cov_y, $scale)> fits a linear model when the y values have a covariance matrix.
+Inputs: design: n rows of p numbers; y: n numbers; cov_y: n rows of n numbers.
+Result: A hash reference as for fit_polynomial.
+Errors: FitTooFewPoints, FitNonFinite, DimensionMismatch, FitNotPositiveDefinite, FitSingular.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my @design = map { [ 1, $_ ] } @x;
+    my @cov = map { my $i = $_; [ map { $_ == $i ? 0.04 : 0 } 0 .. 4 ] } 0 .. 4;
+    my $r = fit_gls( \@design, \@y, \@cov );
+    printf "%.4f %.4f\n", @{ $r->{params} };
+
+=head2 line_predict
+
+C<line_predict($params, $cov, $x)> gives the value of a fitted line at x and its standard deviation.
+Inputs: params: [intercept, slope]; cov: 2 by 2 rows, both from a fit; x: one number.
+Result: A list of two numbers: the value and the standard deviation.
+Errors: DimensionMismatch.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my $r = fit_line_weighted( \@x, \@y, \@sy );
+    my ( $v, $s ) = line_predict( $r->{params}, $r->{cov}, 2 );
+    printf "%.4f +- %.4f\n", $v, $s;
+
+=head2 fit_parameters
+
+C<fit_parameters($params, $cov)> turns the parameters of a fit into correlated Uncertain objects.
+Inputs: params: array reference of p numbers; cov: p rows of p numbers.
+Result: An array reference of Uncertain objects that keep the covariance of the fit.
+Errors: DimensionMismatch, NonFiniteCovariance, NotSymmetric, NotPositiveSemidefinite.
+
+    my @x = ( 0, 1, 2, 3, 4 );
+    my @y = ( 0.1, 1.3, 1.9, 3.4, 3.8 );
+    my @sy = (0.2) x 5;
+    my $r = fit_line_weighted( \@x, \@y, \@sy );
+    my ( $a, $b ) = @{ fit_parameters( $r->{params}, $r->{cov} ) };
+    printf "%.4f +- %.4f\n", $b->nominal(), $b->std_dev();
+
+=head2 weighted_mean
+
+C<weighted_mean(\@values, \@u)> combines measurements of one quantity with weights 1/u^2 and checks that they agree.
+Inputs: values, u: array references of one length; each u is above 0.
+Result: A hash reference with mean, u_internal, chi2, dof, birge_ratio and u_external.
+Errors: CombineEmpty, CombineNonFinite, CombineInvalidUncertainty, DimensionMismatch.
+
+    my $r = weighted_mean( [ 10, 12 ], [ 1, 2 ] );
+    printf "%.4f %.4f\n", $r->{mean}, $r->{u_external};
+
+=head2 weighted_mean_scaled
+
+C<weighted_mean_scaled(\@values, \@u)> the same as weighted_mean, with u_external = u_internal * max(1, birge_ratio).
+Inputs: As for weighted_mean.
+Result: A hash reference as for weighted_mean.
+Errors: The same as weighted_mean..
+
+    my $r = weighted_mean_scaled( [ 10, 12 ], [ 1, 2 ] );
+    printf "%.4f\n", $r->{u_external};
+
+=head2 weighted_mean_correlated
+
+C<weighted_mean_correlated(\@values, $cov)> weighted mean of measurements that have a covariance matrix.
+Inputs: values: n numbers; cov: n rows of n numbers.
+Result: A hash reference as for weighted_mean.
+Errors: CombineEmpty, CombineNonFinite, DimensionMismatch, CombineNotPositiveDefinite.
+
+    my $r = weighted_mean_correlated( [ 3, 4.5 ], [ [ 10, -6 ], [ -6, 6 ] ] );
+    printf "%.4f %.4f\n", $r->{mean}, $r->{u_internal};
+
+=head2 weights_of_mean
+
+C<weights_of_mean(\@u)> gives the weight of each input in the weighted mean. The weights sum to 1.
+Inputs: u: array reference of uncertainties above 0.
+Result: An array reference of weights.
+Errors: CombineEmpty, CombineInvalidUncertainty.
+
+    my $w = weights_of_mean( [ 1, 2 ] );
+    printf "%.4f %.4f\n", @{$w};
+
+=head2 agrees_within
+
+C<agrees_within($a, $u_a, $b, $u_b, $correlation, $k)> tells whether two values are within k standard deviations of each other.
+Inputs: a, b: numbers; u_a, u_b: uncertainties above 0; correlation: from -1 to 1 (default 0); k: zero or more (default 1).
+Result: 1 when the values agree, else 0.
+Errors: CombineNonFinite, CombineInvalidUncertainty.
+
+    print agrees_within( 10, 1, 12, 2, 0, 1 ), "\n";
+
+=head2 weighted_mean_of
+
+C<weighted_mean_of(\@values)> weighted mean of Uncertain objects, with their shared inputs taken into account.
+Inputs: values: array reference of Uncertain objects.
+Result: A list of an Uncertain object and a hash reference as for weighted_mean.
+Errors: CombineEmpty, CombineNonFinite, CombineNotPositiveDefinite.
+
+    my $x = Uncertain()->new( 10, 1 );
+    my $y = Uncertain()->new( 12, 2 );
+    my ( $m, $r ) = weighted_mean_of( [ $x, $y ] );
+    printf "%.4f +- %.4f\n", $m->nominal(), $m->std_dev();
 
 =head1 ERRORS
 
