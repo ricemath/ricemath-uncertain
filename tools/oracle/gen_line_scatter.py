@@ -8,11 +8,15 @@ log-likelihood, so it shares no equation with the Rust gradient.
 """
 import json
 import random
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 from mpmath import diff, findroot, log, mp, mpf, pi, sqrt
 
 mp.dps = 50  # 50 digits
+assert mp.dps == 50
+MP = Any  # an mpmath number
 SEEDED = random.Random  # a seeded generator for a reproducible fixture, not for security
 rng = SEEDED(20261224)
 
@@ -89,7 +93,7 @@ def bces(
 Data = tuple[list[float], list[float], list[float], list[float], list[float] | None]
 
 
-def lnl(data: Data, a: mpf, b: mpf, s: mpf) -> mpf:
+def lnl(data: Data, a: MP, b: MP, s: MP) -> MP:
     """Return the log-likelihood at (a, b, s) for data = (x, y, sx, sy, rho)."""
     x, y, sx, sy, rho = data
     tot = mpf(0)
@@ -101,7 +105,7 @@ def lnl(data: Data, a: mpf, b: mpf, s: mpf) -> mpf:
     return -tot / 2
 
 
-def chi2(data: Data, a: mpf, b: mpf, s: mpf) -> mpf:
+def chi2(data: Data, a: MP, b: MP, s: MP) -> MP:
     """Return the chi-square at (a, b, s) for data = (x, y, sx, sy, rho)."""
     x, y, sx, sy, rho = data
     tot = mpf(0)
@@ -115,10 +119,9 @@ def chi2(data: Data, a: mpf, b: mpf, s: mpf) -> mpf:
 
 def ml(
     x: list[float], y: list[float], sx: list[float], sy: list[float], rho: list[float] | None
-) -> mpf:
+) -> MP:
     """Return the maximum-likelihood point (a, b, s) found by findroot."""
-    def f(a: mpf, b: mpf, s: mpf) -> mpf:
-        return lnl((x, y, sx, sy, rho), a, b, s)
+    f = partial(lnl, (x, y, sx, sy, rho))
 
     return findroot([lambda a, b, s: diff(f, (a, b, s), (1, 0, 0)),
                      lambda a, b, s: diff(f, (a, b, s), (0, 1, 0)),

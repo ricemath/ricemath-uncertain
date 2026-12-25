@@ -10,11 +10,13 @@ Usage: python3 -I tools/oracle/gen_combine.py [--date YYYY-MM-DD]
 import argparse
 import json
 from fractions import Fraction
+from collections.abc import Sequence
 from pathlib import Path
 
 import mpmath
 
 F = Fraction
+Num = Fraction | int  # an exact number
 
 PREC_BITS = 170  # about 50 decimal digits
 VERSION = "1"
@@ -31,10 +33,10 @@ def msqrt(f: Fraction) -> str:
     return str(mpmath.sqrt(mpmath.mpf(f.numerator) / f.denominator))
 
 
-def solve(a: list[list[Fraction]], b: list[Fraction]) -> list[Fraction]:
+def solve(a: Sequence[Sequence[Num]], b: Sequence[Num]) -> list[Fraction]:
     """Solve a x = b exactly (Gauss-Jordan on Fractions)."""
     n = len(a)
-    m = [[*row, b[i]] for i, row in enumerate(a)]
+    m = [[F(v) for v in (*row, b[i])] for i, row in enumerate(a)]
     for c in range(n):
         p = next(r for r in range(c, n) if m[r][c] != 0)
         m[c], m[p] = m[p], m[c]
@@ -47,7 +49,7 @@ def solve(a: list[list[Fraction]], b: list[Fraction]) -> list[Fraction]:
     return [m[i][n] for i in range(n)]
 
 
-def result(mean: Fraction, u2: Fraction, chi2: Fraction, n: int) -> dict:
+def result(mean: Num, u2: Num, chi2: Num, n: int) -> dict:
     """Return the result fields shared by the plain and the correlated cases."""
     dof = n - 1
     birge2 = chi2 / dof if dof else F(1)
@@ -68,7 +70,7 @@ def plain_case(name: str, x: list[Fraction], u: list[Fraction]) -> dict:
     return case
 
 
-def corr_case(name: str, x: list[Fraction], v: list[list[Fraction]]) -> dict:
+def corr_case(name: str, x: Sequence[Num], v: Sequence[Sequence[Num]]) -> dict:
     """One case with a full covariance matrix."""
     n = len(x)
     y = solve(v, [F(1)] * n)

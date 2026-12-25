@@ -84,7 +84,7 @@ def render(case: tuple[float, float, int, str, str, bool]) -> str:
     if style == "Percent":
         if v == 0:
             return sign + vs + suffix + " ± inf %"
-        rel = float(u) / abs(v) * 100.0
+        rel = u / abs(v) * 100.0
         if math.isinf(rel):
             return sign + vs + suffix + " ± inf %"
         d = Decimal(rel)

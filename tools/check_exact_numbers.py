@@ -171,7 +171,7 @@ def is_exact(value: Fraction) -> bool:
 
 def _mark_of(body: str) -> tuple[str, str | None, str | None] | None:
     m = MARK.match(body.strip().lstrip("/!").strip())
-    return m.groups() if m else None
+    return (m[1], m[2], m[3]) if m else None
 
 
 def _marks(
@@ -248,12 +248,12 @@ def _self_test_tokens() -> None:
     assert _lits("let a = 1.0;") == ["1.0"]
     assert _lits("let a = 2.5e3 + 1_000.5 + 3f64 + 1e3 + 1.;") == [
         "2.5e3", "1_000.5", "3f64", "1e3", "1."]
-    assert _lits("let a = 1 + 0x1e3 + 0b10 + 0o7 + 5u8 + 7i64;") == []
-    assert _lits("let a = pair.0 + t.0.1;") == []
-    assert _lits("for i in 1..2 {} for j in 0..=3 {}") == []
-    assert _lits("let a = 1.max(2);") == []
-    assert _lits('let s = "0.3 1.5"; let c = \'1\'; // 0.7\n/* 0.9 /* 0.8 */ */') == []
-    assert _lits('let r = r#"0.1"#; fn f<\'a>(x: &\'a f64) {}') == []
+    assert not _lits("let a = 1 + 0x1e3 + 0b10 + 0o7 + 5u8 + 7i64;")
+    assert not _lits("let a = pair.0 + t.0.1;")
+    assert not _lits("for i in 1..2 {} for j in 0..=3 {}")
+    assert not _lits("let a = 1.max(2);")
+    assert not _lits('let s = "0.3 1.5"; let c = \'1\'; // 0.7\n/* 0.9 /* 0.8 */ */')
+    assert not _lits('let r = r#"0.1"#; fn f<\'a>(x: &\'a f64) {}')
     assert _lits("let a = 1.5f32;") == ["1.5f32"]
 
 

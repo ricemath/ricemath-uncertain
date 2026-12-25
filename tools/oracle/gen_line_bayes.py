@@ -52,17 +52,15 @@ class Gen:
     def u64(self) -> int:
         """Return the next 64-bit word."""
         s = self.s
-
-        def rot(v: int, k: int) -> int:
-            return ((v << k) | (v >> (64 - k))) & M64
-        r = (rot((s[1] * 5) & M64, 7) * 9) & M64
+        m = (s[1] * 5) & M64
+        r = ((((m << 7) | (m >> 57)) & M64) * 9) & M64
         t = (s[1] << 17) & M64
         s[2] ^= s[0]
         s[3] ^= s[1]
         s[1] ^= s[2]
         s[0] ^= s[3]
         s[2] ^= t
-        s[3] = rot(s[3], 45)
+        s[3] = ((s[3] << 45) | (s[3] >> 19)) & M64
         return r
 
     def uni(self) -> float:
@@ -133,9 +131,9 @@ class Sampler:
         self.beta = sum((x[i] - mx) * (y[i] - my) for i in range(n)) / sxx0
         self.alpha = my - self.beta * mx
         self.s2 = sum((y[i] - self.alpha - self.beta * x[i]) ** 2 for i in range(n)) / (n - 2)
-        self.xi = list(x)
-        self.eta = list(y)
-        self.yv = list(y)
+        self.xi = x.copy()
+        self.eta = y.copy()
+        self.yv = y.copy()
         self.lab = [i % K for i in range(n)]
         self.pi = [1.0 / K] * K
         self.mu = [mx] * K
