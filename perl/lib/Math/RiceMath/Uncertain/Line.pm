@@ -3,6 +3,7 @@ package Math::RiceMath::Uncertain::Line;
 ## no critic (Subroutines::ProhibitExcessComplexity) -- the functions keep the argument lists and the algorithm of the Rust modules line_scatter and line_bayes.
 ## no critic (Variables::ProhibitReusedNames) -- the functions keep the argument lists and the algorithm of the Rust modules line_scatter and line_bayes.
 ## no critic (BuiltinFunctions::ProhibitComplexMappings) -- the functions keep the argument lists and the algorithm of the Rust modules line_scatter and line_bayes.
+## no critic (Subroutines::ProtectPrivateSubs) -- the sampler uses the random number generator of the Monte Carlo module so that one seed gives the same draws.
 use strict;
 use warnings;
 use Exporter 'import';
@@ -18,7 +19,7 @@ my $EPS = 2.220446049250313e-16;
 
 sub _fail   { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
 sub _finite { my ($v)    = @_; return POSIX::isfinite($v) ? 1 : 0 }
-sub _sum    { my $t = 0; $t += $_ for @_; return $t }
+sub _sum    { my $t      = 0;  $t += $_ for @_; return $t }
 
 # The checks of the Rust function check(): $zero_ok is true when sy may be 0.
 sub _check {
@@ -37,7 +38,7 @@ sub _check {
         _fail('FitInvalidUncertainty') if grep { $_ < 0 } @{$sx};
     }
     _fail('FitInvalidUncertainty') if defined $rho && grep { !( $_ > -1 && $_ < 1 ) } @{$rho};
-    _fail('FitTooFewPoints') if $n < $min_points;
+    _fail('FitTooFewPoints')       if $n < $min_points;
     return $n;
 }
 
@@ -82,13 +83,14 @@ sub _bces_slope {
 # $line: 0 or 'y_on_x', 1 or 'x_on_y', 2 or 'bisector', 3 or 'orthogonal'; default 0.
 sub fit_line_bces {
     my ( $x, $y, $sx, $sy, $rho, $line ) = @_;
-    $line = 0 if !defined $line;
+    $line = 0            if !defined $line;
     $line = $LINE{$line} if exists $LINE{$line};
     my $n = _check( $x, $y, $sx, $sy, $rho, 3, 1 );
     _fail('FitInvalidUncertainty') if $line !~ /\A[0-3]\z/x;
     my $nf = $n;
     my ( $m1, $m2 ) = ( _sum( @{$x} ) / $nf, _sum( @{$y} ) / $nf );
     my ( $s11, $s22, $s12 ) = ( 0, 0, 0 );
+
     for my $i ( 0 .. $n - 1 ) {
         my ( $u, $v ) = ( $x->[$i] - $m1, $y->[$i] - $m2 );
         $s11 += $u * $u - $sx->[$i]**2;
@@ -110,9 +112,15 @@ sub fit_line_bces {
     my $xi = sub {
         my ($i) = @_;
         my ( $u, $v ) = ( $x->[$i] - $m1, $y->[$i] - $m2 );
-        my $c  = _c_of( $rho, $sx, $sy, $i );
-        my $t1 = $w1 == 0 ? 0 : ( $u * ( $y->[$i] - $b1 * $x->[$i] - $a1 ) + $b1 * $sx->[$i]**2 - $c ) / $d1;
-        my $t2 = $w2 == 0 ? 0 : ( $v * ( $y->[$i] - $b2 * $x->[$i] - $a2 ) + $b2 * $c - $sy->[$i]**2 ) / $d2;
+        my $c = _c_of( $rho, $sx, $sy, $i );
+        my $t1
+            = $w1 == 0
+            ? 0
+            : ( $u * ( $y->[$i] - $b1 * $x->[$i] - $a1 ) + $b1 * $sx->[$i]**2 - $c ) / $d1;
+        my $t2
+            = $w2 == 0
+            ? 0
+            : ( $v * ( $y->[$i] - $b2 * $x->[$i] - $a2 ) + $b2 * $c - $sy->[$i]**2 ) / $d2;
         return $w1 * $t1 + $w2 * $t2;
     };
     my $zeta = sub { my ( $i, $k ) = @_; return $y->[$i] - $b * $x->[$i] - $m1 * $k };
@@ -139,7 +147,7 @@ sub fit_line_bces {
         $known += $sy->[$i]**2 + $b * $b * $sx->[$i]**2 - 2 * $b * _c_of( $rho, $sx, $sy, $i );
     }
     return {
-        params             => [ $a, $b ],
+        params             => [ $a,                       $b ],
         cov                => [ [ $vzz * $f, $vxz * $f ], [ $vxz * $f, $vxx * $f ] ],
         mean_x             => $m1,
         mean_y             => $m2,
@@ -149,8 +157,8 @@ sub fit_line_bces {
 
 sub _check_line {
     my ( $params, $sd ) = @_;
-    _fail('DimensionMismatch') if @{$params} != 2;
-    _fail('FitNonFinite') if grep { !_finite($_) } @{$params};
+    _fail('DimensionMismatch')     if @{$params} != 2;
+    _fail('FitNonFinite')          if grep { !_finite($_) } @{$params};
     _fail('FitInvalidUncertainty') if !( _finite($sd) && $sd >= 0 );
     return;
 }
@@ -214,6 +222,7 @@ sub line_scatter_at_chi2 {
         if $chi0 <= $target;
     my ( $xm, $ym ) = ( _sum( @{$x} ) / $n, _sum( @{$y} ) / $n );
     my ( $sxx, $sxy ) = ( 0, 0 );
+
     for my $i ( 0 .. $n - 1 ) {
         $sxx += ( $x->[$i] - $xm )**2;
         $sxy += ( $x->[$i] - $xm ) * ( $y->[$i] - $ym );
@@ -235,14 +244,23 @@ sub line_scatter_at_chi2 {
     }
     my $chi2;
     ( $chi2, $params, $cov ) = _york( $x, $y, $sx, $sy, $rho, $hi );
-    return { params => $params, cov => $cov, intrinsic_sd => sqrt($hi), chi2 => $chi2, dof => $dof };
+    return {
+        params       => $params,
+        cov          => $cov,
+        intrinsic_sd => sqrt($hi),
+        chi2         => $chi2,
+        dof          => $dof
+    };
 }
 
 # Inverse of the leading k x k block by Gauss-Jordan elimination with pivoting.
 sub _invert {
     my ( $m, $k ) = @_;
     my @a   = map { [ @{$_} ] } @{$m};
-    my @inv = map { my $i = $_; [ map { $_ == $i ? 1 : 0 } 0 .. 2 ] } 0 .. 2;
+    my @inv = map {
+        my $i = $_;
+        [ map { $_ == $i ? 1 : 0 } 0 .. 2 ]
+    } 0 .. 2;
     for my $c ( 0 .. $k - 1 ) {
         my $p = $c;
         for my $r ( $c + 1 .. $k - 1 ) { $p = $r if abs( $a[$r][$c] ) > abs( $a[$p][$c] ) }
@@ -276,9 +294,9 @@ sub _score_info {
         my $u  = $x->[$i] - $xm;
         my $r  = $y->[$i] - $p->[0] - $p->[1] * $u;
         my $dd = 2 * ( $p->[1] * $sx->[$i]**2 - $c );
-        $g[0] += $r / $v;
-        $g[1] += $u * $r / $v - $dd / ( 2 * $v ) + $r * $r * $dd / ( 2 * $v * $v );
-        $g[2] += 0.5 * ( $r * $r / ( $v * $v ) - 1 / $v );
+        $g[0]    += $r / $v;
+        $g[1]    += $u * $r / $v - $dd / ( 2 * $v ) + $r * $r * $dd / ( 2 * $v * $v );
+        $g[2]    += 0.5 * ( $r * $r / ( $v * $v ) - 1 / $v );
         $m[0][0] += 1 / $v;
         $m[0][1] += $u / $v;
         $m[1][1] += $u * $u / $v + $dd * $dd / ( 2 * $v * $v );
@@ -296,7 +314,7 @@ sub _backtrack {
     for ( 1 .. 60 ) {
         my @q = map { $p->[$_] + $t * $step->[$_] } 0 .. 2;
         $q[2] = 0 if $q[2] < 0;
-        my $l = $ll->( \@q );
+        my $l     = $ll->( \@q );
         my $scale = abs($cur) > 1 ? abs($cur) : 1;
         return ( \@q, $l ) if _finite($l) && $l >= $cur - 8 * $EPS * $scale;
         $t *= 0.5;
@@ -306,14 +324,15 @@ sub _backtrack {
 
 sub fit_line_scatter_ml {
     my ( $x, $y, $sx, $sy, $rho ) = @_;
-    my $n  = _check( $x, $y, $sx, $sy, $rho, 4, 0 );
-    my $xm = _sum( @{$x} ) / $n;
-    my $start = line_scatter_at_chi2( $x, $y, $sx, $sy, $rho, $n - 2 );
-    my $p0    = $start->{params};
-    my $p     = [ $p0->[0] + $p0->[1] * $xm, $p0->[1], $start->{intrinsic_sd}**2 ];
-    my $ll    = sub { my ($q) = @_; return _ln_like( $x, $y, $sx, $sy, $rho, $q, $xm ) };
-    my $cur   = $ll->($p);
+    my $n         = _check( $x, $y, $sx, $sy, $rho, 4, 0 );
+    my $xm        = _sum( @{$x} ) / $n;
+    my $start     = line_scatter_at_chi2( $x, $y, $sx, $sy, $rho, $n - 2 );
+    my $p0        = $start->{params};
+    my $p         = [ $p0->[0] + $p0->[1] * $xm, $p0->[1], $start->{intrinsic_sd}**2 ];
+    my $ll        = sub { my ($q) = @_; return _ln_like( $x, $y, $sx, $sy, $rho, $q, $xm ) };
+    my $cur       = $ll->($p);
     my $converged = 0;
+
     for ( 1 .. 200 ) {
         my ( $g, $m ) = _score_info( $x, $y, $sx, $sy, $rho, $xm, $p );
         my $full = _invert( $m, 3 ) or _fail('FitSingular');
@@ -401,11 +420,12 @@ sub _bayes_validate {
         || ( defined $rho && @{$rho} != $n )
         || ( defined $ul  && @{$ul} != $n );
     my $limit = sub { return defined $ul && $ul->[ $_[0] ] };
-    my $free = grep { !$limit->($_) } 0 .. $n - 1;
-    _fail('FitTooFewPoints') if $free < 5;
-    _fail('FitNonFinite') if grep { !_finite($_) } @{$x}, @{$y}, @{$sx}, @{$sy};
+    my $free  = grep { !$limit->($_) } 0 .. $n - 1;
+    _fail('FitTooFewPoints')       if $free < 5;
+    _fail('FitNonFinite')          if grep { !_finite($_) } @{$x}, @{$y}, @{$sx}, @{$sy};
     _fail('FitInvalidUncertainty') if grep { $_ < 0 } @{$sx}, @{$sy};
     _fail('FitInvalidUncertainty') if defined $rho && grep { !( $_ > -1 && $_ < 1 ) } @{$rho};
+
     for my $i ( 0 .. $n - 1 ) {
         _fail('FitInvalidUncertainty')
             if $limit->($i) && ( $sy->[$i] <= 0 || ( defined $rho && $rho->[$i] != 0 ) );
@@ -418,10 +438,10 @@ sub fit_line_bayes {
     my ( $x, $y, $sx, $sy, $rho, $upper, $options ) = @_;
     my %o = ( components => 3, burn_in => 5000, samples => 20000, thin => 1, seed => 0 );
     %o = ( %o, %{ $options // {} } );
-    my $n = _bayes_validate( $x, $y, $sx, $sy, $rho, $upper, \%o );
+    my $n     = _bayes_validate( $x, $y, $sx, $sy, $rho, $upper, \%o );
     my $kk    = $o{components};
-    my $limit = sub { return defined $upper && $upper->[ $_[0] ] ? 1 : 0 };
-    my $r_of  = sub { return defined $rho ? $rho->[ $_[0] ] : 0 };
+    my $limit = sub { return defined $upper && $upper->[ $_[0] ] ? 1               : 0 };
+    my $r_of  = sub { return defined $rho                        ? $rho->[ $_[0] ] : 0 };
     my @yv    = @{$y};
     my @xi    = @{$x};
     my @eta   = @{$y};
@@ -430,9 +450,9 @@ sub fit_line_bayes {
     my $sxx0  = _sum( map { ( $_ - $mx )**2 } @{$x} );
     my $cxy0  = _sum( map { ( $x->[$_] - $mx ) * ( $yv[$_] - $my ) } 0 .. $n - 1 );
     _fail('FitSingular') if $sxx0 <= 0 || POSIX::isnan($sxx0);
-    my $beta  = $cxy0 / $sxx0;
-    my $alpha = $my - $beta * $mx;
-    my $rss   = _sum( map { ( $yv[$_] - $alpha - $beta * $x->[$_] )**2 } 0 .. $n - 1 );
+    my $beta   = $cxy0 / $sxx0;
+    my $alpha  = $my - $beta * $mx;
+    my $rss    = _sum( map { ( $yv[$_] - $alpha - $beta * $x->[$_] )**2 } 0 .. $n - 1 );
     my $sigma2 = $rss / ( $n - 2 );
     $sigma2 = _sum( map { $_ * $_ } @{$sy} ) / $n if $sigma2 <= 0;
     _fail('FitSingular') if $sigma2 <= 0 || POSIX::isnan($sigma2);
@@ -461,9 +481,13 @@ sub fit_line_bayes {
             my $sxy = $rh * $sx->[$i] * $sy->[$i];
             my $om  = 1 - $rh * $rh;
             my $px  = 1 / ( $sx->[$i] * $sx->[$i] * $om );
-            my $xhat = $sy->[$i] > 0 ? $x->[$i] + $sxy / ( $sy->[$i] * $sy->[$i] ) * ( $eta[$i] - $yv[$i] ) : $x->[$i];
+            my $xhat
+                = $sy->[$i] > 0
+                ? $x->[$i] + $sxy / ( $sy->[$i] * $sy->[$i] ) * ( $eta[$i] - $yv[$i] )
+                : $x->[$i];
             my $s = 1 / ( $px + $beta * $beta / $sigma2 + 1 / $tau2[$kc] );
-            my $m = $s * ( $xhat * $px + $beta * ( $eta[$i] - $alpha ) / $sigma2 + $mu[$kc] / $tau2[$kc] );
+            my $m = $s
+                * ( $xhat * $px + $beta * ( $eta[$i] - $alpha ) / $sigma2 + $mu[$kc] / $tau2[$kc] );
             $xi[$i] = $m + sqrt($s) * _norm($rng);
         }
         for my $i ( 0 .. $n - 1 ) {
@@ -472,7 +496,8 @@ sub fit_line_bayes {
             my $sxy = $rh * $sx->[$i] * $sy->[$i];
             my $om  = 1 - $rh * $rh;
             my $py  = 1 / ( $sy->[$i] * $sy->[$i] * $om );
-            my $shift = $sx->[$i] > 0 ? $sxy * ( $xi[$i] - $x->[$i] ) / ( $sx->[$i] * $sx->[$i] ) : 0;
+            my $shift
+                = $sx->[$i] > 0 ? $sxy * ( $xi[$i] - $x->[$i] ) / ( $sx->[$i] * $sx->[$i] ) : 0;
             my $e = 1 / ( $py + 1 / $sigma2 );
             my $m = $e * ( ( $yv[$i] + $shift ) * $py + ( $alpha + $beta * $xi[$i] ) / $sigma2 );
             $eta[$i] = $m + sqrt($e) * _norm($rng);
@@ -510,6 +535,7 @@ sub fit_line_bayes {
         $sigma2 = $res / _chi2_draw( $rng, $n - 2 );
         my ( @nk, @sum_xi );
         @nk = @sum_xi = (0) x $kk;
+
         for my $i ( 0 .. $n - 1 ) {
             $nk[ $lab[$i] ]++;
             $sum_xi[ $lab[$i] ] += $xi[$i];
@@ -538,7 +564,7 @@ sub fit_line_bayes {
         _fail('FitSingular')
             if grep { !_finite($_) } $alpha, $beta, $sigma2, $mu0, $u2, $w2, @pi, @tau2;
         _fail('FitSingular') if $sigma2 <= 0 || grep { $_ <= 0 } @tau2;
-        next if $sweep < $o{burn_in} || ( $sweep - $o{burn_in} + 1 ) % $o{thin} != 0;
+        next if $sweep < $o{burn_in}         || ( $sweep - $o{burn_in} + 1 ) % $o{thin} != 0;
         push @chain, [ $alpha, $beta, $sigma2 ];
         my $sd = sqrt($sigma2);
         $k++;
@@ -554,7 +580,7 @@ sub fit_line_bayes {
     }
     my $d = $k - 1;
     return {
-        params       => [ $ma, $mb ],
+        params       => [ $ma,                      $mb ],
         cov          => [ [ $saa / $d, $sab / $d ], [ $sab / $d, $sbb / $d ] ],
         scatter_mean => $ms,
         scatter_sd   => sqrt( $sss / $d ),

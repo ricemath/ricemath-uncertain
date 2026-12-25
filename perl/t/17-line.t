@@ -29,7 +29,10 @@ sub load {
     return JSON::PP->new->decode($text);
 }
 
-sub nums { my ($v) = @_; return defined $v ? [ map { 0 + $_ } @{$v} ] : undef }
+sub nums {
+    my ($v) = @_;
+    return defined $v ? [ map { 0 + $_ } @{$v} ] : undef;
+}
 
 # Rust close(): each value within tol * the largest absolute wanted value.
 sub close_to {
@@ -41,7 +44,10 @@ sub close_to {
     return;
 }
 
-sub flat { my ($m) = @_; return [ map { @{$_} } @{$m} ] }
+sub flat {
+    my ($m) = @_;
+    return [ map { @{$_} } @{$m} ];
+}
 
 sub error_kind {
     my ($code) = @_;
@@ -49,9 +55,9 @@ sub error_kind {
     return ref $e && $e->can('kind') ? $e->kind : 'no error object';
 }
 
-my $f   = load('line_scatter.json');
-my $tol = $f->{header}{tolerance_rel};
-my %lines = ( YOnX => 0, XOnY => 1, Bisector => 2, Orthogonal => 3 );
+my $f       = load('line_scatter.json');
+my $tol     = $f->{header}{tolerance_rel};
+my %lines   = ( YOnX => 0, XOnY => 1, Bisector => 2, Orthogonal => 3 );
 my $case_no = 0;
 for my $case ( @{ $f->{cases} } ) {
     $case_no++;
@@ -59,39 +65,55 @@ for my $case ( @{ $f->{cases} } ) {
     my $rho = nums( $case->{rho} );
     for my $name ( sort keys %lines ) {
         my $want = $case->{bces}{$name};
-        my $r = fit_line_bces( $x, $y, $sx, $sy, $rho, $lines{$name} );
+        my $r    = fit_line_bces( $x, $y, $sx, $sy, $rho, $lines{$name} );
         close_to( $r->{params}, nums( $want->{params} ), $tol, "case $case_no bces $name params" );
         close_to( flat( $r->{cov} ), nums( $want->{cov} ), $tol, "case $case_no bces $name cov" );
-        close_to( [ $r->{intrinsic_variance} ], [ $want->{intrinsic_variance} ],
-            $tol, "case $case_no bces $name intrinsic variance" );
+        close_to(
+            [ $r->{intrinsic_variance} ],
+            [ $want->{intrinsic_variance} ],
+            $tol, "case $case_no bces $name intrinsic variance"
+        );
     }
     my $e = $case->{eval};
     my $p = [ $e->{a}, $e->{b} ];
-    close_to( [ line_chi2( $x, $y, $sx, $sy, $rho, $p, $e->{eps} ) ],
-        [ $e->{chi2} ], 1e-12, "case $case_no chi2" );
-    close_to( [ line_ln_likelihood( $x, $y, $sx, $sy, $rho, $p, $e->{eps} ) ],
-        [ $e->{ln_likelihood} ], 1e-12, "case $case_no ln likelihood" );
+    close_to(
+        [ line_chi2( $x, $y, $sx, $sy, $rho, $p, $e->{eps} ) ],
+        [ $e->{chi2} ],
+        1e-12, "case $case_no chi2"
+    );
+    close_to(
+        [ line_ln_likelihood( $x, $y, $sx, $sy, $rho, $p, $e->{eps} ) ],
+        [ $e->{ln_likelihood} ],
+        1e-12, "case $case_no ln likelihood"
+    );
     my $ml   = fit_line_scatter_ml( $x, $y, $sx, $sy, $rho );
     my $want = $case->{ml};
-    close_to( $ml->{params}, [ $want->{a}, $want->{b} ], $tol, "case $case_no ml params" );
+    close_to( $ml->{params}, [ $want->{a}, $want->{b} ],     $tol, "case $case_no ml params" );
     close_to( [ $ml->{intrinsic_variance} ], [ $want->{s} ], $tol, "case $case_no ml variance" );
-    close_to( [ $ml->{ln_likelihood} ], [ $want->{ln_likelihood} ], $tol, "case $case_no ml ln likelihood" );
+    close_to(
+        [ $ml->{ln_likelihood} ],
+        [ $want->{ln_likelihood} ],
+        $tol, "case $case_no ml ln likelihood"
+    );
     ok( $ml->{intrinsic_variance_sd} > 0, "case $case_no ml variance sd above 0" );
 }
 
 # Scatter at a chi squared target: the fit reaches the target; at target n - 2 it is fit_line_scatter.
 my @sx5 = (0) x 5;
-my @x5  = ( 0, 1, 2, 3, 4 );
+my @x5  = ( 0, 1,   2,   3,   4 );
 my @y5  = ( 0, 1.5, 1.5, 3.5, 3 );
 my @sy5 = (0.1) x 5;
-my $at = line_scatter_at_chi2( \@x5, \@y5, \@sx5, \@sy5, undef, 3 );
-ok( $at->{intrinsic_sd} > 0 && abs( $at->{chi2} - 3 ) < 1e-6 && $at->{dof} == 3, 'scatter at chi2 3' );
+my $at  = line_scatter_at_chi2( \@x5, \@y5, \@sx5, \@sy5, undef, 3 );
+ok( $at->{intrinsic_sd} > 0 && abs( $at->{chi2} - 3 ) < 1e-6 && $at->{dof} == 3,
+    'scatter at chi2 3' );
 my $fs = fit_line_scatter( \@x5, \@y5, \@sx5, \@sy5, undef );
 is( $fs->{intrinsic_sd}, $at->{intrinsic_sd}, 'fit_line_scatter is the target n - 2' );
 my $zero = line_scatter_at_chi2( \@x5, \@y5, \@sx5, \@sy5, undef, 1e6 );
 is( $zero->{intrinsic_sd}, 0, 'scatter is 0 when the York chi2 is under the target' );
 is( line_chi2( [ 0, 1, 2 ], [ 0, 1, 3 ], [ (0) x 3 ], [ (1) x 3 ], undef, [ 0, 1 ], 0 ),
-    float( 1, tolerance => 1e-12 ), 'chi2 of a simple line' );
+    float( 1, tolerance => 1e-12 ),
+    'chi2 of a simple line'
+);
 
 # Invalid inputs give the error objects of the folder.
 my @one = (1);
@@ -102,7 +124,9 @@ is( error_kind( sub { line_chi2( \@x5, \@y5, \@sx5, \@sy5, undef, [ 0, 9**9**9 ]
 is( error_kind( sub { line_ln_likelihood( \@x5, \@y5, \@sx5, \@one, undef, [ 0, 1 ], 0 ) } ),
     'DimensionMismatch', 'length mismatch' );
 is( error_kind( sub { line_ln_likelihood( \@x5, \@y5, \@sx5, [ (0) x 5 ], undef, [ 0, 1 ], 0 ) } ),
-    'FitInvalidUncertainty', 'sy of 0' );
+    'FitInvalidUncertainty',
+    'sy of 0'
+);
 is( error_kind( sub { fit_line_bces( [ 0, 1 ], [ 0, 1 ], [ 0, 0 ], [ 1, 1 ], undef, 0 ) } ),
     'FitTooFewPoints', 'bces with 2 points' );
 is( error_kind( sub { fit_line_bces( \@x5, \@y5, \@sx5, \@sy5, undef, 7 ) } ),
@@ -111,10 +135,18 @@ is( error_kind( sub { line_scatter_at_chi2( \@x5, \@y5, \@sx5, \@sy5, undef, 0 )
     'FitInvalidUncertainty', 'target 0' );
 is( error_kind( sub { fit_line_scatter( \@x5, \@y5, \@sx5, \@sy5, [ 1, 0, 0, 0, 0 ] ) } ),
     'FitInvalidUncertainty', 'rho of 1' );
-is( error_kind( sub { fit_line_scatter_ml( [ 0, 1, 2 ], [ 0, 1, 2 ], [ (0) x 3 ], [ (1) x 3 ], undef ) } ),
-    'FitTooFewPoints', 'ml with 3 points' );
-is( error_kind( sub { fit_line_bayes( [ 0, 1, 2 ], [ 0, 1, 2 ], [ (0) x 3 ], [ (1) x 3 ], undef, undef ) } ),
-    'FitTooFewPoints', 'bayes with 3 points' );
+is( error_kind(
+        sub { fit_line_scatter_ml( [ 0, 1, 2 ], [ 0, 1, 2 ], [ (0) x 3 ], [ (1) x 3 ], undef ) }
+    ),
+    'FitTooFewPoints',
+    'ml with 3 points'
+);
+is( error_kind(
+        sub { fit_line_bayes( [ 0, 1, 2 ], [ 0, 1, 2 ], [ (0) x 3 ], [ (1) x 3 ], undef, undef ) }
+    ),
+    'FitTooFewPoints',
+    'bayes with 3 points'
+);
 is( error_kind( sub { fit_line_bayes( \@x5, \@y5, \@sx5, \@sy5, undef, undef, { thin => 0 } ) } ),
     'FitNoDegreesOfFreedom', 'bayes with thin 0' );
 
@@ -122,7 +154,11 @@ is( error_kind( sub { fit_line_bayes( \@x5, \@y5, \@sx5, \@sy5, undef, undef, { 
 my $b  = load('line_bayes.json');
 my $c  = $b->{chain};
 my $fb = fit_line_bayes(
-    nums( $c->{x} ), nums( $c->{y} ), nums( $c->{sx} ), nums( $c->{sy} ), nums( $c->{rho} ),
+    nums( $c->{x} ),
+    nums( $c->{y} ),
+    nums( $c->{sx} ),
+    nums( $c->{sy} ),
+    nums( $c->{rho} ),
     $c->{upper},
     { components => $c->{components}, burn_in => 0, samples => 50, thin => 1, seed => $c->{seed} }
 );
@@ -142,11 +178,16 @@ ok( !@bad, 'first 50 sweeps agree with the independent generator' ) or diag( joi
 # Closed form: exact data give the posterior of the slope and the variance of the scatter.
 my $cl = $b->{closed};
 my $ex = [ (0) x @{ $cl->{x} } ];
-my $fc = fit_line_bayes( nums( $cl->{x} ), nums( $cl->{y} ), $ex, $ex, undef, undef,
-    { burn_in => 200, samples => 2000, seed => 1 } );
+my $fc = fit_line_bayes(
+    nums( $cl->{x} ),
+    nums( $cl->{y} ),
+    $ex, $ex, undef, undef, { burn_in => 200, samples => 2000, seed => 1 }
+);
 ok( abs( $fc->{params}[1] - $cl->{slope_mean} ) <= 0.25 * sqrt( $cl->{slope_var} ),
     'bayes slope near the closed form' );
-ok( abs( $fc->{cov}[1][1] / $cl->{slope_var} - 1 ) <= 0.3, 'bayes slope variance near the closed form' );
+ok( abs( $fc->{cov}[1][1] / $cl->{slope_var} - 1 ) <= 0.3,
+    'bayes slope variance near the closed form'
+);
 
 done_testing;
 
