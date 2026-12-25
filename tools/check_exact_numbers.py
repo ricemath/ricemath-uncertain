@@ -51,7 +51,7 @@ def _char_end(text: str, i: int) -> int:
     return i + m.end() if m else i + 1
 
 
-def _skip_end(text, i):
+def _skip_end(text: str, i: int) -> tuple[int, bool]:
     """Return (end, blank): the end of the item at i and whether to blank it."""
     c = text[i]
     if text.startswith("/*", i):
@@ -67,9 +67,12 @@ def _skip_end(text, i):
     return i + 1, False
 
 
-def lex(text):
-    """Return (code, comments): code has comments, strings and chars blanked
-    (newlines kept); comments maps a line number to a list of comment texts."""
+def lex(text: str) -> tuple[str, dict[int, list[str]]]:
+    """Return (code, comments).
+
+    Code has comments, strings and chars blanked (newlines kept); comments maps a line number
+    to a list of comment texts.
+    """
     out, comments = [], {}
     i, n, line = 0, len(text), 1
     while i < n:
@@ -87,13 +90,13 @@ def lex(text):
     return "".join(out), comments
 
 
-def _scan_digits(code, i):
+def _scan_digits(code: str, i: int) -> int:
     while i < len(code) and (code[i].isdigit() or code[i] == "_"):
         i += 1
     return i
 
 
-def _scan_float(code, i):
+def _scan_float(code: str, i: int) -> tuple[int, bool]:
     """Scan the rest of a number after its integer digits; (end, is_float)."""
     is_float = False
     if code.startswith(".", i) and not code.startswith("..", i):
@@ -111,18 +114,20 @@ def _scan_float(code, i):
     return i, is_float
 
 
-def _is_tuple_index(code, start):
+def _is_tuple_index(code: str, start: int) -> bool:
     prev = code[start - 2] if start > 1 else ""
-    return start > 0 and code[start - 1] == "." and prev != "." and (prev.isalnum() or prev in "_)]")
+    return (
+        start > 0 and code[start - 1] == "." and prev != "." and (prev.isalnum() or prev in "_)]")
+    )
 
 
-def _word_end(code, i):
+def _word_end(code: str, i: int) -> int:
     while i < len(code) and (code[i].isalnum() or code[i] == "_"):
         i += 1
     return i
 
 
-def _number(code, i):
+def _number(code: str, i: int) -> tuple[int, str | None]:
     """Scan the number at i; return (end, raw text, or None for a non-decimal)."""
     if code.startswith(("0x", "0o", "0b"), i):
         return _word_end(code, i + 2), None
@@ -134,7 +139,7 @@ def _number(code, i):
     return end, (code[i:end] if is_float else None)
 
 
-def decimal_literals(code):
+def decimal_literals(code: str) -> Iterator[tuple[int, str, Fraction]]:
     """Yield (line, source text, Fraction value) for each decimal literal."""
     n, i, line = len(code), 0, 1
     while i < n:
@@ -152,7 +157,8 @@ def decimal_literals(code):
             i += 1
 
 
-def is_exact(value):
+def is_exact(value: Fraction) -> bool:
+    """Return True for a dyadic fraction or a power of ten."""
     d = value.denominator
     if d & (d - 1) == 0:
         return True
@@ -162,12 +168,14 @@ def is_exact(value):
     return False
 
 
-def _mark_of(body):
+def _mark_of(body: str) -> tuple[str, str | None, str | None] | None:
     m = MARK.match(body.strip().lstrip("/!").strip())
     return m.groups() if m else None
 
 
-def _marks(name, comments):
+def _marks(
+    name: str, comments: dict[int, list[str]]
+) -> tuple[list[str], set[int], list[tuple[int, int]]]:
     """Return (errors, lines with a mark, region spans) from the comments."""
     errors, line_mark, spans, region = [], set(), [], None
     for ln in sorted(comments):
@@ -195,7 +203,7 @@ def _marks(name, comments):
     return errors, line_mark, spans
 
 
-def _cut_tests(text):
+def _cut_tests(text: str) -> str:
     lines = text.split("\n")
     for k, ln in enumerate(lines):
         if ln.strip() == "#[cfg(test)]":
@@ -203,7 +211,7 @@ def _cut_tests(text):
     return text
 
 
-def check_source(name, text):
+def check_source(name: str, text: str) -> list[str]:
     """Return a list of error messages for one file."""
     code, comments = lex(_cut_tests(text))
     errors, line_mark, spans = _marks(name, comments)
@@ -214,7 +222,8 @@ def check_source(name, text):
     return errors
 
 
-def run():
+def run() -> None:
+    """Check every file of tools/exact_scope.txt."""
     scope = ROOT / "tools" / "exact_scope.txt"
     paths = [p.strip() for p in scope.read_text().splitlines() if p.strip()]
     errors = []
