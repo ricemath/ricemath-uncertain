@@ -28,19 +28,39 @@ fn num(case: &Value, key: &str) -> f64 {
 
 fn close(got: f64, want: f64, tol: f64, what: &str) {
     if want == 0.0 {
-        assert!(got.abs() <= tol, "{what}: {got} must be 0 within the tolerance");
+        assert!(
+            got.abs() <= tol,
+            "{what}: {got} must be 0 within the tolerance"
+        );
     } else {
-        assert!((got - want).abs() <= tol * want.abs(), "{what}: {got} vs {want}");
+        assert!(
+            (got - want).abs() <= tol * want.abs(),
+            "{what}: {got} vs {want}"
+        );
     }
 }
 
 fn check(case: &Value, r: &CombineResult, tol: f64) {
     let name = case["name"].as_str().unwrap();
     close(r.mean, num(case, "mean"), tol, &format!("{name} mean"));
-    close(r.u_internal, num(case, "u_internal"), tol, &format!("{name} u_internal"));
+    close(
+        r.u_internal,
+        num(case, "u_internal"),
+        tol,
+        &format!("{name} u_internal"),
+    );
     close(r.chi2, num(case, "chi2"), tol, &format!("{name} chi2"));
-    assert_eq!(r.dof, usize::try_from(case["dof"].as_u64().unwrap()).unwrap(), "{name}");
-    close(r.birge_ratio, num(case, "birge_ratio"), tol, &format!("{name} birge"));
+    assert_eq!(
+        r.dof,
+        usize::try_from(case["dof"].as_u64().unwrap()).unwrap(),
+        "{name}"
+    );
+    close(
+        r.birge_ratio,
+        num(case, "birge_ratio"),
+        tol,
+        &format!("{name} birge"),
+    );
 }
 
 #[test]
@@ -103,7 +123,10 @@ fn hand_case() {
 #[test]
 fn one_input_and_equal_values() {
     let r = weighted_mean(&[5.0], &[0.5]).unwrap();
-    assert_eq!((r.mean, r.u_internal, r.dof, r.birge_ratio, r.u_external), (5.0, 0.5, 0, 1.0, 0.5));
+    assert_eq!(
+        (r.mean, r.u_internal, r.dof, r.birge_ratio, r.u_external),
+        (5.0, 0.5, 0, 1.0, 0.5)
+    );
     let e = weighted_mean(&[3.0, 3.0, 3.0], &[1.0, 2.0, 4.0]).unwrap();
     assert_eq!((e.mean, e.chi2, e.u_external), (3.0, 0.0, 0.0));
 }
@@ -134,7 +157,10 @@ fn values_of_the_crate_share_sources() {
     assert!(ricemath_uncertain::correlation(&m, &a) > 0.0);
     // Two values made from one input are fully correlated: no unique mean.
     let c = a.clone() + 1.0;
-    assert_eq!(weighted_mean_of(&[a, c]).unwrap_err(), CombineError::NotPositiveDefinite);
+    assert_eq!(
+        weighted_mean_of(&[a, c]).unwrap_err(),
+        CombineError::NotPositiveDefinite
+    );
     assert_eq!(weighted_mean_of(&[]).unwrap_err(), CombineError::Empty);
 }
 
@@ -154,7 +180,10 @@ fn agreement() {
     ] {
         assert_eq!(bad, Err(CombineError::InvalidUncertainty));
     }
-    assert_eq!(agrees_within(f64::NAN, 1.0, 1.0, 1.0, 0.0, 1.0), Err(CombineError::NonFinite));
+    assert_eq!(
+        agrees_within(f64::NAN, 1.0, 1.0, 1.0, 0.0, 1.0),
+        Err(CombineError::NonFinite)
+    );
 }
 
 #[test]
@@ -162,20 +191,38 @@ fn invalid_inputs() {
     use CombineError::{DimensionMismatch, Empty, InvalidUncertainty, NonFinite, WorkTooSmall};
     assert_eq!(weighted_mean(&[], &[]), Err(Empty));
     assert_eq!(weighted_mean(&[1.0], &[1.0, 2.0]), Err(DimensionMismatch));
-    assert_eq!(weighted_mean(&[1.0, 2.0], &[1.0, 0.0]), Err(InvalidUncertainty));
-    assert_eq!(weighted_mean(&[1.0, 2.0], &[1.0, -1.0]), Err(InvalidUncertainty));
-    assert_eq!(weighted_mean(&[1.0, 2.0], &[1.0, f64::INFINITY]), Err(InvalidUncertainty));
-    assert_eq!(weighted_mean(&[1.0, 2.0], &[1.0, f64::NAN]), Err(InvalidUncertainty));
+    assert_eq!(
+        weighted_mean(&[1.0, 2.0], &[1.0, 0.0]),
+        Err(InvalidUncertainty)
+    );
+    assert_eq!(
+        weighted_mean(&[1.0, 2.0], &[1.0, -1.0]),
+        Err(InvalidUncertainty)
+    );
+    assert_eq!(
+        weighted_mean(&[1.0, 2.0], &[1.0, f64::INFINITY]),
+        Err(InvalidUncertainty)
+    );
+    assert_eq!(
+        weighted_mean(&[1.0, 2.0], &[1.0, f64::NAN]),
+        Err(InvalidUncertainty)
+    );
     assert_eq!(weighted_mean(&[f64::NAN, 2.0], &[1.0, 1.0]), Err(NonFinite));
     assert_eq!(weighted_mean_scaled(&[], &[]), Err(Empty));
-    assert_eq!(weighted_mean_scaled(&[1.0], &[0.0]), Err(InvalidUncertainty));
+    assert_eq!(
+        weighted_mean_scaled(&[1.0], &[0.0]),
+        Err(InvalidUncertainty)
+    );
     let mut w = [0.0; 1];
     assert_eq!(weights_of_mean(&[], &mut w), Err(Empty));
     assert_eq!(weights_of_mean(&[1.0, 2.0], &mut w), Err(DimensionMismatch));
     assert_eq!(weights_of_mean(&[-1.0], &mut w), Err(InvalidUncertainty));
     let mut work = [0.0; 8];
     assert_eq!(weighted_mean_correlated(&[], &[], &mut work), Err(Empty));
-    assert_eq!(weighted_mean_correlated(&[1.0, 2.0], &[1.0], &mut work), Err(DimensionMismatch));
+    assert_eq!(
+        weighted_mean_correlated(&[1.0, 2.0], &[1.0], &mut work),
+        Err(DimensionMismatch)
+    );
     assert_eq!(
         weighted_mean_correlated(&[1.0, 2.0], &[1.0, 0.0, 0.0, 1.0], &mut work[..7]),
         Err(WorkTooSmall)

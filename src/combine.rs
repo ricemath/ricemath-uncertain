@@ -422,7 +422,7 @@ pub fn weighted_mean_of(
     let sy: f64 = y.iter().sum();
     let mut mean = values[0].clone() * (y[0] / sy);
     for (v, c) in values.iter().zip(y.iter()).skip(1) {
-        mean = mean + v.clone() * (*c / sy);
+        mean += v.clone() * (*c / sy);
     }
     Ok((mean, res))
 }
