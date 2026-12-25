@@ -8,13 +8,11 @@ Every measurement has a small error. This Ada package lets you write a formula w
 
 ## Install
 
-Use Alire with Ada 2022 and `gnat` 14 or newer. In your crate, run:
+Use Ada 2022 and `gnat` 14 or newer. The library is not on the Alire index yet, so `alr with` does not find it by name alone. These steps work today:
 
-```sh
-alr with ricemath_uncertain
-```
-
-From a clone of the repository, add `ada/ricemath_uncertain.gpr` to your project with `with "path/to/ada/ricemath_uncertain.gpr";`, or run `alr with ricemath_uncertain --use=path/to/ada`.
+1. Make a copy of this repository.
+2. In your crate, run `alr with ricemath_uncertain --use=<path of the copy>/ada`. `ricemath_uncertain` is the crate name in `ada/alire.toml`.
+3. Or, without Alire, add the project file with `with "<path of the copy>/ada/ricemath_uncertain.gpr";` and build with `gprbuild`.
 
 The package `Ricemath_Uncertain.Numbers` is generic. Instantiate it with a floating-point type:
 
