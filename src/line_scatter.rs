@@ -15,7 +15,7 @@
 //! The slopes of the bisector and the orthogonal line are derived from the BCES slopes of
 //! the two regressions (see `docs/expansion/line-fits-with-scatter-rs.md`).
 //!
-//! Sources: `docs/sources/arxiv-astro-ph-9605002.pdf` (read: direct, Eq. 9-14, 22-31). The
+//! Sources: `https://arxiv.org/abs/astro-ph/9605002` (read: direct, Eq. 9-14, 22-31). The
 //! likelihood and the scatter search are derived from the definition of the model.
 #![expect(
     clippy::indexing_slicing,

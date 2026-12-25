@@ -28,7 +28,7 @@ The xoshiro256** / SplitMix64 / Box-Muller generator moved from `src/mc.rs` to t
 
 ## Sources
 
-Kelly 2007 (`docs/sources/arxiv-0705.2774.pdf`, arXiv:0705.2774). The model, priors and the Gibbs steps follow the
+Kelly 2007 (`https://arxiv.org/abs/0705.2774`, arXiv:0705.2774). The model, priors and the Gibbs steps follow the
 readings of the task (Eq. 1-3, 12-15, 43-49, 53-58, 66-68, 81-97, 101-103). In this run the document was not read
 again: the equations were used as given in the task text, and the sampler agrees with an independent Python
 implementation of that text. The step for the upper limits, the labels, `alpha`, `beta` and `sigma^2` are derived

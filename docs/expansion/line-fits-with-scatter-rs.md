@@ -22,9 +22,9 @@ pub fn fit_line_scatter_ml(x, y, sx, sy, rho, params: &mut [f64;2], cov: &mut [f
 
 ## Sources
 
-Akritas & Bershady 1996 (`docs/sources/arxiv-astro-ph-9605002.pdf`), Eq. 9-14 and 22-31, read directly; the readings of the task equal the document. The task writes Eq. 24 with the denominator `S12 - mean(V12)`, as in the document. The slopes of the bisector and the orthogonal line, the likelihood and the scoring steps are derived.
+Akritas & Bershady 1996 (`https://arxiv.org/abs/astro-ph/9605002`), Eq. 9-14 and 22-31, read directly; the readings of the task equal the document. The task writes Eq. 24 with the denominator `S12 - mean(V12)`, as in the document. The slopes of the bisector and the orthogonal line, the likelihood and the scoring steps are derived.
 
-`fit_line_scatter` is `line_scatter_at_chi2` with the target `n - 2`. Tremaine et al. 2002 (`docs/sources/arxiv-astro-ph-0203468.pdf`), Section 2 approach (ii), read directly: it replaces `eps_yi` by `(eps_yi^2 + eps_0^2)^(1/2)` and adjusts `eps_0` until chi squared per degree of freedom is 1; the reading of the task equals the document.
+`fit_line_scatter` is `line_scatter_at_chi2` with the target `n - 2`. Tremaine et al. 2002 (`https://arxiv.org/abs/astro-ph/0203468`), Section 2 approach (ii), read directly: it replaces `eps_yi` by `(eps_yi^2 + eps_0^2)^(1/2)` and adjusts `eps_0` until chi squared per degree of freedom is 1; the reading of the task equals the document.
 
 ## Languages
 
