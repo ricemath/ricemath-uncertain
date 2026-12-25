@@ -76,7 +76,7 @@ await test("Given the function sections, when each example runs, then its line i
     document.indexOf("\n## Functions\n"),
     document.indexOf("\n## Errors\n"),
   );
-  const names = [...functions.matchAll(/^### `([A-Z_]+)`$/gm)].map((match) => String(match[1]));
+  const names = [...functions.matchAll(/^### `([A-Z0-9_]+)`$/gm)].map((match) => String(match[1]));
   assert.equal(names.length, 20);
   for (const name of names) {
     const start = functions.indexOf(`\n### \`${name}\`\n`);
