@@ -269,6 +269,12 @@ static int32_t call_hypot(const double *args, double *out) {
     if (status == 0) { *out = retain(value); }
     return status;
 }
+static int32_t call_agrees_within(const double *args, double *out) {
+    double value = 0.0;
+    int32_t status = rm_uncertain_agrees_within(args[0], args[1], args[2], args[3], args[4], args[5], &value);
+    if (status == 0) { *out = value; }
+    return status;
+}
 static const binding bindings[] = {
     {"new", 2, call_new},
     {"exact", 1, call_exact},
@@ -315,6 +321,7 @@ static const binding bindings[] = {
     {"pow", 2, call_pow},
     {"atan2", 2, call_atan2},
     {"hypot", 2, call_hypot},
+    {"agrees_within", 6, call_agrees_within},
 };
 static const char *const function_names[] = {
     "status_name",
@@ -367,5 +374,6 @@ static const char *const function_names[] = {
     "correlated_values",
     "covariance_matrix",
     "monte_carlo",
+    "agrees_within",
     "version",
 };
