@@ -11,6 +11,7 @@ Usage: python3 -I tools/oracle/gen_ratio.py [--date YYYY-MM-DD]
 import argparse
 import json
 import struct
+from typing import Any
 from fractions import Fraction
 from pathlib import Path
 
@@ -42,11 +43,11 @@ KS = [F(2), F(3, 2), F(251, 128)]
 SCALES = [(0, 0), (40, 40), (-40, -40), (30, -30), (664, 664), (-664, -664)]
 
 
-def dec(f: Fraction | mpmath.mpf) -> str:
+def dec(f: Any) -> str:
     """Decimal string at 50 digits."""
     if isinstance(f, Fraction):
         f = mpmath.mpf(f.numerator) / f.denominator
-    return mpmath.nstr(f, 50, min_fixed=1, max_fixed=0)
+    return str(mpmath.nstr(f, 50, min_fixed=1, max_fixed=0))
 
 
 def exact_f32(x: Fraction) -> bool:
@@ -87,43 +88,52 @@ def solve(a, ua, b, ub, corr, k):
     return "Outside", {"at_most": dec(lo), "at_least": dec(hi)}
 
 
-def scaled(v, s):
-    return v * (F(2) ** s)
+def scaled(v: Fraction, s: int) -> Fraction:
+    return Fraction(v * (F(2) ** s))
+
+
+def build_rows() -> list:
+    """Named (a, u_a, b, u_b) rows: the bases, then A = 0 and near A = 0."""
+    rows = [(f"base{i}", *base) for i, base in enumerate(BASES)]
+    for k in KS:
+        for sgn, tag in ((1, "pos"), (-1, "neg")):
+            ub = F(1, 2)
+            rows.extend((
+                (f"a_zero_{tag}_k{k.numerator}", F(6), F(1, 4), sgn * k * ub, ub),
+                (f"a_near_zero_{tag}_k{k.numerator}", F(6), F(1, 4),
+                 sgn * k * ub * (1 + F(1, 2 ** 6)), ub)))
+    return rows
+
+
+def skip(corr, k, s, t, a_zero_u, b_zero) -> bool:
+    if (s, t) != (0, 0) and (corr != F(1, 2) or k != F(2)):
+        return True  # scales: one correlation and one k only
+    return b_zero or (corr in (F(1), F(-1)) and a_zero_u)
+
+
+def make_case(name, row, corr, k, s, t):
+    """One fixture case, or None for a skipped combination."""
+    a, ua, b, ub = row
+    aa, uua, bb, uub = scaled(a, s), scaled(ua, s), scaled(b, t), scaled(ub, t)
+    if skip(corr, k, s, t, ua == 0 or ub == 0, bb == 0 and uub == 0):
+        return None
+    kind, fields = solve(a, ua, b, ub, corr, k)
+    f32 = all(exact_f32(x) for x in (aa, uua, bb, uub)) and abs(s) <= 40
+    return {"name": f"{name}_c{corr}_k{k}_s{s}_{t}", "a": dec(aa),
+            "u_a": dec(uua), "b": dec(bb), "u_b": dec(uub),
+            "correlation": dec(corr), "k": dec(k), "kind": kind,
+            "scale_exp": s - t, "f32": f32, **scale_fields(fields, s - t)}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default="2026-12-25")
     date = parser.parse_args().date
-    cases, seen = [], set()
-    rows = []
-    for i, (a, ua, b, ub) in enumerate(BASES):
-        rows.append((f"base{i}", a, ua, b, ub))
-    for k in KS:  # A = 0 exactly, and near A = 0
-        for sgn, tag in ((1, "pos"), (-1, "neg")):
-            ub = F(1, 2)
-            rows.append((f"a_zero_{tag}_k{k.numerator}", F(6), F(1, 4), sgn * k * ub, ub))
-            rows.append((f"a_near_zero_{tag}_k{k.numerator}", F(6), F(1, 4),
-                         sgn * k * ub * (1 + F(1, 2 ** 6)), ub))
-    for name, a, ua, b, ub in rows:
-        for corr in CORRS:
-            for k in KS:
-                for s, t in SCALES:
-                    if (s, t) != (0, 0) and (corr != F(1, 2) or k != F(2)):
-                        continue  # scales: one correlation and one k only
-                    aa, uua, bb, uub = scaled(a, s), scaled(ua, s), scaled(b, t), scaled(ub, t)
-                    if bb == 0 and uub == 0:
-                        continue
-                    if corr in (F(1), F(-1)) and (ua == 0 or ub == 0):
-                        continue
-                    kind, fields = solve(a, ua, b, ub, corr, k)
-                    seen.add(kind)
-                    f32 = all(exact_f32(x) for x in (aa, uua, bb, uub)) and abs(s) <= 40
-                    cases.append({"name": f"{name}_c{corr}_k{k}_s{s}_{t}", "a": dec(aa),
-                                  "u_a": dec(uua), "b": dec(bb), "u_b": dec(uub),
-                                  "correlation": dec(corr), "k": dec(k), "kind": kind,
-                                  "scale_exp": s - t, "f32": f32, **scale_fields(fields, s - t)})
-    assert seen == {"Bounded", "Outside", "AtMost", "AtLeast", "Unlimited"}, seen
+    made = [make_case(name, row, corr, k, s, t)
+            for name, *row in build_rows()
+            for corr in CORRS for k in KS for s, t in SCALES]
+    cases = [c for c in made if c is not None]
+    assert {c["kind"] for c in cases} == {"Bounded", "Outside", "AtMost", "AtLeast", "Unlimited"}
     header = {"generator": "gen_ratio.py", "version": VERSION,
               "backend": "fractions; mpmath " + mpmath.__version__,
               "precision": "exact classification; limits at 50 decimal digits", "date": date,
