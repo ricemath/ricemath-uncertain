@@ -316,6 +316,244 @@ public final class Uncertain implements AutoCloseable {
         }
     }
 
+    private static MemorySegment doubles(Arena arena, double[] a) {
+        return arena.allocateFrom(ValueLayout.JAVA_DOUBLE, a);
+    }
+
+    private static MemorySegment optional(Arena arena, double[] a) {
+        return a == null ? MemorySegment.NULL : doubles(arena, a);
+    }
+
+    private static void sameLengthFive(String function, double[] x, double[] y, double[] sx, double[] sy, double[] rho) {
+        sameLength(function, x.length, y, sx, sy);
+        if (rho != null) {
+            sameLength(function, x.length, rho);
+        }
+    }
+
+    /**
+     * Fits a line by the BCES method (Akritas and Bershady 1996) with errors in both variables.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x; zero or above
+     * @param sy the standard deviations of y; zero or above
+     * @param rho the correlation of the errors of each point, or null for none
+     * @param line which line: 0 y on x, 1 x on y, 2 bisector, 3 orthogonal
+     * @return the parameters, their covariance, the means and the intrinsic variance
+     * @throws UncertainException when an input is invalid
+     */
+    public static BcesResult fitLineBces(double[] x, double[] y, double[] sx, double[] sy, double[] rho, int line) {
+        sameLengthFive("fit_line_bces", x, y, sx, sy, rho);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, 4);
+            MemorySegment st = arena.allocate(24, 8);
+            Native.call("fit_line_bces", doubles(arena, x), doubles(arena, y), doubles(arena, sx), doubles(arena, sy),
+                    optional(arena, rho), (long) x.length, line, params, cov, st);
+            return new BcesResult(params.toArray(ValueLayout.JAVA_DOUBLE), cov.toArray(ValueLayout.JAVA_DOUBLE),
+                    st.get(ValueLayout.JAVA_DOUBLE, 0), st.get(ValueLayout.JAVA_DOUBLE, 8), st.get(ValueLayout.JAVA_DOUBLE, 16));
+        }
+    }
+
+    private static double lineValue(String function, double[] x, double[] y, double[] sx, double[] sy, double[] rho,
+            double[] params, double intrinsicSd) {
+        sameLengthFive(function, x, y, sx, sy, rho);
+        if (params.length != 2) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_" + function, "dimension_mismatch");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_DOUBLE);
+            Native.call(function, doubles(arena, x), doubles(arena, y), doubles(arena, sx), doubles(arena, sy),
+                    optional(arena, rho), (long) x.length, doubles(arena, params), intrinsicSd, out);
+            return out.get(ValueLayout.JAVA_DOUBLE, 0);
+        }
+    }
+
+    /**
+     * Gives chi squared of the line {@code y = a + b x} with an intrinsic scatter added to the errors of y.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x
+     * @param sy the standard deviations of y
+     * @param rho the correlation of the errors of each point, or null for none
+     * @param params the parameters {@code [a, b]}
+     * @param intrinsicSd the intrinsic scatter in y; zero or above
+     * @return chi squared
+     * @throws UncertainException when an input is invalid
+     */
+    public static double lineChi2(double[] x, double[] y, double[] sx, double[] sy, double[] rho, double[] params,
+            double intrinsicSd) {
+        return lineValue("line_chi2", x, y, sx, sy, rho, params, intrinsicSd);
+    }
+
+    /**
+     * Gives the log likelihood of the line {@code y = a + b x} with an intrinsic scatter.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x
+     * @param sy the standard deviations of y
+     * @param rho the correlation of the errors of each point, or null for none
+     * @param params the parameters {@code [a, b]}
+     * @param intrinsicSd the intrinsic scatter in y; zero or above
+     * @return the log likelihood
+     * @throws UncertainException when an input is invalid
+     */
+    public static double lineLnLikelihood(double[] x, double[] y, double[] sx, double[] sy, double[] rho,
+            double[] params, double intrinsicSd) {
+        return lineValue("line_ln_likelihood", x, y, sx, sy, rho, params, intrinsicSd);
+    }
+
+    private static ScatterResult scatter(String function, double[] x, double[] y, double[] sx, double[] sy, double[] rho,
+            Double target) {
+        sameLengthFive(function, x, y, sx, sy, rho);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, 4);
+            MemorySegment st = arena.allocate(24, 8);
+            if (target == null) {
+                Native.call(function, doubles(arena, x), doubles(arena, y), doubles(arena, sx), doubles(arena, sy),
+                        optional(arena, rho), (long) x.length, params, cov, st);
+            } else {
+                Native.call(function, doubles(arena, x), doubles(arena, y), doubles(arena, sx), doubles(arena, sy),
+                        optional(arena, rho), (long) x.length, target.doubleValue(), params, cov, st);
+            }
+            return new ScatterResult(params.toArray(ValueLayout.JAVA_DOUBLE), cov.toArray(ValueLayout.JAVA_DOUBLE),
+                    st.get(ValueLayout.JAVA_DOUBLE, 0), st.get(ValueLayout.JAVA_DOUBLE, 8), st.get(ValueLayout.JAVA_LONG, 16));
+        }
+    }
+
+    /**
+     * Fits a line and finds the intrinsic scatter that makes chi squared per degree of freedom 1.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x
+     * @param sy the standard deviations of y
+     * @param rho the correlation of the errors of each point, or null for none
+     * @return the parameters, their covariance, the scatter, chi squared and the degrees of freedom
+     * @throws UncertainException when an input is invalid
+     */
+    public static ScatterResult fitLineScatter(double[] x, double[] y, double[] sx, double[] sy, double[] rho) {
+        return scatter("fit_line_scatter", x, y, sx, sy, rho, null);
+    }
+
+    /**
+     * Fits a line and finds the intrinsic scatter that gives a chosen chi squared.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x
+     * @param sy the standard deviations of y
+     * @param rho the correlation of the errors of each point, or null for none
+     * @param targetChi2 the chi squared to reach
+     * @return the parameters, their covariance, the scatter, chi squared and the degrees of freedom
+     * @throws UncertainException when an input is invalid
+     */
+    public static ScatterResult lineScatterAtChi2(double[] x, double[] y, double[] sx, double[] sy, double[] rho,
+            double targetChi2) {
+        return scatter("line_scatter_at_chi2", x, y, sx, sy, rho, targetChi2);
+    }
+
+    /**
+     * Fits a line with an intrinsic scatter by maximum likelihood.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x
+     * @param sy the standard deviations of y
+     * @param rho the correlation of the errors of each point, or null for none
+     * @return the parameters, their covariance, the scatter and the log likelihood
+     * @throws UncertainException when an input is invalid
+     */
+    public static ScatterMlResult fitLineScatterMl(double[] x, double[] y, double[] sx, double[] sy, double[] rho) {
+        sameLengthFive("fit_line_scatter_ml", x, y, sx, sy, rho);
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, 4);
+            MemorySegment st = arena.allocate(32, 8);
+            Native.call("fit_line_scatter_ml", doubles(arena, x), doubles(arena, y), doubles(arena, sx),
+                    doubles(arena, sy), optional(arena, rho), (long) x.length, params, cov, st);
+            return new ScatterMlResult(params.toArray(ValueLayout.JAVA_DOUBLE), cov.toArray(ValueLayout.JAVA_DOUBLE),
+                    st.get(ValueLayout.JAVA_DOUBLE, 0), st.get(ValueLayout.JAVA_DOUBLE, 8),
+                    st.get(ValueLayout.JAVA_DOUBLE, 16), st.get(ValueLayout.JAVA_DOUBLE, 24));
+        }
+    }
+
+    /**
+     * Gives the work length, in doubles, that the Bayesian line fit needs.
+     *
+     * @param n the number of points
+     * @param components the number of mixture components
+     * @return {@code 4 n + 7 components}
+     * @throws UncertainException when the C library reports an error
+     */
+    public static long lineBayesWorkLen(long n, long components) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.JAVA_LONG);
+            Native.call("line_bayes_work_len", n, components, out);
+            return out.get(ValueLayout.JAVA_LONG, 0);
+        }
+    }
+
+    /**
+     * Fits a line by a Bayesian sampler (Kelly 2007) with errors in both variables and upper limits in y.
+     *
+     * @param x the x values
+     * @param y the y values
+     * @param sx the standard deviations of x
+     * @param sy the standard deviations of y; above zero for an upper limit
+     * @param rho the correlation of the errors of each point, or null for none
+     * @param upperLimit true for a point whose y is an upper limit, or null for none
+     * @param options the options; null for the defaults
+     * @param keepChain true to return the kept draws
+     * @return the posterior means and covariance of {@code [a, b]} and the scatter
+     * @throws UncertainException when an input is invalid
+     */
+    public static BayesResult fitLineBayes(double[] x, double[] y, double[] sx, double[] sy, double[] rho,
+            boolean[] upperLimit, BayesOptions options, boolean keepChain) {
+        sameLengthFive("fit_line_bayes", x, y, sx, sy, rho);
+        if (upperLimit != null && upperLimit.length != x.length) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_fit_line_bayes", "dimension_mismatch");
+        }
+        BayesOptions o = options == null ? BayesOptions.defaults() : options;
+        if (o.components() < 0 || o.burnIn() < 0 || o.samples() < 0 || o.thin() < 0 || o.components() > 1_000_000
+                || o.samples() > 100_000_000) {
+            throw new UncertainException(ErrorKind.DIMENSION_MISMATCH, "rm_uncertain_fit_line_bayes", "dimension_mismatch");
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment params = arena.allocate(ValueLayout.JAVA_DOUBLE, 2);
+            MemorySegment cov = arena.allocate(ValueLayout.JAVA_DOUBLE, 4);
+            MemorySegment st = arena.allocate(24, 8);
+            MemorySegment opt = arena.allocate(40, 8);
+            opt.set(ValueLayout.JAVA_LONG, 0, o.components());
+            opt.set(ValueLayout.JAVA_LONG, 8, o.burnIn());
+            opt.set(ValueLayout.JAVA_LONG, 16, o.samples());
+            opt.set(ValueLayout.JAVA_LONG, 24, o.thin());
+            opt.set(ValueLayout.JAVA_LONG, 32, o.seed());
+            long workLen = 4L * x.length + 7L * o.components();
+            MemorySegment work = arena.allocate(ValueLayout.JAVA_DOUBLE, Math.max(workLen, 1));
+            long chainLen = keepChain ? 3L * o.samples() : 0;
+            MemorySegment chain = keepChain ? arena.allocate(ValueLayout.JAVA_DOUBLE, Math.max(chainLen, 1)) : MemorySegment.NULL;
+            MemorySegment up = MemorySegment.NULL;
+            if (upperLimit != null) {
+                byte[] flags = new byte[upperLimit.length];
+                for (int i = 0; i < flags.length; i++) {
+                    flags[i] = (byte) (upperLimit[i] ? 1 : 0);
+                }
+                up = arena.allocateFrom(ValueLayout.JAVA_BYTE, flags);
+            }
+            Native.call("fit_line_bayes", doubles(arena, x), doubles(arena, y), doubles(arena, sx), doubles(arena, sy),
+                    optional(arena, rho), up, (long) x.length, opt, work, workLen, chain, chainLen, params, cov, st);
+            long kept = st.get(ValueLayout.JAVA_LONG, 16);
+            double[] draws = keepChain ? chain.asSlice(0, 24 * kept).toArray(ValueLayout.JAVA_DOUBLE) : null;
+            return new BayesResult(params.toArray(ValueLayout.JAVA_DOUBLE), cov.toArray(ValueLayout.JAVA_DOUBLE),
+                    st.get(ValueLayout.JAVA_DOUBLE, 0), st.get(ValueLayout.JAVA_DOUBLE, 8), kept, draws);
+        }
+    }
+
     /**
      * Fits a polynomial to points that have an uncertainty in y.
      *

@@ -2876,6 +2876,279 @@ Printed result:
 0.2000
 ```
 
+### `rm_uncertain_fit_line_bces`
+
+**In plain words:** Fits y = a + b x by the BCES method when x and y have errors and the points may scatter more than the errors say. `line` picks the estimator.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_line_bces(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, int32_t line, double *params, double *cov, rm_uncertain_bces_stats *stats);
+```
+
+**Inputs:** `x`, `y` (`n` values), `sx`, `sy` (`n` values, zero or above, unit of x and y), `rho` (`NULL` or `n` values inside (-1, 1)), `n`. `params` has 2 and `cov` has 4 numbers; `cov` is row by row. `line` is 0 for y on x, 1 for x on y, 2 for the bisector and 3 for the orthogonal line. `stats` is not null.
+
+**Result:** `params` = [a, b], `cov`, and `stats` with `mean_x`, `mean_y` and `intrinsic_variance` (in y squared; it can be negative).
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written. Status 2 also for a `line` outside 0 to 3.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[6] = {0, 1, 2, 3, 4, 5}, y[6] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5};
+double sx[6] = {0.1, 0.1, 0.1, 0.1, 0.1, 0.1}, sy[6] = {0.2, 0.2, 0.2, 0.2, 0.2, 0.2};
+double p[2], c[4];
+rm_uncertain_bces_stats st;
+rm_uncertain_fit_line_bces(x, y, sx, sy, NULL, 6, 0, p, c, &st);
+printf("%.4f %.4f %.4f\n", p[0], p[1], st.mean_x);
+```
+
+Printed result:
+
+```text
+1.1120 1.9352 2.5000
+```
+
+### `rm_uncertain_line_chi2`
+
+**In plain words:** Gives chi squared of the line y = a + b x for points with errors in x and y. `intrinsic_sd` adds a scatter in y.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_line_chi2(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, const double *params, double intrinsic_sd, double *out);
+```
+
+**Inputs:** `x`, `y` (`n` values), `sx`, `sy` (`n` values, zero or above, unit of x and y), `rho` (`NULL` or `n` values inside (-1, 1)), `n`.  `params` (2 numbers [a, b]), `intrinsic_sd` (zero or above, unit of y), `out` (not null).
+
+**Result:** Chi squared, without a unit.
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[6] = {0, 1, 2, 3, 4, 5}, y[6] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5};
+double sx[6] = {0.1, 0.1, 0.1, 0.1, 0.1, 0.1}, sy[6] = {0.2, 0.2, 0.2, 0.2, 0.2, 0.2};
+double q[2] = {1.0, 2.0}, v;
+rm_uncertain_line_chi2(x, y, sx, sy, NULL, 6, q, 0.0, &v);
+printf("%.4f\n", v);
+```
+
+Printed result:
+
+```text
+13.3750
+```
+
+### `rm_uncertain_line_ln_likelihood`
+
+**In plain words:** Gives the natural logarithm of the likelihood of the line y = a + b x with a scatter in y. The true x has a flat distribution.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_line_ln_likelihood(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, const double *params, double intrinsic_sd, double *out);
+```
+
+**Inputs:** As `rm_uncertain_line_chi2`.
+
+**Result:** The log likelihood.
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[6] = {0, 1, 2, 3, 4, 5}, y[6] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5};
+double sx[6] = {0.1, 0.1, 0.1, 0.1, 0.1, 0.1}, sy[6] = {0.2, 0.2, 0.2, 0.2, 0.2, 0.2};
+double q[2] = {1.0, 2.0}, v;
+rm_uncertain_line_ln_likelihood(x, y, sx, sy, NULL, 6, q, 0.0, &v);
+printf("%.4f\n", v);
+```
+
+Printed result:
+
+```text
+-4.6239
+```
+
+### `rm_uncertain_fit_line_scatter`
+
+**In plain words:** Fits a line and finds the scatter in y that makes chi squared per degree of freedom equal to 1.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_line_scatter(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, double *params, double *cov, rm_uncertain_line_scatter_fit *out);
+```
+
+**Inputs:** `x`, `y` (`n` values), `sx`, `sy` (`n` values, zero or above, unit of x and y), `rho` (`NULL` or `n` values inside (-1, 1)), `n`. `params` has 2 and `cov` has 4 numbers; `cov` is row by row. `out` is not null.
+
+**Result:** `params`, `cov`, and `out` with `intrinsic_sd`, `chi2` and `dof` (n - 2).
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written. Status 2 also for fewer than 3 points.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[6] = {0, 1, 2, 3, 4, 5}, y[6] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5};
+double sx[6] = {0.1, 0.1, 0.1, 0.1, 0.1, 0.1}, sy[6] = {0.2, 0.2, 0.2, 0.2, 0.2, 0.2};
+double p[2], c[4];
+rm_uncertain_line_scatter_fit f;
+rm_uncertain_fit_line_scatter(x, y, sx, sy, NULL, 6, p, c, &f);
+printf("%.4f %.4f %.4f %zu\n", f.intrinsic_sd, p[0], p[1], f.dof);
+```
+
+Printed result:
+
+```text
+0.4052 1.1175 1.9330 4
+```
+
+### `rm_uncertain_line_scatter_at_chi2`
+
+**In plain words:** Fits a line and finds the smallest scatter in y for which chi squared is not above a target.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_line_scatter_at_chi2(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, double target_chi2, double *params, double *cov, rm_uncertain_line_scatter_fit *out);
+```
+
+**Inputs:** `x`, `y` (`n` values), `sx`, `sy` (`n` values, zero or above, unit of x and y), `rho` (`NULL` or `n` values inside (-1, 1)), `n`. `params` has 2 and `cov` has 4 numbers; `cov` is row by row. `target_chi2` (above 0), `out` is not null.
+
+**Result:** As `rm_uncertain_fit_line_scatter`.
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[6] = {0, 1, 2, 3, 4, 5}, y[6] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5};
+double sx[6] = {0.1, 0.1, 0.1, 0.1, 0.1, 0.1}, sy[6] = {0.2, 0.2, 0.2, 0.2, 0.2, 0.2};
+double p[2], c[4];
+rm_uncertain_line_scatter_fit f;
+rm_uncertain_line_scatter_at_chi2(x, y, sx, sy, NULL, 6, 3.0, p, c, &f);
+printf("%.4f %.4f %.4f %zu\n", f.intrinsic_sd, p[0], p[1], f.dof);
+```
+
+Printed result:
+
+```text
+0.4946 1.1203 1.9319 4
+```
+
+### `rm_uncertain_fit_line_scatter_ml`
+
+**In plain words:** Fits the line and the scatter in y together by maximum likelihood.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_line_scatter_ml(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, double *params, double *cov, rm_uncertain_line_scatter_ml_fit *out);
+```
+
+**Inputs:** `x`, `y` (`n` values), `sx`, `sy` (`n` values, zero or above, unit of x and y), `rho` (`NULL` or `n` values inside (-1, 1)), `n`. `params` has 2 and `cov` has 4 numbers; `cov` is row by row. `out` is not null.
+
+**Result:** `params`, `cov`, and `out` with `intrinsic_sd`, `intrinsic_variance`, `intrinsic_variance_sd` (NaN when there is none) and `ln_likelihood`.
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written. Status 2 also for fewer than 4 points; the code for no convergence is the same as in `rm_uncertain_fit_line_york`.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[6] = {0, 1, 2, 3, 4, 5}, y[6] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5};
+double sx[6] = {0.1, 0.1, 0.1, 0.1, 0.1, 0.1}, sy[6] = {0.2, 0.2, 0.2, 0.2, 0.2, 0.2};
+double p[2], c[4];
+rm_uncertain_line_scatter_ml_fit f;
+rm_uncertain_fit_line_scatter_ml(x, y, sx, sy, NULL, 6, p, c, &f);
+printf("%.4f %.4f %.4f\n", f.intrinsic_sd, p[0], p[1]);
+```
+
+Printed result:
+
+```text
+0.2894 1.1286 1.9286
+```
+
+### `rm_uncertain_line_bayes_work_len`
+
+**In plain words:** Gives the number of doubles that the work array of `rm_uncertain_fit_line_bayes` needs.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_line_bayes_work_len(size_t n, size_t components, size_t *out);
+```
+
+**Inputs:** `n` points, `components` mixture components, `out` (not null).
+
+**Result:** 4 n + 7 components.
+
+**Errors:** 5 for a null pointer.
+
+**Example:**
+
+<!-- example -->
+```c
+size_t w;
+rm_uncertain_line_bayes_work_len(6, 3, &w);
+printf("%zu\n", w);
+```
+
+Printed result:
+
+```text
+45
+```
+
+### `rm_uncertain_fit_line_bayes`
+
+**In plain words:** Fits a line y = a + b x by a Bayesian sampler. x and y may have errors, the points may scatter, and y may be only an upper limit.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_fit_line_bayes(const double *x, const double *y, const double *sx, const double *sy, const double *rho, const uint8_t *upper_limit, size_t n, const rm_uncertain_line_bayes_options *options, double *work, size_t work_len, double *chain, size_t chain_len, double *params, double *cov, rm_uncertain_line_bayes_fit *out);
+```
+
+**Inputs:** As `rm_uncertain_fit_line_scatter`, plus `upper_limit` (`NULL` or one byte per point, not zero for an upper limit; such a point needs `sy` above zero and no correlation), `options` (not null; `components`, `burn_in`, `samples`, `thin`, `seed`; the Rust defaults are 3, 5000, 20000, 1, 0), `work` of `work_len` doubles (see `rm_uncertain_line_bayes_work_len`) and `chain` (`NULL` or `chain_len` of at least 3 times `samples` doubles; it gets a, b and the scatter of each kept sweep).
+
+**Result:** `params` and `cov` are the posterior means and covariance of [a, b]. `out` has `scatter_mean`, `scatter_sd` and `samples`.
+
+**Errors:** 2 when the lengths differ, 5 for a null pointer, and the error codes of `rm_uncertain_fit_line_york` for bad uncertainties. On an error nothing is written. Status 2 also for too few points that are no upper limit, an option out of range, or a work or chain array that is too short.
+
+**Example:**
+
+<!-- example -->
+```c
+double x[8] = {0, 1, 2, 3, 4, 5, 6, 7}, y[8] = {1.3, 2.6, 5.4, 6.5, 9.4, 10.5, 13.2, 14.1};
+double sx[8], sy[8], work[53], p[2], c[4];
+uint8_t up[8] = {0, 0, 0, 0, 0, 0, 0, 1};
+rm_uncertain_line_bayes_options o = {3, 200, 500, 1, 7};
+rm_uncertain_line_bayes_fit f;
+int i;
+for (i = 0; i < 8; i++) {
+    sx[i] = 0.1;
+    sy[i] = 0.2;
+}
+rm_uncertain_fit_line_bayes(x, y, sx, sy, NULL, up, 8, &o, work, 53, NULL, 0, p, c, &f);
+printf("%zu %.1f %.1f\n", f.samples, p[0], p[1]);
+```
+
+Printed result:
+
+```text
+500 1.3 1.9
+```
+
 ## Prebuilt archives
 
 Prebuilt archives are on the release page: https://github.com/ricemath/ricemath-uncertain/releases

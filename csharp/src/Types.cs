@@ -80,6 +80,104 @@ internal struct FitNative
     public double Scale;
 }
 
+/// <summary>The line of the BCES method.</summary>
+public enum BcesLine
+{
+    /// <summary>The line of y on x.</summary>
+    YOnX = 0,
+    /// <summary>The line of x on y.</summary>
+    XOnY = 1,
+    /// <summary>The bisector of the two lines.</summary>
+    Bisector = 2,
+    /// <summary>The orthogonal line.</summary>
+    Orthogonal = 3,
+}
+
+/// <summary>The result of a line fit by the BCES method.</summary>
+/// <param name="Parameters">The parameters [a, b] of y = a + b x.</param>
+/// <param name="Covariance">The row-major 2 by 2 covariance of the parameters.</param>
+/// <param name="MeanX">The mean of x.</param>
+/// <param name="MeanY">The mean of y.</param>
+/// <param name="IntrinsicVariance">The intrinsic variance in y squared; it can be negative.</param>
+public sealed record BcesResult(double[] Parameters, double[] Covariance, double MeanX, double MeanY, double IntrinsicVariance);
+
+/// <summary>The result of a line fit with an intrinsic scatter found from chi squared.</summary>
+/// <param name="Parameters">The parameters [a, b].</param>
+/// <param name="Covariance">The row-major 2 by 2 covariance of the parameters.</param>
+/// <param name="IntrinsicSd">The intrinsic scatter in y.</param>
+/// <param name="Chi2">The chi squared at that scatter.</param>
+/// <param name="Dof">The number of data points minus 2.</param>
+public sealed record ScatterResult(double[] Parameters, double[] Covariance, double IntrinsicSd, double Chi2, long Dof);
+
+/// <summary>The result of a maximum likelihood line fit with intrinsic scatter.</summary>
+/// <param name="Parameters">The parameters [a, b].</param>
+/// <param name="Covariance">The row-major 2 by 2 covariance of the parameters.</param>
+/// <param name="IntrinsicSd">The intrinsic scatter in y.</param>
+/// <param name="IntrinsicVariance">The intrinsic variance.</param>
+/// <param name="IntrinsicVarianceSd">The standard deviation of the variance; NaN when there is none.</param>
+/// <param name="LnLikelihood">The log likelihood at the maximum.</param>
+public sealed record ScatterMlResult(double[] Parameters, double[] Covariance, double IntrinsicSd, double IntrinsicVariance, double IntrinsicVarianceSd, double LnLikelihood);
+
+/// <summary>The options of the Bayesian line fit.</summary>
+/// <param name="Components">The number of mixture components; 3 by default.</param>
+/// <param name="BurnIn">The sweeps to drop; 5000 by default.</param>
+/// <param name="Samples">The sweeps to keep; 20000 by default.</param>
+/// <param name="Thin">Keep each Thin-th sweep; 1 by default.</param>
+/// <param name="Seed">The seed of the generator; 0 by default.</param>
+public sealed record BayesOptions(long Components = 3, long BurnIn = 5000, long Samples = 20000, long Thin = 1, ulong Seed = 0);
+
+/// <summary>The result of the Bayesian line fit with upper limits.</summary>
+/// <param name="Parameters">The posterior means of [a, b].</param>
+/// <param name="Covariance">The row-major 2 by 2 posterior covariance.</param>
+/// <param name="ScatterMean">The posterior mean of the intrinsic scatter.</param>
+/// <param name="ScatterSd">The posterior standard deviation of the intrinsic scatter.</param>
+/// <param name="Samples">The number of kept sweeps.</param>
+/// <param name="Chain">The kept draws, three numbers per sweep; null when not asked for.</param>
+public sealed record BayesResult(double[] Parameters, double[] Covariance, double ScatterMean, double ScatterSd, long Samples, double[]? Chain);
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct BcesNative
+{
+    public double MeanX;
+    public double MeanY;
+    public double IntrinsicVariance;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct ScatterNative
+{
+    public double IntrinsicSd;
+    public double Chi2;
+    public nuint Dof;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct ScatterMlNative
+{
+    public double IntrinsicSd;
+    public double IntrinsicVariance;
+    public double IntrinsicVarianceSd;
+    public double LnLikelihood;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct BayesOptionsNative
+{
+    public nuint Components;
+    public nuint BurnIn;
+    public nuint Samples;
+    public nuint Thin;
+    public ulong Seed;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct BayesNative
+{
+    public double ScatterMean;
+    public double ScatterSd;
+    public nuint Samples;
+}
+
 /// <summary>The error of a call of the C library.</summary>
 public sealed class UncertainException : Exception
 {
