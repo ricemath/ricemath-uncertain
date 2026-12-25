@@ -211,7 +211,8 @@ fn scatter_at_zero_equals_york_and_chi2_is_dof() {
     assert_eq!(big.intrinsic_sd, 0.0);
     assert_eq!((p, c), (p0, c0));
     let nu = d.x.len() - 2;
-    let fit = line_scatter_at_chi2(&d.x, &d.y, &d.sx, &d.sy, r, as_f64(nu), &mut p, &mut c).unwrap();
+    let fit =
+        line_scatter_at_chi2(&d.x, &d.y, &d.sx, &d.sy, r, as_f64(nu), &mut p, &mut c).unwrap();
     assert!(fit.intrinsic_sd > 0.0 && fit.dof == nu);
     let chi = line_chi2(&d.x, &d.y, &d.sx, &d.sy, r, &p, fit.intrinsic_sd).unwrap();
     assert!((chi - as_f64(nu)).abs() < 1e-8, "{chi}");

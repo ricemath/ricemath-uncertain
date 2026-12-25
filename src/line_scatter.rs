@@ -167,7 +167,6 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
 /// # See also
 /// - [`fit_line_scatter_ml`]: a likelihood fit with intrinsic scatter.
 /// - [`line_chi2`]: chi squared of a line.
-#[expect(clippy::too_many_lines, reason = "one pass per estimator")]
 pub fn fit_line_bces(
     x: &[f64],
     y: &[f64],
@@ -206,21 +205,7 @@ pub fn fit_line_bces(
         return Err(FitError::Singular);
     }
     let (a1, a2) = (m2 - b1 * m1, m2 - b2 * m1);
-    let (b, w1, w2) = match line {
-        BcesLine::YOnX => (b1, 1.0, 0.0),
-        BcesLine::XOnY => (b2, 0.0, 1.0),
-        BcesLine::Bisector => {
-            let b3 = slope_bisector(b1, b2);
-            let q = (b1 + b2) * sqrt((1.0 + b1 * b1) * (1.0 + b2 * b2));
-            (b3, (1.0 + b2 * b2) * b3 / q, (1.0 + b1 * b1) * b3 / q)
-        }
-        BcesLine::Orthogonal => {
-            let b4 = slope_orthogonal(b1, b2);
-            let d = b2 - 1.0 / b1;
-            let r = sqrt(4.0 + d * d);
-            (b4, b4.abs() / (b1 * b1 * r), b4.abs() / r)
-        }
-    };
+    let (b, w1, w2) = bces_slope(line, b1, b2);
     let a = m2 - b * m1;
     let (d1, d2) = (s11 / nf, s12 / nf);
     let xi = |i: usize| {
@@ -257,17 +242,46 @@ pub fn fit_line_bces(
     let f = 1.0 / (nf * nf);
     *params = [a, b];
     *cov = [vzz * f, vxz * f, vxz * f, vxx * f];
-    let (mut rss, mut known) = (0.0, 0.0);
-    for i in 0..n {
-        let r = y[i] - a - b * x[i];
-        rss += r * r;
-        known += sy[i] * sy[i] + b * b * sx[i] * sx[i] - 2.0 * b * c_of(i);
-    }
+    let (rss, known) = bces_residuals(x, y, (sx, sy, rho), (a, b));
     Ok(BcesStats {
         mean_x: m1,
         mean_y: m2,
         intrinsic_variance: rss / nf - known / nf,
     })
+}
+
+fn bces_slope(line: BcesLine, b1: f64, b2: f64) -> (f64, f64, f64) {
+    match line {
+        BcesLine::YOnX => (b1, 1.0, 0.0),
+        BcesLine::XOnY => (b2, 0.0, 1.0),
+        BcesLine::Bisector => {
+            let b3 = slope_bisector(b1, b2);
+            let q = (b1 + b2) * sqrt((1.0 + b1 * b1) * (1.0 + b2 * b2));
+            (b3, (1.0 + b2 * b2) * b3 / q, (1.0 + b1 * b1) * b3 / q)
+        }
+        BcesLine::Orthogonal => {
+            let b4 = slope_orthogonal(b1, b2);
+            let d = b2 - 1.0 / b1;
+            let r = sqrt(4.0 + d * d);
+            (b4, b4.abs() / (b1 * b1 * r), b4.abs() / r)
+        }
+    }
+}
+
+fn bces_residuals(
+    x: &[f64],
+    y: &[f64],
+    (sx, sy, rho): (&[f64], &[f64], Option<&[f64]>),
+    (a, b): (f64, f64),
+) -> (f64, f64) {
+    let c_of = |i: usize| rho.map_or(0.0, |r| r[i] * sx[i] * sy[i]);
+    let (mut rss, mut known) = (0.0, 0.0);
+    for i in 0..x.len() {
+        let r = y[i] - a - b * x[i];
+        rss += r * r;
+        known += sy[i] * sy[i] + b * b * sx[i] * sx[i] - 2.0 * b * c_of(i);
+    }
+    (rss, known)
 }
 
 fn check_line(params: &[f64; 2], intrinsic_sd: f64) -> Result<(), FitError> {
