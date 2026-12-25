@@ -8,3 +8,5 @@ src/line_scatter.rs 4
 tests/line_scatter.rs 2
 src/line_bayes.rs 7
 tests/line_bayes.rs 1
+src/format.rs 5
+tests/format.rs 1
