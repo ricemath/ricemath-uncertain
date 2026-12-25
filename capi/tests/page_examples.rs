@@ -1,9 +1,14 @@
 //! Each example of docs/c-api.md is compiled, run, and compared with the block after it.
+//! The test links C programs with the library and runs them: Unix only, not musl.
+#![cfg(all(unix, not(target_env = "musl")))]
 use core::fmt::Write as _;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+mod tool_present;
+use tool_present::tool_present;
 
 type Res<T> = Result<T, String>;
 
@@ -100,6 +105,9 @@ fn compile_and_run(dir: &Path, name: &str, source: &str) -> Res<String> {
 
 #[test]
 fn page_examples_print_what_the_page_shows() -> Res<()> {
+    if !tool_present("cc", "--version") {
+        return Ok(());
+    }
     let page = fs::read_to_string(root().join("docs/c-api.md")).map_err(|e| e.to_string())?;
     let all = blocks(&page)?;
     let dir = std::env::temp_dir().join(format!("capi-page-{}", std::process::id()));
