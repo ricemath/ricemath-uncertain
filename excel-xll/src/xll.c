@@ -185,33 +185,39 @@ static int32_t apply(const transform_op *op, const rm_uncertain *x, const rm_unc
     if (!(number >= -2147483648.0 && number <= 2147483647.0) || floor(number) != number) { return RM_UNCERTAIN_DIMENSION_MISMATCH; }
     return op->whole(x, (int32_t)number, y);
 }
+/* Decodes the ranges into one pool, applies the operation and flattens value and derivatives into values. */
+static int32_t evaluate(const transform_op *op, const XLOPER12 *range, const XLOPER12 *other, double number, inputs *pool, double *values) {
+    rm_uncertain *x = NULL; rm_uncertain *z = NULL; rm_uncertain *y = NULL;
+    int32_t status = decode(range, pool, &x);
+    if (status == 0 && other != NULL) { status = decode(other, pool, &z); }
+    if (status == 0) { status = apply(op, x, z, number, &y); }
+    if (status == 0) { status = rm_uncertain_nominal(y, &values[0]); }
+    for (size_t i = 0; i < pool->count && status == 0; ++i) {
+        values[2 + 2*i] = pool->entries[i].identity;
+        status = rm_uncertain_derivative(y, pool->entries[i].value, &values[3 + 2*i]);
+    }
+    rm_uncertain_free(x); rm_uncertain_free(z); rm_uncertain_free(y); return status;
+}
+static size_t cell_count(const XLOPER12 *range) {
+    return valid_range(range) ? (size_t)range->val.array.rows * (size_t)range->val.array.columns : 0;
+}
 static XLOPER12 *transform(XLOPER12 *a, XLOPER12 *b, const transform_op *op) {
-    XLOPER12 range = {0}; XLOPER12 other = {0}; int has_other = 0;
+    XLOPER12 range = {0}; XLOPER12 other = {0}; double number = 0;
     if (!coerce(a, &range)) { return error_result(xlerrValue); }
-    double number = 0;
-    if (op->two != NULL) {
-        if (!coerce(b, &other)) { release(&range); return error_result(xlerrValue); }
-        has_other = 1;
-    } else if (op->one == NULL && !scalar_argument(b, &number)) { release(&range); return error_result(xlerrValue); }
-    inputs pool = {0}; rm_uncertain *x = NULL; rm_uncertain *z = NULL; rm_uncertain *y = NULL;
-    size_t cells_a = valid_range(&range) ? (size_t)range.val.array.rows * (size_t)range.val.array.columns : 0;
-    size_t cells_b = has_other && valid_range(&other) ? (size_t)other.val.array.rows * (size_t)other.val.array.columns : 0;
+    int has_other = op->two != NULL;
+    if (has_other && !coerce(b, &other)) { release(&range); return error_result(xlerrValue); }
+    if (op->one == NULL && !has_other && !scalar_argument(b, &number)) { release(&range); return error_result(xlerrValue); }
+    inputs pool = {0};
+    size_t cells_a = cell_count(&range); size_t cells_b = has_other ? cell_count(&other) : 0;
     pool.capacity = cells_a + cells_b;
     pool.entries = calloc(pool.capacity + 1, sizeof(*pool.entries));
-    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     double *values = calloc(pool.capacity * 2 + 2, sizeof(double));
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
     if (pool.entries != NULL && values != NULL && cells_a != 0 && (!has_other || cells_b != 0)) {
-        status = decode(&range, &pool, &x);
-        if (status == 0 && has_other) { status = decode(&other, &pool, &z); }
-        if (status == 0) { status = apply(op, x, z, number, &y); }
-        if (status == 0) { status = rm_uncertain_nominal(y, &values[0]); }
-        for (size_t i = 0; i < pool.count && status == 0; ++i) {
-            values[2 + 2*i] = pool.entries[i].identity;
-            status = rm_uncertain_derivative(y, pool.entries[i].value, &values[3 + 2*i]);
-        }
+        status = evaluate(op, &range, has_other ? &other : NULL, number, &pool, values);
     }
     XLOPER12 *out = status == 0 ? numbers(values, 1, 2 + 2*pool.count) : error_result(excel_error(status));
-    free(values); rm_uncertain_free(x); rm_uncertain_free(z); rm_uncertain_free(y); clear_pool(&pool);
+    free(values); clear_pool(&pool);
     release(&range); if (has_other) { release(&other); }
     return out;
 }
@@ -262,7 +268,7 @@ static XLOPER12 *combine(XLOPER12 *a, XLOPER12 *b, combine_fn function) {
     double *values = plain_numbers(&first, &n); double *sigma = plain_numbers(&second, &m);
     int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH; rm_uncertain_combine_result fit = {0};
     if (values != NULL && sigma != NULL && n == m) { status = function(values, sigma, n, &fit); }
-    double row[6] = {fit.mean, fit.u_internal, fit.chi2, (double)fit.dof, fit.birge_ratio, fit.u_external};
+    const double row[6] = {fit.mean, fit.u_internal, fit.chi2, (double)fit.dof, fit.birge_ratio, fit.u_external};
     XLOPER12 *out = status == 0 ? numbers(row, 1, 6) : error_result(excel_error(status));
     free(values); free(sigma); release(&first); release(&second); return out;
 }
