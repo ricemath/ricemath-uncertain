@@ -1,10 +1,10 @@
 //! Print host core results as hexadecimal bits for the Node WebAssembly replay.
 use core::error::Error;
 use ricemath_uncertain::{
-    correlated_values, correlation, covariance, covariance_matrix, monte_carlo, Uncertain,
-    UncertainError,
+    Uncertain, UncertainError, correlated_values, correlation, covariance, covariance_matrix,
+    monte_carlo,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::io::Write as _;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
