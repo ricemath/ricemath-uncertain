@@ -7,6 +7,7 @@ import pytest
 from pyrmathuncertain import UncertainError
 from pyrmathuncertain._fit import (
     BayesOptions,
+    LineData,
     YorkOptions,
     fit_line_bayes,
     fit_line_bces,
@@ -82,19 +83,19 @@ def test_scatter_reference_replay() -> None:
         x, y, sx, sy = (_f(case[k]) for k in ("x", "y", "sx", "sy"))
         rho = None if case["rho"] is None else _f(case["rho"])
         for key, line in names.items():
-            r = fit_line_bces(x, y, sx, sy, line=line, rho=rho)
+            r = fit_line_bces(LineData(x, y, sx, sy, rho), line=line)
             assert _close(r.params, _f(case["bces"][key]["params"]), tol)
             assert _close(r.cov, _f(case["bces"][key]["cov"]), tol)
         e = case["eval"]
         ab = [e["a"], e["b"]]
-        chi = line_chi2(x, y, sx, sy, ab, e["eps"], rho=rho)
+        chi = line_chi2(LineData(x, y, sx, sy, rho), ab, e["eps"])
         assert abs(chi - float(e["chi2"])) <= 1e-12 * abs(float(e["chi2"]))
-        ll = line_ln_likelihood(x, y, sx, sy, ab, e["eps"], rho=rho)
+        ll = line_ln_likelihood(LineData(x, y, sx, sy, rho), ab, e["eps"])
         assert abs(ll - float(e["ln_likelihood"])) <= 1e-12 * abs(float(e["ln_likelihood"]))
-        ml = fit_line_scatter_ml(x, y, sx, sy, rho=rho)
+        ml = fit_line_scatter_ml(LineData(x, y, sx, sy, rho))
         assert _close(ml.params, [float(case["ml"]["a"]), float(case["ml"]["b"])], tol)
-        fit = fit_line_scatter(x, y, sx, sy, rho=rho)
-        at = fit_line_scatter(x, y, sx, sy, rho=rho, target_chi2=len(x) - 2)
+        fit = fit_line_scatter(LineData(x, y, sx, sy, rho))
+        at = fit_line_scatter(LineData(x, y, sx, sy, rho), target_chi2=len(x) - 2)
         assert fit.params == at.params
         assert fit.dof == len(x) - 2
 
@@ -104,11 +105,7 @@ def test_bayes_reference_replay() -> None:
     c = _BY["chain"]
     opts = BayesOptions(components=3, burn_in=0, samples=50, thin=1, seed=c["seed"])
     r = fit_line_bayes(
-        c["x"],
-        c["y"],
-        c["sx"],
-        c["sy"],
-        rho=c["rho"],
+        LineData(c["x"], c["y"], c["sx"], c["sy"], c["rho"]),
         upper_limit=c["upper"],
         options=opts,
         keep_chain=True,
@@ -125,8 +122,8 @@ def test_scatter_invalid_input() -> None:
     """Given a negative uncertainty or an unknown line, when fitted, then an error is raised."""
     x = [0.0, 1.0, 2.0, 3.0]
     with pytest.raises(UncertainError):
-        fit_line_bces(x, x, [0.1] * 4, [-1.0] * 4)
+        fit_line_bces(LineData(x, x, [0.1] * 4, [-1.0] * 4))
     with pytest.raises(UncertainError):
-        fit_line_scatter(x, x, [0.1] * 4, [-1.0] * 4)
+        fit_line_scatter(LineData(x, x, [0.1] * 4, [-1.0] * 4))
     with pytest.raises(UncertainError):
-        fit_line_bayes(x, x, [0.1] * 4, [0.1] * 4)
+        fit_line_bayes(LineData(x, x, [0.1] * 4, [0.1] * 4))

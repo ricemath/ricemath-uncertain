@@ -157,77 +157,64 @@ class BayesResult:
     chain: tuple[float, ...] | None
 
 
-def _five(
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
-    rho: Sequence[float] | None,
-) -> tuple[object, ...]:
-    return (_arr(x), _arr(y), _arr(sx), _arr(sy), _arr(rho), len(x))
+@dataclass(frozen=True)
+class LineData:
+    """Columns of a line fit: x, y, their standard deviations and optional correlations."""
+
+    x: Sequence[float]
+    y: Sequence[float]
+    sx: Sequence[float]
+    sy: Sequence[float]
+    rho: Sequence[float] | None = None
 
 
-def fit_line_bces(  # one argument per data column
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
+def _five(d: LineData) -> tuple[object, ...]:
+    return (_arr(d.x), _arr(d.y), _arr(d.sx), _arr(d.sy), _arr(d.rho), len(d.x))
+
+
+def fit_line_bces(
+    data: LineData,
     *,
     line: str = "y_on_x",
-    rho: Sequence[float] | None = None,
 ) -> BcesResult:
     """BCES line fit; `line` is y_on_x, x_on_y, bisector or orthogonal."""
     params, cov, st = (c.c_double * 2)(), (c.c_double * 4)(), BcesStats()
-    check(lib.rm_uncertain_fit_line_bces(*_five(x, y, sx, sy, rho), _BCES[line], params, cov, st))
+    check(lib.rm_uncertain_fit_line_bces(*_five(data), _BCES[line], params, cov, st))
     return BcesResult(tuple(params), tuple(cov), st.mean_x, st.mean_y, st.intrinsic_variance)
 
 
-def line_chi2(  # one argument per data column
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
+def line_chi2(
+    data: LineData,
     params: Sequence[float],
     intrinsic_sd: float,
-    *,
-    rho: Sequence[float] | None = None,
 ) -> float:
     """Chi squared of the line `params` (a, b) with scatter `intrinsic_sd`."""
     out = c.c_double()
-    args = (*_five(x, y, sx, sy, rho), _arr(params), intrinsic_sd, c.byref(out))
+    args = (*_five(data), _arr(params), intrinsic_sd, c.byref(out))
     check(lib.rm_uncertain_line_chi2(*args))
     return out.value
 
 
-def line_ln_likelihood(  # one argument per data column
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
+def line_ln_likelihood(
+    data: LineData,
     params: Sequence[float],
     intrinsic_sd: float,
-    *,
-    rho: Sequence[float] | None = None,
 ) -> float:
     """Natural log of the likelihood of the line `params` with scatter `intrinsic_sd`."""
     out = c.c_double()
-    args = (*_five(x, y, sx, sy, rho), _arr(params), intrinsic_sd, c.byref(out))
+    args = (*_five(data), _arr(params), intrinsic_sd, c.byref(out))
     check(lib.rm_uncertain_line_ln_likelihood(*args))
     return out.value
 
 
-def fit_line_scatter(  # one argument per data column
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
+def fit_line_scatter(
+    data: LineData,
     *,
-    rho: Sequence[float] | None = None,
     target_chi2: float | None = None,
 ) -> ScatterResult:
     """Line with the scatter that gives chi squared per degree of freedom 1 (or a target)."""
     params, cov, out = (c.c_double * 2)(), (c.c_double * 4)(), LineScatterFit()
-    head = _five(x, y, sx, sy, rho)
+    head = _five(data)
     if target_chi2 is None:
         check(lib.rm_uncertain_fit_line_scatter(*head, params, cov, out))
     else:
@@ -236,16 +223,11 @@ def fit_line_scatter(  # one argument per data column
 
 
 def fit_line_scatter_ml(
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
-    *,
-    rho: Sequence[float] | None = None,
+    data: LineData,
 ) -> MlResult:
     """Maximum-likelihood line with intrinsic scatter."""
     params, cov, out = (c.c_double * 2)(), (c.c_double * 4)(), LineScatterMlFit()
-    check(lib.rm_uncertain_fit_line_scatter_ml(*_five(x, y, sx, sy, rho), params, cov, out))
+    check(lib.rm_uncertain_fit_line_scatter_ml(*_five(data), params, cov, out))
     return MlResult(
         tuple(params),
         tuple(cov),
@@ -263,13 +245,9 @@ def line_bayes_work_len(n: int, components: int) -> int:
     return size.value
 
 
-def fit_line_bayes(  # one argument per data column
-    x: Sequence[float],
-    y: Sequence[float],
-    sx: Sequence[float],
-    sy: Sequence[float],
+def fit_line_bayes(
+    data: LineData,
     *,
-    rho: Sequence[float] | None = None,
     upper_limit: Sequence[bool] | None = None,
     options: BayesOptions | None = None,
     keep_chain: bool = False,
@@ -277,16 +255,18 @@ def fit_line_bayes(  # one argument per data column
     """Bayesian line fit with errors in both variables and upper limits (Kelly 2007)."""
     opt = options or BayesOptions()
     o = LineBayesOptions(opt.components, opt.burn_in, opt.samples, opt.thin, opt.seed)
-    work = (c.c_double * line_bayes_work_len(len(x), opt.components))()
+    work = (c.c_double * line_bayes_work_len(len(data.x), opt.components))()
     chain = (c.c_double * (3 * opt.samples))() if keep_chain else None
-    limits = None if upper_limit is None else (c.c_uint8 * len(x))(*[int(b) for b in upper_limit])
+    limits = (
+        None if upper_limit is None else (c.c_uint8 * len(data.x))(*[int(b) for b in upper_limit])
+    )
     params, cov, out = (c.c_double * 2)(), (c.c_double * 4)(), LineBayesFit()
     clen = len(chain) if chain is not None else 0
     check(
         lib.rm_uncertain_fit_line_bayes(
-            *_five(x, y, sx, sy, rho)[:5],
+            *_five(data)[:5],
             limits,
-            len(x),
+            len(data.x),
             c.byref(o),
             work,
             len(work),
