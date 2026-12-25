@@ -9,29 +9,32 @@ Usage: python3 -I tools/oracle/gen_combine.py [--date YYYY-MM-DD]
 """
 import argparse
 import json
-from fractions import Fraction as F
+from fractions import Fraction
 from pathlib import Path
 
 import mpmath
+
+F = Fraction
 
 PREC_BITS = 170  # about 50 decimal digits
 VERSION = "1"
 OUT = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "combine.json"
 
 
-def dec(f):
+def dec(f: Fraction) -> str:
     """Decimal string of a fraction at 50 digits."""
     return str(mpmath.mpf(f.numerator) / f.denominator)
 
 
-def msqrt(f):
+def msqrt(f: Fraction) -> str:
+    """Square root of a fraction as a decimal string at 50 digits."""
     return str(mpmath.sqrt(mpmath.mpf(f.numerator) / f.denominator))
 
 
-def solve(a, b):
+def solve(a: list[list[Fraction]], b: list[Fraction]) -> list[Fraction]:
     """Solve a x = b exactly (Gauss-Jordan on Fractions)."""
     n = len(a)
-    m = [row[:] + [b[i]] for i, row in enumerate(a)]
+    m = [[*row, b[i]] for i, row in enumerate(a)]
     for c in range(n):
         p = next(r for r in range(c, n) if m[r][c] != 0)
         m[c], m[p] = m[p], m[c]
@@ -40,11 +43,12 @@ def solve(a, b):
         for r in range(n):
             if r != c and m[r][c] != 0:
                 f = m[r][c]
-                m[r] = [v - f * w for v, w in zip(m[r], m[c])]
+                m[r] = [v - f * w for v, w in zip(m[r], m[c], strict=True)]
     return [m[i][n] for i in range(n)]
 
 
-def result(mean, u2, chi2, n):
+def result(mean: Fraction, u2: Fraction, chi2: Fraction, n: int) -> dict:
+    """Return the result fields shared by the plain and the correlated cases."""
     dof = n - 1
     birge2 = chi2 / dof if dof else F(1)
     return {"mean": dec(mean), "u_internal": msqrt(u2), "chi2": dec(chi2), "dof": dof,
@@ -52,18 +56,20 @@ def result(mean, u2, chi2, n):
             "u_scaled": msqrt(u2 * max(F(1), birge2))}
 
 
-def plain_case(name, x, u):
+def plain_case(name: str, x: list[Fraction], u: list[Fraction]) -> dict:
+    """One case with independent values."""
     w = [1 / (s * s) for s in u]
     sw = sum(w)
-    mean = sum(wi * xi for wi, xi in zip(w, x)) / sw
-    chi2 = sum(wi * (xi - mean) ** 2 for wi, xi in zip(w, x))
+    mean = sum(wi * xi for wi, xi in zip(w, x, strict=True)) / sw
+    chi2 = sum(wi * (xi - mean) ** 2 for wi, xi in zip(w, x, strict=True))
     case = {"name": name, "kind": "plain", "x": [dec(v) for v in x], "u": [dec(v) for v in u],
             "weights": [dec(v / sw) for v in w]}
     case.update(result(mean, 1 / sw, chi2, len(x)))
     return case
 
 
-def corr_case(name, x, v):
+def corr_case(name: str, x: list[Fraction], v: list[list[Fraction]]) -> dict:
+    """One case with a full covariance matrix."""
     n = len(x)
     y = solve(v, [F(1)] * n)
     z = solve(v, x)
@@ -71,14 +77,15 @@ def corr_case(name, x, v):
     mean = sum(z) / sy
     r = [xi - mean for xi in x]
     vr = solve(v, r)
-    chi2 = sum(a * b for a, b in zip(r, vr))
+    chi2 = sum(a * b for a, b in zip(r, vr, strict=True))
     case = {"name": name, "kind": "correlated", "x": [dec(a) for a in x],
             "cov": [dec(c) for row in v for c in row]}
     case.update(result(mean, 1 / sy, chi2, n))
     return case
 
 
-def main():
+def main() -> None:
+    """Write tests/fixtures/combine.json."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default="2026-12-24")
     date = ap.parse_args().date
@@ -114,7 +121,9 @@ def main():
               "backend": "fractions; mpmath " + mpmath.__version__,
               "precision": "exact rational; 50 decimal digits", "date": date,
               "tolerance_rel": 1e-13,
-              "note": "tolerance_rel is relative to each value; a reference 0 must come out within tolerance_rel of 0 in absolute terms (rounding of the mean leaves about 1e-28 in chi2)"}
+              "note": ("tolerance_rel is relative to each value; a reference 0 must come out "
+                       "within tolerance_rel of 0 in absolute terms (rounding of the mean "
+                       "leaves about 1e-28 in chi2)")}
     OUT.write_text(json.dumps({"header": header, "cases": cases}, indent=1) + "\n")
 
 
