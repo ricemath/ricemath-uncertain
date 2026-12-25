@@ -74,6 +74,48 @@ fn check_fails_when_pin_removed() {
 }
 
 #[test]
+fn matrix_has_ten_entries_with_levels_and_flags() {
+    let wf = read(".github/workflows/c-release.yml");
+    let matrix = wf.split("        include:\n").nth(1).unwrap_or("");
+    let matrix = matrix.split("    runs-on:").next().unwrap_or("");
+    let entries: Vec<&str> = matrix.split("          - target: ").skip(1).collect();
+    assert_eq!(entries.len(), 10);
+    let count = |level: &str| {
+        entries
+            .iter()
+            .filter(|e| e.contains(&format!("level: {level}\n")))
+            .count()
+    };
+    assert_eq!(count("baseline"), 6);
+    assert_eq!(count("x86-64-v3"), 2);
+    assert_eq!(count("x86-64-v4"), 2);
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.starts_with("aarch64-pc-windows-msvc") && e.contains("os: windows-11-arm"))
+    );
+    assert!(wf.contains("-C target-cpu={0} -C target-feature=-fma"));
+    assert!(!wf.contains("target-cpu=native"));
+    assert!(wf.contains("test \"${#archives[@]}\" -eq 10"));
+    assert!(!wf.contains("-eq 5"));
+    assert!(wf.contains("-arch=$arch -host_arch=$arch"));
+    assert!(wf.contains("Microsoft.VisualStudio.Component.VC.Tools.ARM64"));
+    assert!(wf.contains("built and not run"));
+    assert!(wf.contains("RICEMATH_UNCERTAIN_LIB"));
+    assert!(wf.contains("name: c-archive-${{ matrix.target }}-${{ matrix.level }}"));
+}
+
+#[test]
+fn docs_list_archives_normal_first() {
+    let d = read("docs/c-api.md");
+    let normal = d.find("| `ricemath-uncertain-capi-<version>-x86_64-unknown-linux-gnu` |");
+    let level = d.find("x86_64-unknown-linux-gnu-x86-64-v3` |");
+    assert!(normal.is_some() && level.is_some() && normal < level);
+    assert!(d.contains("/lib64/ld-linux-x86-64.so.2 --help"));
+    assert!(d.contains("aarch64-pc-windows-msvc"));
+}
+
+#[test]
 fn docs_have_prebuilt_section() {
     let d = read("docs/c-api.md");
     for s in [
