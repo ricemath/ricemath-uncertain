@@ -1,4 +1,5 @@
 package Math::RiceMath::Uncertain::Combine;
+## no critic (Subroutines::ProhibitManyArgs) -- agrees_within keeps the argument list of the Rust function.
 use strict;
 use warnings;
 use Exporter 'import';
@@ -8,14 +9,14 @@ use Math::RiceMath::Uncertain::Uncertain ();
 our @EXPORT_OK = qw(weighted_mean weighted_mean_scaled weighted_mean_correlated
     weights_of_mean agrees_within weighted_mean_of);
 
-sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
-sub _finite { my ($v) = @_; return POSIX::isfinite($v) ? 1 : 0 }
+sub _fail   { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
+sub _finite { my ($v)    = @_; return POSIX::isfinite($v) ? 1 : 0 }
 
 sub _check_u {
     my ( $values, $u ) = @_;
-    _fail('CombineEmpty') if !@{$values} || !@{$u};
-    _fail('DimensionMismatch') if @{$values} != @{$u};
-    _fail('CombineNonFinite')  if grep { !_finite($_) } @{$values};
+    _fail('CombineEmpty')              if !@{$values} || !@{$u};
+    _fail('DimensionMismatch')         if @{$values} != @{$u};
+    _fail('CombineNonFinite')          if grep { !_finite($_) } @{$values};
     _fail('CombineInvalidUncertainty') if grep { !_finite($_) || $_ <= 0 } @{$u};
     return;
 }
@@ -42,8 +43,12 @@ sub _plain {
     my $birge    = _ratio( $chi2, $dof );
     my $factor   = $scaled && $birge < 1 ? 1 : $birge;
     return {
-        mean => $mean, u_internal => $internal, chi2 => $chi2, dof => $dof,
-        birge_ratio => $birge, u_external => $internal * $factor,
+        mean        => $mean,
+        u_internal  => $internal,
+        chi2        => $chi2,
+        dof         => $dof,
+        birge_ratio => $birge,
+        u_external  => $internal * $factor,
     };
 }
 
@@ -87,7 +92,7 @@ sub _chol_solve {
 sub _correlated {
     my ( $values, $cov ) = @_;
     my $n = @{$values};
-    _fail('CombineEmpty') if $n == 0;
+    _fail('CombineEmpty')      if $n == 0;
     _fail('DimensionMismatch') if @{$cov} != $n || grep { @{$_} != $n } @{$cov};
     _fail('CombineNonFinite')
         if grep { !_finite($_) } @{$values}, map { @{$_} } @{$cov};
@@ -100,6 +105,7 @@ sub _correlated {
     my $mean = $sz / $sy;
     my @r    = map { $_ - $mean } @{$values};
     my $chi2 = 0;
+
     for my $i ( 0 .. $n - 1 ) {
         my $s = $r[$i];
         $s -= $l->[$i][$_] * $r[$_] for 0 .. $i - 1;
@@ -110,8 +116,12 @@ sub _correlated {
     my $u     = 1 / sqrt($sy);
     my $birge = _ratio( $chi2, $dof );
     return (
-        {   mean => $mean, u_internal => $u, chi2 => $chi2, dof => $dof,
-            birge_ratio => $birge, u_external => $u * $birge,
+        {   mean        => $mean,
+            u_internal  => $u,
+            chi2        => $chi2,
+            dof         => $dof,
+            birge_ratio => $birge,
+            u_external  => $u * $birge,
         },
         $y, $sy
     );
@@ -127,7 +137,7 @@ sub weights_of_mean {
     my ($u) = @_;
     _fail('CombineEmpty') if !@{$u};
     _fail('CombineInvalidUncertainty') if grep { !_finite($_) || $_ <= 0 } @{$u};
-    my @w = map { 1 / ( $_ * $_ ) } @{$u};
+    my @w  = map { 1 / ( $_ * $_ ) } @{$u};
     my $sw = 0;
     $sw += $_ for @w;
     return [ map { $_ / $sw } @w ];
@@ -136,7 +146,7 @@ sub weights_of_mean {
 sub agrees_within {
     my ( $a, $ua, $b, $ub, $correlation, $k ) = @_;
     $correlation //= 0;
-    $k //= 1;
+    $k           //= 1;
     _fail('CombineNonFinite') if !( _finite($a) && _finite($b) );
     _fail('CombineInvalidUncertainty')
         if grep { !( _finite($_) && $_ > 0 ) } $ua, $ub;
@@ -170,7 +180,8 @@ sub _scale {
         nominal     => $v->{nominal} * $c,
         derivatives => [ map { [ $_->[0], $_->[1] * $c ] } @{ $v->{derivatives} } ],
         std_devs    => [ @{ $v->{std_devs} } ],
-    }, ref $v;
+        },
+        ref $v;
 }
 
 sub _add {

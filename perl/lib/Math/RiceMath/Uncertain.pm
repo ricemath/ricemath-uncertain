@@ -6,7 +6,7 @@ our $VERSION = 'v0.1.2';
 use Math::RiceMath::Uncertain::Error;
 use Math::RiceMath::Uncertain::Uncertain
     qw(covariance correlation covariance_matrix correlated_values erf erfc gamma);
-use Math::RiceMath::Uncertain::Mc    qw(monte_carlo);
+use Math::RiceMath::Uncertain::Mc qw(monte_carlo);
 use Math::RiceMath::Uncertain::Fit
     qw(fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters);
 use Math::RiceMath::Uncertain::Combine

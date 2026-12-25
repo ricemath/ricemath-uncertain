@@ -1,4 +1,5 @@
 package Math::RiceMath::Uncertain::Fit;
+## no critic (Subroutines::ProhibitManyArgs, Subroutines::ProhibitExcessComplexity, Variables::ProhibitReusedNames, BuiltinFunctions::ProhibitComplexMappings) -- the functions keep the argument lists and the algorithm of the Rust module fit.
 use strict;
 use warnings;
 use Exporter 'import';
@@ -11,10 +12,20 @@ our @EXPORT_OK = qw(fit_line_weighted fit_line_york fit_polynomial fit_linear_mo
 my $MAX_ITER = 1000;
 my $TOL      = 1e-14;
 
-sub _fail { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
-sub _finite { my ($v) = @_; return POSIX::isfinite($v) ? 1 : 0 }
-sub _all_finite { my @v = @_; _fail('FitNonFinite') if grep { !_finite($_) } @v; return }
-sub _positive { my @v = @_; _fail('FitInvalidUncertainty') if grep { !( _finite($_) && $_ > 0 ) } @v; return }
+sub _fail   { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
+sub _finite { my ($v)    = @_; return POSIX::isfinite($v) ? 1 : 0 }
+
+sub _all_finite {
+    my @v = @_;
+    _fail('FitNonFinite') if grep { !_finite($_) } @v;
+    return;
+}
+
+sub _positive {
+    my @v = @_;
+    _fail('FitInvalidUncertainty') if grep { !( _finite($_) && $_ > 0 ) } @v;
+    return;
+}
 
 sub _finish {
     my ( $chi2, $n, $p, $scale, $cov, $params ) = @_;
@@ -64,7 +75,7 @@ sub _chol_solve {
 # Solves the normal equations A c = b; returns ( params, cov = A^-1 ).
 sub _solve_normal {
     my ( $a, $p, $b ) = @_;
-    my $l = _cholesky( $a, $p ) or _fail('FitSingular');
+    my $l      = _cholesky( $a, $p ) or _fail('FitSingular');
     my $params = _chol_solve( $l, $p, $b );
     my @cov;
     for my $j ( 0 .. $p - 1 ) {
@@ -105,14 +116,12 @@ sub fit_line_weighted {
     _positive( @{$sy} );
     my ( $a, $b, $stt, $xbar, $sw ) = _wline_core( $x, $y, $sy, 0 );
     my $chi2 = 0;
+
     for my $i ( 0 .. $n - 1 ) {
         my $r = ( $y->[$i] - $a - $b * $x->[$i] ) / $sy->[$i];
         $chi2 += $r * $r;
     }
-    my @cov = (
-        [ 1 / $sw + $xbar * $xbar / $stt, -$xbar / $stt ],
-        [ -$xbar / $stt,                  1 / $stt ]
-    );
+    my @cov = ( [ 1 / $sw + $xbar * $xbar / $stt, -$xbar / $stt ], [ -$xbar / $stt, 1 / $stt ] );
     return _finish( $chi2, $n, 2, $scale, \@cov, [ $a, $b ] );
 }
 
@@ -146,7 +155,7 @@ sub fit_line_york {
     my $converged = 0;
     for ( 1 .. $MAX_ITER ) {
         my ( $xbar, $ybar ) = $means->($b);
-        my ( $num, $den ) = ( 0, 0 );
+        my ( $num,  $den )  = ( 0, 0 );
         for my $i ( 0 .. $n - 1 ) {
             my $w = 1 / $v_of->( $i, $b );
             my ( $u, $v ) = ( $x->[$i] - $xbar, $y->[$i] - $ybar );
@@ -174,16 +183,14 @@ sub fit_line_york {
         $chi2 += $res * $res * $w;
         $haa  += 2 * $w;
         $hab  += 2 * ( $w * $x->[$i] + $dv * $w * $w * $res );
-        $hbb  += 2 * $w * $x->[$i]**2
+        $hbb
+            += 2 * $w * $x->[$i]**2
             + 4 * $dv * $w * $w * $x->[$i] * $res
             + $w * $w * $res * $res * ( 2 * $dv * $dv * $w - $ddv );
     }
     my $det = $haa * $hbb - $hab * $hab;
     _fail('FitSingular') if !( $det > 0 && $haa > 0 && _finite($det) );
-    my @cov = (
-        [ 2 * $hbb / $det, -2 * $hab / $det ],
-        [ -2 * $hab / $det, 2 * $haa / $det ]
-    );
+    my @cov = ( [ 2 * $hbb / $det, -2 * $hab / $det ], [ -2 * $hab / $det, 2 * $haa / $det ] );
     return _finish( $chi2, $n, 2, $scale, \@cov, [ $a, $b ] );
 }
 
@@ -221,9 +228,12 @@ sub fit_polynomial {
     _fail('FitTooFewPoints') if $n < $p;
     _all_finite( @{$x}, @{$y} );
     _positive( @{$sy} );
-    my @rows = map { my $xi = $_; [ map { $xi**$_ } 0 .. $degree ] } @{$x};
-    my ( $a, $b ) = _weighted_basis( \@rows, $p, $y, $sy );
-    my ( $params, $cov ) = _solve_normal( $a, $p, $b );
+    my @rows = map {
+        my $xi = $_;
+        [ map { $xi**$_ } 0 .. $degree ]
+    } @{$x};
+    my ( $mat,    $rhs ) = _weighted_basis( \@rows, $p, $y, $sy );
+    my ( $params, $cov ) = _solve_normal( $mat, $p, $rhs );
     return _finish( _model_chi2( \@rows, $params, $y, $sy ), $n, $p, $scale, $cov, $params );
 }
 
@@ -236,8 +246,8 @@ sub fit_linear_model {
     _fail('FitTooFewPoints') if $n < $p;
     _all_finite( ( map { @{$_} } @{$design} ), @{$y} );
     _positive( @{$sy} );
-    my ( $a, $b ) = _weighted_basis( $design, $p, $y, $sy );
-    my ( $params, $cov ) = _solve_normal( $a, $p, $b );
+    my ( $mat,    $rhs ) = _weighted_basis( $design, $p, $y, $sy );
+    my ( $params, $cov ) = _solve_normal( $mat, $p, $rhs );
     return _finish( _model_chi2( $design, $params, $y, $sy ), $n, $p, $scale, $cov, $params );
 }
 
@@ -246,12 +256,15 @@ sub fit_gls {
     my $n = @{$y};
     my $p = $n ? @{ $design->[0] } : 0;
     _fail('DimensionMismatch')
-        if $p == 0 || @{$cov_y} != $n || @{$design} != $n
+        if $p == 0
+        || @{$cov_y} != $n
+        || @{$design} != $n
         || grep { @{$_} != $p } @{$design};
     _fail('DimensionMismatch') if grep { @{$_} != $n } @{$cov_y};
-    _fail('FitTooFewPoints') if $n < $p;
+    _fail('FitTooFewPoints')   if $n < $p;
     _all_finite( ( map { @{$_} } @{$design} ), @{$y}, map { @{$_} } @{$cov_y} );
     my $l = _cholesky( $cov_y, $n ) or _fail('FitNotPositiveDefinite');
+
     # Whiten: solve L zy = y and L Z = design (forward substitution only).
     my ( @zy, @z );
     for my $i ( 0 .. $n - 1 ) {
@@ -276,7 +289,7 @@ sub fit_gls {
     my $chi2 = 0;
     for my $i ( 0 .. $n - 1 ) {
         my $fit = 0;
-        $fit += $z[$i][$_] * $params->[$_] for 0 .. $p - 1;
+        $fit  += $z[$i][$_] * $params->[$_] for 0 .. $p - 1;
         $chi2 += ( $zy[$i] - $fit )**2;
     }
     return _finish( $chi2, $n, $p, $scale, $cov, $params );
