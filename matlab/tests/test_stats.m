@@ -38,11 +38,13 @@ function check_close(got, want, tol, label)
     if scale == 0
         scale = 1;
     end
-    assert(max(abs(got - want)) / scale <= tol, '%s: got %s want %s', label, mat2str(got), mat2str(want));
+    assert(max(abs(got - want)) / scale <= tol, '%s: got %s want %s', ...
+           label, mat2str(got), mat2str(want));
 end
 
 function check_combine(document)
-    % weighted_mean, weighted_mean_scaled, weighted_mean_correlated, weights_of_mean, weighted_mean_of.
+    % weighted_mean, weighted_mean_scaled, weighted_mean_correlated,
+    % weights_of_mean, weighted_mean_of.
     tol = document.header.tolerance_rel;
     for index = 1:numel(document.cases)
         c = document.cases(index);
@@ -54,7 +56,8 @@ function check_combine(document)
             r = ricemath.uncertain.weighted_mean(x, nums(c.u));
             s = ricemath.uncertain.weighted_mean_scaled(x, nums(c.u));
             check_close(s.u_external, str2double(c.u_scaled), tol, [c.name ' u_scaled']);
-            check_close(ricemath.uncertain.weights_of_mean(nums(c.u)), nums(c.weights), tol, 'weights');
+            check_close(ricemath.uncertain.weights_of_mean(nums(c.u)), nums(c.weights), ...
+                        tol, 'weights');
         else
             r = ricemath.uncertain.weighted_mean_correlated(x, rows(c.cov, numel(x)));
         end
@@ -108,13 +111,17 @@ function check_scatter(document)
         if ~isempty(c.rho)
             rho = nums(c.rho);
         end
-        x = nums(c.x); y = nums(c.y); sx = nums(c.sx); sy = nums(c.sy);
+        x = nums(c.x);
+        y = nums(c.y);
+        sx = nums(c.sx);
+        sy = nums(c.sy);
         for line = 1:4
             want = c.bces.(lines{line});
             r = ricemath.uncertain.fit_line_bces(x, y, sx, sy, rho, line - 1);
             check_close(r.params, nums(want.params), tol, lines{line});
             check_close(r.cov(:), reshape(nums(want.cov), 2, 2)', tol, 'bces cov');
-            check_close(r.intrinsic_variance, str2double(want.intrinsic_variance), tol, 'bces variance');
+            check_close(r.intrinsic_variance, str2double(want.intrinsic_variance), ...
+                        tol, 'bces variance');
         end
         e = c.eval;
         chi = ricemath.uncertain.line_chi2(x, y, sx, sy, rho, [e.a; e.b], e.eps);
@@ -132,20 +139,23 @@ function check_chain(document)
     % fit_line_bayes: the first 50 sweeps equal the independent generator.
     c = document.chain;
     options = [c.components, 0, 50, 1, c.seed];
-    r = ricemath.uncertain.fit_line_bayes(nums(c.x), nums(c.y), nums(c.sx), nums(c.sy), nums(c.rho), ...
+    r = ricemath.uncertain.fit_line_bayes(nums(c.x), nums(c.y), nums(c.sx), ...
+                                          nums(c.sy), nums(c.rho), ...
                                           double(c.upper(:)), options);
     want = c.chain;
     for sweep = 1:50
         for item = 1:3
             w = want(sweep, item);
-            assert(abs(r.chain(item, sweep) - w) <= document.tolerance_chain_rel * max(abs(w), 1), ...
+            assert(abs(r.chain(item, sweep) - w) <= ...
+                   document.tolerance_chain_rel * max(abs(w), 1), ...
                    'sweep %d item %d', sweep, item);
         end
     end
 end
 
 function check_direct()
-    % Functions with no fixture: line_predict, fit_line_scatter, line_scatter_at_chi2, weighted_mean_of.
+    % Functions with no fixture: line_predict, fit_line_scatter,
+    % line_scatter_at_chi2, weighted_mean_of.
     p = ricemath.uncertain.line_predict([1; 2], zeros(2), 3);
     assert(p.value == 7 && p.std_dev == 0);
     x = (0:5)';
@@ -163,35 +173,46 @@ end
 function check_invalid()
     % One invalid input for each group; the error kind is the C status name.
     expect_error(@() ricemath.uncertain.weighted_mean([], []), 'combine_empty');
-    expect_error(@() ricemath.uncertain.weighted_mean_scaled([1; 2], [1; -1]), 'combine_invalid_uncertainty');
+    expect_error(@() ricemath.uncertain.weighted_mean_scaled([1; 2], [1; -1]), ...
+                 'combine_invalid_uncertainty');
     expect_error(@() ricemath.uncertain.weights_of_mean([1; -1]), 'combine_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.weighted_mean_correlated([1; 2], [1 0; 0 -1]), 'combine_not_positive_definite');
+    expect_error(@() ricemath.uncertain.weighted_mean_correlated([1; 2], [1 0; 0 -1]), ...
+                 'combine_not_positive_definite');
     expect_error(@() ricemath.uncertain.weighted_mean_of([]), 'combine_empty');
     x = [0; 1; 2];
     y = [0.1; 1.1; 1.9];
-    expect_error(@() ricemath.uncertain.fit_line_weighted(x, y, [0.1; 0.1; 0], 0), 'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.fit_line_weighted(x, y, [0.1; 0.1], 0), 'dimension_mismatch');
-    expect_error(@() ricemath.uncertain.fit_line_york(x, y, [0.1; 0.1; 0.1], [0.1; 0.1; -1], [], 0), ...
+    u = [0.1; 0.1; 0.1];
+    x8 = (0:7)';
+    expect_error(@() ricemath.uncertain.fit_line_weighted(x, y, [0.1; 0.1; 0], 0), ...
                  'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.fit_polynomial(x, y, [0.1; 0.1; 0.1], 3, 0), 'fit_too_few_points');
-    expect_error(@() ricemath.uncertain.fit_linear_model(ones(3, 2), y, [0.1; 0.1; 0.1], 0), 'fit_singular');
-    expect_error(@() ricemath.uncertain.fit_gls(ones(3, 2), y, eye(3), 0), 'fit_singular');
-    expect_error(@() ricemath.uncertain.fit_line_bces(x, y, [0.1; 0.1; 0.1], [0.1; 0.1; 0.1], [], 9), ...
+    expect_error(@() ricemath.uncertain.fit_line_weighted(x, y, [0.1; 0.1], 0), ...
                  'dimension_mismatch');
-    expect_error(@() ricemath.uncertain.line_chi2(x, y, [0.1; 0.1; 0.1], [0.1; 0.1; 0.1], [], [0; 1], -1), ...
+    expect_error(@() ricemath.uncertain.fit_line_york(x, y, u, [0.1; 0.1; -1], [], 0), ...
                  'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.line_ln_likelihood(x, y, [0.1; 0.1; 0.1], [0.1; 0.1; 0.1], [], [0; 1], -1), ...
-                 'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.fit_line_scatter(x(1:2), y(1:2), [0.1; 0.1], [0.1; 0.1], []), ...
+    expect_error(@() ricemath.uncertain.fit_polynomial(x, y, [0.1; 0.1; 0.1], 3, 0), ...
                  'fit_too_few_points');
-    expect_error(@() ricemath.uncertain.line_scatter_at_chi2((0:5)', (0:5)', zeros(6, 1), 0.1 * ones(6, 1), [], 0), ...
+    expect_error(@() ricemath.uncertain.fit_linear_model(ones(3, 2), y, [0.1; 0.1; 0.1], 0), ...
+                 'fit_singular');
+    expect_error(@() ricemath.uncertain.fit_gls(ones(3, 2), y, eye(3), 0), 'fit_singular');
+    expect_error(@() ricemath.uncertain.fit_line_bces(x, y, u, u, [], 9), ...
+                 'dimension_mismatch');
+    expect_error(@() ricemath.uncertain.line_chi2(x, y, u, u, [], [0; 1], -1), ...
                  'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.fit_line_scatter_ml((0:7)', [0; 1.2; 1.9; 3.3; 3.9; 5.2; 5.9; 7.1], 0.1 * ones(8, 1), -ones(8, 1), []), ...
+    expect_error(@() ricemath.uncertain.line_ln_likelihood(x, y, u, u, [], [0; 1], -1), ...
                  'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.fit_line_bayes((0:7)', [0; 1.2; 1.9; 3.3; 3.9; 5.2; 5.9; 7.1], 0.1 * ones(8, 1), -ones(8, 1), [], [], ...
-                                                       [3 0 10 1 1]), ...
+    expect_error(@() ricemath.uncertain.fit_line_scatter(x(1:2), y(1:2), u(1:2), u(1:2), []), ...
+                 'fit_too_few_points');
+    s6 = 0.1 * ones(6, 1);
+    expect_error(@() ricemath.uncertain.line_scatter_at_chi2(x8(1:6), x8(1:6), 0 * s6, s6, [], 0), ...
                  'fit_invalid_uncertainty');
-    expect_error(@() ricemath.uncertain.line_predict([1; 2], zeros(2), [1 2]), 'dimension_mismatch');
+    y8 = [0; 1.2; 1.9; 3.3; 3.9; 5.2; 5.9; 7.1];
+    s8 = 0.1 * ones(8, 1);
+    expect_error(@() ricemath.uncertain.fit_line_scatter_ml(x8, y8, s8, -s8, []), ...
+                 'fit_invalid_uncertainty');
+    expect_error(@() ricemath.uncertain.fit_line_bayes(x8, y8, s8, -s8, [], [], [3 0 10 1 1]), ...
+                 'fit_invalid_uncertainty');
+    expect_error(@() ricemath.uncertain.line_predict([1; 2], zeros(2), [1 2]), ...
+                 'dimension_mismatch');
 end
 
 function expect_error(call, kind)

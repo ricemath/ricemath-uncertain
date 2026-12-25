@@ -9,13 +9,15 @@ function test_coverage()
     assert(isempty(missing(header, names, allowed)), 'the header has functions that matlab/ lacks');
     gone = missing(header, setdiff(names, {'weights_of_mean', 'fit_gls'}), allowed);
     assert(isequal(sort(gone), {'fit_gls', 'weights_of_mean'}), ...
-           'a folder without weights_of_mean and fit_gls must name both, got %s', strjoin(gone, ' '));
+           'a folder without weights_of_mean and fit_gls must name both, got %s', ...
+           strjoin(gone, ' '));
     reasons = struct2cell(allowed);
     for k = 1:numel(reasons)
         assert(numel(reasons{k}) > 10, 'an exception needs a reason');
     end
     for key = fieldnames(allowed)'
-        assert(~isempty(strfind(header, ['rm_uncertain_' key{1} '('])), '%s is not in the header', key{1});
+        assert(~isempty(strfind(header, ['rm_uncertain_' key{1} '('])), ...
+               '%s is not in the header', key{1});
     end
 end
 
