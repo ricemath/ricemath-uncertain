@@ -128,10 +128,11 @@ def make_case(name: str, row: tuple, corr: Fraction, k: Fraction, st: tuple) -> 
         return None
     kind, fields = solve((a, ua, b, ub), corr, k)
     f32 = all(exact_f32(x) for x in (aa, uua, bb, uub)) and abs(s) <= 40
-    return {"name": f"{name}_c{corr}_k{k}_s{s}_{t}", "a": dec(aa),
+    head = {"name": f"{name}_c{corr}_k{k}_s{s}_{t}", "a": dec(aa),
             "u_a": dec(uua), "b": dec(bb), "u_b": dec(uub),
             "correlation": dec(corr), "k": dec(k), "kind": kind,
-            "scale_exp": s - t, "f32": f32, **scale_fields(fields, s - t)}
+            "scale_exp": s - t, "f32": f32}
+    return head | scale_fields(fields, s - t)
 
 
 def main() -> None:
@@ -139,7 +140,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--date", default="2026-12-25")
     date = parser.parse_args().date
-    made = [make_case(name, row, corr, k, st)
+    made = [make_case(name, tuple(row), corr, k, st)
             for name, *row in build_rows()
             for corr in CORRS for k in KS for st in SCALES]
     cases = [c for c in made if c is not None]
