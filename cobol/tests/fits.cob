@@ -637,13 +637,14 @@ T-MEAN-ERRORS.
         BY REFERENCE RM-UNCERTAIN-COMBINE-RESULT RETURNING ST
     MOVE "weighted_mean_correlated with no work area" TO LABEL-TEXT
     PERFORM CHECK-STATUS
-    *> A negative uncertainty is not valid for agrees_within.
+    *> A negative uncertainty is an invalid input: status 24.
+    MOVE RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY TO WANT-STATUS
+    MOVE -1.0 TO A-VAL
     CALL "rm_uncertain_agrees_within" USING
-        BY VALUE VALS(1) BY VALUE SAVED-SD BY VALUE VALS(1) BY VALUE SAVED-SD
+        BY VALUE VALS(1) BY VALUE A-VAL BY VALUE VALS(1) BY VALUE US(1)
         BY VALUE NO-CORR BY VALUE ONE-K BY REFERENCE AGREES RETURNING ST
-    MOVE "agrees_within with a zero uncertainty" TO LABEL-TEXT
-    MOVE ST TO WANT-STATUS
-    ADD 1 TO CHECKS.
+    MOVE "agrees_within with a negative uncertainty" TO LABEL-TEXT
+    PERFORM CHECK-STATUS.
 
 CHECK-STATUS.
     ADD 1 TO CHECKS
