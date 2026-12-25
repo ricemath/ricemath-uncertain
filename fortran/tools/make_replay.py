@@ -58,13 +58,75 @@ def lines_for(root: Path, cases_name: str, rows_name: str) -> list[str]:
     return out
 
 
+def record(tag: str, inputs: list, expected: list, tol: float) -> str:
+    """Return one stats line: tag, input count, expected count, the numbers, the tolerance."""
+    flat_in = [float(v) for v in inputs]
+    flat_ex = [float(v) for v in expected]
+    numbers = " ".join(repr(v) for v in flat_in + flat_ex)
+    return f"{tag} {len(flat_in)} {len(flat_ex)} {numbers} {tol!r}"
+
+
+def stats_lines(root: Path) -> list[str]:
+    """Return the replay lines of the fit, weighted-mean and line-fit fixtures."""
+    fixtures = root / "tests/fixtures"
+    out = []
+    combine = json.loads((fixtures / "combine.json").read_text())
+    tol = combine["header"]["tolerance_rel"]
+    for c in combine["cases"]:
+        n = len(c["x"])
+        head = [c["mean"], c["u_internal"], c["chi2"], c["dof"], c["birge_ratio"], c["u_external"]]
+        if c["kind"] == "plain":
+            out.append(record("plain", [n, *c["x"], *c["u"]],
+                              [*head, c["u_scaled"], *c["weights"]], tol))
+        else:
+            out.append(record("corr", [n, *c["x"], *c["cov"]], head, tol))
+    fit = json.loads((fixtures / "fit.json").read_text())
+    tol = fit["header"]["tolerance_rel"]
+    tags = {"weighted_line": "wline", "york": "york", "polynomial": "poly",
+            "linear_model": "lmodel", "gls": "gls"}
+    for c in fit["cases"]:
+        n, kind = len(c["x"]), c["kind"]
+        extra = {
+            "weighted_line": [*c["x"], *c["y"], *c["sy"]],
+            "york": [*c["x"], *c["y"], *c["sx"], *c["sy"], *c["rho"]],
+            "polynomial": [c["degree"], *c["x"], *c["y"], *c["sy"]],
+            "linear_model": [c["p"], *c["x"], *c["y"], *c["sy"], *c["design"]],
+            "gls": [c["p"], *c["x"], *c["y"], *c["covy"], *c["design"]],
+        }[kind]
+        out.append(record(tags[kind], [n, *extra],
+                          [*c["params"], *c["cov"], c["chi2"], c["dof"]], tol))
+    scatter = json.loads((fixtures / "line_scatter.json").read_text())
+    tol = scatter["header"]["tolerance_rel"]
+    for c in scatter["cases"]:
+        rho = c["rho"]
+        data = [len(c["x"]), 0 if rho is None else 1, *c["x"], *c["y"], *c["sx"], *c["sy"], *(rho or [])]
+        bces = []
+        for name in ("YOnX", "XOnY", "Bisector", "Orthogonal"):
+            b = c["bces"][name]
+            bces += [*b["params"], *b["cov"], b["intrinsic_variance"]]
+        out.append(record("bces", data, bces, tol))
+        e = c["eval"]
+        out.append(record("eval", [*data, e["a"], e["b"], e["eps"]], [e["chi2"], e["ln_likelihood"]], 1e-12))
+        m = c["ml"]
+        out.append(record("ml", data, [m["a"], m["b"], m["s"], m["ln_likelihood"]], tol))
+    bayes = json.loads((fixtures / "line_bayes.json").read_text())
+    c = bayes["chain"]
+    upper = [1 if u else 0 for u in c["upper"]]
+    rows = [v for row in c["chain"] for v in row]
+    out.append(record("chain", [len(c["x"]), c["seed"], c["components"], *c["x"], *c["y"], *c["sx"],
+                                *c["sy"], *c["rho"], *upper], rows, bayes["tolerance_chain_rel"]))
+    return out
+
+
 def main() -> None:
-    """Write the replay file."""
+    """Write the replay file and, next to it, replay_stats.txt."""
     root, target = Path(sys.argv[1]), Path(sys.argv[2])
     lines = lines_for(root, *MATH) + lines_for(root, *ARITH)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines) + "\n")
-    print(f"replay file: {len(lines)} cases")
+    stats = stats_lines(root)
+    target.with_name("replay_stats.txt").write_text("\n".join(stats) + "\n")
+    print(f"replay file: {len(lines)} cases, {len(stats)} stats cases")
 
 
 if __name__ == "__main__":
