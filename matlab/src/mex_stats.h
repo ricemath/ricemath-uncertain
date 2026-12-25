@@ -6,12 +6,12 @@ static void check_status(int32_t status)
 /* A real vector (or matrix) argument with exactly count elements; count < 0 takes any. */
 static const double *real_arg(const mxArray *value, long count)
 {
-    static const double empty = 0.0;
+    static const double empty[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     (void)check_arrays(1, &value);
     if (count >= 0 && mxGetNumberOfElements(value) != (size_t)count) {
         fail("dimension_mismatch", "Argument length does not match the data length.");
     }
-    return mxGetNumberOfElements(value) == 0 ? &empty : mxGetPr(value);
+    return mxGetNumberOfElements(value) == 0 ? empty : mxGetPr(value);
 }
 /* An optional correlation vector: [] means none. */
 static const double *optional_arg(const mxArray *value, size_t n)
