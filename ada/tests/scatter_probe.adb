@@ -67,7 +67,7 @@ procedure Scatter_Probe with SPARK_Mode => Off is
             Put (R.Mean_Y);
             Put (R.Intrinsic_Variance);
 
-         when 5 | 9 =>
+         when 5 | 9  =>
             Put (R.Intrinsic_Sd);
             Put (R.Chi2);
             Put (Long_Float (R.Dof));
@@ -110,23 +110,23 @@ begin
                     (X, Y, Sx, Sy, Rho, S.Bces_Line'Val (Cmd - 1)),
                   Cmd);
 
-            when 5 =>
+            when 5      =>
                Put_Line_Result (S.Fit_Line_Scatter (X, Y, Sx, Sy, Rho), Cmd);
 
-            when 6 =>
+            when 6      =>
                Put_Line_Result
                  (S.Fit_Line_Scatter_Ml (X, Y, Sx, Sy, Rho), Cmd);
 
-            when 7 =>
+            when 7      =>
                Put_Real_Result
                  (S.Line_Chi2 (X, Y, Sx, Sy, Rho, Ex (0 .. 1), Ex (2)));
 
-            when 8 =>
+            when 8      =>
                Put_Real_Result
                  (S.Line_Ln_Likelihood
                     (X, Y, Sx, Sy, Rho, Ex (0 .. 1), Ex (2)));
 
-            when 9 =>
+            when 9      =>
                Put_Line_Result
                  (S.Line_Scatter_At_Chi2 (X, Y, Sx, Sy, Rho, Ex (0)), Cmd);
 
