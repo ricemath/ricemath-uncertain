@@ -286,6 +286,323 @@ contains
     print '(a,i0,a,i0,a)', "replayed ", replayed, " cases, ", bad, " differ."
   end subroutine test_replay
 
+  ! Largest difference of two groups, scaled by the largest absolute entry of the wanted group.
+  real(c_double) function group_error(got, want)
+    real(c_double), intent(in) :: got(:), want(:)
+    real(c_double) :: scale
+    scale = maxval(abs(want))
+    if (scale <= 0.0_c_double) scale = 1.0_c_double
+    group_error = maxval(abs(got - want)) / scale
+  end function group_error
+
+  ! Replay of the combine, fit and line-fit fixtures (file replay_stats.txt beside RM_REPLAY).
+  subroutine test_stats_replay()
+    character(len=1024) :: path
+    character(len=200000) :: line
+    character(len=16) :: tag
+    real(c_double), target :: v(40000)
+    real(c_double) :: tol
+    integer :: unit, ios, length, slash, ni, ne, k, count, bad
+    call get_environment_variable("RM_REPLAY", path, length)
+    slash = index(path(1:length), "/", back=.true.)
+    open (newunit=unit, file=path(1:slash) // "replay_stats.txt", status="old", action="read", iostat=ios)
+    call expect(ios == 0, "stats replay file opens")
+    if (ios /= 0) return
+    count = 0
+    bad = 0
+    do
+      read (unit, '(a)', iostat=ios) line
+      if (ios /= 0) exit
+      read (line, *) tag, ni, ne, (v(k), k=1, ni + ne), tol
+      if (.not. stats_case(trim(tag), v, ni, ne, tol)) then
+        bad = bad + 1
+        print '(2a)', "stats replay differs: ", trim(tag)
+      end if
+      count = count + 1
+    end do
+    close (unit)
+    call expect(count > 40, "stats replay case count")
+    call expect(bad == 0, "stats replay: every case agrees with the fixtures")
+  end subroutine test_stats_replay
+
+  logical function stats_case(tag, v, ni, ne, tol) result(ok)
+    character(len=*), intent(in) :: tag
+    real(c_double), target, intent(in) :: v(:)
+    integer, intent(in) :: ni, ne
+    real(c_double), intent(in) :: tol
+    real(c_double), allocatable, target :: work(:), p(:), c(:), w(:), chain(:)
+    integer(c_int8_t), allocatable, target :: upper(:)
+    real(c_double) :: e(ne), chi
+    type(rm_combine_result) :: res
+    type(rm_fit_stats) :: fs
+    type(rm_bces_stats) :: bs
+    type(rm_line_scatter_ml_fit) :: ml
+    type(rm_line_bayes_options) :: opt
+    type(rm_line_bayes_fit) :: bf
+    integer(c_size_t) :: wl
+    integer :: n, q, line, o, j
+    integer(c_int32_t) :: st
+    logical :: has_rho
+    ok = .true.
+    n = nint(v(1))
+    e = v(ni + 1:ni + ne)
+    select case (tag)
+    case ("plain")
+      st = rm_uncertain_weighted_mean(v(2:n + 1), v(n + 2:2 * n + 1), int(n, c_size_t), res)
+      ok = st == RM_OK .and. agrees(res%mean, e(1), tol) .and. agrees(res%u_internal, e(2), tol) &
+        .and. agrees(res%chi2, e(3), tol) .and. res%dof == nint(e(4)) &
+        .and. agrees(res%birge_ratio, e(5), tol) .and. agrees(res%u_external, e(6), tol)
+      st = rm_uncertain_weighted_mean_scaled(v(2:n + 1), v(n + 2:2 * n + 1), int(n, c_size_t), res)
+      ok = ok .and. st == RM_OK .and. agrees(res%u_external, e(7), tol)
+      allocate (w(n))
+      st = rm_uncertain_weights_of_mean(v(n + 2:2 * n + 1), int(n, c_size_t), w)
+      ok = ok .and. st == RM_OK .and. all([(agrees(w(j), e(7 + j), tol), j=1, n)])
+    case ("corr")
+      st = rm_uncertain_combine_work_len(int(n, c_size_t), wl)
+      allocate (work(wl))
+      st = rm_uncertain_weighted_mean_correlated(v(2:n + 1), v(n + 2:n + 1 + n * n), int(n, c_size_t), &
+        work, wl, res)
+      ok = st == RM_OK .and. agrees(res%mean, e(1), tol) .and. agrees(res%u_internal, e(2), tol) &
+        .and. agrees(res%chi2, e(3), tol) .and. res%dof == nint(e(4)) &
+        .and. agrees(res%birge_ratio, e(5), tol) .and. agrees(res%u_external, e(6), tol)
+    case ("wline", "york", "poly", "lmodel", "gls")
+      q = 2
+      if (tag == "poly") q = nint(v(2)) + 1
+      if (tag == "lmodel" .or. tag == "gls") q = nint(v(2))
+      allocate (p(q), c(q * q))
+      select case (tag)
+      case ("wline")
+        st = rm_uncertain_fit_line_weighted(v(2:n + 1), v(n + 2:2 * n + 1), v(2 * n + 2:3 * n + 1), &
+          int(n, c_size_t), 0_c_int32_t, p, c, fs)
+      case ("york")
+        st = rm_uncertain_fit_line_york(v(2:n + 1), v(n + 2:2 * n + 1), v(2 * n + 2:3 * n + 1), &
+          v(3 * n + 2:4 * n + 1), c_loc(v(4 * n + 2)), int(n, c_size_t), 0_c_int32_t, p, c, fs)
+      case ("poly")
+        st = rm_uncertain_fit_work_len_normal(int(q, c_size_t), wl)
+        allocate (work(wl))
+        st = rm_uncertain_fit_polynomial(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+          int(n, c_size_t), int(q - 1, c_size_t), 0_c_int32_t, p, c, work, wl, fs)
+      case ("lmodel")
+        st = rm_uncertain_fit_work_len_normal(int(q, c_size_t), wl)
+        allocate (work(wl))
+        st = rm_uncertain_fit_linear_model(v(3 + 3 * n:2 + 3 * n + n * q), int(q, c_size_t), &
+          v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), int(n, c_size_t), 0_c_int32_t, p, c, work, wl, fs)
+      case default
+        st = rm_uncertain_fit_work_len_gls(int(n, c_size_t), int(q, c_size_t), wl)
+        allocate (work(wl))
+        st = rm_uncertain_fit_gls(v(3 + 2 * n + n * n:2 + 2 * n + n * n + n * q), int(q, c_size_t), &
+          v(n + 3:2 * n + 2), v(2 * n + 3:2 * n + 2 + n * n), int(n, c_size_t), 0_c_int32_t, p, c, &
+          work, wl, fs)
+      end select
+      chi = fs%chi2
+      ok = st == RM_OK .and. group_error(p, e(1:q)) <= tol .and. group_error(c, e(q + 1:q + q * q)) <= tol &
+        .and. group_error([chi], e(q + q * q + 1:q + q * q + 1)) <= tol &
+        .and. fs%dof == nint(e(q + q * q + 2))
+    case ("bces", "eval", "ml")
+      has_rho = nint(v(2)) == 1
+      if (has_rho) then
+        o = 2 + 4 * n
+      end if
+      allocate (p(2), c(4))
+      if (tag == "bces") then
+        do line = 0, 3
+          if (has_rho) then
+            st = rm_uncertain_fit_line_bces(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+              v(3 * n + 3:4 * n + 2), c_loc(v(4 * n + 3)), int(n, c_size_t), line, p, c, bs)
+          else
+            st = rm_uncertain_fit_line_bces(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+              v(3 * n + 3:4 * n + 2), c_null_ptr, int(n, c_size_t), line, p, c, bs)
+          end if
+          o = 7 * line
+          ok = ok .and. st == RM_OK .and. group_error(p, e(o + 1:o + 2)) <= tol &
+            .and. group_error(c, e(o + 3:o + 6)) <= tol &
+            .and. group_error([bs%intrinsic_variance], e(o + 7:o + 7)) <= tol
+        end do
+      else if (tag == "eval") then
+        p = v(ni - 2:ni - 1)
+        if (has_rho) then
+          st = rm_uncertain_line_chi2(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+            v(3 * n + 3:4 * n + 2), c_loc(v(4 * n + 3)), int(n, c_size_t), p, v(ni), chi)
+          ok = st == RM_OK .and. agrees(chi, e(1), tol)
+          st = rm_uncertain_line_ln_likelihood(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+            v(3 * n + 3:4 * n + 2), c_loc(v(4 * n + 3)), int(n, c_size_t), p, v(ni), chi)
+        else
+          st = rm_uncertain_line_chi2(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+            v(3 * n + 3:4 * n + 2), c_null_ptr, int(n, c_size_t), p, v(ni), chi)
+          ok = st == RM_OK .and. agrees(chi, e(1), tol)
+          st = rm_uncertain_line_ln_likelihood(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+            v(3 * n + 3:4 * n + 2), c_null_ptr, int(n, c_size_t), p, v(ni), chi)
+        end if
+        ok = ok .and. st == RM_OK .and. agrees(chi, e(2), tol)
+      else
+        if (has_rho) then
+          st = rm_uncertain_fit_line_scatter_ml(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+            v(3 * n + 3:4 * n + 2), c_loc(v(4 * n + 3)), int(n, c_size_t), p, c, ml)
+        else
+          st = rm_uncertain_fit_line_scatter_ml(v(3:n + 2), v(n + 3:2 * n + 2), v(2 * n + 3:3 * n + 2), &
+            v(3 * n + 3:4 * n + 2), c_null_ptr, int(n, c_size_t), p, c, ml)
+        end if
+        ok = st == RM_OK .and. group_error(p, e(1:2)) <= tol &
+          .and. group_error([ml%intrinsic_variance], e(3:3)) <= tol &
+          .and. group_error([ml%ln_likelihood], e(4:4)) <= tol
+      end if
+    case ("chain")
+      ! Layout: n, seed, components, then x, y, sx, sy, rho and upper (n values each).
+      allocate (upper(n), chain(150), p(2), c(4))
+      upper = int(nint(v(4 + 5 * n:3 + 6 * n)), c_int8_t)
+      opt = rm_line_bayes_options(int(nint(v(3)), c_size_t), 0_c_size_t, 50_c_size_t, 1_c_size_t, &
+        int(nint(v(2)), c_int64_t))
+      st = rm_uncertain_line_bayes_work_len(int(n, c_size_t), opt%components, wl)
+      allocate (work(wl))
+      st = rm_uncertain_fit_line_bayes(v(4:n + 3), v(n + 4:2 * n + 3), v(2 * n + 4:3 * n + 3), &
+        v(3 * n + 4:4 * n + 3), c_loc(v(4 * n + 4)), c_loc(upper), int(n, c_size_t), opt, work, wl, &
+        c_loc(chain), 150_c_size_t, p, c, bf)
+      ok = st == RM_OK .and. bf%samples == 50
+      do j = 1, 150
+        ok = ok .and. abs(chain(j) - e(j)) <= tol * max(abs(e(j)), 1.0_c_double)
+      end do
+    case default
+      ok = .false.
+    end select
+  end function stats_case
+
+  ! Direct checks of functions with no fixture: prediction, parameters, agreement, text, handles.
+  subroutine test_stats_direct()
+    real(c_double) :: params(2), cov(4), val, sd, x(6), y(6), sx(6), sy(6), p2(2), c2(4)
+    real(c_double) :: a(1), u(1), mean_of
+    type(rm_line_scatter_fit) :: f, g
+    type(c_ptr) :: h(2), m
+    integer(c_int32_t) :: st, agree
+    type(rm_combine_result) :: stats
+    type(rm_format_options) :: fo
+    character(kind=c_char), target :: buf(64), text(7)
+    real(c_double) :: pv, pu
+    integer(c_int32_t) :: kind
+    integer(c_size_t) :: needed, pos
+    integer :: i
+    params = [1.0_c_double, 2.0_c_double]
+    cov = [0.0_c_double, 0.0_c_double, 0.0_c_double, 0.0_c_double]
+    st = rm_uncertain_line_predict(params, cov, 3.0_c_double, val, sd)
+    call expect(st == RM_OK .and. near(val, 7.0_c_double, 1.0e-15_c_double) .and. sd == 0.0_c_double, &
+      "line_predict")
+    cov = [0.04_c_double, 0.0_c_double, 0.0_c_double, 0.09_c_double]
+    st = rm_uncertain_fit_parameters(params, cov, 2_c_size_t, h)
+    st = rm_uncertain_std_dev(h(2), sd)
+    call expect(near(sd, 0.3_c_double, 1.0e-14_c_double), "fit_parameters std_dev")
+    call rm_uncertain_free(h(1))
+    call rm_uncertain_free(h(2))
+    st = rm_uncertain_agrees_within(1.0_c_double, 0.1_c_double, 1.05_c_double, 0.1_c_double, &
+      0.0_c_double, 2.0_c_double, agree)
+    call expect(st == RM_OK .and. agree == 1, "agrees_within inside")
+    st = rm_uncertain_agrees_within(1.0_c_double, 0.1_c_double, 3.0_c_double, 0.1_c_double, &
+      0.0_c_double, 2.0_c_double, agree)
+    call expect(st == RM_OK .and. agree == 0, "agrees_within outside")
+    st = rm_uncertain_new(1.0_c_double, 0.1_c_double, h(1))
+    st = rm_uncertain_new(3.0_c_double, 0.1_c_double, h(2))
+    st = rm_uncertain_weighted_mean_of(h, 2_c_size_t, m, c_loc(stats))
+    st = rm_uncertain_nominal(m, mean_of)
+    call expect(st == RM_OK .and. near(mean_of, 2.0_c_double, 1.0e-12_c_double) .and. stats%dof == 1, &
+      "weighted_mean_of")
+    call rm_uncertain_free(m)
+    call rm_uncertain_free(h(1))
+    call rm_uncertain_free(h(2))
+    x = [(real(i - 1, c_double), i=1, 6)]
+    y = [0.3_c_double, 1.4_c_double, 1.6_c_double, 3.5_c_double, 3.4_c_double, 5.4_c_double]
+    sx = 0.0_c_double
+    sy = 0.1_c_double
+    st = rm_uncertain_fit_line_scatter(x, y, sx, sy, c_null_ptr, 6_c_size_t, params, cov, f)
+    call expect(st == RM_OK .and. f%intrinsic_sd > 0.0_c_double .and. f%dof == 4, "fit_line_scatter")
+    st = rm_uncertain_line_scatter_at_chi2(x, y, sx, sy, c_null_ptr, 6_c_size_t, 4.0_c_double, p2, c2, g)
+    call expect(st == RM_OK .and. g%intrinsic_sd == f%intrinsic_sd .and. all(p2 == params), &
+      "line_scatter_at_chi2 equals fit_line_scatter at n - 2")
+    fo = rm_format_options(2_c_int32_t, 0_c_int32_t, 0_c_int32_t, 0_c_int32_t)
+    st = rm_uncertain_format(1.5_c_double, 0.1_c_double, fo, c_loc(buf), 64_c_size_t, needed)
+    call expect(st == RM_OK .and. needed > 0 .and. needed < 64, "format")
+    st = rm_uncertain_format_f32(1.5_c_float, 0.1_c_float, fo, c_null_ptr, 0_c_size_t, needed)
+    call expect(st == RM_OK .and. needed > 0, "format_f32 length")
+    text = transfer("1.23(4)", text)
+    st = rm_uncertain_parse(c_loc(text), 7_c_size_t, 0_c_int32_t, pv, pu, kind, pos)
+    call expect(st == RM_OK .and. near(pv, 1.23_c_double, 1.0e-12_c_double) &
+      .and. near(pu, 0.04_c_double, 1.0e-12_c_double), "parse")
+  end subroutine test_stats_direct
+
+  ! One invalid input for each group of new functions: the caller gets a status.
+  subroutine test_stats_errors()
+    real(c_double) :: x(3), y(3), sy(3), p(2), cov(4), u(2), vals(2), w(2), work(64), out, a
+    type(rm_fit_stats) :: fs
+    type(rm_combine_result) :: res
+    type(rm_bces_stats) :: bs
+    type(rm_line_scatter_fit) :: sf
+    type(rm_line_scatter_ml_fit) :: ml
+    type(rm_line_bayes_options) :: opt
+    type(rm_line_bayes_fit) :: bf
+    integer(c_int32_t) :: st, agree
+    integer(c_size_t) :: wl
+    type(c_ptr) :: hh(2)
+    x = [0.0_c_double, 1.0_c_double, 2.0_c_double]
+    y = [0.1_c_double, 1.1_c_double, 1.9_c_double]
+    sy = [0.1_c_double, 0.1_c_double, 0.0_c_double]
+    st = rm_uncertain_fit_line_weighted(x, y, sy, 3_c_size_t, 0_c_int32_t, p, cov, fs)
+    call expect(st == RM_FIT_INVALID_UNCERTAINTY, "fit_line_weighted: zero uncertainty")
+    st = rm_uncertain_fit_line_weighted(x, y, sy, 1_c_size_t, 0_c_int32_t, p, cov, fs)
+    call expect(st == RM_FIT_TOO_FEW_POINTS, "fit_line_weighted: one point")
+    sy = 0.1_c_double
+    st = rm_uncertain_fit_line_york(x, y, sy, [-1.0_c_double, 0.1_c_double, 0.1_c_double], c_null_ptr, &
+      3_c_size_t, 0_c_int32_t, p, cov, fs)
+    call expect(st /= RM_OK, "fit_line_york: negative uncertainty")
+    st = rm_uncertain_fit_polynomial(x, y, sy, 3_c_size_t, 2_c_size_t, 0_c_int32_t, p, cov, work(1:1), &
+      1_c_size_t, fs)
+    call expect(st == RM_FIT_WORK_TOO_SMALL, "fit_polynomial: short work")
+    st = rm_uncertain_fit_work_len_normal(2_c_size_t, wl)
+    st = rm_uncertain_fit_linear_model([1.0_c_double, 1.0_c_double, 1.0_c_double], 2_c_size_t, y, sy, &
+      3_c_size_t, 0_c_int32_t, p, cov, work, wl, fs)
+    call expect(st /= RM_OK, "fit_linear_model: design too short or singular")
+    st = rm_uncertain_fit_gls([1.0_c_double, 1.0_c_double, 1.0_c_double], 1_c_size_t, y, work(1:9), &
+      3_c_size_t, 0_c_int32_t, p, cov, work(10:64), 1_c_size_t, fs)
+    call expect(st /= RM_OK, "fit_gls: short work")
+    st = rm_uncertain_line_predict([1.0_c_double, 2.0_c_double], [0.0_c_double, 0.0_c_double, 0.0_c_double, &
+      -1.0_c_double], 1.0_c_double, a, out)
+    call expect(st /= RM_OK, "line_predict: negative variance")
+    st = rm_uncertain_fit_parameters(p, [1.0_c_double, 2.0_c_double, 3.0_c_double, 4.0_c_double], &
+      2_c_size_t, hh)
+    call expect(st /= RM_OK, "fit_parameters: covariance not symmetric")
+    st = rm_uncertain_weighted_mean(vals(1:0), u(1:0), 0_c_size_t, res)
+    call expect(st == RM_COMBINE_EMPTY, "weighted_mean: empty")
+    u = [1.0_c_double, -1.0_c_double]
+    vals = [1.0_c_double, 2.0_c_double]
+    st = rm_uncertain_weighted_mean(vals, u, 2_c_size_t, res)
+    call expect(st == RM_COMBINE_INVALID_UNCERTAINTY, "weighted_mean: negative uncertainty")
+    st = rm_uncertain_weighted_mean_scaled(vals, u, 2_c_size_t, res)
+    call expect(st == RM_COMBINE_INVALID_UNCERTAINTY, "weighted_mean_scaled: negative uncertainty")
+    st = rm_uncertain_weights_of_mean(u, 2_c_size_t, w)
+    call expect(st == RM_COMBINE_INVALID_UNCERTAINTY, "weights_of_mean: negative uncertainty")
+    st = rm_uncertain_weighted_mean_correlated(vals, [1.0_c_double, 0.0_c_double, 0.0_c_double], &
+      2_c_size_t, work, 8_c_size_t, res)
+    call expect(st /= RM_OK, "weighted_mean_correlated: bad covariance size or work")
+    st = rm_uncertain_agrees_within(1.0_c_double, -0.1_c_double, 1.0_c_double, 0.1_c_double, &
+      0.0_c_double, 2.0_c_double, agree)
+    call expect(st /= RM_OK, "agrees_within: negative uncertainty")
+    st = rm_uncertain_weighted_mean_of([c_null_ptr, c_null_ptr], 2_c_size_t, hh(1), c_null_ptr)
+    call expect(st == RM_NULL_POINTER, "weighted_mean_of: null handles")
+    st = rm_uncertain_fit_line_bces(x, y, y, sy, c_null_ptr, 3_c_size_t, 9_c_int32_t, p, cov, bs)
+    call expect(st == RM_DIMENSION_MISMATCH, "fit_line_bces: unknown line")
+    st = rm_uncertain_line_chi2(x, y, y, sy, c_null_ptr, 3_c_size_t, p, -1.0_c_double, out)
+    call expect(st /= RM_OK, "line_chi2: negative scatter")
+    st = rm_uncertain_line_ln_likelihood(x, y, y, sy, c_null_ptr, 3_c_size_t, p, -1.0_c_double, out)
+    call expect(st /= RM_OK, "line_ln_likelihood: negative scatter")
+    st = rm_uncertain_fit_line_scatter(x(1:2), y(1:2), y(1:2), sy(1:2), c_null_ptr, 2_c_size_t, p, cov, sf)
+    call expect(st /= RM_OK, "fit_line_scatter: two points")
+    st = rm_uncertain_line_scatter_at_chi2(x, y, y, sy, c_null_ptr, 3_c_size_t, 0.0_c_double, p, cov, sf)
+    call expect(st /= RM_OK, "line_scatter_at_chi2: target zero")
+    st = rm_uncertain_fit_line_scatter_ml(x, y, y, [0.0_c_double, 0.0_c_double, 0.0_c_double], c_null_ptr, &
+      3_c_size_t, p, cov, ml)
+    call expect(st /= RM_OK, "fit_line_scatter_ml: zero uncertainty")
+    opt = rm_line_bayes_options(3_c_size_t, 0_c_size_t, 10_c_size_t, 1_c_size_t, 1_c_int64_t)
+    st = rm_uncertain_fit_line_bayes(x, y, y, sy, c_null_ptr, c_null_ptr, 3_c_size_t, opt, work(1:1), &
+      1_c_size_t, c_null_ptr, 0_c_size_t, p, cov, bf)
+    call expect(st /= RM_OK, "fit_line_bayes: short work")
+  end subroutine test_stats_errors
+
   real(c_double) function to_real(text)
     character(len=*), intent(in) :: text
     read (text, *) to_real
