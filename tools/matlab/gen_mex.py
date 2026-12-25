@@ -70,12 +70,14 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
     files = {"miss_hit.cfg": "enable: false\n"}
     names, skipped, adapters, rows = [], [], [], []
     for name, signature in declarations:
-        vector_args = {
-            "correlated_values": ["nominals", "cov"],
-            "covariance_matrix": ["values"],
-            "monte_carlo": ["inputs", "f", "samples", "seed"],
-            **STATS,
-        }.get(name)
+        vector_args = (
+            {
+                "correlated_values": ["nominals", "cov"],
+                "covariance_matrix": ["values"],
+                "monte_carlo": ["inputs", "f", "samples", "seed"],
+            }
+            | STATS
+        ).get(name)
         if not vector_args and any(
             token in signature for token in ("size_t", "mc_fn", "const double *")
         ):

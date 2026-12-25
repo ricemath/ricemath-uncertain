@@ -7,6 +7,7 @@ expected nominal, expected standard deviation, relative tolerance. Cases with an
 undefined derivative, and composed cases, are left out.
 """
 
+from itertools import chain
 import json
 import sys
 from pathlib import Path
@@ -115,7 +116,7 @@ def stats_lines(root: Path) -> list[str]:
     bayes = json.loads((fixtures / "line_bayes.json").read_text())
     c = bayes["chain"]
     upper = [1 if u else 0 for u in c["upper"]]
-    rows = [v for row in c["chain"] for v in row]
+    rows = list(chain.from_iterable(c["chain"]))
     out.append(record("chain", [len(c["x"]), c["seed"], c["components"], *c["x"], *c["y"], *c["sx"],
                                 *c["sy"], *c["rho"], *upper], rows, bayes["tolerance_chain_rel"]))
     return out
