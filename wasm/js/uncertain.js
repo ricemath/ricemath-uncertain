@@ -20,6 +20,12 @@
  *   rm_uncertain_correlated_values: (inputs: number, matrix: number,
  *     count: number, out: number) => number,
  *   rm_uncertain_covariance_matrix: (inputs: number, count: number, out: number) => number,
+ *   rm_uncertain_weighted_mean_correlated: (values: number, cov: number, n: number, work: number,
+ *     workLength: number, out: number) => number,
+ *   rm_uncertain_weights_of_mean: (u: number, n: number, out: number) => number,
+ *   rm_uncertain_agrees_within: (a: number, uA: number, b: number, uB: number, r: number,
+ *     k: number, out: number) => number,
+ *   rm_uncertain_weighted_mean_of: (values: number, n: number, out: number, stats: number) => number,
  *   rm_wasm_alloc: (size: number) => number,
  *   rm_wasm_free: (pointer: number, size: number) => void,
  *   rm_wasm_monte_carlo: (inputs: number, count: number, callback: number,
@@ -233,6 +239,25 @@ function sameLength(n, ...arrays) {
 }
 /** Flatten a list of rows. @param {number[][]} rows @returns {number[]} */
 const flat = (rows) => rows.flat();
+/** Read a combine result (48 bytes: mean, u_internal, chi2, dof as u32, birge_ratio, u_external).
+ * @param {WasmState} state @param {number} at @returns {import('./uncertain.d.ts').CombineResult} */
+function readCombine(state, at) {
+  const view = new DataView(state.memory.buffer);
+  return {
+    mean: view.getFloat64(at, true), uInternal: view.getFloat64(at + 8, true), chi2: view.getFloat64(at + 16, true),
+    dof: view.getUint32(at + 24, true), birgeRatio: view.getFloat64(at + 32, true), uExternal: view.getFloat64(at + 40, true),
+  };
+}
+/** Call a plain weighted mean export on values and uncertainties of one length.
+ * @param {WasmState} state @param {string} name @param {number[]} values @param {number[]} u
+ * @returns {import('./uncertain.d.ts').CombineResult} */
+function combinePlain(state, name, values, u) {
+  if (values.length !== u.length) check(state, STATUS.DIMENSION_MISMATCH);
+  return withArrays(state, [values, u], ([pv, pu]) => area(state, 48, (out) => {
+    check(state, /** @type {ScalarExport} */ (state[`rm_uncertain_${name}`])(pv, pu, values.length, out));
+    return readCombine(state, out);
+  }));
+}
 /** File name of the module that the npm package ships next to this file. */
 const packagedModule = 'ricemath_uncertain_wasm.wasm';
 /** Read the packaged module: the file system in Node, fetch in a browser.
@@ -325,6 +350,59 @@ export async function load(source) {
         }
         check(state, state.rm_uncertain_correlated_values(inputs, matrix, n, out));
         return Array.from({ length: n }, (_, i) => /** @type {UncertainValue} */ (new Uncertain(state, new DataView(state.memory.buffer).getUint32(out + i * 4, true))));
+      })));
+    },
+    /** Derivative d value / d input; the input must be one independent input, else status 10.
+     * @param {PublicUncertain} value @param {PublicUncertain} input @returns {number} */
+    derivative(value, input) { return call(state, 'derivative', [handle(state, value), handle(state, input)], false); },
+    /** Inverse-variance weighted mean; u_external = u_internal * Birge ratio.
+     * @param {number[]} values @param {number[]} u @returns {import('./uncertain.d.ts').CombineResult} */
+    weightedMean(values, u) { return combinePlain(state, 'weighted_mean', values, u); },
+    /** Like weightedMean, with u_external = u_internal * max(1, Birge ratio).
+     * @param {number[]} values @param {number[]} u @returns {import('./uncertain.d.ts').CombineResult} */
+    weightedMeanScaled(values, u) { return combinePlain(state, 'weighted_mean_scaled', values, u); },
+    /** Weighted mean of correlated measurements; covariance is n rows of n numbers.
+     * @param {number[]} values @param {number[][]} covariance
+     * @returns {import('./uncertain.d.ts').CombineResult} */
+    weightedMeanCorrelated(values, covariance) {
+      const n = values.length;
+      if (covariance.length !== n || covariance.some((row) => !Array.isArray(row) || row.length !== n)) {
+        check(state, STATUS.DIMENSION_MISMATCH);
+      }
+      const workLength = n * n + 2 * n;
+      return withArrays(state, [values, covariance.flat(), new Array(workLength).fill(0)], ([pv, pc, pw]) =>
+        area(state, 48, (out) => {
+          check(state, state.rm_uncertain_weighted_mean_correlated(pv, pc, n, pw, workLength, out));
+          return readCombine(state, out);
+        }));
+    },
+    /** Weights w_i / sum w of the plain weighted mean; they add up to 1.
+     * @param {number[]} u @returns {number[]} */
+    weightsOfMean(u) {
+      return withArrays(state, [u, new Array(u.length).fill(0)], ([pu, pw]) => {
+        check(state, state.rm_uncertain_weights_of_mean(pu, u.length, pw));
+        return Array.from(new Float64Array(state.memory.buffer, pw, u.length));
+      });
+    },
+    /** True when a and b agree within k standard deviations of their difference.
+     * @param {number} a @param {number} uA @param {number} b @param {number} uB
+     * @param {number} correlation @param {number} k @returns {boolean} */
+    agreesWithin(a, uA, b, uB, correlation, k) {
+      return area(state, 8, (out) => {
+        check(state, state.rm_uncertain_agrees_within(a, uA, b, uB, correlation, k, out));
+        return new DataView(state.memory.buffer).getInt32(out, true) !== 0;
+      });
+    },
+    /** Weighted mean of values of the module that keeps shared sources; free the mean.
+     * @param {PublicUncertain[]} values
+     * @returns {{ mean: UncertainValue, stats: import('./uncertain.d.ts').CombineResult }} */
+    weightedMeanOf(values) {
+      const handles = Array.from(values, (value) => handle(state, value)), n = handles.length;
+      return area(state, Math.max(n, 1) * 4, (inputs) => area(state, 4, (outHandle) => area(state, 48, (stats) => {
+        handles.forEach((value, i) => new DataView(state.memory.buffer).setUint32(inputs + i * 4, value, true));
+        check(state, state.rm_uncertain_weighted_mean_of(inputs, n, outHandle, stats));
+        const mean = /** @type {UncertainValue} */ (new Uncertain(state, new DataView(state.memory.buffer).getUint32(outHandle, true)));
+        return { mean, stats: readCombine(state, stats) };
       })));
     },
     /** @param {PublicUncertain} a @param {PublicUncertain} b @returns {number} */
