@@ -1,8 +1,8 @@
 //! Honest limits for the ratio of two measured numbers (the interval of Fieller).
 //!
 //! For `a / b` the usual result `r +/- u` is misleading when `b` has a large uncertainty: the
-//! true range is not symmetric and it can have no end. [`ratio_interval`] gives every ratio `r`
-//! that agrees with the data, as a [`RatioInterval`]. The inputs are taken as normal; `k = 1.96`
+//! true range is not symmetric and it can have no end. [`ratio_interval`](crate::ratio::ratio_interval) gives every ratio `r`
+//! that agrees with the data, as a [`RatioInterval`](crate::ratio::RatioInterval). The inputs are taken as normal; `k = 1.96`
 //! gives about 95 %. For a standard deviation from few readings use the Student t factor for `k`.
 //! The division of the crate and its standard deviation do not change.
 //!
