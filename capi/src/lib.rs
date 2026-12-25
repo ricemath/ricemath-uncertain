@@ -954,10 +954,11 @@ unsafe fn emit_text(text: &str, buf: *mut u8, cap: usize, needed: *mut usize) ->
     unsafe { needed.write(text.len()) };
     if text.len() < cap && !buf.is_null() {
         // SAFETY: buf has cap bytes, and text.len() + 1 <= cap.
-        unsafe {
-            core::ptr::copy_nonoverlapping(text.as_ptr(), buf, text.len());
-            buf.add(text.len()).write(0);
-        }
+        unsafe { core::ptr::copy_nonoverlapping(text.as_ptr(), buf, text.len()) };
+        // SAFETY: the NUL goes at index text.len() < cap.
+        let end = unsafe { buf.add(text.len()) };
+        // SAFETY: end is inside the buffer.
+        unsafe { end.write(0) };
     }
     RM_UNCERTAIN_OK
 }
@@ -1058,10 +1059,9 @@ pub unsafe extern "C" fn rm_uncertain_parse(
     match outcome {
         Ok(Ok((v, u))) => {
             // SAFETY: outputs are non-null and writable.
-            unsafe {
-                value.write(v);
-                uncertainty.write(u);
-            }
+            unsafe { value.write(v) };
+            // SAFETY: as above.
+            unsafe { uncertainty.write(u) };
             RM_UNCERTAIN_OK
         }
         Ok(Err(error)) => {
@@ -1075,7 +1075,7 @@ pub unsafe extern "C" fn rm_uncertain_parse(
                 ParseErrorKind::UnexpectedChar => 6,
                 ParseErrorKind::TrailingText => 7,
                 ParseErrorKind::TooLong => 8,
-                _ => 9,
+                ParseErrorKind::InvalidUncertainty => 9,
             };
             if !err_kind.is_null() {
                 // SAFETY: non-null and writable.
@@ -1302,7 +1302,7 @@ pub unsafe extern "C" fn rm_uncertain_weighted_mean_of(
             RM_UNCERTAIN_OK
         }
         Ok(Err(error)) => combine_status(error),
-        Err(status) => status,
+        Err(code) => code,
     }
 }
 
