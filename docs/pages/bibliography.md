@@ -11,6 +11,14 @@ Checked: arXiv e-print docs/sources/arxiv-astro-ph-9605002.pdf, 2026-12-24 (PROV
 
 - `fit_line_bces`: algorithm: Akritas, Michael G., Linear Regression for Astronomical Data with Measurement Errors and Intrinsic Scatter (1996), locator Eq. 9-14, 22-31, read directly
 
+## fieller1954
+
+Fieller, E. C. (1954). Some Problems in Interval Estimation. container: Journal of the Royal Statistical Society Series B. volume: 16. issue: 2. pages: 175-185. DOI 10.1111/j.2517-6161.1954.tb00159.x.
+
+Checked: publication data checked in the Crossref register; the text was not read
+
+- `ratio_interval`: see-also: Fieller, E. C., Some Problems in Interval Estimation (1954), locator missing, not read
+
 ## jcgm101
 
 JCGM (2008). JCGM 101:2008, Evaluation of measurement data - Supplement 1 to the Guide to the expression of uncertainty in measurement - Propagation of distributions using a Monte Carlo method. publisher: Joint Committee for Guides in Metrology (BIPM).

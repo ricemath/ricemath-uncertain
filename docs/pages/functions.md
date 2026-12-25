@@ -206,6 +206,8 @@ A measured value has a best guess and a spread. These functions make such values
 
 **Method:** It stores the value, and gives the value a new identity with derivative 1.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
+
 ### Uncertain::exact
 
 **In plain words:** Makes a constant that has no uncertainty. Use it for a number that you know exactly, such as a conversion factor.
@@ -222,6 +224,8 @@ A measured value has a best guess and a spread. These functions make such values
 **It fails when:** It does not fail.
 
 **Method:** It stores the value with no input identity.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
 
 ### Uncertain::nominal
 
@@ -240,6 +244,8 @@ A measured value has a best guess and a spread. These functions make such values
 
 **Method:** It returns the stored value.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
+
 ### Uncertain::std_dev
 
 **In plain words:** Tells you how uncertain a value is. Use it when you want the size of the spread.
@@ -256,6 +262,8 @@ A measured value has a best guess and a spread. These functions make such values
 **It fails when:** It does not fail.
 
 **Method:** It combines the stored derivatives with the input uncertainties, as a square root of a sum of squares.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::variance
 
@@ -274,6 +282,8 @@ A measured value has a best guess and a spread. These functions make such values
 
 **Method:** It is the covariance of the value with itself.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
+
 ### Uncertain::derivatives
 
 **In plain words:** Tells you which inputs a value depends on, and how strongly. Use it to find which input adds most to the uncertainty.
@@ -290,6 +300,8 @@ A measured value has a best guess and a spread. These functions make such values
 **It fails when:** It does not fail.
 
 **Method:** It returns the stored first-order derivatives.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
 
 ## Combining values in a calculation
 
@@ -312,6 +324,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **Method:** It multiplies the uncertainty by n times the value to the power n-1.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::powf
 
 **In plain words:** Raises a value to a fixed real power. Use it for roots or other powers of a measured value.
@@ -328,6 +342,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 **It fails when:** The value is negative and the exponent is not a whole number, or the value is zero and the exponent is negative. The result is then NaN or infinite. No error is returned.
 
 **Method:** It uses the derivative n times x to the power n-1.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::pow
 
@@ -346,6 +362,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **Method:** It adds the derivative for the base and the derivative for the exponent.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::log
 
 **In plain words:** Takes the logarithm of a value to a base that you choose. Use it to find how many times you multiply the base to reach the value.
@@ -362,6 +380,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 **It fails when:** The value is zero or negative, or the base is not valid. The result is then NaN or infinite. No error is returned.
 
 **Method:** It divides the natural logarithm of the value by the natural logarithm of the base.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::atan2
 
@@ -381,6 +401,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **Method:** It uses the partial derivatives of the two-argument arc tangent.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::hypot
 
 **In plain words:** Finds the length of the long side of a right triangle from the two short sides. Use it for the distance between two points.
@@ -399,6 +421,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 
 **Method:** It uses the partial derivatives of the square root of the sum of squares.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::abs
 
 **In plain words:** Gives the size of a value and drops its sign. Use it when only the distance from zero matters.
@@ -415,6 +439,8 @@ These functions follow the rules of calculus to carry the uncertainty through a 
 **It fails when:** The value is exactly zero. The slope there is not defined, so the result can be NaN. No error is returned.
 
 **Method:** It copies the value and changes the sign of the derivatives if the value is negative.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ## Math functions of one value
 
@@ -437,6 +463,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::exp2
 
 **In plain words:** Finds 2 raised to the value. Use it when your formula has this step and the input is a measured value.
@@ -453,6 +481,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::exp_m1
 
@@ -471,6 +501,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::ln
 
 **In plain words:** Finds the natural logarithm of the value. Use it when your formula has this step and the input is a measured value.
@@ -487,6 +519,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::ln_1p
 
@@ -505,6 +539,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::log10
 
 **In plain words:** Finds the logarithm to base 10 of the value. Use it when your formula has this step and the input is a measured value.
@@ -521,6 +557,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not greater than zero. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::log2
 
@@ -539,6 +577,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::sqrt
 
 **In plain words:** Finds the square root of the value. Use it when your formula has this step and the input is a measured value.
@@ -555,6 +595,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not zero or more. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::cbrt
 
@@ -573,6 +615,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::sin
 
 **In plain words:** Finds the sine of an angle. Use it when your formula has this step and the input is a measured value.
@@ -589,6 +633,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not any angle in radians. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::cos
 
@@ -607,6 +653,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::tan
 
 **In plain words:** Finds the tangent of an angle. Use it when your formula has this step and the input is a measured value.
@@ -623,6 +671,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not any angle in radians, but not near an odd multiple of pi/2. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::asin
 
@@ -641,6 +691,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::acos
 
 **In plain words:** Finds the angle whose cosine is the value. Use it when your formula has this step and the input is a measured value.
@@ -657,6 +709,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not -1 to 1. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::atan
 
@@ -675,6 +729,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::sinh
 
 **In plain words:** Finds the hyperbolic sine of the value. Use it when your formula has this step and the input is a measured value.
@@ -691,6 +747,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::cosh
 
@@ -709,6 +767,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::tanh
 
 **In plain words:** Finds the hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
@@ -725,6 +785,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not any real number. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ### Uncertain::asinh
 
@@ -743,6 +805,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::acosh
 
 **In plain words:** Finds the inverse hyperbolic cosine of the value. Use it when your formula has this step and the input is a measured value.
@@ -760,6 +824,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### Uncertain::atanh
 
 **In plain words:** Finds the inverse hyperbolic tangent of the value. Use it when your formula has this step and the input is a measured value.
@@ -776,6 +842,8 @@ Each function here takes one uncertain value and gives a new one. Angles are in 
 **It fails when:** The value is not greater than -1 and less than 1. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ## Special functions
 
@@ -798,6 +866,8 @@ These functions take a reference to an uncertain value.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### erfc
 
 **In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
@@ -815,6 +885,8 @@ These functions take a reference to an uncertain value.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### gamma
 
 **In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
@@ -831,6 +903,8 @@ These functions take a reference to an uncertain value.
 **It fails when:** The value is not not zero and not a negative whole number. The result is then NaN or infinite. No error is returned.
 
 **Method:** It applies the function to the best guess and multiplies the input uncertainty by the derivative of the function.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: algorithm); no outside source.
 
 ## Shared inputs and covariance
 
@@ -854,6 +928,8 @@ Two values that depend on the same input move together. Covariance (how two valu
 
 **Method:** It sums, over the shared inputs, the two derivatives times the input variance.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### correlation
 
 **In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
@@ -872,6 +948,8 @@ Two values that depend on the same input move together. Covariance (how two valu
 
 **Method:** It divides the covariance by the product of the two standard deviations.
 
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
+
 ### covariance_matrix
 
 **In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
@@ -888,6 +966,8 @@ Two values that depend on the same input move together. Covariance (how two valu
 **It fails when:** It does not fail.
 
 **Method:** It finds the covariance of each pair.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
 
 ### correlated_values
 
@@ -906,6 +986,8 @@ Two values that depend on the same input move together. Covariance (how two valu
 **It fails when:** The table has the wrong size (`DimensionMismatch`), has an entry that is not finite (`NonFiniteCovariance`), is not symmetric (`NotSymmetric`) or is not positive semidefinite (`NotPositiveSemidefinite`).
 
 **Method:** It splits the table with a Cholesky factorisation and builds each value from shared base inputs.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: derived); no outside source.
 
 ## Numeric propagation
 
@@ -1754,6 +1836,7 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 
 **It fails when:** a value is not finite (`NonFinite`); a negative standard deviation (`NegativeStdDev`); a correlation outside [-1, 1] (`InvalidCorrelation`); `k` not above 0 (`InvalidFactor`); `b` is 0 with `u_b` 0 (`ZeroDenominator`).
 
+**Sources:** method in `docs/methods/ratio.md` (kind: derived); see-also: Fieller, E. C., Some Problems in Interval Estimation (1954), locator missing, not read.
 
 ### ratio_interval_of
 
@@ -1765,6 +1848,7 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 
 **It fails when:** as `ratio_interval`.
 
+**Sources:** method in `docs/methods/ratio.md` (kind: definition); no outside source.
 
 ## Text forms and the weighted mean in other languages
 
