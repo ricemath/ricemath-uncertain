@@ -67,7 +67,7 @@ test('agreesWithin follows the Rust test and weightedMeanOf keeps the shared sou
   const c = a.add(api.exact(1));
   assert.equal(status(() => api.weightedMeanOf([a, c])), 'combine_not_positive_definite');
   assert.equal(status(() => api.weightedMeanOf([])), 'combine_empty');
-  assert.equal(status(() => api.derivative(a, mean)), 'not_an_input');
+  assert.equal(status(() => api.derivative(a, mean)), 'not an input');
   [a, b, mean, c].forEach((v) => v.free());
 });
 

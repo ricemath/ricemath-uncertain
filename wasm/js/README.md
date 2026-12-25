@@ -132,6 +132,13 @@ The table is the index. Each name links to its section. Words to know: a value i
 | [`covariance`](#covariance) | Tells you how much two results move together. |
 | [`correlation`](#correlation) | Tells you how strongly two results move together, as a number from -1 to 1. |
 | [`covarianceMatrix`](#covariancematrix) | Gives a table of how every pair in a list of results moves together. |
+| [`derivative`](#derivative) | Tells how much a result changes when one input changes. |
+| [`weightedMean`](#weightedmean) | Combines several measurements of one quantity with weights 1/u^2 and checks that they agree. |
+| [`weightedMeanScaled`](#weightedmeanscaled) | The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say. |
+| [`weightedMeanCorrelated`](#weightedmeancorrelated) | Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant). |
+| [`weightsOfMean`](#weightsofmean) | Shows which input dominates: the weights w_i / sum w. |
+| [`agreesWithin`](#agreeswithin) | Tells whether two measurements agree within k standard deviations of their difference. |
+| [`weightedMeanOf`](#weightedmeanof) | Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation. |
 | [`monteCarlo`](#montecarlo) | Tries many random inputs through your formula. |
 | [`libm`](#libm) | Gives `exp`, `ln`, `sin` and `cos` from the module. |
 | [`statusName`](#statusname) | Gives the name of a status code. |
@@ -1534,6 +1541,200 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
   ```
 
 - **Method:** It finds the covariance of each pair.
+
+### `derivative`
+
+**In plain words:** Tells how much a result changes when one input changes. Use it to see which input moves the result.
+
+- **Call:** `api.derivative(value, input)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `value` | `Uncertain` | any | The result. | Value of this instance |
+  | `input` | `Uncertain` | any | One input made with `create`. | Exactly one independent input |
+
+- **Result:** `number`: d value / d input.
+- **Errors:** `UncertainError`: `NOT_AN_INPUT` (the second value is not one independent input: pass a value from `create`).
+- **Example:**
+
+  ```js
+  const x = api.create(3.0, 0.4);
+  const y = x.mul(x);
+  console.log(fmt(api.derivative(y, x)));
+  x.free();
+  y.free();
+  ```
+
+  ```text
+  6
+  ```
+
+- **Method:** It reads the coefficient of the input in the linear form of the result.
+
+### `weightedMean`
+
+**In plain words:** Combines several measurements of one quantity with weights 1/u^2 and checks that they agree.
+
+- **Call:** `api.weightedMean(values, u)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `number[]` | any | The measurements. | At least one, all finite |
+  | `u` | `number[]` | as `values` | Their standard deviations. | As many as `values`, each finite and above 0 |
+
+- **Result:** `{ mean, uInternal, chi2, dof, birgeRatio, uExternal }`; `uExternal` is `uInternal * birgeRatio`.
+- **Errors:** `UncertainError`: `DIMENSION_MISMATCH` (the lists have different lengths: make them equal), or the status names `combine_empty` (no input: give at least one), `combine_non_finite` (a value is NaN or infinite: fix it) and `combine_invalid_uncertainty` (an uncertainty is 0, negative or not finite: fix it).
+- **Example:**
+
+  ```js
+  const r = api.weightedMean([10, 12], [1, 2]);
+  console.log(fmt(r.mean), fmt(r.uExternal), r.dof);
+  ```
+
+  ```text
+  10.4 0.8 1
+  ```
+
+- **Method:** It uses the weights 1/u^2; the Birge ratio is the square root of chi2 divided by the degrees of freedom.
+
+### `weightedMeanScaled`
+
+**In plain words:** The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say.
+
+- **Call:** `api.weightedMeanScaled(values, u)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `number[]` | any | The measurements. | At least one, all finite |
+  | `u` | `number[]` | as `values` | Their standard deviations. | As many as `values`, each finite and above 0 |
+
+- **Result:** As `weightedMean`; `uExternal` is `uInternal * max(1, birgeRatio)`.
+- **Errors:** `UncertainError`: `DIMENSION_MISMATCH` (the lists have different lengths: make them equal), or the status names `combine_empty` (no input: give at least one), `combine_non_finite` (a value is NaN or infinite: fix it) and `combine_invalid_uncertainty` (an uncertainty is 0, negative or not finite: fix it).
+- **Example:**
+
+  ```js
+  const r = api.weightedMeanScaled([10, 12], [1, 2]);
+  console.log(fmt(r.uExternal));
+  ```
+
+  ```text
+  0.894427190999916
+  ```
+
+- **Method:** The factor is never under 1.
+
+### `weightedMeanCorrelated`
+
+**In plain words:** Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant).
+
+- **Call:** `api.weightedMeanCorrelated(values, covariance)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `number[]` | any | The measurements. | At least one, all finite |
+  | `covariance` | `number[][]` | square of the unit | A square table, row by row. | As wide as `values`, positive definite |
+
+- **Result:** As `weightedMean`; `uExternal` is `uInternal * birgeRatio`.
+- **Errors:** `UncertainError`: `combine_not_positive_definite` (the table is not positive definite: for example full correlation), `DIMENSION_MISMATCH` (the lists have different lengths: make them equal), or the status names `combine_empty` (no input: give at least one), `combine_non_finite` (a value is NaN or infinite: fix it) and `combine_invalid_uncertainty` (an uncertainty is 0, negative or not finite: fix it).
+- **Example:**
+
+  ```js
+  const r = api.weightedMeanCorrelated([10, 12], [[1, 0], [0, 4]]);
+  console.log(fmt(r.mean));
+  ```
+
+  ```text
+  10.4
+  ```
+
+- **Method:** It splits the table with a Cholesky factorisation. The module owns the work memory.
+
+### `weightsOfMean`
+
+**In plain words:** Shows which input dominates: the weights w_i / sum w.
+
+- **Call:** `api.weightsOfMean(u)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `u` | `number[]` | any | The standard deviations. | At least one, each finite and above 0 |
+
+- **Result:** `number[]`: one weight for each input; they add up to 1.
+- **Errors:** `UncertainError`: `DIMENSION_MISMATCH` (the lists have different lengths: make them equal), or the status names `combine_empty` (no input: give at least one), `combine_non_finite` (a value is NaN or infinite: fix it) and `combine_invalid_uncertainty` (an uncertainty is 0, negative or not finite: fix it).
+- **Example:**
+
+  ```js
+  console.log(api.weightsOfMean([1, 2]).map(fmt).join(' '));
+  ```
+
+  ```text
+  0.8 0.2
+  ```
+
+- **Method:** It divides each 1/u^2 by their sum.
+
+### `agreesWithin`
+
+**In plain words:** Tells whether two measurements agree within k standard deviations of their difference.
+
+- **Call:** `api.agreesWithin(a, uA, b, uB, correlation, k)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `a`, `b` | `number` | any | The two measurements. | Finite |
+  | `uA`, `uB` | `number` | as `a` | Their standard deviations. | Finite and above 0 |
+  | `correlation` | `number` | none | How the two move together. | From -1 to 1 |
+  | `k` | `number` | none | The number of standard deviations. | 0 or more |
+
+- **Result:** `boolean`: `true` when `|a - b| <= k * sqrt(uA^2 + uB^2 - 2 * correlation * uA * uB)`.
+- **Errors:** `UncertainError`: `combine_non_finite` (a value is NaN or infinite: fix it) and `combine_invalid_uncertainty` (an uncertainty is not above 0, the correlation is outside -1 to 1, or k is negative: fix it).
+- **Example:**
+
+  ```js
+  console.log(api.agreesWithin(10, 1, 12, 1, 0, 2), api.agreesWithin(10, 1, 12, 1, 0, 1));
+  ```
+
+  ```text
+  true false
+  ```
+
+- **Method:** It compares the difference with k times the standard deviation of the difference.
+
+### `weightedMeanOf`
+
+**In plain words:** Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation.
+
+- **Call:** `api.weightedMeanOf(values)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `values` | `Uncertain[]` | any | The measurements. | At least one, values of this instance |
+
+- **Result:** `{ mean, stats }`: `mean` is an `Uncertain` (free it) and `stats` is as the result of `weightedMean`.
+- **Errors:** `UncertainError`: `combine_empty` (no input), `combine_not_positive_definite` (inputs that are fully correlated or exact: remove the copies), `TypeError` if an item is not an `Uncertain` of this instance.
+- **Example:**
+
+  ```js
+  const a = api.create(10, 1), b = api.create(12, 2);
+  const { mean, stats } = api.weightedMeanOf([a, b]);
+  console.log(fmt(mean.nominal()), fmt(mean.stdDev()) === fmt(stats.uInternal));
+  a.free();
+  b.free();
+  mean.free();
+  ```
+
+  ```text
+  10.4 true
+  ```
+
+- **Method:** It builds the covariance table of the inputs and calls `weightedMeanCorrelated`; the mean is a linear sum of the inputs.
 
 ### `monteCarlo`
 
