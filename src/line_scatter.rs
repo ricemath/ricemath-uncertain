@@ -112,13 +112,8 @@ fn check(
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length is far below 2^53"
-)]
 fn count(n: usize) -> f64 {
-    // A slice length is far below 2^53, so the conversion is exact.
-    n as f64
+    crate::math::len_to_f64(n)
 }
 
 fn slope_bisector(b1: f64, b2: f64) -> f64 {

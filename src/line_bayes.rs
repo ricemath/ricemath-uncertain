@@ -103,13 +103,8 @@ pub const fn line_bayes_work_len(n: usize, components: usize) -> usize {
     4 * n + 7 * components
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length is far below 2^53"
-)]
 fn count(n: usize) -> f64 {
-    // A slice length is far below 2^53, so the conversion is exact.
-    n as f64
+    crate::math::len_to_f64(n)
 }
 
 fn ln_u(rng: &mut Rng) -> f64 {
