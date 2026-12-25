@@ -1,1 +1,0 @@
-- Fixed 5 E501 lines in tools/check_pages.py (review finding: ruff baseline pair); check_lints ok, check_pages ok, self-test ok.
