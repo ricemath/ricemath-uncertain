@@ -8,7 +8,7 @@ The names `magnitude` and `units` (pint) are not checked against pint.
 from __future__ import annotations
 
 import importlib
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Any
 
 from . import Uncertain, correlated_values, covariance_matrix
 
@@ -17,19 +17,9 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
-class _UfloatLike(Protocol):
-    nominal_value: float
-    std_dev: float
-
-
-class _QuantityLike(Protocol):
-    magnitude: object
-    units: object
-
-
-def from_ufloat(obj: _UfloatLike) -> Uncertain:
+def from_ufloat(obj: Any) -> Uncertain:
     """Make a value from any object with `nominal_value` and `std_dev`."""
-    return Uncertain(float(obj.nominal_value), float(obj.std_dev))
+    return Uncertain(obj.nominal_value, obj.std_dev)
 
 
 def _import(name: str, message: str) -> ModuleType:
@@ -39,13 +29,12 @@ def _import(name: str, message: str) -> ModuleType:
         raise ImportError(message) from error
 
 
-def to_ufloat(value: Uncertain) -> object:
+def to_ufloat(value: Any) -> Any:
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
-    module = _import("uncertainties", "install the package uncertainties to use to_ufloat")
-    return module.ufloat(value.nominal, value.std_dev)
+    return _import("uncertainties", "install the package uncertainties to use to_ufloat").ufloat(value.nominal, value.std_dev)
 
 
-def from_ufloats(objs: Sequence[_UfloatLike]) -> list[Uncertain]:
+def from_ufloats(objs: Sequence[Any]) -> list[Uncertain]:
     """Make values from ufloat objects.
 
     With the package `uncertainties` installed, the correlations of the objects are kept
@@ -57,18 +46,18 @@ def from_ufloats(objs: Sequence[_UfloatLike]) -> list[Uncertain]:
     except ImportError:
         return [from_ufloat(obj) for obj in objs]
     cov = module.covariance_matrix(objs)
-    nominals = [float(obj.nominal_value) for obj in objs]
+    nominals = [obj.nominal_value for obj in objs]
     return correlated_values(nominals, [[float(x) for x in row] for row in cov])
 
 
-def to_ufloats(values: Sequence[Uncertain]) -> list[object]:
+def to_ufloats(values: Sequence[Any]) -> list[Any]:
     """Give ufloat objects that keep the correlations of the values."""
     module = _import("uncertainties", "install the package uncertainties to use to_ufloats")
     cov = covariance_matrix(list(values))
     return list(module.correlated_values([v.nominal for v in values], cov))
 
 
-def from_quantity(obj: _QuantityLike) -> tuple[object, str]:
+def from_quantity(obj: Any) -> tuple[Any, str]:
     """Split an object with `magnitude` and `units`; give `(value, units_text)`.
 
     The magnitude may be a float or an object with `nominal_value` and `std_dev`.
@@ -90,7 +79,7 @@ def from_arrays(nominal: object, std: object) -> list[Uncertain]:
     return [Uncertain(float(a), float(b)) for a, b in zip(n, s, strict=True)]
 
 
-def to_arrays(values: Sequence[Uncertain]) -> tuple[object, object]:
+def to_arrays(values: Sequence[Any]) -> tuple[Any, Any]:
     """Give two NumPy arrays: nominal values and standard deviations."""
     np = _import("numpy", "install numpy to use to_arrays")
     return (
