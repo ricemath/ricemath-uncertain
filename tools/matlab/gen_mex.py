@@ -94,8 +94,10 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         output_help = ("text" if name in {"version", "status_name"}
                        else "double array; value operations return owned handle IDs")
         if name in STATS:
-            help_inputs = ("%   Data vectors are real columns of one length n; rho (and upper) may be []; "
-                           "matrices are MATLAB matrices.\n%   scale: 0 or 1. Names follow the C header.\n")
+            help_inputs = ("%   Data vectors are real columns of one length n; "
+                           "rho (and upper) may be []; "
+                           "matrices are MATLAB matrices.\n"
+                           "%   scale: 0 or 1. Names follow the C header.\n")
             output_help = ("a struct (fit and mean results: params, cov, chi2, dof, ...), "
                            "a number, or a column of weights; values are never handles except "
                            "the field value of weighted_mean_of, which is owned")
