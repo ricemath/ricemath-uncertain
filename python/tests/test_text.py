@@ -74,9 +74,7 @@ def test_weighted_mean_replay() -> None:
             r = weighted_mean(x, u)
             assert _close(weighted_mean_scaled(x, u).u_external, float(case["u_scaled"]), tol)
             weights = weights_of_mean(u)
-            assert all(
-                _close(g, w, tol) for g, w in zip(weights, _f(case["weights"]), strict=True)
-            )
+            assert all(_close(g, w, tol) for g, w in zip(weights, _f(case["weights"]), strict=True))
         else:
             r = weighted_mean_correlated(x, _f(case["cov"]))
         for name in ("mean", "u_internal", "chi2", "u_external"):
