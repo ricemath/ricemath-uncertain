@@ -92,10 +92,10 @@ is
 
    procedure Check_Case (L : Lists.Map; T : Texts.Map);
    procedure Check_Case (L : Lists.Map; T : Texts.Map) is
-      Name : constant String := T ("name");
-      X    : constant Real_Array := Arr (L, "x");
+      Name  : constant String := T ("name");
+      X     : constant Real_Array := Arr (L, "x");
       Plain : constant Boolean := T ("kind") = "plain";
-      R    : constant F.Combine_Result :=
+      R     : constant F.Combine_Result :=
         (if Plain
          then F.Weighted_Mean (X, Arr (L, "u"))
          else F.Weighted_Mean_Correlated (X, Arr (L, "cov")));
@@ -207,7 +207,7 @@ is
    procedure Invalid_Input (T : in out Test) is
       pragma Unreferenced (T);
       use type F.Combine_Error;
-      Empty : constant Real_Array (1 .. 0) := [others => 0.0];
+      Empty   : constant Real_Array (1 .. 0) := [others => 0.0];
       Empty_R : constant F.Combine_Result := F.Weighted_Mean (Empty, Empty);
       Short   : constant F.Combine_Result :=
         F.Weighted_Mean ([1.0], [1.0, 2.0]);
