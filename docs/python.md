@@ -221,6 +221,16 @@ Machine: x86_64, Python 3.14.4, batch kernel x86-64-v3 avx2
 
 The numbers vary per machine and the gate does not compare them.
 
+## Line fits with scatter and upper limits
+
+The ctypes module has `fit_line_bces`, `line_chi2`, `line_ln_likelihood`, `fit_line_scatter` (with `target_chi2` for a chosen chi squared), `fit_line_scatter_ml`, `fit_line_bayes` and `line_bayes_work_len`. Each takes a `LineData(x, y, sx, sy, rho)` first (`rho` may be left out). `fit_line_bces` takes `line="y_on_x"`, `"x_on_y"`, `"bisector"` or `"orthogonal"`. `fit_line_bayes` takes `upper_limit`, `options=BayesOptions(...)` (the Rust defaults) and `keep_chain`. An invalid input raises `UncertainError`. These functions are not in the pyo3 package, because the pyo3 package has no fit function at all.
+
+```python
+from pyrmathuncertain._fit import LineData, fit_line_scatter_ml
+r = fit_line_scatter_ml(LineData([0, 1, 2, 3, 4, 5], [1.3, 2.6, 5.4, 6.5, 9.4, 10.5], [0.1] * 6, [0.2] * 6))
+print(round(r.intrinsic_sd, 4))  # 0.2894
+```
+
 ## Example
 
 [The checked example](../python/examples/example.py) uses the same correlated

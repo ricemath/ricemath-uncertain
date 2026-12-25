@@ -160,6 +160,45 @@ int32_t rm_uncertain_weighted_mean_correlated(const double *values, const double
 int32_t rm_uncertain_weights_of_mean(const double *u, size_t n, double *weights); /* Weights sum to 1. */
 int32_t rm_uncertain_agrees_within(double a, double u_a, double b, double u_b, double correlation, double k, int32_t *agrees); /* 1 when within k sigma. */
 int32_t rm_uncertain_weighted_mean_of(const rm_uncertain *const *values, size_t n, rm_uncertain **out, rm_uncertain_combine_result *stats); /* stats may be NULL. */
+/* Line fits with intrinsic scatter and with upper limits. Same statuses as the fits above;
+ * rho (and upper_limit) may be NULL; params has 2 and cov 4 (row-major) doubles; on an error
+ * no output is written. No function takes a callback. */
+typedef struct rm_uncertain_bces_stats {
+    double mean_x;
+    double mean_y;
+    double intrinsic_variance; /* y squared; can be negative. */
+} rm_uncertain_bces_stats;
+typedef struct rm_uncertain_line_scatter_fit {
+    double intrinsic_sd;
+    double chi2;
+    size_t dof;
+} rm_uncertain_line_scatter_fit;
+typedef struct rm_uncertain_line_scatter_ml_fit {
+    double intrinsic_sd;
+    double intrinsic_variance;
+    double intrinsic_variance_sd; /* NaN when Rust gives none. */
+    double ln_likelihood;
+} rm_uncertain_line_scatter_ml_fit;
+typedef struct rm_uncertain_line_bayes_options {
+    size_t components; /* Rust default 3. */
+    size_t burn_in;    /* Rust default 5000. */
+    size_t samples;    /* Rust default 20000. */
+    size_t thin;       /* Rust default 1. */
+    uint64_t seed;     /* Rust default 0. */
+} rm_uncertain_line_bayes_options;
+typedef struct rm_uncertain_line_bayes_fit {
+    double scatter_mean;
+    double scatter_sd;
+    size_t samples;
+} rm_uncertain_line_bayes_fit;
+int32_t rm_uncertain_fit_line_bces(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, int32_t line, double *params, double *cov, rm_uncertain_bces_stats *stats); /* line: 0 Y on X, 1 X on Y, 2 bisector, 3 orthogonal; else status 2. */
+int32_t rm_uncertain_line_chi2(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, const double *params, double intrinsic_sd, double *out); /* Chi squared of a line. */
+int32_t rm_uncertain_line_ln_likelihood(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, const double *params, double intrinsic_sd, double *out); /* Log likelihood of a line. */
+int32_t rm_uncertain_fit_line_scatter(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, double *params, double *cov, rm_uncertain_line_scatter_fit *out); /* Scatter with chi2 per dof 1. */
+int32_t rm_uncertain_line_scatter_at_chi2(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, double target_chi2, double *params, double *cov, rm_uncertain_line_scatter_fit *out); /* Scatter for a chi2 target. */
+int32_t rm_uncertain_fit_line_scatter_ml(const double *x, const double *y, const double *sx, const double *sy, const double *rho, size_t n, double *params, double *cov, rm_uncertain_line_scatter_ml_fit *out); /* Maximum likelihood. */
+int32_t rm_uncertain_line_bayes_work_len(size_t n, size_t components, size_t *out); /* 4 n + 7 components doubles. */
+int32_t rm_uncertain_fit_line_bayes(const double *x, const double *y, const double *sx, const double *sy, const double *rho, const uint8_t *upper_limit, size_t n, const rm_uncertain_line_bayes_options *options, double *work, size_t work_len, double *chain, size_t chain_len, double *params, double *cov, rm_uncertain_line_bayes_fit *out); /* upper_limit: one byte per point; chain NULL or 3 * samples doubles. */
 const char *rm_uncertain_version(void); /* Core version text. */
 
 #ifdef __cplusplus

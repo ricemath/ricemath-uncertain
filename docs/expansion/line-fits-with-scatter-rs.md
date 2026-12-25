@@ -26,6 +26,10 @@ Akritas & Bershady 1996 (`docs/sources/arxiv-astro-ph-9605002.pdf`), Eq. 9-14 an
 
 `fit_line_scatter` is `line_scatter_at_chi2` with the target `n - 2`. Tremaine et al. 2002 (`docs/sources/arxiv-astro-ph-0203468.pdf`), Section 2 approach (ii), read directly: it replaces `eps_yi` by `(eps_yi^2 + eps_0^2)^(1/2)` and adjusts `eps_0` until chi squared per degree of freedom is 1; the reading of the task equals the document.
 
+## Languages
+
+C library (`capi/`, `docs/c-api.md`): `rm_uncertain_fit_line_bces`, `_line_chi2`, `_line_ln_likelihood`, `_fit_line_scatter`, `_line_scatter_at_chi2`, `_fit_line_scatter_ml`. C# (`FitLineBces` and the rest), Java (`fitLineBces` and the rest) and Python ctypes have them, tested against `tests/fixtures/line_scatter.json`. Not offered: the pyo3 package, Perl, R, MATLAB and Octave, Fortran, COBOL and the Excel XLL; none of them has any fit function yet (not even `fit_line_york`), so there is no finished function to copy. Go, Ada, WebAssembly and the Excel add-in are outside the list of this task.
+
 ## Left out
 
 - Versions with uncertainties (`_u`, `_propagate`) and `_f32` versions: the functions take whole data sets and the results are fits with their own covariance; there is no useful first-order rule for the inputs. No `docs/uncertainty-scope.md` exists.

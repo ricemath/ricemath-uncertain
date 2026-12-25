@@ -142,6 +142,11 @@ These static methods of `Uncertain` fit a model to points that have uncertaintie
 - `fitGls(design, p, y, covY, scale)` does the same when the errors of y are correlated; `covY` is n by n.
 - `linePredict(params, cov, x)` gives `[value, standard deviation]` of a fitted line at `x`.
 - `fitParameters(params, cov)` returns one `Uncertain` for each parameter, with the correlation kept.
+- `fitLineBces(x, y, sx, sy, rho, line)` fits a line by the BCES method when x and y have errors and the points scatter. `line` is 0 for y on x, 1 for x on y, 2 for the bisector, 3 for the orthogonal line. It returns a `BcesResult`.
+- `fitLineScatter(x, y, sx, sy, rho)` and `lineScatterAtChi2(x, y, sx, sy, rho, targetChi2)` find the scatter in y that gives chi squared per degree of freedom 1, or a chosen chi squared. They return a `ScatterResult`.
+- `fitLineScatterMl(x, y, sx, sy, rho)` fits the line and the scatter by maximum likelihood (`ScatterMlResult`).
+- `lineChi2(x, y, sx, sy, rho, params, intrinsicSd)` and `lineLnLikelihood(...)` give chi squared and the log likelihood of a given line.
+- `fitLineBayes(x, y, sx, sy, rho, upperLimit, options, keepChain)` fits a line by a Bayesian sampler; points can be upper limits in y. `options` is null for the defaults (`BayesOptions.defaults()`). `lineBayesWorkLen(n, components)` gives the work length; the method allocates the work memory for you.
 - `fitWorkLenNormal(p)` and `fitWorkLenGls(n, p)` give the work lengths of the C library; the methods above allocate the work memory for you.
 
 ```java
@@ -149,6 +154,8 @@ FitResult r = Uncertain.fitLineWeighted(
     new double[] {0, 1, 2, 3}, new double[] {1, 3, 5, 7}, new double[] {0.1, 0.1, 0.1, 0.1}, false);
 // r.params() is [1.0, 2.0] (to rounding) and r.dof() is 2
 ```
+
+All these methods throw `UncertainException` for an invalid input, for example a negative `sy`.
 
 ### `newInput`
 
