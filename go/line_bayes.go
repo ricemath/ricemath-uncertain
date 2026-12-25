@@ -99,7 +99,7 @@ func lbValidate(d *LineBayesData, o *LineBayesOptions) error { //nolint:gocyclo 
 		(d.Rho != nil && len(d.Rho) != n) || (d.UpperLimit != nil && len(d.UpperLimit) != n) {
 		return ErrFitDimensionMismatch
 	}
-	limit := func(i int) bool { return d.UpperLimit != nil && d.UpperLimit[i] }
+	limit := func(i int) bool { return len(d.UpperLimit) > i && d.UpperLimit[i] }
 	free := 0
 	for i := range n {
 		if !limit(i) {
