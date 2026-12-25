@@ -31,6 +31,7 @@ export function call<T>(fn: () => T): T {
         `Input/value: ${error.statusName}`,
       );
     }
+    if (error instanceof RangeError) throw errorFactory("#NUM!", `Input/value: ${error.message}`);
     if (!(error instanceof UncertainError)) throw error;
     const invalidInput = [
       STATUS.INVALID_STD_DEV,
