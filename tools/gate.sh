@@ -533,6 +533,8 @@ mkdir -p "$R_LIB"
 RM_ROOT="$PWD" R CMD INSTALL --no-docs --no-test-load -l "$R_LIB" r > target/r/install.log 2>&1 || { cat target/r/install.log; fail "R CMD INSTALL failed"; }
 (cd r/tests && RICEMATH_REPO_ROOT="$OLDPWD" R_LIBS="$R_LIB" Rscript testthat.R) || fail "R tests failed"
 
+step "Ada: every function of the C header is in ada/src or has a reason (Node)"
+node --test ada/tests/coverage.mjs
 # Ada tools are optional. All generated files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"
 export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"

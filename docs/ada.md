@@ -32,6 +32,8 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 Rust batch functions and fixed-size values have no Ada counterpart. Loop over scalar values.
 
+The text functions `format`, `format_f32` and `parse` of the C library have no Ada function yet. Use `Ada.Text_IO` with the values `Nominal` and `Std_Dev`. The C names `sub`, `mul`, `div` and `neg` are the operators `-`, `*`, `/` and unary `-`.
+
 ## Example
 
 This program uses the main functions and one error case. The test `Ada page example` checks that the code and the output below equal `ada/examples/doc_example.adb` and its output.
