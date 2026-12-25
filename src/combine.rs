@@ -147,6 +147,9 @@ fn plain(values: &[f64], u: &[f64], scaled: bool) -> Result<CombineResult, Combi
 /// `u_external = u_internal * birge_ratio`. The inputs are taken as independent.
 /// Units: `values` and `uncertainties` in one unit; the mean and uncertainties in that unit.
 ///
+///
+/// # Usage
+/// Combine independent measurements of one quantity and check that they agree.
 /// # Errors
 /// `Empty` for n = 0, `DimensionMismatch` for different lengths, `NonFinite` for a value that
 /// is not finite, `InvalidUncertainty` for an uncertainty that is not finite or not above 0.
@@ -158,6 +161,11 @@ fn plain(values: &[f64], u: &[f64], scaled: bool) -> Result<CombineResult, Combi
 /// assert!((r.mean - 10.4).abs() < 1e-12);
 /// assert!((r.u_external - 0.8).abs() < 1e-12);
 /// ```
+///
+/// # See also
+/// - [`weighted_mean_scaled`]: scaled uncertainty.
+/// - [`weighted_mean_correlated`]: correlated inputs.
+/// - [`weights_of_mean`]: which input dominates.
 pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineResult, CombineError> {
     plain(values, uncertainties, false)
 }
@@ -165,6 +173,9 @@ pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineRes
 /// Like [`weighted_mean`], with `u_external = u_internal * max(1, birge_ratio)`: the scale
 /// factor is never under 1. Same units and errors.
 ///
+///
+/// # Usage
+/// Quote an uncertainty that is never smaller than the internal one.
 /// # Errors
 /// As [`weighted_mean`].
 ///
@@ -175,6 +186,9 @@ pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineRes
 /// // the Birge ratio 0.894 is under 1, so the uncertainty is not scaled down
 /// assert!((r.u_external - 0.8_f64.sqrt()).abs() < 1e-12);
 /// ```
+///
+/// # See also
+/// - [`weighted_mean`]: the unscaled external uncertainty.
 pub fn weighted_mean_scaled(
     values: &[f64],
     uncertainties: &[f64],
@@ -183,6 +197,17 @@ pub fn weighted_mean_scaled(
 }
 
 /// Length of the work slice of [`weighted_mean_correlated`] for `n` inputs: `n*n + 2*n`.
+///
+/// # Usage
+/// Allocate a slice of this length and pass it as `work`.
+///
+/// # Examples
+/// ```
+/// assert_eq!(ricemath_uncertain::combine::work_len_correlated(3), 15);
+/// ```
+///
+/// # See also
+/// - [`weighted_mean_correlated`]: uses it.
 #[must_use]
 pub const fn work_len_correlated(n: usize) -> usize {
     n * n + 2 * n
@@ -293,6 +318,9 @@ fn correlated_core(
 /// `chi2 = (x - mean 1)' V^-1 (x - mean 1)`. `u_internal` is `u`; `u_external = u * birge_ratio`.
 /// `work` needs [`work_len_correlated`]`(n)` entries (the caller gives the memory).
 ///
+///
+/// # Usage
+/// Combine measurements that have a covariance matrix.
 /// # Errors
 /// `Empty`, `DimensionMismatch` (covariance length not `n*n`), `NonFinite`, `WorkTooSmall`,
 /// `NotPositiveDefinite` (the matrix is not positive definite).
@@ -305,6 +333,10 @@ fn correlated_core(
 /// let r = weighted_mean_correlated(&[10.0, 12.0], &[1.0, 0.0, 0.0, 4.0], &mut work).unwrap();
 /// assert!((r.mean - 10.4).abs() < 1e-12);
 /// ```
+///
+/// # See also
+/// - [`weighted_mean`]: independent inputs.
+/// - [`weighted_mean_of`]: values of the crate.
 pub fn weighted_mean_correlated(
     values: &[f64],
     covariance: &[f64],
@@ -316,6 +348,9 @@ pub fn weighted_mean_correlated(
 /// Writes the weights `w_i / sum w` of the plain weighted mean into `out`, so that the user sees
 /// which input dominates. They add up to 1. `out` has the length of `uncertainties`.
 ///
+///
+/// # Usage
+/// Show which input dominates the plain mean.
 /// # Errors
 /// `Empty`, `DimensionMismatch` (`out` of other length), `InvalidUncertainty`.
 ///
@@ -326,6 +361,9 @@ pub fn weighted_mean_correlated(
 /// weights_of_mean(&[1.0, 2.0], &mut w).unwrap();
 /// assert!((w[0] - 0.8).abs() < 1e-15 && (w[1] - 0.2).abs() < 1e-15);
 /// ```
+///
+/// # See also
+/// - [`weighted_mean`]: uses these weights.
 pub fn weights_of_mean(uncertainties: &[f64], out: &mut [f64]) -> Result<(), CombineError> {
     if uncertainties.is_empty() {
         return Err(CombineError::Empty);
@@ -352,6 +390,9 @@ pub fn weights_of_mean(uncertainties: &[f64], out: &mut [f64]) -> Result<(), Com
 /// Unlike `McResult::agrees_with` (relative tolerance of a Monte Carlo result) this tests two
 /// measurements. Units: `a`, `b`, `u_a`, `u_b` in one unit; `r` and `k` have no unit.
 ///
+///
+/// # Usage
+/// Test two measurements for agreement.
 /// # Errors
 /// `NonFinite` for a value that is not finite; `InvalidUncertainty` for `u <= 0`, `r` outside
 /// [-1, 1] or `k < 0`.
@@ -362,6 +403,9 @@ pub fn weights_of_mean(uncertainties: &[f64], out: &mut [f64]) -> Result<(), Com
 /// assert!(agrees_within(10.0, 1.0, 12.0, 1.0, 0.0, 2.0).unwrap());
 /// assert!(!agrees_within(10.0, 1.0, 12.0, 1.0, 0.0, 1.0).unwrap());
 /// ```
+///
+/// # See also
+/// - [`weighted_mean`]: the chi-squared check of many.
 pub fn agrees_within(
     a: f64,
     u_a: f64,
@@ -391,6 +435,9 @@ pub fn agrees_within(
 /// correlated form and returns the mean as an [`Uncertain`](crate::Uncertain) (a linear
 /// combination of the inputs, so it goes on in a propagation) with the statistics.
 ///
+///
+/// # Usage
+/// Combine values of the crate that share sources of uncertainty.
 /// # Errors
 /// As [`weighted_mean_correlated`]; inputs that are fully correlated or exact (standard
 /// deviation 0) give `NotPositiveDefinite`.
@@ -404,6 +451,9 @@ pub fn agrees_within(
 /// assert!((m.nominal() - 10.4).abs() < 1e-12);
 /// assert!((m.std_dev() - r.u_internal).abs() < 1e-12);
 /// ```
+///
+/// # See also
+/// - [`weighted_mean_correlated`]: the underlying form.
 #[cfg(feature = "alloc")]
 pub fn weighted_mean_of(
     values: &[crate::Uncertain],
