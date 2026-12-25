@@ -1285,7 +1285,10 @@ pub unsafe extern "C" fn rm_uncertain_weighted_mean_of(
     }
     let outcome = guarded(|| {
         // SAFETY: each pointer is a live handle.
-        let list: Vec<Uncertain> = pointers.iter().map(|p| unsafe { (**p).0.clone() }).collect();
+        let list: Vec<Uncertain> = pointers
+            .iter()
+            .map(|p| unsafe { (**p).0.clone() })
+            .collect();
         combine::weighted_mean_of(&list)
     });
     match outcome {
