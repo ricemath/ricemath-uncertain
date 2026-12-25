@@ -477,6 +477,9 @@ static SEXP named_list(int n, const char *const *labels, SEXP *items)
 
 static int get_flag(SEXP x, const char *what)
 {
+    if (Rf_isLogical(x) && XLENGTH(x) == 1 && LOGICAL(x)[0] != NA_LOGICAL) {
+        return LOGICAL(x)[0] != 0;
+    }
     return (int)get_double(x, what) != 0;
 }
 
