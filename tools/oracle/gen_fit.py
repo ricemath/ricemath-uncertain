@@ -107,7 +107,7 @@ def lin_case(
     return case
 
 
-def mp(v: Fraction) -> Any:  # noqa: ANN401
+def mp(v: Fraction) -> mpmath.mpf:
     """Exact mpmath value of a fraction."""
     return mpmath.mpf(v.numerator) / v.denominator
 
@@ -119,7 +119,7 @@ def york_case(name: str, data: tuple[list[Fraction], ...]) -> dict[str, Any]:
     SX, SY, R = [mp(v) for v in sx], [mp(v) for v in sy], [mp(v) for v in rho]
     n = len(X)
 
-    def total(a: Any, b: Any) -> Any:  # noqa: ANN401
+    def total(a: mpmath.mpf, b: mpmath.mpf) -> mpmath.mpf:
         t = 0
         for i in range(n):
             v = SY[i] ** 2 + b * b * SX[i] ** 2 - 2 * b * R[i] * SX[i] * SY[i]
@@ -143,7 +143,7 @@ def york_case(name: str, data: tuple[list[Fraction], ...]) -> dict[str, Any]:
     )
     cov = 2 * h**-1
 
-    def s(v: Any) -> str:  # noqa: ANN401
+    def s(v: mpmath.mpf) -> str:
         return mpmath.nstr(v, 45)
 
     return {
