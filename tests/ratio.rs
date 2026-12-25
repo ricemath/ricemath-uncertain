@@ -96,7 +96,7 @@ fn given_each_oracle_case_when_replayed_in_f64_and_f32_then_kind_and_limits_agre
 
 #[test]
 fn given_10_over_4_when_b_is_small_uncertain_then_bounded_1_7657_to_4_1421() {
-    let i = ratio_interval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96).unwrap();
+    let i = ratio_interval(10.0_f64, 0.5, 4.0, 0.8, 0.0, 1.96).unwrap();
     let RatioInterval::Bounded { lower, upper } = i else {
         panic!("{i:?}")
     };
@@ -105,13 +105,16 @@ fn given_10_over_4_when_b_is_small_uncertain_then_bounded_1_7657_to_4_1421() {
 }
 
 #[test]
-fn given_b_uncertainty_2_4_when_calculated_then_outside_with_at_most_1_1387() {
-    let i = ratio_interval(10.0, 0.5, 4.0, 2.4, 0.0, 1.96).unwrap();
+fn given_b_uncertainty_2_4_when_calculated_then_outside_with_the_edge_1_1387() {
+    // Every r <= at_most or r >= at_least; the edge 1.1387 of the task text is `at_least`
+    // (the data stay on the side of 2.5), and the other part ends far below 0.
+    let i = ratio_interval(10.0_f64, 0.5, 4.0, 2.4, 0.0, 1.96).unwrap();
     let RatioInterval::Outside { at_most, at_least } = i else {
         panic!("{i:?}")
     };
-    assert!((at_most - 1.1387).abs() < 5e-5, "{at_most}");
-    assert!(at_least > 2.5 && !i.contains(2.5) && i.contains(1.0) && i.contains(at_least));
+    assert!((at_least - 1.1387).abs() < 5e-5, "{at_least}");
+    assert!(at_most < 0.0);
+    assert!(i.contains(2.5) && i.contains(100.0) && i.contains(-20.0) && !i.contains(0.0));
 }
 
 #[test]
