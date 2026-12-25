@@ -6,8 +6,9 @@
     clippy::approx_constant,
     reason = "3.1415 is the documented example text"
 )]
-use ricemath_uncertain::{
-    Digits, Exponent, FormatError, FormatOptions, ParseErrorKind, ParseOptions, Style, Uncertain,
+use ricemath_uncertain::Uncertain;
+use ricemath_uncertain::format::{
+    Digits, Exponent, FormatError, FormatOptions, ParseErrorKind, ParseOptions, Style,
     format_uncertain, format_uncertain_f32, parse_uncertain, write_uncertain,
 };
 use serde_json::Value;

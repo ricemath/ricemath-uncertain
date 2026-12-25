@@ -613,7 +613,7 @@ fn write_impl(
 /// # Examples
 ///
 /// ```
-/// use ricemath_uncertain::{FormatOptions, write_uncertain};
+/// use ricemath_uncertain::format::{FormatOptions, write_uncertain};
 /// let mut s = String::new();
 /// write_uncertain(&mut s, 0.2, 0.01, &FormatOptions::default()).unwrap();
 /// assert_eq!(s, "0.200+/-0.010");
@@ -646,7 +646,7 @@ pub fn write_uncertain(
 /// # Examples
 ///
 /// ```
-/// use ricemath_uncertain::{FormatOptions, write_uncertain_f32};
+/// use ricemath_uncertain::format::{FormatOptions, write_uncertain_f32};
 /// let mut s = String::new();
 /// write_uncertain_f32(&mut s, 3.1415, 0.0, &FormatOptions::default()).unwrap();
 /// assert_eq!(s, "3.1415+/-0");
@@ -683,7 +683,7 @@ pub fn write_uncertain_f32(
 /// # Examples
 ///
 /// ```
-/// use ricemath_uncertain::{FormatOptions, Style, format_uncertain};
+/// use ricemath_uncertain::format::{FormatOptions, Style, format_uncertain};
 /// let o = FormatOptions { style: Style::Parenthesis, ..FormatOptions::default() };
 /// assert_eq!(format_uncertain(1.234, 0.056, &o).unwrap(), "1.234(56)");
 /// ```
@@ -715,7 +715,7 @@ pub fn format_uncertain(
 /// # Examples
 ///
 /// ```
-/// use ricemath_uncertain::{FormatOptions, format_uncertain_f32};
+/// use ricemath_uncertain::format::{FormatOptions, format_uncertain_f32};
 /// assert_eq!(format_uncertain_f32(0.5, 0.25, &FormatOptions::default()).unwrap(), "0.50+/-0.25");
 /// ```
 ///
@@ -1094,7 +1094,7 @@ impl Parser<'_> {
 /// # Examples
 ///
 /// ```
-/// use ricemath_uncertain::{ParseOptions, parse_uncertain};
+/// use ricemath_uncertain::format::{ParseOptions, parse_uncertain};
 /// let (v, u) = parse_uncertain("1.234(56)", &ParseOptions::default()).unwrap();
 /// assert_eq!((v, u), (1.234, 0.056));
 /// ```

@@ -1,6 +1,6 @@
 # Uncertainty as text (Rust)
 
-Module `format` (file `src/format.rs`), all names re-exported at the crate root. Task UNCERTAIN-FORMAT-AND-PARSE-RS. The crate has no `spec/` folder, so the rules are here and in the function docs.
+Module `format` (file `src/format.rs`), the names are not re-exported at the crate root (`ricemath_uncertain::format::...`). Task UNCERTAIN-FORMAT-AND-PARSE-RS. The crate has no `spec/` folder, so the rules are here and in the function docs.
 
 ## Signatures
 

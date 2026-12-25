@@ -55,10 +55,5 @@ pub mod line_scatter;
 pub mod line_bayes;
 mod rng;
 
-mod format;
-pub use format::{
-    Digits, Exponent, FormatError, FormatOptions, ParseError, ParseErrorKind, ParseOptions, Style,
-    parse_uncertain, write_uncertain, write_uncertain_f32,
-};
-#[cfg(feature = "alloc")]
-pub use format::{format_uncertain, format_uncertain_f32};
+/// A value with its uncertainty as text, and back (not re-exported at the crate root).
+pub mod format;
