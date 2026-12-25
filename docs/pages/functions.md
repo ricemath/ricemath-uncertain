@@ -1460,3 +1460,33 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Result:** `LineScatterMlFit` with `intrinsic_sd`, `intrinsic_variance`, `intrinsic_variance_sd` (`None` at 0) and `ln_likelihood`.
 
 **It fails when:** Fewer than 4 points, the input errors of `fit_line_york`, no settling in 200 steps (`NoConvergence`), or a singular information matrix (`Singular`).
+
+<!-- user-page -->
+
+### fit_line_bayes
+
+**In plain words:** Fits a straight line `y = a + b x` by a Bayesian sampler. It allows errors in x and y, scatter around the line, and points where y is only an upper limit.
+
+**More detail:** A Gibbs sampler (Kelly 2007) draws the true values and the line many times; the means and the covariance of the draws are the result. The priors have no limits. Run more than one seed and compare. Subtract a pivot from x first. Upper limits are in y only, and the sample must not be selected by y. Module `line_bayes`.
+
+**How it fits:** Use [fit_line_scatter_ml](#fit_line_scatter_ml) when there is no upper limit and a likelihood fit is enough. Use [line_bayes_work_len](#line_bayes_work_len) for the length of the work slice.
+
+**Example:** `fit_line_bayes(&data, &LineBayesOptions::default(), &mut work, None, &mut p, &mut c)` gives `p = [a, b]` and `c = [var a, cov ab, cov ab, var b]`.
+
+**Inputs:** `data` with `x`, `y`, `sx`, `sy`, `rho` and `upper_limit`; the options `components` (3), `burn_in` (5000), `samples` (20000), `thin` (1) and `seed` (0); a work slice; an optional chain slice of 3 numbers per kept sweep.
+
+**Result:** `LineBayesFit` with `scatter_mean`, `scatter_sd` (of the scatter in y) and `samples`.
+
+**It fails when:** Slice lengths differ, fewer than 5 points are no upper limit, a value is not finite, an error is negative, an upper limit has no `sy` or has a correlation, an option is out of range, the work or chain slice is too short, or a state is not finite.
+
+<!-- user-page -->
+
+### line_bayes_work_len
+
+**In plain words:** Gives the length of the work slice that `fit_line_bayes` needs.
+
+**More detail:** The length is `4 n + 7 K` for `n` points and `K` mixture components.
+
+**Example:** `line_bayes_work_len(10, 3)` is 61.
+
+**Result:** A count of numbers.
