@@ -5,6 +5,7 @@ Usage: python3 -I tools/check_exact_numbers.py [--self-test]
 """
 import re
 import sys
+from collections.abc import Iterator
 from fractions import Fraction
 from pathlib import Path
 
@@ -230,20 +231,23 @@ def run() -> None:
     for p in paths:
         f = ROOT / p
         if not f.is_file():
-            raise SystemExit(f"check_exact_numbers: path of tools/exact_scope.txt does not exist: {p}")
+            missing = f"check_exact_numbers: path of tools/exact_scope.txt does not exist: {p}"
+            raise SystemExit(missing)
         errors += check_source(p, f.read_text())
     if errors:
-        raise SystemExit("check_exact_numbers: FAILED\n" + "\n".join(errors))
+        failed = "check_exact_numbers: FAILED\n" + "\n".join(errors)
+        raise SystemExit(failed)
     print(f"check_exact_numbers: ok ({len(paths)} files)")
 
 
-def _lits(src):
+def _lits(src: str) -> list[str]:
     return [raw for _, raw, _ in decimal_literals(lex(src)[0])]
 
 
-def _self_test_tokens():
+def _self_test_tokens() -> None:
     assert _lits("let a = 1.0;") == ["1.0"]
-    assert _lits("let a = 2.5e3 + 1_000.5 + 3f64 + 1e3 + 1.;") == ["2.5e3", "1_000.5", "3f64", "1e3", "1."]
+    assert _lits("let a = 2.5e3 + 1_000.5 + 3f64 + 1e3 + 1.;") == [
+        "2.5e3", "1_000.5", "3f64", "1e3", "1."]
     assert _lits("let a = 1 + 0x1e3 + 0b10 + 0o7 + 5u8 + 7i64;") == []
     assert _lits("let a = pair.0 + t.0.1;") == []
     assert _lits("for i in 1..2 {} for j in 0..=3 {}") == []
@@ -277,7 +281,8 @@ FAILING = (
 )
 
 
-def self_test():
+def self_test() -> None:
+    """Run the built-in checks."""
     _self_test_tokens()
     for ok in PASSING:
         assert not check_source("t.rs", ok), ok
@@ -295,4 +300,4 @@ if __name__ == "__main__":
     elif len(sys.argv) == 1:
         run()
     else:
-        raise SystemExit("usage: check_exact_numbers.py [--self-test]")
+        sys.exit("usage: check_exact_numbers.py [--self-test]")

@@ -3,3 +3,4 @@ gen_combine.py ruff clean, baseline entry removed, go/combine.go nolint removed.
 gen_format.py clean. Next gen_line_scatter.py
 gen_line_scatter.py clean. Next gen_line_bayes, check_exact_numbers
 gen_line_bayes.py clean. Next check_exact_numbers.py, then gate
+check_exact_numbers.py clean; all Python baseline entries removed. Running lint check + gate
