@@ -13,7 +13,13 @@ use ricemath_uncertain::line_scatter::{
     line_scatter_at_chi2,
 };
 
-type Data<'a> = (&'a [f64], &'a [f64], &'a [f64], &'a [f64], Option<&'a [f64]>);
+type Data<'a> = (
+    &'a [f64],
+    &'a [f64],
+    &'a [f64],
+    &'a [f64],
+    Option<&'a [f64]>,
+);
 
 /// Reads the five data arrays, runs `f`, and writes its numbers to `out`. Returns 0, a fit
 /// status, or `FIT_NULL_POINTER` when a required pointer is null.
@@ -26,16 +32,22 @@ unsafe fn run(
     out: *mut f64,
     f: impl FnOnce(Data<'_>) -> Result<Vec<f64>, FitError>,
 ) -> i32 {
-    // SAFETY: the caller guarantees each buffer for `n` doubles; a null `rho` gives None.
-    let d = unsafe { (doubles(p[0], n), doubles(p[1], n), doubles(p[2], n), doubles(p[3], n)) };
-    let (Some(x), Some(y), Some(sx), Some(sy)) = d else {
+    // SAFETY: the caller guarantees each buffer for `n` doubles.
+    let x = unsafe { doubles(p[0], n) };
+    // SAFETY: as above.
+    let y = unsafe { doubles(p[1], n) };
+    // SAFETY: as above.
+    let sx = unsafe { doubles(p[2], n) };
+    // SAFETY: as above.
+    let sy = unsafe { doubles(p[3], n) };
+    // SAFETY: as above; a null `rho` gives None.
+    let rho = unsafe { doubles(p[4], n) };
+    let (Some(x), Some(y), Some(sx), Some(sy)) = (x, y, sx, sy) else {
         return FIT_NULL_POINTER;
     };
     if out.is_null() {
         return FIT_NULL_POINTER;
     }
-    // SAFETY: as above.
-    let rho = unsafe { doubles(p[4], n) };
     match f((x, y, sx, sy, rho)) {
         Err(e) => fit_status(e),
         Ok(v) => {
@@ -44,6 +56,11 @@ unsafe fn run(
             0
         }
     }
+}
+
+/// Fixes the argument type of a closure for every lifetime.
+fn hr<F: for<'a> FnOnce(Data<'a>) -> Result<Vec<f64>, FitError>>(f: F) -> F {
+    f
 }
 
 fn pc(params: [f64; 2], cov: [f64; 4], tail: &[f64]) -> Vec<f64> {
@@ -73,21 +90,20 @@ pub unsafe extern "C" fn rm_wasm_fit_line_bces(
     line: u32,
     out: *mut f64,
 ) -> i32 {
+    let f = hr(|(x, y, sx, sy, rho)| {
+        let line = match line {
+            0 => BcesLine::YOnX,
+            1 => BcesLine::XOnY,
+            2 => BcesLine::Bisector,
+            3 => BcesLine::Orthogonal,
+            _ => return Err(FitError::InvalidUncertainty),
+        };
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        let s = fit_line_bces(x, y, sx, sy, rho, line, &mut p, &mut c)?;
+        Ok(pc(p, c, &[s.mean_x, s.mean_y, s.intrinsic_variance]))
+    });
     // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            let line = match line {
-                0 => BcesLine::YOnX,
-                1 => BcesLine::XOnY,
-                2 => BcesLine::Bisector,
-                3 => BcesLine::Orthogonal,
-                _ => return Err(FitError::InvalidUncertainty),
-            };
-            let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-            let s = fit_line_bces(x, y, sx, sy, rho, line, &mut p, &mut c)?;
-            Ok(pc(p, c, &[s.mean_x, s.mean_y, s.intrinsic_variance]))
-        })
-    }
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
 
 /// Chi squared of the line `a + b x` at the scatter `eps`; `out` holds 1 double.
@@ -107,12 +123,9 @@ pub unsafe extern "C" fn rm_wasm_line_chi2(
     eps: f64,
     out: *mut f64,
 ) -> i32 {
+    let f = |(x, y, sx, sy, rho)| line_chi2(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v]);
     // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            line_chi2(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v])
-        })
-    }
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
 
 /// Natural logarithm of the likelihood of the line `a + b x` at the scatter `eps`; `out` holds 1 double.
@@ -132,12 +145,10 @@ pub unsafe extern "C" fn rm_wasm_line_ln_likelihood(
     eps: f64,
     out: *mut f64,
 ) -> i32 {
+    let f =
+        |(x, y, sx, sy, rho)| line_ln_likelihood(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v]);
     // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            line_ln_likelihood(x, y, sx, sy, rho, &[a, b], eps).map(|v| vec![v])
-        })
-    }
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
 
 /// Scatter for a reduced chi squared of 1. `out` holds 9 doubles:
@@ -155,14 +166,13 @@ pub unsafe extern "C" fn rm_wasm_fit_line_scatter(
     n: usize,
     out: *mut f64,
 ) -> i32 {
+    let f = hr(|(x, y, sx, sy, rho)| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        let f = fit_line_scatter(x, y, sx, sy, rho, &mut p, &mut c)?;
+        Ok(pc(p, c, &[f.intrinsic_sd, f.chi2, count(f.dof)]))
+    });
     // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-            let f = fit_line_scatter(x, y, sx, sy, rho, &mut p, &mut c)?;
-            Ok(pc(p, c, &[f.intrinsic_sd, f.chi2, count(f.dof)]))
-        })
-    }
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
 
 /// Scatter for a target chi squared; `out` as `rm_wasm_fit_line_scatter`.
@@ -180,14 +190,13 @@ pub unsafe extern "C" fn rm_wasm_line_scatter_at_chi2(
     target: f64,
     out: *mut f64,
 ) -> i32 {
+    let f = hr(|(x, y, sx, sy, rho)| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        let f = line_scatter_at_chi2(x, y, sx, sy, rho, target, &mut p, &mut c)?;
+        Ok(pc(p, c, &[f.intrinsic_sd, f.chi2, count(f.dof)]))
+    });
     // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-            let f = line_scatter_at_chi2(x, y, sx, sy, rho, target, &mut p, &mut c)?;
-            Ok(pc(p, c, &[f.intrinsic_sd, f.chi2, count(f.dof)]))
-        })
-    }
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
 
 /// Maximum-likelihood line with scatter. `out` holds 10 doubles:
@@ -205,15 +214,18 @@ pub unsafe extern "C" fn rm_wasm_fit_line_scatter_ml(
     n: usize,
     out: *mut f64,
 ) -> i32 {
+    let f = hr(|(x, y, sx, sy, rho)| {
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        let f = fit_line_scatter_ml(x, y, sx, sy, rho, &mut p, &mut c)?;
+        let sd = f.intrinsic_variance_sd.unwrap_or(f64::NAN);
+        Ok(pc(
+            p,
+            c,
+            &[f.intrinsic_sd, f.intrinsic_variance, sd, f.ln_likelihood],
+        ))
+    });
     // SAFETY: the caller guarantees the buffers.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-            let f = fit_line_scatter_ml(x, y, sx, sy, rho, &mut p, &mut c)?;
-            let sd = f.intrinsic_variance_sd.unwrap_or(f64::NAN);
-            Ok(pc(p, c, &[f.intrinsic_sd, f.intrinsic_variance, sd, f.ln_likelihood]))
-        })
-    }
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
 
 /// Bayesian line fit with upper limits. `upper` is null or `n` doubles (nonzero: upper limit).
@@ -239,23 +251,48 @@ pub unsafe extern "C" fn rm_wasm_fit_line_bayes(
     chain: *mut f64,
     out: *mut f64,
 ) -> i32 {
-    // SAFETY: the caller guarantees the buffers; a null `upper` gives None.
-    unsafe {
-        run([x, y, sx, sy, rho], n, out, |(x, y, sx, sy, rho)| {
-            let flags: Option<Vec<bool>> =
-                doubles(upper, n).map(|u| u.iter().map(|&v| v != 0.0).collect());
-            let d = LineBayesData { x, y, sx, sy, rho, upper_limit: flags.as_deref() };
-            let o = LineBayesOptions { components, burn_in, samples, thin, seed };
-            let mut work = vec![0.0; line_bayes_work_len(n, components)];
-            let mut buffer = vec![0.0; if chain.is_null() { 0 } else { samples.saturating_mul(3) }];
-            let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
-            let slice = if chain.is_null() { None } else { Some(buffer.as_mut_slice()) };
-            let f = fit_line_bayes(&d, &o, &mut work, slice, &mut p, &mut c)?;
-            if !chain.is_null() {
-                // `chain` is writable for `3 * samples` doubles.
-                core::slice::from_raw_parts_mut(chain, buffer.len()).copy_from_slice(&buffer);
+    let f = hr(|(x, y, sx, sy, rho)| {
+        // SAFETY: a null `upper` gives None; otherwise it is readable for `n` doubles.
+        let upper = unsafe { doubles(upper, n) };
+        let flags: Option<Vec<bool>> = upper.map(|u| u.iter().map(|&v| v != 0.0).collect());
+        let d = LineBayesData {
+            x,
+            y,
+            sx,
+            sy,
+            rho,
+            upper_limit: flags.as_deref(),
+        };
+        let o = LineBayesOptions {
+            components,
+            burn_in,
+            samples,
+            thin,
+            seed,
+        };
+        let mut work = vec![0.0; line_bayes_work_len(n, components)];
+        let mut buffer = vec![
+            0.0;
+            if chain.is_null() {
+                0
+            } else {
+                samples.saturating_mul(3)
             }
-            Ok(pc(p, c, &[f.scatter_mean, f.scatter_sd, count(f.samples)]))
-        })
-    }
+        ];
+        let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+        let slice = if chain.is_null() {
+            None
+        } else {
+            Some(buffer.as_mut_slice())
+        };
+        let f = fit_line_bayes(&d, &o, &mut work, slice, &mut p, &mut c)?;
+        if !chain.is_null() {
+            // SAFETY: `chain` is writable for `3 * samples` doubles.
+            unsafe { core::slice::from_raw_parts_mut(chain, buffer.len()) }
+                .copy_from_slice(&buffer);
+        }
+        Ok(pc(p, c, &[f.scatter_mean, f.scatter_sd, count(f.samples)]))
+    });
+    // SAFETY: the caller guarantees the buffers.
+    unsafe { run([x, y, sx, sy, rho], n, out, f) }
 }
