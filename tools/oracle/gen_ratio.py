@@ -11,9 +11,9 @@ Usage: python3 -I tools/oracle/gen_ratio.py [--date YYYY-MM-DD]
 import argparse
 import json
 import struct
-from typing import Any
 from fractions import Fraction
 from pathlib import Path
+from typing import Any
 
 import mpmath
 
@@ -115,7 +115,7 @@ def make_case(name, row, corr, k, s, t):
     """One fixture case, or None for a skipped combination."""
     a, ua, b, ub = row
     aa, uua, bb, uub = scaled(a, s), scaled(ua, s), scaled(b, t), scaled(ub, t)
-    if skip(corr, k, s, t, ua == 0 or ub == 0, bb == 0 and uub == 0):
+    if skip(corr, k, s, t, 0 in (ua, ub), bb == uub == 0):
         return None
     kind, fields = solve(a, ua, b, ub, corr, k)
     f32 = all(exact_f32(x) for x in (aa, uua, bb, uub)) and abs(s) <= 40
