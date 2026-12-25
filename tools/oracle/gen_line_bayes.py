@@ -15,8 +15,10 @@ Three parts:
 import json
 import math
 import random
+from collections.abc import Callable
 from fractions import Fraction
 from operator import itemgetter
+from pathlib import Path
 
 rng0 = random.Random(20261224)  # noqa: S311 - fixed seed, not for security
 M64 = (1 << 64) - 1
@@ -299,22 +301,25 @@ def grid() -> dict:
     W = []
     for a in As:
         for b in Bs:
-            for l in Ls:
-                s2 = math.exp(l)
-                W.append((ll(a, b, s2) + l, a, b, s2))  # + l: Jacobian of ln s2
+            for ln_s2 in Ls:
+                s2 = math.exp(ln_s2)
+                W.append((ll(a, b, s2) + ln_s2, a, b, s2))  # + ln_s2: Jacobian of ln s2
     mx_ = max(w[0] for w in W)
     tot = sum(math.exp(w[0] - mx_) for w in W)
-    def mom(f):
+
+    def mom(f: Callable[[tuple], float]) -> tuple[float, float]:
         m = sum(math.exp(w[0] - mx_) * f(w) for w in W) / tot
         v = sum(math.exp(w[0] - mx_) * (f(w) - m) ** 2 for w in W) / tot
         return m, math.sqrt(v)
     ma, sa = mom(itemgetter(1))
     mb, sb = mom(itemgetter(2))
     ms, ss = mom(lambda w: math.sqrt(w[3]))
-    return {"x": x, "y": y, "sy": sy, "upper": ul, "alpha": [ma, sa], "beta": [mb, sb], "sigma": [ms, ss]}
+    return {"x": x, "y": y, "sy": sy, "upper": ul, "alpha": [ma, sa], "beta": [mb, sb],
+            "sigma": [ms, ss]}
 
 
-def chain():
+def chain() -> dict:
+    """Return the sampler part."""
     n = 12
     x = [i * 0.5 + dy(3, 8) for i in range(n)]
     sx = [0.25 + rng0.randint(0, 4) / 8 for _ in range(n)]
@@ -324,7 +329,9 @@ def chain():
     rho[2] = 0.375
     ul = [False] * n
     for i in (5, 9):
-        ul[i] = True; rho[i] = 0.0; y[i] += 0.5
+        ul[i] = True
+        rho[i] = 0.0
+        y[i] += 0.5
     seed = 20261224
     ch = sweeps(x, y, sx, sy, rho, ul, 3, seed, 50)
     return {"x": x, "y": y, "sx": sx, "sy": sy, "rho": rho, "upper": ul, "seed": seed,
@@ -332,6 +339,7 @@ def chain():
 
 
 out = {"generator": "gen_line_bayes.py", "version": 1, "precision": "binary64 (Python floats)",
-       "date": "2026-12-24", "tolerance_chain_rel": 1e-8, "closed": closed(), "grid": grid(), "chain": chain()}
-with open("tests/fixtures/line_bayes.json", "w") as fh:
+       "date": "2026-12-24", "tolerance_chain_rel": 1e-8, "closed": closed(), "grid": grid(),
+       "chain": chain()}
+with Path("tests/fixtures/line_bayes.json").open("w") as fh:
     json.dump(out, fh, indent=1)

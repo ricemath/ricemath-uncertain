@@ -1,5 +1,4 @@
 extend = "ruff.toml"
 
 [lint.extend-per-file-ignores]
-"tools/oracle/gen_line_bayes.py" = ["ANN001", "ANN201", "ANN202", "ANN204", "D101", "D102", "D103", "D107", "E501", "E702", "E731", "E741", "PLR0913", "PLR0917", "PTH123", "S311"]
 "tools/check_exact_numbers.py" = ["ANN001", "ANN201", "ANN202", "D103", "D205", "D209", "E501", "EM101", "EM102", "TRY003"]
