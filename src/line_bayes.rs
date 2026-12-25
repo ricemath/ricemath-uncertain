@@ -277,7 +277,7 @@ fn validate(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::needless_range_loop,
-    reason = "one function for the sweep; labels and counts are small whole numbers kept as f64"
+    reason = "stays: one sweep over 12 borrowed work slices with a fixed order of random draws; a split or a checked cast would risk the draw order and the bits of the chain"
 )]
 pub fn fit_line_bayes(
     data: &LineBayesData<'_>,
