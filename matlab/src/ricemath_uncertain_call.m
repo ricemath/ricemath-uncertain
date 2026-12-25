@@ -28,7 +28,7 @@ function status = status_of(identifier)
     prefix = 'ricemath:uncertain:';
     if strncmp(identifier, prefix, numel(prefix))
         kind = identifier(numel(prefix) + 1:end);
-        for code = 1:10
+        for code = 1:27
             if strcmp(strrep(ricemath_uncertain_mex('status_name', code), ' ', '_'), kind)
                 status = code;
             end
@@ -58,6 +58,14 @@ function result = call_core(name, varargin)
     % Convert real inputs to double and broadcast their shapes.
     % Handles are opaque IDs owned by the gateway; free them after use.
     % Copyright (c) 2026 Kevin J. Rice
+    if any(strcmp(name, stats_names()))
+        % Data-array functions: no broadcasting; the gateway checks the lengths.
+        for index = 1:numel(varargin)
+            varargin{index} = real_input(varargin{index});
+        end
+        result = ricemath_uncertain_mex(name, varargin{:});
+        return
+    end
     if any(strcmp(name, {'correlated_values', 'covariance_matrix', 'monte_carlo'}))
         if strcmp(name, 'monte_carlo')
             for index = [1, 3]
@@ -97,6 +105,15 @@ function result = call_core(name, varargin)
         varargin{index} = repmat(varargin{index}, target ./ max(source, 1));
     end
     result = ricemath_uncertain_mex(name, varargin{:});
+end
+
+function names = stats_names()
+    % Names of the fit, line fit and weighted mean functions (struct results).
+    names = {'fit_line_weighted', 'fit_line_york', 'fit_polynomial', 'fit_linear_model', ...
+             'fit_gls', 'line_predict', 'fit_line_bces', 'line_chi2', 'line_ln_likelihood', ...
+             'fit_line_scatter', 'line_scatter_at_chi2', 'fit_line_scatter_ml', 'fit_line_bayes', ...
+             'weighted_mean', 'weighted_mean_scaled', 'weighted_mean_correlated', ...
+             'weights_of_mean', 'weighted_mean_of'};
 end
 
 function value = real_input(value)

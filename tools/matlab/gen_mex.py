@@ -50,6 +50,7 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             "correlated_values": ["nominals", "cov"],
             "covariance_matrix": ["values"],
             "monte_carlo": ["inputs", "f", "samples", "seed"],
+            **STATS,
         }.get(name)
         if not vector_args and any(
             token in signature for token in ("size_t", "mc_fn", "const double *")
@@ -65,11 +66,17 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
             f"%   {arg}: "
             + ("opaque handle ID (unitless).\n" if "rm_uncertain" in param
                else "real array (caller units; angles in radians).\n")
-            for arg, param in zip(args, inputs[:len(args)], strict=True)
+            for arg, param in zip(args, inputs[:len(args)], strict=False)
         )
         output_help = ("text" if name in {"version", "status_name"}
                        else "double array; value operations return owned handle IDs")
-        if vector_args:
+        if name in STATS:
+            help_inputs = ("%   Data vectors are real columns of one length n; rho (and upper) may be []; "
+                           "matrices are MATLAB matrices.\n%   scale: 0 or 1. Names follow the C header.\n")
+            output_help = ("a struct (fit and mean results: params, cov, chi2, dof, ...), "
+                           "a number, or a column of weights; values are never handles except "
+                           "the field value of weighted_mean_of, which is owned")
+        elif vector_args:
             help_inputs = "% Slice inputs: full real vectors; covariance is flattened row-major.\n"
             output_help = ("column [mean; std_dev; low; high; samples]; "
                            "f receives a column vector; seed accepts uint64"

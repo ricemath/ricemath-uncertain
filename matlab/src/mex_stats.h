@@ -74,13 +74,6 @@ static mxArray *combine_record(const rm_uncertain_combine_result *r, mxArray *ha
                          number(r->birge_ratio), number(r->u_external), handle};
     return record(names, values, handle == NULL ? 6 : 7);
 }
-static mxArray *line_record(const double *params, const double *cov, const char *extra_name,
-                            double a, double b)
-{
-    const char *const names[] = {"params", "cov", extra_name, "extra2"};
-    mxArray *values[] = {column(params, 2), square(cov, 2), number(a), number(b)};
-    return record(names, values, 3);
-}
 static int32_t scale_arg(const mxArray *value) { return scalar_arg(value) != 0.0 ? 1 : 0; }
 static mxArray *fit_data_call(const char *name, int count, const mxArray *in[])
 {
