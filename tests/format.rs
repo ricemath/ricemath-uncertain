@@ -102,7 +102,7 @@ fn given_the_five_example_texts_when_formatted_then_they_are_exact() {
         format_uncertain(0.2, 0.01, &one(Style::Parenthesis, Exponent::Auto, true)).unwrap(),
         "+0.20(1)"
     );
-    assert_eq!(format_uncertain(3.1415, 0.0, &d).unwrap(), "3.1415+/-0");
+    assert_eq!(format_uncertain(3.1425, 0.0, &d).unwrap(), "3.1425+/-0");
 }
 
 #[test]

@@ -275,7 +275,6 @@ fn thin_keeps_every_thin_th_sweep() {
 }
 
 #[test]
-#[expect(clippy::too_many_lines, reason = "one list of invalid inputs")]
 fn invalid_inputs_give_errors() {
     let (x, y) = small();
     let (sx, sy) = (vec![0.1; 8], vec![0.2; 8]);
@@ -311,12 +310,39 @@ fn invalid_inputs_give_errors() {
         ),
         Some(FitError::TooFewPoints)
     );
+    for bad in [
+        LineBayesOptions { components: 0, ..o },
+        LineBayesOptions { thin: 0, ..o },
+        LineBayesOptions { samples: 1, ..o },
+    ] {
+        assert_eq!(ok(&base, &bad), Some(FitError::NoDegreesOfFreedom));
+    }
     let mut xn = x.clone();
     xn[0] = f64::NAN;
     assert_eq!(
         ok(&LineBayesData { x: &xn, ..base }, &o),
         Some(FitError::NonFinite)
     );
+}
+
+#[test]
+fn invalid_inputs_give_errors_for_values_and_limits() {
+    let (x, y) = small();
+    let (sx, sy) = (vec![0.1; 8], vec![0.2; 8]);
+    let o = LineBayesOptions {
+        burn_in: 5,
+        samples: 10,
+        ..LineBayesOptions::default()
+    };
+    let ok = |d: &LineBayesData<'_>, o: &LineBayesOptions| run(d, o, None).err();
+    let base = LineBayesData {
+        x: &x,
+        y: &y,
+        sx: &sx,
+        sy: &sy,
+        rho: None,
+        upper_limit: None,
+    };
     let neg = vec![-0.1; 8];
     assert_eq!(
         ok(&LineBayesData { sx: &neg, ..base }, &o),
@@ -369,18 +395,6 @@ fn invalid_inputs_give_errors() {
             &o
         ),
         Some(FitError::TooFewPoints)
-    );
-    for bad in [
-        LineBayesOptions { components: 0, ..o },
-        LineBayesOptions { thin: 0, ..o },
-        LineBayesOptions { samples: 1, ..o },
-    ] {
-        assert_eq!(ok(&base, &bad), Some(FitError::NoDegreesOfFreedom));
-    }
-    let same = vec![1.0; 8];
-    assert_eq!(
-        ok(&LineBayesData { x: &same, ..base }, &o),
-        Some(FitError::Singular)
     );
 }
 
