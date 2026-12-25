@@ -10,6 +10,8 @@ from pyrmathuncertain import _native_pyo3 as native  # pyright: ignore[reportMis
 from pyrmathuncertain._errors import _ERRORS
 
 PUBLIC = sorted(set(ctypes.__all__) - {"__version__"})
+# The text forms and the weighted mean exist in the ctypes layer only; the pages name this.
+CTYPES_ONLY = {"format"}
 ERRORS = [name for name in PUBLIC if name.endswith("Error")]
 
 
@@ -31,7 +33,7 @@ def test_same_signature(name: str) -> None:
     assert parameters(left) == parameters(right)
     if inspect.isclass(left):
         for member, value in vars(left).items():
-            if member.startswith("_") or isinstance(value, property):
+            if member.startswith("_") or isinstance(value, property) or member in CTYPES_ONLY:
                 continue
             assert hasattr(right, member), f"{name}.{member}"
             assert parameters(getattr(left, member)) == parameters(getattr(right, member)), member
