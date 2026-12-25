@@ -61,6 +61,8 @@ is( [ missing_from( $text, [ grep { $_ ne 'fit_gls' && $_ ne 'weighted_mean_of' 
     [ sort ( keys %open, 'fit_gls', 'weighted_mean_of' ) ],
     'a dist without a function fails and names it'
 );
+is( [ missing_from( $text, [ grep { $_ ne 'fit_line_bayes' } @exports ] ) ],
+    ['fit_line_bayes'], 'a dist without fit_line_bayes fails and names it' );
 my %known = map { $_ => 1 } c_functions($text);
 ok( !( grep { !$known{$_} } keys %reason, keys %open ),
     'each reason and open name is in the header'

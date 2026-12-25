@@ -19,7 +19,7 @@ my $EPS = 2.220446049250313e-16;
 
 sub _fail   { my ($kind) = @_; return "Math::RiceMath::Uncertain::Error::$kind"->throw() }
 sub _finite { my ($v)    = @_; return POSIX::isfinite($v) ? 1 : 0 }
-sub _sum { my @v = @_; my $t = 0; $t += $_ for @v; return $t }
+sub _sum    { my @v      = @_; my $t = 0; $t += $_ for @v; return $t }
 
 # The checks of the Rust function check(): $zero_ok is true when sy may be 0.
 sub _check {
