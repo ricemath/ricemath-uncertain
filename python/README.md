@@ -4,6 +4,8 @@
 
 Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
 
+You can pass values of the packages `uncertainties` and `pint` to this library and get them back. See the [interop page](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/python-interop.md).
+
 Each number has a best guess and an uncertainty. The uncertainty tells you how far the true value can be from the guess. The library follows the uncertainty through each step of your formula.
 
 For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.07 square metres. You then know how much paint or floor board to buy.
