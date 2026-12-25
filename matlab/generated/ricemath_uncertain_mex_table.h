@@ -270,9 +270,9 @@ static int32_t call_hypot(const double *args, double *out) {
     return status;
 }
 static int32_t call_agrees_within(const double *args, double *out) {
-    double value = 0.0;
+    int32_t value = 0;
     int32_t status = rm_uncertain_agrees_within(args[0], args[1], args[2], args[3], args[4], args[5], &value);
-    if (status == 0) { *out = value; }
+    if (status == 0) { *out = (double)value; }
     return status;
 }
 static const binding bindings[] = {

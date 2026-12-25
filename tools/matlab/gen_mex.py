@@ -24,11 +24,15 @@ def adapter(name: str, params: list[str]) -> str:
             value = f"integer_arg({value})"
         expressions.append(value)
     expressions.append("&value")
+    flag = "int32_t *" in output
+    decl = "rm_uncertain *value = NULL" if handle else (
+        "int32_t value = 0" if flag else "double value = 0.0"
+    )
     return (
         f"static int32_t call_{name}(const double *args, double *out) {{\n"
-        f"    {'rm_uncertain *value = NULL' if handle else 'double value = 0.0'};\n"
+        f"    {decl};\n"
         f"    int32_t status = rm_uncertain_{name}({', '.join(expressions)});\n"
-        f"    if (status == 0) {{ *out = {'retain(value)' if handle else 'value'}; }}\n"
+        f"    if (status == 0) {{ *out = {'retain(value)' if handle else ('(double)value' if flag else 'value')}; }}\n"
         "    return status;\n}\n"
     )
 
