@@ -54,4 +54,4 @@ C library: `rm_uncertain_fit_line_bayes` and `rm_uncertain_line_bayes_work_len` 
 
 ## Other languages
 
-Go, WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input. Ada follows in a later task (UNCERTAIN-SCATTER-FITS-ADA-PORT); until then the Ada package has none of them.
+Go, Ada (`ada/src/ricemath_uncertain-numbers-line_scatter.adb`), WebAssembly and JavaScript (`wasm/src/scatter.rs`) and the Excel add-in have these functions now. Each is tested against the reference files and with one invalid input.

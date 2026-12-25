@@ -13,6 +13,7 @@
 - Rust: module `line_bayes` with `fit_line_bayes` (Gibbs sampler for a line with errors in x and y, scatter and upper limits in y) and `line_bayes_work_len`.
 - R: the gate now builds `r/` and runs its testthat tests; `r/README.md` is the user page; the status name `not an input` is `not_an_input` in R errors.
 
+- Ada: the line fits with intrinsic scatter and the Bayesian line fit with upper limits (`Fit_Line_Scatter`, `Fit_Line_Bces`, `Line_Chi2`, `Line_Ln_Likelihood`, `Line_Scatter_At_Chi2`, `Fit_Line_Scatter_Ml`, `Fit_Line_Bayes` of the package `Line_Scatter`).
 - WebAssembly (JavaScript) and the Excel add-in: the line fits with intrinsic scatter and the Bayesian line fit with upper limits (`fitLineScatter`, `fitLineBayes` and the others in JavaScript and Excel). Ada follows in a later task.
 - Go: the line fits with intrinsic scatter and the Bayesian line fit with upper limits (`FitLineBces`, `LineChi2`, `LineLnLikelihood`, `LineScatterAtChi2`, `FitLineScatter`, `FitLineScatterMl`, `FitLineBayes`, `LineBayesWorkLen`).
 - Go, Ada, WebAssembly (JavaScript) and the Excel add-in: the fit functions (weighted line, York line, polynomial, linear model, generalised least squares, line prediction and fit parameters).
