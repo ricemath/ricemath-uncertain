@@ -130,12 +130,19 @@ These static methods of `Uncertain` fit a model to points that have uncertaintie
 - `FitGls(design, p, y, covY, scale)` does the same when the errors of y are correlated; `covY` is n by n.
 - `LinePredict(parameters, cov, x)` gives the value and standard deviation of a fitted line at `x`.
 - `FitParameters(parameters, cov)` returns one `Uncertain` for each parameter, with the correlation kept.
+- `FitLineBces(x, y, sx, sy, rho, line)` fits a line by the BCES method when x and y have errors and the points scatter. `line` is a `BcesLine` (`YOnX` by default). It returns a `BcesResult`.
+- `FitLineScatter(x, y, sx, sy, rho)` and `LineScatterAtChi2(x, y, sx, sy, targetChi2, rho)` find the scatter in y that gives chi squared per degree of freedom 1, or a chosen chi squared. They return a `ScatterResult`.
+- `FitLineScatterMl(x, y, sx, sy, rho)` fits the line and the scatter by maximum likelihood (`ScatterMlResult`).
+- `LineChi2(x, y, sx, sy, parameters, intrinsicSd, rho)` and `LineLnLikelihood(...)` give chi squared and the log likelihood of a given line.
+- `FitLineBayes(x, y, sx, sy, rho, upperLimit, options, keepChain)` fits a line by a Bayesian sampler; points can be upper limits in y. The plain call uses the default `BayesOptions`. `LineBayesWorkLen(n, components)` gives the work length; the method allocates the work memory for you.
 - `FitWorkLenNormal(p)` and `FitWorkLenGls(n, p)` give the work lengths of the C library; the methods above allocate the work memory for you.
 
 ```csharp
 var r = Uncertain.FitLineWeighted([0, 1, 2, 3], [1, 3, 5, 7], [0.1, 0.1, 0.1, 0.1]);
 // r.Parameters is [1.0, 2.0] (to rounding) and r.Dof is 2
 ```
+
+All these methods throw `UncertainException` for an invalid input, for example a negative `sy`. The C library has no callback in these functions.
 
 ### `NewInput`
 

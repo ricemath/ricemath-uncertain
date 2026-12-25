@@ -9,6 +9,7 @@ var tests = new (string Name, Action Run)[]
     ("header coverage", () => Tests.HeaderCoverage(root)),
     ("replay of the oracle cases", () => Tests.Replay(root)),
     ("fits of data with uncertainties", () => Tests.Fits(root)),
+    ("line fits with scatter and upper limits", () => Tests.ScatterFits(root)),
     ("errors", Tests.Errors),
     ("callback", Tests.Callback),
     ("threads", Tests.Threads),
@@ -263,6 +264,78 @@ internal static class Tests
     {
         double scale = want.Max(Math.Abs);
         return got.Zip(want, (g, w) => Math.Abs(g - w) / scale).Max();
+    }
+
+    private static double[] Nums(System.Text.Json.JsonElement c, string key) =>
+        c.GetProperty(key).EnumerateArray().Select(v => v.ValueKind == System.Text.Json.JsonValueKind.String
+            ? double.Parse(v.GetString()!, System.Globalization.CultureInfo.InvariantCulture) : v.GetDouble()).ToArray();
+
+    private static double Num(System.Text.Json.JsonElement c, string key) =>
+        c.GetProperty(key).ValueKind == System.Text.Json.JsonValueKind.String
+            ? double.Parse(c.GetProperty(key).GetString()!, System.Globalization.CultureInfo.InvariantCulture) : c.GetProperty(key).GetDouble();
+
+    internal static void ScatterFits(string root)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests/fixtures/line_scatter.json")));
+        double tol = doc.RootElement.GetProperty("header").GetProperty("tolerance_rel").GetDouble();
+        var lines = new (string Key, BcesLine Line)[] { ("YOnX", BcesLine.YOnX), ("XOnY", BcesLine.XOnY), ("Bisector", BcesLine.Bisector), ("Orthogonal", BcesLine.Orthogonal) };
+        int count = 0;
+        foreach (var c in doc.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            double[] x = Nums(c, "x"), y = Nums(c, "y"), sx = Nums(c, "sx"), sy = Nums(c, "sy");
+            double[] rho = c.GetProperty("rho").ValueKind == System.Text.Json.JsonValueKind.Null ? [] : Nums(c, "rho");
+            foreach (var (key, line) in lines)
+            {
+                var r = Uncertain.FitLineBces(x, y, sx, sy, rho, line);
+                var b = c.GetProperty("bces").GetProperty(key);
+                Require(Relative(r.Parameters, Nums(b, "params")) <= tol, $"bces {key} parameters");
+                Require(Relative(r.Covariance, Nums(b, "cov")) <= tol, $"bces {key} covariance");
+            }
+
+            var e = c.GetProperty("eval");
+            double[] ab = [Num(e, "a"), Num(e, "b")];
+            double eps = Num(e, "eps");
+            double chi = Uncertain.LineChi2(x, y, sx, sy, ab, eps, rho);
+            Require(Math.Abs(chi - Num(e, "chi2")) <= 1e-12 * Math.Abs(Num(e, "chi2")), "chi2");
+            double ll = Uncertain.LineLnLikelihood(x, y, sx, sy, ab, eps, rho);
+            Require(Math.Abs(ll - Num(e, "ln_likelihood")) <= 1e-12 * Math.Abs(Num(e, "ln_likelihood")), "ln likelihood");
+            var ml = Uncertain.FitLineScatterMl(x, y, sx, sy, rho);
+            var m = c.GetProperty("ml");
+            Require(Relative(ml.Parameters, [Num(m, "a"), Num(m, "b")]) <= tol, "ml parameters");
+            var fit = Uncertain.FitLineScatter(x, y, sx, sy, rho);
+            var at = Uncertain.LineScatterAtChi2(x, y, sx, sy, x.Length - 2, rho);
+            Require(fit.Parameters.SequenceEqual(at.Parameters) && fit.Dof == x.Length - 2, "scatter at target");
+            count++;
+        }
+
+        Require(count >= 1, "no scatter cases");
+        using var by = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests/fixtures/line_bayes.json")));
+        var ch = by.RootElement.GetProperty("chain");
+        double ctol = by.RootElement.GetProperty("tolerance_chain_rel").GetDouble();
+        double[] cx = Nums(ch, "x");
+        bool[] up = ch.GetProperty("upper").EnumerateArray().Select(v => v.GetBoolean()).ToArray();
+        var opts = new BayesOptions(Components: ch.GetProperty("components").GetInt64(), BurnIn: 0, Samples: 50, Thin: 1, Seed: ch.GetProperty("seed").GetUInt64());
+        var br = Uncertain.FitLineBayes(cx, Nums(ch, "y"), Nums(ch, "sx"), Nums(ch, "sy"), Nums(ch, "rho"), up, opts, keepChain: true);
+        Require(br.Samples == 50 && br.Chain is not null, "bayes samples");
+        int row = 0;
+        foreach (var r in ch.GetProperty("chain").EnumerateArray())
+        {
+            int col = 0;
+            foreach (var w in r.EnumerateArray())
+            {
+                double want = w.GetDouble();
+                Require(Math.Abs(br.Chain![3 * row + col] - want) <= ctol * Math.Max(Math.Abs(want), 1.0), "bayes chain");
+                col++;
+            }
+
+            row++;
+        }
+
+        Require(Uncertain.LineBayesWorkLen(cx.Length, 3) == 4 * cx.Length + 21, "bayes work length");
+        double[] t = [0.0, 1.0, 2.0, 3.0];
+        Require(Assert<UncertainException>(() => Uncertain.FitLineBces(t, t, [0.1, 0.1, 0.1, 0.1], [-1.0, -1.0, -1.0, -1.0])).Kind == ErrorKind.FitInvalidUncertainty, "bces negative sy");
+        Assert<UncertainException>(() => Uncertain.FitLineScatter(t, t, [0.1, 0.1, 0.1, 0.1], [-1.0, -1.0, -1.0, -1.0]));
+        Assert<UncertainException>(() => Uncertain.FitLineBayes(t, t, [0.1, 0.1, 0.1, 0.1], [0.1, 0.1, 0.1, 0.1]));
     }
 
     internal static void Fits(string root)

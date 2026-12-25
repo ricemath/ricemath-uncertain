@@ -17,6 +17,41 @@ class FitStats(c.Structure):
     _fields_ = [("chi2", c.c_double), ("dof", c.c_size_t), ("scale", c.c_double)]
 
 
+class BcesStats(c.Structure):
+    """BCES means and intrinsic variance in header field order."""
+
+    _fields_ = [("mean_x", c.c_double), ("mean_y", c.c_double), ("intrinsic_variance", c.c_double)]
+
+
+class LineScatterFit(c.Structure):
+    """Scatter fit result in header field order."""
+
+    _fields_ = [("intrinsic_sd", c.c_double), ("chi2", c.c_double), ("dof", c.c_size_t)]
+
+
+class LineScatterMlFit(c.Structure):
+    """Maximum-likelihood scatter result in header field order."""
+
+    _fields_ = [(n, c.c_double) for n in ("intrinsic_sd", "intrinsic_variance")] + [
+        ("intrinsic_variance_sd", c.c_double),
+        ("ln_likelihood", c.c_double),
+    ]
+
+
+class LineBayesOptions(c.Structure):
+    """Options of the Bayesian line fit in header field order."""
+
+    _fields_ = [(n, c.c_size_t) for n in ("components", "burn_in", "samples", "thin")] + [
+        ("seed", c.c_uint64)
+    ]
+
+
+class LineBayesFit(c.Structure):
+    """Bayesian line fit result in header field order."""
+
+    _fields_ = [("scatter_mean", c.c_double), ("scatter_sd", c.c_double), ("samples", c.c_size_t)]
+
+
 class MonteCarloResult(c.Structure):
     """Monte Carlo output in header field order."""
 
@@ -61,6 +96,7 @@ def load() -> c.CDLL:
         raise LibraryNotFoundError(message) from error
     handle, double, size = c.c_void_p, c.c_double, c.c_size_t
     output, doubles, handles = c.POINTER(handle), c.POINTER(double), c.POINTER(handle)
+    five = [doubles] * 5
     tail = [doubles, doubles, c.POINTER(FitStats)]
     groups = [
         ("new", [double, double, output]),
@@ -133,6 +169,31 @@ def load() -> c.CDLL:
                 doubles,
                 size,
                 c.POINTER(FitStats),
+            ],
+        ),
+        ("fit_line_bces", [*five, size, c.c_int32, doubles, doubles, c.POINTER(BcesStats)]),
+        ("line_chi2 line_ln_likelihood", [*five, size, doubles, double, doubles]),
+        ("fit_line_scatter", [*five, size, doubles, doubles, c.POINTER(LineScatterFit)]),
+        (
+            "line_scatter_at_chi2",
+            [*five, size, double, doubles, doubles, c.POINTER(LineScatterFit)],
+        ),
+        ("fit_line_scatter_ml", [*five, size, doubles, doubles, c.POINTER(LineScatterMlFit)]),
+        ("line_bayes_work_len", [size, size, c.POINTER(size)]),
+        (
+            "fit_line_bayes",
+            [
+                *five,
+                c.POINTER(c.c_uint8),
+                size,
+                c.POINTER(LineBayesOptions),
+                doubles,
+                size,
+                doubles,
+                size,
+                doubles,
+                doubles,
+                c.POINTER(LineBayesFit),
             ],
         ),
         ("line_predict", [doubles, doubles, double, doubles, doubles]),

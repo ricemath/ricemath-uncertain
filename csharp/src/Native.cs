@@ -248,4 +248,36 @@ internal static unsafe partial class Native
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int rm_uncertain_fit_parameters(double* parameters, double* cov, nuint p, nint* o);
 
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_line_bces(double* x, double* y, double* sx, double* sy, double* rho, nuint n, int line, double* parameters, double* cov, out BcesNative stats);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_line_chi2(double* x, double* y, double* sx, double* sy, double* rho, nuint n, double* parameters, double intrinsicSd, out double o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_line_ln_likelihood(double* x, double* y, double* sx, double* sy, double* rho, nuint n, double* parameters, double intrinsicSd, out double o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_line_scatter(double* x, double* y, double* sx, double* sy, double* rho, nuint n, double* parameters, double* cov, out ScatterNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_line_scatter_at_chi2(double* x, double* y, double* sx, double* sy, double* rho, nuint n, double targetChi2, double* parameters, double* cov, out ScatterNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_line_scatter_ml(double* x, double* y, double* sx, double* sy, double* rho, nuint n, double* parameters, double* cov, out ScatterMlNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_line_bayes_work_len(nuint n, nuint components, out nuint o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_fit_line_bayes(double* x, double* y, double* sx, double* sy, double* rho, byte* upperLimit, nuint n, BayesOptionsNative* options, double* work, nuint workLen, double* chain, nuint chainLen, double* parameters, double* cov, out BayesNative o);
+
 }
