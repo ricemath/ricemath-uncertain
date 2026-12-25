@@ -5,3 +5,4 @@ Go docs+changelog done; next wasm
 wasm rust+js+d.ts written; next wasm test, docs/wasm.md, excel, ada
 wasm README+docs written; need gate.sh hook for wasm/tests/line_scatter.mjs, then excel, ada
 excel src+test done; next excel docs+example.ts, then ada, functions.md
+excel done+tests pass; next ada, functions.md, expansion notes
