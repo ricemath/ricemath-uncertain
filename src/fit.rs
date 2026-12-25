@@ -128,6 +128,20 @@ fn at(s: &[f64], i: usize) -> f64 {
     s.get(i).copied().unwrap_or(f64::NAN)
 }
 
+/// Sets element `i` of `s` to `v`; an index out of range changes nothing (the callers check the lengths).
+fn put(s: &mut [f64], i: usize, v: f64) {
+    if let Some(e) = s.get_mut(i) {
+        *e = v;
+    }
+}
+
+/// Adds `v` to element `i` of `s`; an index out of range changes nothing.
+fn add(s: &mut [f64], i: usize, v: f64) {
+    if let Some(e) = s.get_mut(i) {
+        *e += v;
+    }
+}
+
 /// Cholesky factor in place (lower triangle of the `n` by `n` row-major `a`).
 fn cholesky(a: &mut [f64], n: usize) -> bool {
     for i in 0..n {
@@ -140,9 +154,9 @@ fn cholesky(a: &mut [f64], n: usize) -> bool {
                 if !(s > 0.0 && s.is_finite()) {
                     return false;
                 }
-                a[i * n + i] = crate::math::sqrt(s);
+                put(a, i * n + i, crate::math::sqrt(s));
             } else {
-                a[i * n + j] = s / at(a, j * n + j);
+                put(a, i * n + j, s / at(a, j * n + j));
             }
         }
     }
@@ -156,14 +170,14 @@ fn chol_solve(l: &[f64], n: usize, v: &mut [f64]) {
         for k in 0..i {
             s -= at(l, i * n + k) * at(v, k);
         }
-        v[i] = s / at(l, i * n + i);
+        put(v, i, s / at(l, i * n + i));
     }
     for i in (0..n).rev() {
         let mut s = at(v, i);
         for k in (i + 1)..n {
             s -= at(l, k * n + i) * at(v, k);
         }
-        v[i] = s / at(l, i * n + i);
+        put(v, i, s / at(l, i * n + i));
     }
 }
 
@@ -179,10 +193,9 @@ fn solve_normal(
         return Err(FitError::Singular);
     }
     chol_solve(a, p, params);
-    for j in 0..p {
-        let row = &mut cov[j * p..(j + 1) * p];
+    for (j, row) in cov.chunks_mut(p.max(1)).enumerate().take(p) {
         row.fill(0.0);
-        row[j] = 1.0;
+        put(row, j, 1.0);
         chol_solve(a, p, row);
     }
     if params.iter().chain(cov.iter()).all(|v| v.is_finite()) {
@@ -420,7 +433,8 @@ pub(crate) fn york_core(
     // Start from the line that ignores the uncertainty in x.
     let (_, mut b, ..) = wline_core(x, y, sy, s)?;
     let v_of = |i: usize, b: f64| {
-        at(sy, i) * at(sy, i) + s + b * b * at(sx, i) * at(sx, i) - 2.0 * b * r_of(i) * at(sx, i) * at(sy, i)
+        at(sy, i) * at(sy, i) + s + b * b * at(sx, i) * at(sx, i)
+            - 2.0 * b * r_of(i) * at(sx, i) * at(sy, i)
     };
     // Weighted means of x and y for the weights at slope `b`.
     let means = |b: f64| {
@@ -547,15 +561,15 @@ pub fn fit_polynomial(
     all_finite(x)?;
     all_finite(y)?;
     sy.iter().try_for_each(|&s| positive(s))?;
-    let a = &mut work[..p * p];
+    let a = work.get_mut(..p * p).ok_or(FitError::WorkTooSmall)?;
     a.fill(0.0);
     params.fill(0.0);
     for i in 0..n {
         let w = 1.0 / (at(sy, i) * at(sy, i));
         for j in 0..p {
-            params[j] += w * ipow(at(x, i), j) * at(y, i);
+            add(params, j, w * ipow(at(x, i), j) * at(y, i));
             for k in 0..p {
-                a[j * p + k] += w * ipow(at(x, i), j + k);
+                add(a, j * p + k, w * ipow(at(x, i), j + k));
             }
         }
     }
@@ -625,23 +639,21 @@ pub fn fit_linear_model(
     all_finite(design)?;
     all_finite(y)?;
     sy.iter().try_for_each(|&s| positive(s))?;
-    let a = &mut work[..p * p];
+    let a = work.get_mut(..p * p).ok_or(FitError::WorkTooSmall)?;
     a.fill(0.0);
     params.fill(0.0);
-    for i in 0..n {
+    for (i, row) in design.chunks_exact(p.max(1)).enumerate().take(n) {
         let w = 1.0 / (at(sy, i) * at(sy, i));
-        let row = &design[i * p..(i + 1) * p];
         for j in 0..p {
-            params[j] += w * at(row, j) * at(y, i);
+            add(params, j, w * at(row, j) * at(y, i));
             for k in 0..p {
-                a[j * p + k] += w * at(row, j) * at(row, k);
+                add(a, j * p + k, w * at(row, j) * at(row, k));
             }
         }
     }
     solve_normal(a, p, params, cov)?;
     let mut chi2 = 0.0;
-    for i in 0..n {
-        let row = &design[i * p..(i + 1) * p];
+    for (i, row) in design.chunks_exact(p.max(1)).enumerate().take(n) {
         let fit: f64 = row.iter().zip(params.iter()).map(|(d, c)| d * c).sum();
         let r = (at(y, i) - fit) / at(sy, i);
         chi2 += r * r;
@@ -712,7 +724,7 @@ pub fn fit_gls(
     let (l, rest) = work.split_at_mut(n * n);
     let (z, rest) = rest.split_at_mut(n * p);
     let (zy, rest) = rest.split_at_mut(n);
-    let a = &mut rest[..p * p];
+    let a = rest.get_mut(..p * p).ok_or(FitError::WorkTooSmall)?;
     l.copy_from_slice(cov_y);
     if !cholesky(l, n) {
         return Err(FitError::NotPositiveDefinite);
@@ -723,22 +735,22 @@ pub fn fit_gls(
         for k in 0..i {
             s -= at(l, i * n + k) * at(zy, k);
         }
-        zy[i] = s / at(l, i * n + i);
+        put(zy, i, s / at(l, i * n + i));
         for j in 0..p {
             let mut t = at(design, i * p + j);
             for k in 0..i {
                 t -= at(l, i * n + k) * at(z, k * p + j);
             }
-            z[i * p + j] = t / at(l, i * n + i);
+            put(z, i * p + j, t / at(l, i * n + i));
         }
     }
     a.fill(0.0);
     params.fill(0.0);
     for i in 0..n {
         for j in 0..p {
-            params[j] += at(z, i * p + j) * at(zy, i);
+            add(params, j, at(z, i * p + j) * at(zy, i));
             for k in 0..p {
-                a[j * p + k] += at(z, i * p + j) * at(z, i * p + k);
+                add(a, j * p + k, at(z, i * p + j) * at(z, i * p + k));
             }
         }
     }
@@ -776,7 +788,10 @@ pub fn fit_gls(
 #[must_use]
 pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
     let var = at(cov, 0) + x * (at(cov, 1) + at(cov, 2)) + x * x * at(cov, 3);
-    (at(params, 0) + at(params, 1) * x, crate::math::sqrt(var.max(0.0)))
+    (
+        at(params, 0) + at(params, 1) * x,
+        crate::math::sqrt(var.max(0.0)),
+    )
 }
 
 /// Turns fitted parameters and their covariance matrix into correlated `Uncertain` values.
@@ -813,6 +828,6 @@ pub fn fit_parameters(
     if cov.len() != p * p {
         return Err(crate::UncertainError::DimensionMismatch);
     }
-    let rows: Vec<Vec<f64>> = (0..p).map(|i| cov[i * p..(i + 1) * p].to_vec()).collect();
+    let rows: Vec<Vec<f64>> = cov.chunks(p.max(1)).map(<[f64]>::to_vec).collect();
     crate::correlated_values(params, &rows)
 }
