@@ -3,7 +3,6 @@
 //! buffer rule, and one invalid input for each function.
 #![expect(
     clippy::multiple_unsafe_ops_per_block,
-    clippy::too_many_lines,
     reason = "one SAFETY argument covers each group of C calls"
 )]
 use ricemath_uncertain_capi::*;
@@ -152,8 +151,16 @@ fn format_rejects_bad_input_and_null() {
     let mut buf = [0_u8; 32];
     let mut needed = 0;
     // SAFETY: valid pointers.
-    let status =
-        unsafe { rm_uncertain_format_f32(0.2, 0.01, &ok, buf.as_mut_ptr(), 32, &raw mut needed) };
+    let status = unsafe {
+        rm_uncertain_format_f32(
+            0.2,
+            0.01,
+            &raw const ok,
+            buf.as_mut_ptr(),
+            32,
+            &raw mut needed,
+        )
+    };
     assert_eq!((status, &buf[..needed]), (0, b"0.200+/-0.010".as_slice()));
 }
 
