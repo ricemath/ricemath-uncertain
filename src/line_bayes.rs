@@ -103,13 +103,8 @@ pub const fn line_bayes_work_len(n: usize, components: usize) -> usize {
     4 * n + 7 * components
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length is far below 2^53"
-)]
 fn count(n: usize) -> f64 {
-    // A slice length is far below 2^53, so the conversion is exact.
-    n as f64
+    crate::math::len_to_f64(n)
 }
 
 fn ln_u(rng: &mut Rng) -> f64 {
@@ -282,7 +277,7 @@ fn validate(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     clippy::needless_range_loop,
-    reason = "one function for the sweep; labels and counts are small whole numbers kept as f64"
+    reason = "stays: one sweep over 12 borrowed work slices with a fixed order of random draws; a split or a checked cast would risk the draw order and the bits of the chain"
 )]
 pub fn fit_line_bayes(
     data: &LineBayesData<'_>,

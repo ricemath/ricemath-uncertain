@@ -1,11 +1,6 @@
 //! Line fits with intrinsic scatter: replay of `tests/fixtures/line_scatter.json` (made by
 //! `tools/oracle/gen_line_scatter.py`), the invariances of the methods, and invalid inputs.
 #![cfg(feature = "alloc")]
-#![expect(
-    clippy::cast_precision_loss,
-    clippy::too_many_lines,
-    reason = "test sizes are tiny; one list of invalid inputs"
-)]
 use ricemath_uncertain::fit::{FitError, fit_line_york};
 use ricemath_uncertain::line_scatter::{
     BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2, line_ln_likelihood,
@@ -123,6 +118,10 @@ fn replay_bces_chi2_likelihood_and_maximum() {
     }
 }
 
+fn as_f64(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap())
+}
+
 fn first() -> Data {
     data(&fixture()["cases"][1])
 }
@@ -212,10 +211,11 @@ fn scatter_at_zero_equals_york_and_chi2_is_dof() {
     assert_eq!(big.intrinsic_sd, 0.0);
     assert_eq!((p, c), (p0, c0));
     let nu = d.x.len() - 2;
-    let fit = line_scatter_at_chi2(&d.x, &d.y, &d.sx, &d.sy, r, nu as f64, &mut p, &mut c).unwrap();
+    let fit =
+        line_scatter_at_chi2(&d.x, &d.y, &d.sx, &d.sy, r, as_f64(nu), &mut p, &mut c).unwrap();
     assert!(fit.intrinsic_sd > 0.0 && fit.dof == nu);
     let chi = line_chi2(&d.x, &d.y, &d.sx, &d.sy, r, &p, fit.intrinsic_sd).unwrap();
-    assert!((chi - nu as f64).abs() < 1e-8, "{chi}");
+    assert!((chi - as_f64(nu)).abs() < 1e-8, "{chi}");
 }
 
 #[test]
@@ -224,7 +224,7 @@ fn equal_sy_without_x_error_gives_least_squares() {
     let n = d.x.len();
     let sx = vec![0.0; n];
     let sy = vec![0.5; n];
-    let nf = n as f64;
+    let nf = as_f64(n);
     let (xm, ym) = (d.x.iter().sum::<f64>() / nf, d.y.iter().sum::<f64>() / nf);
     let sxx: f64 = d.x.iter().map(|v| (v - xm).powi(2)).sum();
     let b =
@@ -276,8 +276,6 @@ fn ml_point_is_a_local_maximum() {
 #[test]
 fn invalid_inputs_give_errors() {
     let d = first();
-    let r = d.rho.as_deref();
-    let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
     let n = d.x.len();
     let b = |x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>| {
         fit_line_bces(
@@ -318,6 +316,14 @@ fn invalid_inputs_give_errors() {
         b(&vec![1.0; n], &d.y, &vec![0.0; n], &d.sy, None),
         Some(FitError::Singular)
     );
+}
+
+#[test]
+fn invalid_inputs_give_errors_for_chi2_and_scatter() {
+    let d = first();
+    let r = d.rho.as_deref();
+    let (mut p, mut c) = ([0.0; 2], [0.0; 4]);
+    let n = d.x.len();
     // chi2 and likelihood: negative scatter, non-finite parameter, zero sy.
     assert_eq!(
         line_chi2(&d.x, &d.y, &d.sx, &d.sy, r, &[0.0, 1.0], -1.0),

@@ -112,13 +112,8 @@ fn check(
     }
 }
 
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "a slice length is far below 2^53"
-)]
 fn count(n: usize) -> f64 {
-    // A slice length is far below 2^53, so the conversion is exact.
-    n as f64
+    crate::math::len_to_f64(n)
 }
 
 fn slope_bisector(b1: f64, b2: f64) -> f64 {
@@ -172,7 +167,6 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
 /// # See also
 /// - [`fit_line_scatter_ml`]: a likelihood fit with intrinsic scatter.
 /// - [`line_chi2`]: chi squared of a line.
-#[expect(clippy::too_many_lines, reason = "one pass per estimator")]
 pub fn fit_line_bces(
     x: &[f64],
     y: &[f64],
@@ -211,21 +205,7 @@ pub fn fit_line_bces(
         return Err(FitError::Singular);
     }
     let (a1, a2) = (m2 - b1 * m1, m2 - b2 * m1);
-    let (b, w1, w2) = match line {
-        BcesLine::YOnX => (b1, 1.0, 0.0),
-        BcesLine::XOnY => (b2, 0.0, 1.0),
-        BcesLine::Bisector => {
-            let b3 = slope_bisector(b1, b2);
-            let q = (b1 + b2) * sqrt((1.0 + b1 * b1) * (1.0 + b2 * b2));
-            (b3, (1.0 + b2 * b2) * b3 / q, (1.0 + b1 * b1) * b3 / q)
-        }
-        BcesLine::Orthogonal => {
-            let b4 = slope_orthogonal(b1, b2);
-            let d = b2 - 1.0 / b1;
-            let r = sqrt(4.0 + d * d);
-            (b4, b4.abs() / (b1 * b1 * r), b4.abs() / r)
-        }
-    };
+    let (b, w1, w2) = bces_slope(line, b1, b2);
     let a = m2 - b * m1;
     let (d1, d2) = (s11 / nf, s12 / nf);
     let xi = |i: usize| {
@@ -262,17 +242,46 @@ pub fn fit_line_bces(
     let f = 1.0 / (nf * nf);
     *params = [a, b];
     *cov = [vzz * f, vxz * f, vxz * f, vxx * f];
-    let (mut rss, mut known) = (0.0, 0.0);
-    for i in 0..n {
-        let r = y[i] - a - b * x[i];
-        rss += r * r;
-        known += sy[i] * sy[i] + b * b * sx[i] * sx[i] - 2.0 * b * c_of(i);
-    }
+    let (rss, known) = bces_residuals(x, y, (sx, sy, rho), (a, b));
     Ok(BcesStats {
         mean_x: m1,
         mean_y: m2,
         intrinsic_variance: rss / nf - known / nf,
     })
+}
+
+fn bces_slope(line: BcesLine, b1: f64, b2: f64) -> (f64, f64, f64) {
+    match line {
+        BcesLine::YOnX => (b1, 1.0, 0.0),
+        BcesLine::XOnY => (b2, 0.0, 1.0),
+        BcesLine::Bisector => {
+            let b3 = slope_bisector(b1, b2);
+            let q = (b1 + b2) * sqrt((1.0 + b1 * b1) * (1.0 + b2 * b2));
+            (b3, (1.0 + b2 * b2) * b3 / q, (1.0 + b1 * b1) * b3 / q)
+        }
+        BcesLine::Orthogonal => {
+            let b4 = slope_orthogonal(b1, b2);
+            let d = b2 - 1.0 / b1;
+            let r = sqrt(4.0 + d * d);
+            (b4, b4.abs() / (b1 * b1 * r), b4.abs() / r)
+        }
+    }
+}
+
+fn bces_residuals(
+    x: &[f64],
+    y: &[f64],
+    (sx, sy, rho): (&[f64], &[f64], Option<&[f64]>),
+    (a, b): (f64, f64),
+) -> (f64, f64) {
+    let c_of = |i: usize| rho.map_or(0.0, |r| r[i] * sx[i] * sy[i]);
+    let (mut rss, mut known) = (0.0, 0.0);
+    for i in 0..x.len() {
+        let r = y[i] - a - b * x[i];
+        rss += r * r;
+        known += sy[i] * sy[i] + b * b * sx[i] * sx[i] - 2.0 * b * c_of(i);
+    }
+    (rss, known)
 }
 
 fn check_line(params: &[f64; 2], intrinsic_sd: f64) -> Result<(), FitError> {
@@ -562,6 +571,60 @@ fn invert(m: &Mat, k: usize) -> Option<Mat> {
     Some(inv)
 }
 
+type Data<'a> = (
+    &'a [f64],
+    &'a [f64],
+    &'a [f64],
+    &'a [f64],
+    Option<&'a [f64]>,
+);
+
+/// Score vector and information matrix of the likelihood at `p`, with x minus its mean `xm`.
+fn score_info(data: Data<'_>, xm: f64, p: [f64; 3]) -> ([f64; 3], [[f64; 3]; 3]) {
+    let (x, y, sx, sy, rho) = data;
+    let c_of = |i: usize| rho.map_or(0.0, |r| r[i] * sx[i] * sy[i]);
+    let (mut g, mut m) = ([0.0; 3], [[0.0; 3]; 3]);
+    for i in 0..x.len() {
+        let v = sy[i] * sy[i] + p[1] * p[1] * sx[i] * sx[i] - 2.0 * p[1] * c_of(i) + p[2];
+        let u = x[i] - xm;
+        let r = y[i] - p[0] - p[1] * u;
+        let dd = 2.0 * (p[1] * sx[i] * sx[i] - c_of(i));
+        g[0] += r / v;
+        g[1] += u * r / v - dd / (2.0 * v) + r * r * dd / (2.0 * v * v);
+        g[2] += 0.5 * (r * r / (v * v) - 1.0 / v);
+        m[0][0] += 1.0 / v;
+        m[0][1] += u / v;
+        m[1][1] += u * u / v + dd * dd / (2.0 * v * v);
+        m[1][2] += dd / (2.0 * v * v);
+        m[2][2] += 0.5 / (v * v);
+    }
+    m[1][0] = m[0][1];
+    m[2][1] = m[1][2];
+    (g, m)
+}
+
+/// Halve the step up to 60 times until the log likelihood does not fall.
+fn backtrack(
+    ll: &impl Fn([f64; 3]) -> f64,
+    p: [f64; 3],
+    step: [f64; 3],
+    cur: f64,
+) -> Option<([f64; 3], f64)> {
+    let mut t = 1.0;
+    for _ in 0..60 {
+        let mut q = [p[0] + t * step[0], p[1] + t * step[1], p[2] + t * step[2]];
+        if q[2] < 0.0 {
+            q[2] = 0.0;
+        }
+        let l = ll(q);
+        if l.is_finite() && l >= cur - 8.0 * f64::EPSILON * cur.abs().max(1.0) {
+            return Some((q, l));
+        }
+        t *= 0.5;
+    }
+    None
+}
+
 /// Maximum-likelihood line with intrinsic scatter: the maximum of [`line_ln_likelihood`] over
 /// `a`, `b` and `s = eps^2 >= 0`.
 ///
@@ -595,7 +658,6 @@ fn invert(m: &Mat, k: usize) -> Option<Mat> {
 /// # See also
 /// - [`line_scatter_at_chi2`]: the scatter at a given chi squared.
 /// - [`line_ln_likelihood`]: the function that is maximised.
-#[expect(clippy::too_many_lines, reason = "one scoring loop")]
 pub fn fit_line_scatter_ml(
     x: &[f64],
     y: &[f64],
@@ -633,23 +695,7 @@ pub fn fit_line_scatter_ml(
     let mut converged = false;
     let newton_tol = 1e-9; // exact-ok: convergence tolerance of the Newton steps
     for _ in 0..200 {
-        let (mut g, mut m) = ([0.0; 3], [[0.0; 3]; 3]);
-        for i in 0..n {
-            let v = sy[i] * sy[i] + p[1] * p[1] * sx[i] * sx[i] - 2.0 * p[1] * c_of(i) + p[2];
-            let r = y[i] - p[0] - p[1] * xc(i);
-            let dd = 2.0 * (p[1] * sx[i] * sx[i] - c_of(i));
-            let u = xc(i);
-            g[0] += r / v;
-            g[1] += u * r / v - dd / (2.0 * v) + r * r * dd / (2.0 * v * v);
-            g[2] += 0.5 * (r * r / (v * v) - 1.0 / v);
-            m[0][0] += 1.0 / v;
-            m[0][1] += u / v;
-            m[1][1] += u * u / v + dd * dd / (2.0 * v * v);
-            m[1][2] += dd / (2.0 * v * v);
-            m[2][2] += 0.5 / (v * v);
-        }
-        m[1][0] = m[0][1];
-        m[2][1] = m[1][2];
+        let (g, m) = score_info((x, y, sx, sy, rho), xm, p);
         let full = invert(&m, 3).ok_or(FitError::Singular)?;
         let (inv, k) = if p[2] == 0.0 && g[2] <= 0.0 {
             (invert(&m, 2).ok_or(FitError::Singular)?, 2)
@@ -663,22 +709,14 @@ pub fn fit_line_scatter_ml(
             }
         }
         let small = (0..k).all(|i| step[i].abs() <= newton_tol * sqrt(inv[i][i].abs()));
-        let mut t = 1.0;
-        let mut moved = false;
-        for _ in 0..60 {
-            let mut q = [p[0] + t * step[0], p[1] + t * step[1], p[2] + t * step[2]];
-            if q[2] < 0.0 {
-                q[2] = 0.0;
-            }
-            let l = ll(q);
-            if l.is_finite() && l >= cur - 8.0 * f64::EPSILON * cur.abs().max(1.0) {
+        let moved = match backtrack(&ll, p, step, cur) {
+            Some((q, l)) => {
                 p = q;
                 cur = l;
-                moved = true;
-                break;
+                true
             }
-            t *= 0.5;
-        }
+            None => false,
+        };
         if small || !moved {
             converged = true;
             break;
@@ -688,19 +726,7 @@ pub fn fit_line_scatter_ml(
         return Err(FitError::NoConvergence);
     }
     // Information and its inverse at the final point.
-    let mut m = [[0.0; 3]; 3];
-    for i in 0..n {
-        let v = sy[i] * sy[i] + p[1] * p[1] * sx[i] * sx[i] - 2.0 * p[1] * c_of(i) + p[2];
-        let dd = 2.0 * (p[1] * sx[i] * sx[i] - c_of(i));
-        let u = xc(i);
-        m[0][0] += 1.0 / v;
-        m[0][1] += u / v;
-        m[1][1] += u * u / v + dd * dd / (2.0 * v * v);
-        m[1][2] += dd / (2.0 * v * v);
-        m[2][2] += 0.5 / (v * v);
-    }
-    m[1][0] = m[0][1];
-    m[2][1] = m[1][2];
+    let (_, m) = score_info((x, y, sx, sy, rho), xm, p);
     let inv = invert(&m, 3).ok_or(FitError::Singular)?;
     let (va, cab, vb) = (inv[0][0], inv[0][1], inv[1][1]);
     *params = [p[0] - p[1] * xm, p[1]];

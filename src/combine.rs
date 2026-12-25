@@ -101,9 +101,7 @@ fn ratio(chi2: f64, dof: usize) -> f64 {
     if dof == 0 {
         1.0
     } else {
-        // `dof` is far below 2^53 for any slice, so the conversion is exact.
-        #[expect(clippy::cast_precision_loss, reason = "slice length below 2^53")]
-        let d = dof as f64;
+        let d = crate::math::len_to_f64(dof);
         sqrt(chi2 / d)
     }
 }

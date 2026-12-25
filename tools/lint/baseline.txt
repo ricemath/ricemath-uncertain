@@ -7,13 +7,7 @@ go/combine.go 1
 go/combine_test.go 1
 go/format.go 2
 src/lib.rs 1
-src/combine.rs 2
-capi/tests/fit.rs 2
-capi/tests/text.rs 1
-capi/tests/line_scatter.rs 2
-src/line_scatter.rs 4
-tests/line_scatter.rs 2
-src/line_bayes.rs 7
-tests/line_bayes.rs 1
-src/format.rs 5
-tests/format.rs 1
+src/combine.rs 1
+src/line_scatter.rs 1
+src/line_bayes.rs 6
+src/format.rs 1
