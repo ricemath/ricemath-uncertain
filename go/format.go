@@ -344,7 +344,7 @@ func writeExpSuffix(w *strings.Builder, s Style, e int) {
 	fmt.Fprintf(w, "e%c%02d", sign, e)
 }
 
-func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { //nolint:gocyclo // One function per Rust function, branch for branch.
+func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { //nolint:gocyclo,funlen // One function per Rust function, branch for branch.
 	if u < 0 {
 		return "", ErrFormatNegativeUncertainty
 	}
@@ -765,7 +765,7 @@ func (p *textParser) grouped() (float64, float64, error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo // Follows the Rust parser branch for branch.
+func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
