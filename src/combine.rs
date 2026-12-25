@@ -398,8 +398,8 @@ pub fn agrees_within(
 /// # Examples
 /// ```
 /// use ricemath_uncertain::{Uncertain, combine::weighted_mean_of};
-/// let a = Uncertain::new(10.0, 1.0);
-/// let b = Uncertain::new(12.0, 2.0);
+/// let a = Uncertain::new(10.0, 1.0).unwrap();
+/// let b = Uncertain::new(12.0, 2.0).unwrap();
 /// let (m, r) = weighted_mean_of(&[a, b]).unwrap();
 /// assert!((m.nominal() - 10.4).abs() < 1e-12);
 /// assert!((m.std_dev() - r.u_internal).abs() < 1e-12);
