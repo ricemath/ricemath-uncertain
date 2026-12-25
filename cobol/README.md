@@ -199,6 +199,30 @@ Index:
 | [`rm_uncertain_covariance_matrix`](#rm_uncertain_covariance_matrix) |  |
 | [`rm_uncertain_correlated_values`](#rm_uncertain_correlated_values) | Writes the row-major n*n covariance matrix of n values to out. |
 | [`rm_uncertain_monte_carlo`](#rm_uncertain_monte_carlo) |  |
+| [`rm_uncertain_weighted_mean`](#rm_uncertain_weighted_mean) | Combines several measurements of one quantity with weights 1/u^2 and checks that they agree. |
+| [`rm_uncertain_weighted_mean_scaled`](#rm_uncertain_weighted_mean_scaled) | The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say. |
+| [`rm_uncertain_weighted_mean_correlated`](#rm_uncertain_weighted_mean_correlated) | Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant). |
+| [`rm_uncertain_weighted_mean_of`](#rm_uncertain_weighted_mean_of) | Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation. |
+| [`rm_uncertain_weights_of_mean`](#rm_uncertain_weights_of_mean) | Shows which input dominates: the weights w_i / sum w. |
+| [`rm_uncertain_agrees_within`](#rm_uncertain_agrees_within) | Tells whether two measurements agree within k standard deviations of their difference. |
+| [`rm_uncertain_combine_work_len`](#rm_uncertain_combine_work_len) | Tells how many `COMP-2` the work area of `rm_uncertain_weighted_mean_correlated` needs. |
+| [`rm_uncertain_fit_line_weighted`](#rm_uncertain_fit_line_weighted) | Fits a straight line through points whose y values have known uncertainties. |
+| [`rm_uncertain_fit_line_york`](#rm_uncertain_fit_line_york) | Fits a straight line when both x and y have uncertainties, even when the two errors of a point are linked. |
+| [`rm_uncertain_fit_polynomial`](#rm_uncertain_fit_polynomial) | Fits a polynomial of a degree you choose through points with y uncertainties. |
+| [`rm_uncertain_fit_linear_model`](#rm_uncertain_fit_linear_model) | Fits any model that is a sum of parameters times known basis functions, for example `1`, `x` and `sin(x)`. |
+| [`rm_uncertain_fit_gls`](#rm_uncertain_fit_gls) | Fits a linear model when the errors of the y values are linked, with a full covariance table of the data. |
+| [`rm_uncertain_fit_work_len_normal`](#rm_uncertain_fit_work_len_normal) | Tells how many `COMP-2` the work area of the polynomial and the linear model need. |
+| [`rm_uncertain_fit_work_len_gls`](#rm_uncertain_fit_work_len_gls) | Tells how many `COMP-2` the work area of `rm_uncertain_fit_gls` needs. |
+| [`rm_uncertain_line_predict`](#rm_uncertain_line_predict) | Gives the value of a fitted line at one x, with its uncertainty. |
+| [`rm_uncertain_fit_parameters`](#rm_uncertain_fit_parameters) | Turns fitted parameters and their covariance table into uncertain numbers that stay linked. |
+| [`rm_uncertain_fit_line_bces`](#rm_uncertain_fit_line_bces) | Fits a straight line `y = a + b x` when x and y have errors, with one of four BCES estimators (y on x, x on y, bisector, orthogonal). |
+| [`rm_uncertain_line_chi2`](#rm_uncertain_line_chi2) | Chi squared of a given line when the points have errors in both variables and the scatter in y is known. |
+| [`rm_uncertain_line_ln_likelihood`](#rm_uncertain_line_ln_likelihood) | Natural logarithm of the likelihood of a line with scatter in y, for a flat distribution of the true x. |
+| [`rm_uncertain_fit_line_scatter`](#rm_uncertain_fit_line_scatter) | Finds the scatter in y that makes the reduced chi squared of the best line equal to 1. |
+| [`rm_uncertain_line_scatter_at_chi2`](#rm_uncertain_line_scatter_at_chi2) | Finds the smallest scatter in y for which the best line has a chi squared not above a target. |
+| [`rm_uncertain_fit_line_scatter_ml`](#rm_uncertain_fit_line_scatter_ml) | Fits the line and the scatter in y together by maximum likelihood. |
+| [`rm_uncertain_line_bayes_work_len`](#rm_uncertain_line_bayes_work_len) | Gives the length of the work slice that `fit_line_bayes` needs. |
+| [`rm_uncertain_fit_line_bayes`](#rm_uncertain_fit_line_bayes) | Fits a straight line `y = a + b x` by a Bayesian sampler. |
 | [`rm_uncertain_status_name`](#rm_uncertain_status_name) | Status text, or "unknown". |
 | [`rm_uncertain_version`](#rm_uncertain_version) | Core version text. |
 
@@ -1730,9 +1754,1106 @@ CALL "rm_uncertain_version"
 
 **Method:** It returns the version text of the Rust core.
 
-## Not offered yet: text forms and the weighted mean
+### `rm_uncertain_weighted_mean`
 
-The COBOL copybooks do not yet bind `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library. A COBOL call has no way to pass a variable-length UTF-8 buffer and an array of results without a new copybook and a generator run. A later task adds them.
+**In plain words:** Combines several measurements of one quantity with weights 1/u^2 and checks that they agree.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_weighted_mean" USING
+    BY REFERENCE VALUES
+    BY REFERENCE U
+    BY VALUE N
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `values` | table of `COMP-2` | same as result | n values, first element passed BY REFERENCE |
+| `u` | table of `COMP-2` | same as values | n uncertainties, each above zero |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `out` | record | - | mean, u_internal, chi2, dof, Birge ratio, u_external (copybook `RMFITS`) |
+
+**Result:** The mean and its uncertainties in the result record.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-COMBINE-EMPTY` (22): n is zero. Pass at least one value.
+- `RM-UNCERTAIN-COMBINE-NON-FINITE` (23): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY` (24): an uncertainty is zero or negative (for `agrees_within`: negative). Pass a valid uncertainty.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `weighted_mean`.
+
+
+### `rm_uncertain_weighted_mean_scaled`
+
+**In plain words:** The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_weighted_mean_scaled" USING
+    BY REFERENCE VALUES
+    BY REFERENCE U
+    BY VALUE N
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `values` | table of `COMP-2` | same as result | n values, first element passed BY REFERENCE |
+| `u` | table of `COMP-2` | same as values | n uncertainties, each above zero |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `out` | record | - | mean, u_internal, chi2, dof, Birge ratio, u_external (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-COMBINE-EMPTY` (22): n is zero. Pass at least one value.
+- `RM-UNCERTAIN-COMBINE-NON-FINITE` (23): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY` (24): an uncertainty is zero or negative (for `agrees_within`: negative). Pass a valid uncertainty.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `weighted_mean_scaled`.
+
+
+### `rm_uncertain_weighted_mean_correlated`
+
+**In plain words:** Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant).
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_weighted_mean_correlated" USING
+    BY REFERENCE VALUES
+    BY REFERENCE COV
+    BY VALUE N
+    BY REFERENCE WORK
+    BY VALUE WORK-LEN
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `values` | table of `COMP-2` | same as result | n values, first element passed BY REFERENCE |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `work` | table of `COMP-2` | - | scratch space for the call |
+| `work_len` | `BINARY-C-LONG UNSIGNED` | - | number of `COMP-2` in `work`; BY VALUE |
+| `out` | record | - | mean, u_internal, chi2, dof, Birge ratio, u_external (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-COMBINE-EMPTY` (22): n is zero. Pass at least one value.
+- `RM-UNCERTAIN-COMBINE-NON-FINITE` (23): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY` (24): an uncertainty is zero or negative (for `agrees_within`: negative). Pass a valid uncertainty.
+- `RM-UNCERTAIN-COMBINE-NOT-POS-DEFINITE` (25): the covariance table is not positive definite. Correct it.
+- `RM-UNCERTAIN-COMBINE-WORK-TOO-SMALL` (26): `work_len` is smaller than the size that `rm_uncertain_combine_work_len` gives. Pass a larger work area.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `weighted_mean_correlated`.
+
+
+### `rm_uncertain_weighted_mean_of`
+
+**In plain words:** Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_weighted_mean_of" USING
+    BY REFERENCE VALUES
+    BY VALUE N
+    BY REFERENCE OUT
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `values` | table of `USAGE POINTER` | - | n handles; first element passed BY REFERENCE |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `out` | `USAGE POINTER` | - | receives the new handle; you own it |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-COMBINE-EMPTY` (22): n is zero. Pass at least one value.
+- `RM-UNCERTAIN-COMBINE-NON-FINITE` (23): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY` (24): an uncertainty is zero or negative (for `agrees_within`: negative). Pass a valid uncertainty.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `weighted_mean_of`.
+
+
+### `rm_uncertain_weights_of_mean`
+
+**In plain words:** Shows which input dominates: the weights w_i / sum w.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_weights_of_mean" USING
+    BY REFERENCE U
+    BY VALUE N
+    BY REFERENCE WEIGHTS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `u` | table of `COMP-2` | same as values | n uncertainties, each above zero |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `weights` | table of `COMP-2` | - | receives n weights that sum to 1 |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-COMBINE-EMPTY` (22): n is zero. Pass at least one value.
+- `RM-UNCERTAIN-COMBINE-NON-FINITE` (23): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY` (24): an uncertainty is zero or negative (for `agrees_within`: negative). Pass a valid uncertainty.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `weights_of_mean`.
+
+
+### `rm_uncertain_agrees_within`
+
+**In plain words:** Tells whether two measurements agree within k standard deviations of their difference.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_agrees_within" USING
+    BY VALUE A
+    BY VALUE U-A
+    BY VALUE B
+    BY VALUE U-B
+    BY VALUE CORRELATION
+    BY VALUE K
+    BY REFERENCE AGREES
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `a` | `COMP-2` | any | first value |
+| `u_a` | `COMP-2` | same as a | its uncertainty |
+| `b` | `COMP-2` | any | second value |
+| `u_b` | `COMP-2` | same as b | its uncertainty |
+| `correlation` | `COMP-2` | - | correlation of the two values, -1 to 1 |
+| `k` | `COMP-2` | - | number of standard deviations |
+| `agrees` | `BINARY-LONG` | - | receives 1 when the values agree, else 0 |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-COMBINE-NON-FINITE` (23): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-COMBINE-INVALID-UNCERTAINTY` (24): an uncertainty is zero or negative (for `agrees_within`: negative). Pass a valid uncertainty.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `agrees_within`.
+
+
+### `rm_uncertain_combine_work_len`
+
+**In plain words:** Tells how many `COMP-2` the work area of `rm_uncertain_weighted_mean_correlated` needs.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_combine_work_len" USING
+    BY VALUE N
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `out` | `BINARY-C-LONG UNSIGNED` | - | receives the size |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): `out` is null. Pass a writable `out`.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): the size does not fit in a `size_t`. Use a smaller size.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `combine_work_len`.
+
+
+### `rm_uncertain_fit_line_weighted`
+
+**In plain words:** Fits a straight line through points whose y values have known uncertainties. Use it for the usual calibration line.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_line_weighted" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SY
+    BY VALUE N
+    BY VALUE SCALE
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `scale` | `BINARY-LONG` | - | nonzero multiplies the covariance by chi2 / dof |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_line_weighted`.
+
+
+### `rm_uncertain_fit_line_york`
+
+**In plain words:** Fits a straight line when both x and y have uncertainties, even when the two errors of a point are linked.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_line_york" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY VALUE SCALE
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `scale` | `BINARY-LONG` | - | nonzero multiplies the covariance by chi2 / dof |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_line_york`.
+
+
+### `rm_uncertain_fit_polynomial`
+
+**In plain words:** Fits a polynomial of a degree you choose through points with y uncertainties.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_polynomial" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SY
+    BY VALUE N
+    BY VALUE DEGREE
+    BY VALUE SCALE
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE WORK
+    BY VALUE WORK-LEN
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `degree` | `BINARY-C-LONG UNSIGNED` | - | degree of the polynomial |
+| `scale` | `BINARY-LONG` | - | nonzero multiplies the covariance by chi2 / dof |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `work` | table of `COMP-2` | - | scratch space for the call |
+| `work_len` | `BINARY-C-LONG UNSIGNED` | - | number of `COMP-2` in `work`; BY VALUE |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_polynomial`.
+
+
+### `rm_uncertain_fit_linear_model`
+
+**In plain words:** Fits any model that is a sum of parameters times known basis functions, for example `1`, `x` and `sin(x)`.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_linear_model" USING
+    BY REFERENCE DESIGN
+    BY VALUE P
+    BY REFERENCE Y
+    BY REFERENCE SY
+    BY VALUE N
+    BY VALUE SCALE
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE WORK
+    BY VALUE WORK-LEN
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `design` | table of `COMP-2` | - | row-major design table, n rows and p columns |
+| `p` | `BINARY-C-LONG UNSIGNED` | - | number of parameters |
+| `y` | table of `COMP-2` | - | y values |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `scale` | `BINARY-LONG` | - | nonzero multiplies the covariance by chi2 / dof |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `work` | table of `COMP-2` | - | scratch space for the call |
+| `work_len` | `BINARY-C-LONG UNSIGNED` | - | number of `COMP-2` in `work`; BY VALUE |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_linear_model`.
+
+
+### `rm_uncertain_fit_gls`
+
+**In plain words:** Fits a linear model when the errors of the y values are linked, with a full covariance table of the data.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_gls" USING
+    BY REFERENCE DESIGN
+    BY VALUE P
+    BY REFERENCE Y
+    BY REFERENCE COV-Y
+    BY VALUE N
+    BY VALUE SCALE
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE WORK
+    BY VALUE WORK-LEN
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `design` | table of `COMP-2` | - | row-major design table, n rows and p columns |
+| `p` | `BINARY-C-LONG UNSIGNED` | - | number of parameters |
+| `y` | table of `COMP-2` | - | y values |
+| `cov_y` | table of `COMP-2` | - | row-major covariance of the y values, n by n |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `scale` | `BINARY-LONG` | - | nonzero multiplies the covariance by chi2 / dof |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `work` | table of `COMP-2` | - | scratch space for the call |
+| `work_len` | `BINARY-C-LONG UNSIGNED` | - | number of `COMP-2` in `work`; BY VALUE |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_gls`.
+
+
+### `rm_uncertain_fit_work_len_normal`
+
+**In plain words:** Tells how many `COMP-2` the work area of the polynomial and the linear model need.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_work_len_normal" USING
+    BY VALUE P
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `p` | `BINARY-C-LONG UNSIGNED` | - | number of parameters |
+| `out` | `BINARY-C-LONG UNSIGNED` | - | receives the size |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): `out` is null. Pass a writable `out`.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): the size does not fit in a `size_t`. Use a smaller size.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_work_len_normal`.
+
+
+### `rm_uncertain_fit_work_len_gls`
+
+**In plain words:** Tells how many `COMP-2` the work area of `rm_uncertain_fit_gls` needs.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_work_len_gls" USING
+    BY VALUE N
+    BY VALUE P
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `p` | `BINARY-C-LONG UNSIGNED` | - | number of parameters |
+| `out` | `BINARY-C-LONG UNSIGNED` | - | receives the size |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): `out` is null. Pass a writable `out`.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): the size does not fit in a `size_t`. Use a smaller size.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_work_len_gls`.
+
+
+### `rm_uncertain_line_predict`
+
+**In plain words:** Gives the value of a fitted line at one x, with its uncertainty.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_line_predict" USING
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY VALUE X
+    BY REFERENCE VALUE
+    BY REFERENCE STD-DEV
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `params` | table of `COMP-2` | - | the line parameters (2) or the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance of the parameters |
+| `x` | table of `COMP-2` | - | x values |
+| `value` | `COMP-2` | - | receives the value |
+| `std_dev` | `COMP-2` | - | receives the standard deviation |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `line_predict`.
+
+
+### `rm_uncertain_fit_parameters`
+
+**In plain words:** Turns fitted parameters and their covariance table into uncertain numbers that stay linked.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_parameters" USING
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY VALUE P
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `params` | table of `COMP-2` | - | the line parameters (2) or the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance of the parameters |
+| `p` | `BINARY-C-LONG UNSIGNED` | - | number of parameters |
+| `out` | `COMP-2` | - | receives the result |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_parameters`.
+
+
+### `rm_uncertain_fit_line_bces`
+
+**In plain words:** Fits a straight line `y = a + b x` when x and y have errors, with one of four BCES estimators (y on x, x on y, bisector, orthogonal). The scatter around the line may be larger than the errors.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_line_bces" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY VALUE LINE
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE STATS
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `line` | `BINARY-LONG` | - | 0 y on x, 1 x on y, 2 bisector, 3 orthogonal |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `stats` | record | - | chi2, dof and scale (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_line_bces`.
+
+
+### `rm_uncertain_line_chi2`
+
+**In plain words:** Chi squared of a given line when the points have errors in both variables and the scatter in y is known.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_line_chi2" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY REFERENCE PARAMS
+    BY VALUE INTRINSIC-SD
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `params` | table of `COMP-2` | - | the line parameters (2) or the fitted parameters |
+| `intrinsic_sd` | `COMP-2` | same as y | scatter in y, zero or more |
+| `out` | `COMP-2` | - | receives the result |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `line_chi2`.
+
+
+### `rm_uncertain_line_ln_likelihood`
+
+**In plain words:** Natural logarithm of the likelihood of a line with scatter in y, for a flat distribution of the true x.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_line_ln_likelihood" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY REFERENCE PARAMS
+    BY VALUE INTRINSIC-SD
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `params` | table of `COMP-2` | - | the line parameters (2) or the fitted parameters |
+| `intrinsic_sd` | `COMP-2` | same as y | scatter in y, zero or more |
+| `out` | `COMP-2` | - | receives the result |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `line_ln_likelihood`.
+
+
+### `rm_uncertain_fit_line_scatter`
+
+**In plain words:** Finds the scatter in y that makes the reduced chi squared of the best line equal to 1.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_line_scatter" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `out` | record | - | scatter, chi2 and dof (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_line_scatter`.
+
+
+### `rm_uncertain_line_scatter_at_chi2`
+
+**In plain words:** Finds the smallest scatter in y for which the best line has a chi squared not above a target.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_line_scatter_at_chi2" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY VALUE TARGET-CHI2
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `target_chi2` | `COMP-2` | - | chi squared to reach |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `out` | record | - | scatter, chi2 and dof (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `line_scatter_at_chi2`.
+
+
+### `rm_uncertain_fit_line_scatter_ml`
+
+**In plain words:** Fits the line and the scatter in y together by maximum likelihood.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_line_scatter_ml" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY VALUE N
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `out` | record | - | scatter, variance, its deviation and log likelihood (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_line_scatter_ml`.
+
+
+### `rm_uncertain_line_bayes_work_len`
+
+**In plain words:** Gives the length of the work slice that `fit_line_bayes` needs.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_line_bayes_work_len" USING
+    BY VALUE N
+    BY VALUE COMPONENTS
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `components` | `BINARY-C-LONG UNSIGNED` | - | number of mixture components |
+| `out` | `BINARY-C-LONG UNSIGNED` | - | receives the size |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): `out` is null. Pass a writable `out`.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): the size does not fit in a `size_t`. Use a smaller size.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `line_bayes_work_len`.
+
+
+### `rm_uncertain_fit_line_bayes`
+
+**In plain words:** Fits a straight line `y = a + b x` by a Bayesian sampler. It allows errors in x and y, scatter around the line, and points where y is only an upper limit.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_fit_line_bayes" USING
+    BY REFERENCE X
+    BY REFERENCE Y
+    BY REFERENCE SX
+    BY REFERENCE SY
+    BY REFERENCE RHO
+    BY REFERENCE UPPER-LIMIT
+    BY VALUE N
+    BY REFERENCE OPTIONS
+    BY REFERENCE WORK
+    BY VALUE WORK-LEN
+    BY REFERENCE CHAIN
+    BY VALUE CHAIN-LEN
+    BY REFERENCE PARAMS
+    BY REFERENCE COV
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `x` | table of `COMP-2` | - | x values |
+| `y` | table of `COMP-2` | - | y values |
+| `sx` | table of `COMP-2` | same as x | uncertainties of x, zero or more |
+| `sy` | table of `COMP-2` | same as y | uncertainties of y, zero or more |
+| `rho` | table of `COMP-2` or null pointer | - | correlation of the x and y errors of each point; pass a null pointer BY VALUE for none |
+| `upper_limit` | table of `BINARY-CHAR UNSIGNED` or null pointer | - | one byte per point, 1 when y is an upper limit |
+| `n` | `BINARY-C-LONG UNSIGNED` | - | number of points or inputs; BY VALUE |
+| `options` | record | - | components, burn-in, samples, thin and seed (copybook `RMFITS`) |
+| `work` | table of `COMP-2` | - | scratch space for the call |
+| `work_len` | `BINARY-C-LONG UNSIGNED` | - | number of `COMP-2` in `work`; BY VALUE |
+| `chain` | table of `COMP-2` or null pointer | - | 3 doubles for each sample, or null |
+| `chain_len` | `BINARY-C-LONG UNSIGNED` | - | length of `chain`; BY VALUE |
+| `params` | table of `COMP-2` | - | the fitted parameters |
+| `cov` | table of `COMP-2` | - | row-major covariance table |
+| `out` | record | - | scatter mean, scatter deviation and sample count (copybook `RMFITS`) |
+
+**Result:** The outputs that the call fills. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid table or record.
+- `RM-UNCERTAIN-FIT-TOO-FEW-POINTS` (11): fewer points than parameters. Pass more points.
+- `RM-UNCERTAIN-FIT-NON-FINITE` (12): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-FIT-INVALID-UNCERTAINTY` (13): an uncertainty or the scatter is negative, or a needed uncertainty is zero. Pass valid uncertainties.
+- `RM-UNCERTAIN-FIT-SINGULAR` (14): the fit has no single answer. Add points or change them.
+- `RM-UNCERTAIN-FIT-WORK-TOO-SMALL` (16): `work_len` is too small. Pass the size that the work-length function gives.
+- `RM-UNCERTAIN-FIT-NO-DEGREES-OF-FREEDOM` (17): the fit has no degree of freedom for the scale. Pass more points.
+- `RM-UNCERTAIN-FIT-NO-CONVERGENCE` (18): the iteration did not converge. Check the data.
+- `RM-UNCERTAIN-DIMENSION-MISMATCH` (2): a size or option is not valid (for `rm_uncertain_fit_line_bces`: `line` is not 0 to 3). Fix it.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `fit_line_bayes`.
+
+
+## Not offered: text forms
+
+The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse`. They read and write UTF-8 text in a byte buffer, with a length and error positions in `size_t`. A fixed COBOL field does not carry that length, and `rm_uncertain_format_f32` takes a single-precision value. Use the numbers from the weighted mean and the fits, and make the text in COBOL.
 
 ## Errors
 
