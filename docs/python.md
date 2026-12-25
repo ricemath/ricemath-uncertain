@@ -142,6 +142,12 @@ Floating-point domain errors can return NaN or infinity without raising a status
 exception. An undefined derivative can give NaN uncertainty. See the
 [C API rules](c-api.md#pointer-panic-and-thread-rules).
 
+## Text forms and the weighted mean
+
+The ctypes layer (`pyrmathuncertain._text`) has `format_uncertain(value, uncertainty, options)`, `format_uncertain_f32`, `parse_uncertain(text)`, `weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within` and `weighted_mean_of`. The method `Uncertain.format(options)` writes the text of a value; `__str__` stays the same as `__repr__`. A negative uncertainty raises `UncertainError`. Invalid text raises `ParseError`, and `position` is the byte position. Example: `format_uncertain(0.2, 0.01)` gives `0.200+/-0.010`.
+
+The compiled module (pyo3) does not offer these functions yet. It has no fit functions either; both groups wait for a later task that adds them to `python/pyo3/src/`.
+
 ## Ownership
 
 Each object owns one handle, freed by its weak-reference finalizer through

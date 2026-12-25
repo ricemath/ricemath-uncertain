@@ -827,6 +827,20 @@ FitResult r = Uncertain.fitLineWeighted(
 
 **Errors:** None.
 
+## Text forms and the weighted mean
+
+`Uncertain.format(value, uncertainty, options)` writes text such as `0.200+/-0.010`. Pass `null` for the default options. `formatF32` does the same for float inputs. `Uncertain.parse(text, impliedLastDigit)` gives `{value, uncertainty}`. `toString()` of a value uses the default options. A negative uncertainty gives `FORMAT_NEGATIVE_UNCERTAINTY`. Invalid text gives `PARSE_ERROR`, and `position()` is the byte position.
+
+`weightedMean(values, u)` and `weightedMeanScaled(values, u)` give a `CombineResult` (`mean`, `uInternal`, `chi2`, `dof`, `birgeRatio`, `uExternal`). `weightedMeanCorrelated(values, cov)` takes a row-major covariance table. `weightsOfMean(u)` gives the weights, `agreesWithin(a, uA, b, uB, correlation, k)` gives a boolean, and `weightedMeanOf(values...)` gives `{Uncertain, CombineResult}`. A zero standard deviation gives `COMBINE_INVALID_UNCERTAINTY`; inputs of different length give `DIMENSION_MISMATCH`.
+
+```java
+System.out.println(Uncertain.format(0.2, 0.01, null));
+```
+
+```text
+0.200+/-0.010
+```
+
 ## Threads
 
 All methods are safe to call from more than one thread. A value never changes. Each call uses its own memory and frees it before the call returns.
