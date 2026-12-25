@@ -4,6 +4,14 @@
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
+/// One C call per `unsafe` block.
+macro_rules! c {
+    ($e:expr) => {
+        // SAFETY: each call site passes live arrays or handles of the stated length, writable outputs, or null as the test intends.
+        unsafe { $e }
+    };
+}
+
 type Outcome<T> = Result<T, Box<dyn core::error::Error + Send + Sync>>;
 
 fn nums(v: &Value) -> Outcome<Vec<f64>> {
@@ -61,8 +69,8 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                 intrinsic_variance: 0.0,
             };
             // SAFETY: arrays have the documented lengths.
-            let status = unsafe {
-                rm_uncertain_fit_line_bces(
+            let status = {
+                c!(rm_uncertain_fit_line_bces(
                     x.as_ptr(),
                     y.as_ptr(),
                     sx.as_ptr(),
@@ -73,7 +81,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                     p.as_mut_ptr(),
                     c.as_mut_ptr(),
                     &raw mut st,
-                )
+                ))
             };
             assert_eq!(status, RM_UNCERTAIN_OK);
             close(&p, &nums(&want["params"])?, tol);
@@ -89,9 +97,9 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
         let eps = num(&e["eps"])?;
         let (mut chi, mut ll) = (0.0, 0.0);
         // SAFETY: arrays have the documented lengths.
-        unsafe {
+        {
             assert_eq!(
-                rm_uncertain_line_chi2(
+                c!(rm_uncertain_line_chi2(
                     x.as_ptr(),
                     y.as_ptr(),
                     sx.as_ptr(),
@@ -101,11 +109,11 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                     line.as_ptr(),
                     eps,
                     &raw mut chi
-                ),
+                )),
                 0
             );
             assert_eq!(
-                rm_uncertain_line_ln_likelihood(
+                c!(rm_uncertain_line_ln_likelihood(
                     x.as_ptr(),
                     y.as_ptr(),
                     sx.as_ptr(),
@@ -115,7 +123,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                     line.as_ptr(),
                     eps,
                     &raw mut ll
-                ),
+                )),
                 0
             );
         }
@@ -130,8 +138,8 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
             ln_likelihood: 0.0,
         };
         // SAFETY: arrays have the documented lengths.
-        let status = unsafe {
-            rm_uncertain_fit_line_scatter_ml(
+        let status = {
+            c!(rm_uncertain_fit_line_scatter_ml(
                 x.as_ptr(),
                 y.as_ptr(),
                 sx.as_ptr(),
@@ -141,7 +149,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                 p.as_mut_ptr(),
                 c.as_mut_ptr(),
                 &raw mut ml,
-            )
+            ))
         };
         assert_eq!(status, 0);
         close(&p, &[num(&want["a"])?, num(&want["b"])?], tol);
@@ -157,9 +165,9 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
         let mut fit2 = fit;
         let (mut p2, mut c2) = ([0.0; 2], [0.0; 4]);
         // SAFETY: arrays have the documented lengths.
-        unsafe {
+        {
             assert_eq!(
-                rm_uncertain_fit_line_scatter(
+                c!(rm_uncertain_fit_line_scatter(
                     x.as_ptr(),
                     y.as_ptr(),
                     sx.as_ptr(),
@@ -169,11 +177,11 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                     p.as_mut_ptr(),
                     c.as_mut_ptr(),
                     &raw mut fit
-                ),
+                )),
                 0
             );
             assert_eq!(
-                rm_uncertain_line_scatter_at_chi2(
+                c!(rm_uncertain_line_scatter_at_chi2(
                     x.as_ptr(),
                     y.as_ptr(),
                     sx.as_ptr(),
@@ -184,7 +192,7 @@ fn replay_scatter_fixture_within_tolerance() -> Outcome<()> {
                     p2.as_mut_ptr(),
                     c2.as_mut_ptr(),
                     &raw mut fit2
-                ),
+                )),
                 0
             );
         }
@@ -213,8 +221,8 @@ fn invalid_scatter_inputs_give_errors_and_keep_outputs() {
         dof: 0,
     };
     // SAFETY: arrays have the documented lengths.
-    unsafe {
-        let code = rm_uncertain_fit_line_bces(
+    {
+        let code = c!(rm_uncertain_fit_line_bces(
             x.as_ptr(),
             y.as_ptr(),
             sx.as_ptr(),
@@ -225,10 +233,10 @@ fn invalid_scatter_inputs_give_errors_and_keep_outputs() {
             p.as_mut_ptr(),
             c.as_mut_ptr(),
             &raw mut st,
-        );
+        ));
         assert_eq!(code, RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY);
         assert_eq!((p, c), ([7.0; 2], [7.0; 4]));
-        let code = rm_uncertain_fit_line_bces(
+        let code = c!(rm_uncertain_fit_line_bces(
             x.as_ptr(),
             y.as_ptr(),
             sx.as_ptr(),
@@ -239,9 +247,9 @@ fn invalid_scatter_inputs_give_errors_and_keep_outputs() {
             p.as_mut_ptr(),
             c.as_mut_ptr(),
             &raw mut st,
-        );
+        ));
         assert_eq!(code, RM_UNCERTAIN_DIMENSION_MISMATCH);
-        let code = rm_uncertain_fit_line_scatter(
+        let code = c!(rm_uncertain_fit_line_scatter(
             x.as_ptr(),
             y.as_ptr(),
             sx.as_ptr(),
@@ -251,9 +259,9 @@ fn invalid_scatter_inputs_give_errors_and_keep_outputs() {
             p.as_mut_ptr(),
             c.as_mut_ptr(),
             &raw mut fit,
-        );
+        ));
         assert_eq!(code, RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY);
-        let code = rm_uncertain_fit_line_scatter(
+        let code = c!(rm_uncertain_fit_line_scatter(
             core::ptr::null(),
             y.as_ptr(),
             sx.as_ptr(),
@@ -263,7 +271,7 @@ fn invalid_scatter_inputs_give_errors_and_keep_outputs() {
             p.as_mut_ptr(),
             c.as_mut_ptr(),
             &raw mut fit,
-        );
+        ));
         assert_eq!(code, RM_UNCERTAIN_NULL_POINTER);
     }
 }
@@ -290,7 +298,7 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
     };
     let mut wl = 0;
     // SAFETY: out is writable.
-    let status = unsafe { rm_uncertain_line_bayes_work_len(n, 3, &raw mut wl) };
+    let status = { c!(rm_uncertain_line_bayes_work_len(n, 3, &raw mut wl)) };
     assert_eq!(status, 0);
     assert_eq!(wl, 4 * n + 21);
     let mut work = vec![0.0; wl];
@@ -302,8 +310,8 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
         samples: 0,
     };
     // SAFETY: arrays have the documented lengths.
-    let status = unsafe {
-        rm_uncertain_fit_line_bayes(
+    let status = {
+        c!(rm_uncertain_fit_line_bayes(
             x.as_ptr(),
             y.as_ptr(),
             sx.as_ptr(),
@@ -319,7 +327,7 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
             p.as_mut_ptr(),
             cv.as_mut_ptr(),
             &raw mut out,
-        )
+        ))
     };
     assert_eq!(status, 0);
     assert_eq!(out.samples, 50);
@@ -337,8 +345,8 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
     let before = out;
     let mut short = vec![0.0; 3];
     // SAFETY: arrays have the documented lengths.
-    let status = unsafe {
-        rm_uncertain_fit_line_bayes(
+    let status = {
+        c!(rm_uncertain_fit_line_bayes(
             x.as_ptr(),
             y.as_ptr(),
             sx.as_ptr(),
@@ -354,7 +362,7 @@ fn replay_bayes_chain_and_invalid_inputs() -> Outcome<()> {
             p.as_mut_ptr(),
             cv.as_mut_ptr(),
             &raw mut out,
-        )
+        ))
     };
     assert_eq!(status, RM_UNCERTAIN_FIT_WORK_TOO_SMALL);
     assert_eq!(out, before);

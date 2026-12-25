@@ -3,6 +3,14 @@
 use ricemath_uncertain_capi::*;
 use serde_json::Value;
 
+/// One C call per `unsafe` block.
+macro_rules! c {
+    ($e:expr) => {
+        // SAFETY: each call site passes live arrays or handles of the stated length, writable outputs, or null as the test intends.
+        unsafe { $e }
+    };
+}
+
 type Outcome<T> = Result<T, Box<dyn core::error::Error + Send + Sync>>;
 
 fn nums(case: &Value, key: &str) -> Outcome<Vec<f64>> {
@@ -41,9 +49,9 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
         };
         let (mut wn, mut wg) = (0, 0);
         // SAFETY: the outputs are writable.
-        unsafe {
-            assert_eq!(rm_uncertain_fit_work_len_normal(p, &raw mut wn), 0);
-            assert_eq!(rm_uncertain_fit_work_len_gls(n, p, &raw mut wg), 0);
+        {
+            assert_eq!(c!(rm_uncertain_fit_work_len_normal(p, &raw mut wn)), 0);
+            assert_eq!(c!(rm_uncertain_fit_work_len_gls(n, p, &raw mut wg)), 0);
         }
         let mut work = vec![0.0; wn.max(wg)];
         let wl = work.len();
@@ -54,9 +62,9 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
             &raw mut stats,
         );
         // SAFETY: every array has the length that the function documents.
-        let code = unsafe {
+        let code = {
             match case["kind"].as_str().ok_or("kind")? {
-                "weighted_line" => rm_uncertain_fit_line_weighted(
+                "weighted_line" => c!(rm_uncertain_fit_line_weighted(
                     x.as_ptr(),
                     y.as_ptr(),
                     nums(case, "sy")?.as_ptr(),
@@ -65,8 +73,8 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
                     pp,
                     cp,
                     sp,
-                ),
-                "york" => rm_uncertain_fit_line_york(
+                )),
+                "york" => c!(rm_uncertain_fit_line_york(
                     x.as_ptr(),
                     y.as_ptr(),
                     nums(case, "sx")?.as_ptr(),
@@ -77,8 +85,8 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
                     pp,
                     cp,
                     sp,
-                ),
-                "polynomial" => rm_uncertain_fit_polynomial(
+                )),
+                "polynomial" => c!(rm_uncertain_fit_polynomial(
                     x.as_ptr(),
                     y.as_ptr(),
                     nums(case, "sy")?.as_ptr(),
@@ -90,8 +98,8 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
                     wp,
                     wl,
                     sp,
-                ),
-                "linear_model" => rm_uncertain_fit_linear_model(
+                )),
+                "linear_model" => c!(rm_uncertain_fit_linear_model(
                     nums(case, "design")?.as_ptr(),
                     p,
                     y.as_ptr(),
@@ -103,8 +111,8 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
                     wp,
                     wl,
                     sp,
-                ),
-                "gls" => rm_uncertain_fit_gls(
+                )),
+                "gls" => c!(rm_uncertain_fit_gls(
                     nums(case, "design")?.as_ptr(),
                     p,
                     y.as_ptr(),
@@ -116,7 +124,7 @@ fn replay_every_case_within_fixture_tolerance() -> Outcome<()> {
                     wp,
                     wl,
                     sp,
-                ),
+                )),
                 other => return Err(other.to_owned().into()),
             }
         };
@@ -145,8 +153,8 @@ fn invalid_input_gives_a_code_and_writes_nothing() {
         scale: -7.0,
     };
     // SAFETY: arrays have 3, 2, 4 entries and one stats record.
-    let code = unsafe {
-        rm_uncertain_fit_line_weighted(
+    let code = {
+        c!(rm_uncertain_fit_line_weighted(
             x.as_ptr(),
             y.as_ptr(),
             bad.as_ptr(),
@@ -155,13 +163,13 @@ fn invalid_input_gives_a_code_and_writes_nothing() {
             params.as_mut_ptr(),
             cov.as_mut_ptr(),
             &raw mut stats,
-        )
+        ))
     };
     assert_eq!(code, RM_UNCERTAIN_FIT_INVALID_UNCERTAINTY);
     assert_eq!((params, cov, stats.dof), ([-7.0; 2], [-7.0; 4], 99));
     // SAFETY: a null input is reported, not read.
-    let code = unsafe {
-        rm_uncertain_fit_line_weighted(
+    let code = {
+        c!(rm_uncertain_fit_line_weighted(
             core::ptr::null(),
             y.as_ptr(),
             y.as_ptr(),
@@ -170,12 +178,12 @@ fn invalid_input_gives_a_code_and_writes_nothing() {
             params.as_mut_ptr(),
             cov.as_mut_ptr(),
             &raw mut stats,
-        )
+        ))
     };
     assert_eq!(code, RM_UNCERTAIN_NULL_POINTER);
     // SAFETY: one point for a line is too few; the arrays are valid.
-    let code = unsafe {
-        rm_uncertain_fit_line_weighted(
+    let code = {
+        c!(rm_uncertain_fit_line_weighted(
             x.as_ptr(),
             y.as_ptr(),
             y.as_ptr(),
@@ -184,7 +192,7 @@ fn invalid_input_gives_a_code_and_writes_nothing() {
             params.as_mut_ptr(),
             cov.as_mut_ptr(),
             &raw mut stats,
-        )
+        ))
     };
     assert_eq!(code, RM_UNCERTAIN_FIT_TOO_FEW_POINTS);
 }
@@ -194,29 +202,38 @@ fn predict_and_parameters_work() {
     let (params, cov) = ([1.0, 2.0], [0.01, 0.0, 0.0, 0.04]);
     let (mut value, mut sd) = (0.0, 0.0);
     // SAFETY: arrays have 2 and 4 entries.
-    let code = unsafe {
-        rm_uncertain_line_predict(
+    let code = {
+        c!(rm_uncertain_line_predict(
             params.as_ptr(),
             cov.as_ptr(),
             3.0,
             &raw mut value,
             &raw mut sd,
-        )
+        ))
     };
     assert_eq!(code, RM_UNCERTAIN_OK);
     assert_eq!(value, 7.0);
     assert!((sd - (0.01_f64 + 9.0 * 0.04).sqrt()).abs() < 1e-15);
     let mut out = [core::ptr::null_mut(); 2];
     // SAFETY: arrays have 2, 4 and 2 entries.
-    let code =
-        unsafe { rm_uncertain_fit_parameters(params.as_ptr(), cov.as_ptr(), 2, out.as_mut_ptr()) };
+    let code = {
+        c!(rm_uncertain_fit_parameters(
+            params.as_ptr(),
+            cov.as_ptr(),
+            2,
+            out.as_mut_ptr()
+        ))
+    };
     assert_eq!(code, RM_UNCERTAIN_OK);
     let mut s = 0.0;
     // SAFETY: the handle is live; it is freed once.
-    unsafe {
-        assert_eq!(rm_uncertain_std_dev(out[1], &raw mut s), RM_UNCERTAIN_OK);
-        rm_uncertain_free(out[0]);
-        rm_uncertain_free(out[1]);
+    {
+        assert_eq!(
+            c!(rm_uncertain_std_dev(out[1], &raw mut s)),
+            RM_UNCERTAIN_OK
+        );
+        c!(rm_uncertain_free(out[0]));
+        c!(rm_uncertain_free(out[1]));
     }
     assert!((s - 0.2).abs() < 1e-15);
 }
