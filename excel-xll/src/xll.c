@@ -172,6 +172,10 @@ static int scalar_argument(XLOPER12 *source, double *out) {
     if (source == NULL) { return 0; }
     if (source->xltype == xltypeNum) { *out = source->val.num; return 1; }
     if (source->xltype == xltypeInt) { *out = (double)source->val.w; return 1; }
+    if (source->xltype == xltypeMulti && source->val.array.rows == 1 && source->val.array.columns == 1 &&
+        source->val.array.lparray != NULL && source->val.array.lparray[0].xltype == xltypeNum) {
+        *out = source->val.array.lparray[0].val.num; return 1;
+    }
     return 0;
 }
 static int32_t apply(const transform_op *op, const rm_uncertain *x, const rm_uncertain *z, double number, rm_uncertain **y) {
