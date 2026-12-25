@@ -12,6 +12,9 @@ use ricemath_uncertain::{
 use serde_json::Value;
 use std::process::Command;
 
+mod tool_present;
+use tool_present::tool_present;
+
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
 type R<T = ()> = Result<T, Box<dyn core::error::Error>>;
@@ -194,6 +197,10 @@ fn real_crates_share_one_core_type() -> R {
     }))?;
     let ([ds], [da]) = (*solved.parts(), *slip_alpha.parts());
     assert!(joint.std_dev() > 0.0 && ds > 0.0 && da < 0.0);
+    // The Rust checks above run first; the snapshot checker below needs python3.
+    if !tool_present("python3", "--version") {
+        return Ok(());
+    }
     for folder in ["num-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}")) {
         let mut check = Command::new("python3");
         check.args(["-I", "tools/check_core_snapshot.py", &folder]);
