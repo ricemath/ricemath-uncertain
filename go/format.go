@@ -622,7 +622,7 @@ scan:
 	return m, nil
 }
 
-func (p *textParser) expPart() (int64, bool, error) {
+func (p *textParser) expPart() (exp int64, own bool, err error) {
 	if c := p.peek(); c != 'e' && c != 'E' {
 		return 0, false, nil
 	}
@@ -729,7 +729,7 @@ func (p *textParser) finish() error {
 	return nil
 }
 
-func (p *textParser) grouped() (float64, float64, error) {
+func (p *textParser) grouped() (value, unc float64, err error) {
 	p.i++
 	p.ws()
 	vm, err := p.mantissa()
@@ -769,7 +769,7 @@ func (p *textParser) grouped() (float64, float64, error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (float64, float64, error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
+func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
