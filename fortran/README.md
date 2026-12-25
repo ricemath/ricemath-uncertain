@@ -155,12 +155,39 @@ Index:
 | [`rm_uncertain_covariance_matrix`](#rm_uncertain_covariance_matrix) |  |
 | [`rm_uncertain_correlated_values`](#rm_uncertain_correlated_values) | Writes the row-major n*n covariance matrix of n values to out. |
 | [`rm_uncertain_monte_carlo`](#rm_uncertain_monte_carlo) |  |
+| [`rm_uncertain_agrees_within`](#rm_uncertain_agrees_within) | Tests if two values agree within k sigma. |
+| [`rm_uncertain_combine_work_len`](#rm_uncertain_combine_work_len) | Work size of the correlated weighted mean. |
+| [`rm_uncertain_fit_gls`](#rm_uncertain_fit_gls) | Generalised least squares fit. |
+| [`rm_uncertain_fit_line_bayes`](#rm_uncertain_fit_line_bayes) | Bayesian line fit with upper limits. |
+| [`rm_uncertain_fit_line_bces`](#rm_uncertain_fit_line_bces) | BCES line fit. |
+| [`rm_uncertain_fit_line_scatter`](#rm_uncertain_fit_line_scatter) | Line fit with scatter, chi2 per dof 1. |
+| [`rm_uncertain_fit_line_scatter_ml`](#rm_uncertain_fit_line_scatter_ml) | Line fit with scatter by maximum likelihood. |
+| [`rm_uncertain_fit_line_weighted`](#rm_uncertain_fit_line_weighted) | Weighted line fit. |
+| [`rm_uncertain_fit_line_york`](#rm_uncertain_fit_line_york) | York line fit, errors in x and y. |
+| [`rm_uncertain_fit_linear_model`](#rm_uncertain_fit_linear_model) | Weighted linear model fit. |
+| [`rm_uncertain_fit_parameters`](#rm_uncertain_fit_parameters) | Correlated handles from fit parameters. |
+| [`rm_uncertain_fit_polynomial`](#rm_uncertain_fit_polynomial) | Weighted polynomial fit. |
+| [`rm_uncertain_fit_work_len_gls`](#rm_uncertain_fit_work_len_gls) | Work size of `rm_uncertain_fit_gls`. |
+| [`rm_uncertain_fit_work_len_normal`](#rm_uncertain_fit_work_len_normal) | Work size of the normal equations. |
+| [`rm_uncertain_format`](#rm_uncertain_format) | Text form of a value with uncertainty. |
+| [`rm_uncertain_format_f32`](#rm_uncertain_format_f32) | Text form of a single precision value. |
+| [`rm_uncertain_line_bayes_work_len`](#rm_uncertain_line_bayes_work_len) | Work size of `rm_uncertain_fit_line_bayes`. |
+| [`rm_uncertain_line_chi2`](#rm_uncertain_line_chi2) | Chi squared of a line. |
+| [`rm_uncertain_line_ln_likelihood`](#rm_uncertain_line_ln_likelihood) | Log likelihood of a line. |
+| [`rm_uncertain_line_predict`](#rm_uncertain_line_predict) | Value of a line at x, with deviation. |
+| [`rm_uncertain_line_scatter_at_chi2`](#rm_uncertain_line_scatter_at_chi2) | Scatter for a chi2 target. |
+| [`rm_uncertain_parse`](#rm_uncertain_parse) | Reads a value with uncertainty from text. |
+| [`rm_uncertain_weighted_mean`](#rm_uncertain_weighted_mean) | Weighted mean with checks. |
+| [`rm_uncertain_weighted_mean_correlated`](#rm_uncertain_weighted_mean_correlated) | Weighted mean with a covariance matrix. |
+| [`rm_uncertain_weighted_mean_of`](#rm_uncertain_weighted_mean_of) | Weighted mean of handles. |
+| [`rm_uncertain_weighted_mean_scaled`](#rm_uncertain_weighted_mean_scaled) | Weighted mean with error scaled up. |
+| [`rm_uncertain_weights_of_mean`](#rm_uncertain_weights_of_mean) | Weights of the weighted mean. |
 | [`rm_uncertain_status_name`](#rm_uncertain_status_name) | Status text, or "unknown". |
 | [`rm_uncertain_version`](#rm_uncertain_version) | Core version text. |
 
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
-Use a loop over the single-value calls. The fixed-size type `UncertainN` and single precision (`f32`) are not in this module.
+Use a loop over the single-value calls. The fixed-size type `UncertainN` is not in this module. Single precision has only the text function `rm_uncertain_format_f32`.
 
 ### `rm_uncertain_new`
 
@@ -1721,6 +1748,1038 @@ function rm_version() result(text)
 
 **Method:** It returns the version text of the Rust core.
 
+### `rm_uncertain_agrees_within`
+
+**In plain words:** Tells if two values agree within k standard deviations.
+
+**Call:**
+
+```fortran
+function rm_uncertain_agrees_within(a, u_a, b, u_b, correlation, k, agrees) &
+  bind(C, name="rm_uncertain_agrees_within")
+  import :: c_int32_t, c_double
+  integer(c_int32_t) :: rm_uncertain_agrees_within
+  real(c_double), value :: a, u_a, b, u_b, correlation, k
+  integer(c_int32_t), intent(out) :: agrees
+end function rm_uncertain_agrees_within
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `real(c_double), value` | - | first value | - |
+| `u_a` | `real(c_double), value` | - | error of the first value | 0 or more |
+| `b` | `real(c_double), value` | - | second value | - |
+| `u_b` | `real(c_double), value` | - | error of the second value | 0 or more |
+| `correlation` | `real(c_double), value` | - | correlation of the two values | -1 to 1 |
+| `k` | `real(c_double), value` | - | number of standard deviations | above 0 |
+| `agrees` | `integer(c_int32_t), intent(out)` | - | 1 when the values agree | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_agrees_within`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_combine_work_len`
+
+**In plain words:** Gives the size of the work memory of `rm_uncertain_weighted_mean_correlated`.
+
+**Call:**
+
+```fortran
+function rm_uncertain_combine_work_len(n, out) bind(C, name="rm_uncertain_combine_work_len")
+  import :: c_int32_t, c_size_t
+  integer(c_int32_t) :: rm_uncertain_combine_work_len
+  integer(c_size_t), value :: n
+  integer(c_size_t), intent(out) :: out
+end function rm_uncertain_combine_work_len
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `out` | `integer(c_size_t), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_combine_work_len`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_gls`
+
+**In plain words:** Fits a linear model when the errors of the y values are correlated.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_gls(design, p, y, cov_y, n, scale, params, cov, work, work_len, stats) &
+  bind(C, name="rm_uncertain_fit_gls")
+  import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+  integer(c_int32_t) :: rm_uncertain_fit_gls
+  real(c_double), intent(in) :: design(*), y(*), cov_y(*)
+  integer(c_size_t), value :: p, n
+  integer(c_int32_t), value :: scale
+  real(c_double), intent(out) :: params(*), cov(*)
+  real(c_double), intent(inout) :: work(*)
+  integer(c_size_t), value :: work_len
+  type(rm_fit_stats), intent(out) :: stats
+end function rm_uncertain_fit_gls
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `design` | `real(c_double), intent(in)` | - | design matrix, row-major, n by p | n*p numbers |
+| `p` | `integer(c_size_t), value` | - | number of parameters | at least 1 |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `cov_y` | `real(c_double), intent(in)` | - | covariance matrix of y, row-major n by n | symmetric |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `scale` | `integer(c_int32_t), value` | - | 1 scales the covariance by chi2 per dof, 0 does not | 0 or 1 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `work` | `real(c_double), intent(inout)` | - | work memory | `work_len` numbers or more |
+| `work_len` | `integer(c_size_t), value` | - | size of `work` | from the work-length function |
+| `stats` | `type(rm_fit_stats), intent(out)` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_gls`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_line_bayes`
+
+**In plain words:** Fits a line with a Gibbs sampler. It accepts upper limits and gives the chain.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_line_bayes(x, y, sx, sy, rho, upper_limit, n, options, work, work_len, &
+  chain, chain_len, params, cov, out) bind(C, name="rm_uncertain_fit_line_bayes")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_bayes_options, rm_line_bayes_fit
+  integer(c_int32_t) :: rm_uncertain_fit_line_bayes
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+  type(c_ptr), value :: rho, upper_limit
+  integer(c_size_t), value :: n
+  type(rm_line_bayes_options), intent(in) :: options
+  real(c_double), intent(inout) :: work(*)
+  integer(c_size_t), value :: work_len
+  type(c_ptr), value :: chain
+  integer(c_size_t), value :: chain_len
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_line_bayes_fit), intent(out) :: out
+end function rm_uncertain_fit_line_bayes
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `upper_limit` | `type(c_ptr), value` | - | 1 for an upper limit point, or `c_null_ptr` | n bytes |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `options` | `type(rm_line_bayes_options), intent(in)` | - | sampler options | a `rm_line_bayes_options` |
+| `work` | `real(c_double), intent(inout)` | - | work memory | `work_len` numbers or more |
+| `work_len` | `integer(c_size_t), value` | - | size of `work` | from the work-length function |
+| `chain` | `type(c_ptr), value` | - | storage for the chain, or `c_null_ptr` | `chain_len` numbers |
+| `chain_len` | `integer(c_size_t), value` | - | size of `chain` | 0 or more |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `out` | `type(rm_line_bayes_fit), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_line_bayes`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_line_bces`
+
+**In plain words:** Fits a line with the BCES method for errors in both coordinates.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_line_bces(x, y, sx, sy, rho, n, line, params, cov, stats) &
+  bind(C, name="rm_uncertain_fit_line_bces")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_bces_stats
+  integer(c_int32_t) :: rm_uncertain_fit_line_bces
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  integer(c_int32_t), value :: line
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_bces_stats), intent(out) :: stats
+end function rm_uncertain_fit_line_bces
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `line` | `integer(c_int32_t), value` | - | 0 Y on X, 1 X on Y, 2 bisector, 3 orthogonal | 0 to 3; else status 2 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `stats` | `type(rm_bces_stats), intent(out)` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_line_bces`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_line_scatter`
+
+**In plain words:** Fits a line and finds the extra scatter that makes chi squared per degree of freedom equal to 1.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_line_scatter(x, y, sx, sy, rho, n, params, cov, out) &
+  bind(C, name="rm_uncertain_fit_line_scatter")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_scatter_fit
+  integer(c_int32_t) :: rm_uncertain_fit_line_scatter
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_line_scatter_fit), intent(out) :: out
+end function rm_uncertain_fit_line_scatter
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `out` | `type(rm_line_scatter_fit), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_line_scatter`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_line_scatter_ml`
+
+**In plain words:** Fits a line and its extra scatter together by maximum likelihood.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_line_scatter_ml(x, y, sx, sy, rho, n, params, cov, out) &
+  bind(C, name="rm_uncertain_fit_line_scatter_ml")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_scatter_ml_fit
+  integer(c_int32_t) :: rm_uncertain_fit_line_scatter_ml
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_line_scatter_ml_fit), intent(out) :: out
+end function rm_uncertain_fit_line_scatter_ml
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `out` | `type(rm_line_scatter_ml_fit), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_line_scatter_ml`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_line_weighted`
+
+**In plain words:** Fits a straight line `y = a + b x` when only y has errors.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_line_weighted(x, y, sy, n, scale, params, cov, stats) &
+  bind(C, name="rm_uncertain_fit_line_weighted")
+  import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+  integer(c_int32_t) :: rm_uncertain_fit_line_weighted
+  real(c_double), intent(in) :: x(*), y(*), sy(*)
+  integer(c_size_t), value :: n
+  integer(c_int32_t), value :: scale
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_fit_stats), intent(out) :: stats
+end function rm_uncertain_fit_line_weighted
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `scale` | `integer(c_int32_t), value` | - | 1 scales the covariance by chi2 per dof, 0 does not | 0 or 1 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `stats` | `type(rm_fit_stats), intent(out)` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_line_weighted`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_line_york`
+
+**In plain words:** Fits a straight line when both x and y have errors.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_line_york(x, y, sx, sy, rho, n, scale, params, cov, stats) &
+  bind(C, name="rm_uncertain_fit_line_york")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_fit_stats
+  integer(c_int32_t) :: rm_uncertain_fit_line_york
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  integer(c_int32_t), value :: scale
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_fit_stats), intent(out) :: stats
+end function rm_uncertain_fit_line_york
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `scale` | `integer(c_int32_t), value` | - | 1 scales the covariance by chi2 per dof, 0 does not | 0 or 1 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `stats` | `type(rm_fit_stats), intent(out)` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_line_york`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_linear_model`
+
+**In plain words:** Fits any linear model with a design matrix and y errors.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_linear_model(design, p, y, sy, n, scale, params, cov, work, work_len, stats) &
+  bind(C, name="rm_uncertain_fit_linear_model")
+  import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+  integer(c_int32_t) :: rm_uncertain_fit_linear_model
+  real(c_double), intent(in) :: design(*), y(*), sy(*)
+  integer(c_size_t), value :: p, n
+  integer(c_int32_t), value :: scale
+  real(c_double), intent(out) :: params(*), cov(*)
+  real(c_double), intent(inout) :: work(*)
+  integer(c_size_t), value :: work_len
+  type(rm_fit_stats), intent(out) :: stats
+end function rm_uncertain_fit_linear_model
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `design` | `real(c_double), intent(in)` | - | design matrix, row-major, n by p | n*p numbers |
+| `p` | `integer(c_size_t), value` | - | number of parameters | at least 1 |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `scale` | `integer(c_int32_t), value` | - | 1 scales the covariance by chi2 per dof, 0 does not | 0 or 1 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `work` | `real(c_double), intent(inout)` | - | work memory | `work_len` numbers or more |
+| `work_len` | `integer(c_size_t), value` | - | size of `work` | from the work-length function |
+| `stats` | `type(rm_fit_stats), intent(out)` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_linear_model`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_parameters`
+
+**In plain words:** Makes correlated handles from fitted parameters and their covariance.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_parameters(params, cov, p, out) bind(C, name="rm_uncertain_fit_parameters")
+  import :: c_ptr, c_int32_t, c_size_t, c_double
+  integer(c_int32_t) :: rm_uncertain_fit_parameters
+  real(c_double), intent(in) :: params(*), cov(*)
+  integer(c_size_t), value :: p
+  type(c_ptr), intent(out) :: out(*)
+end function rm_uncertain_fit_parameters
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `params` | `real(c_double), intent(in)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(in)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `p` | `integer(c_size_t), value` | - | number of parameters | at least 1 |
+| `out` | `type(c_ptr), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_parameters`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_polynomial`
+
+**In plain words:** Fits a polynomial of a chosen degree to values with y errors.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_polynomial(x, y, sy, n, degree, scale, params, cov, work, work_len, stats) &
+  bind(C, name="rm_uncertain_fit_polynomial")
+  import :: c_int32_t, c_size_t, c_double, rm_fit_stats
+  integer(c_int32_t) :: rm_uncertain_fit_polynomial
+  real(c_double), intent(in) :: x(*), y(*), sy(*)
+  integer(c_size_t), value :: n, degree
+  integer(c_int32_t), value :: scale
+  real(c_double), intent(out) :: params(*), cov(*)
+  real(c_double), intent(inout) :: work(*)
+  integer(c_size_t), value :: work_len
+  type(rm_fit_stats), intent(out) :: stats
+end function rm_uncertain_fit_polynomial
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `degree` | `integer(c_size_t), value` | - | degree of the polynomial | below n |
+| `scale` | `integer(c_int32_t), value` | - | 1 scales the covariance by chi2 per dof, 0 does not | 0 or 1 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `work` | `real(c_double), intent(inout)` | - | work memory | `work_len` numbers or more |
+| `work_len` | `integer(c_size_t), value` | - | size of `work` | from the work-length function |
+| `stats` | `type(rm_fit_stats), intent(out)` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_polynomial`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_work_len_gls`
+
+**In plain words:** Gives the size of the work memory of `rm_uncertain_fit_gls`.
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_work_len_gls(n, p, out) bind(C, name="rm_uncertain_fit_work_len_gls")
+  import :: c_int32_t, c_size_t
+  integer(c_int32_t) :: rm_uncertain_fit_work_len_gls
+  integer(c_size_t), value :: n, p
+  integer(c_size_t), intent(out) :: out
+end function rm_uncertain_fit_work_len_gls
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `p` | `integer(c_size_t), value` | - | number of parameters | at least 1 |
+| `out` | `integer(c_size_t), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_work_len_gls`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_fit_work_len_normal`
+
+**In plain words:** Gives the size of the work memory of the normal equations (`rm_uncertain_fit_linear_model`, `rm_uncertain_fit_polynomial`).
+
+**Call:**
+
+```fortran
+function rm_uncertain_fit_work_len_normal(p, out) bind(C, name="rm_uncertain_fit_work_len_normal")
+  import :: c_int32_t, c_size_t
+  integer(c_int32_t) :: rm_uncertain_fit_work_len_normal
+  integer(c_size_t), value :: p
+  integer(c_size_t), intent(out) :: out
+end function rm_uncertain_fit_work_len_normal
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `p` | `integer(c_size_t), value` | - | number of parameters | at least 1 |
+| `out` | `integer(c_size_t), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_fit_work_len_normal`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_format`
+
+**In plain words:** Writes a value with its uncertainty as text.
+
+**Call:**
+
+```fortran
+function rm_uncertain_format(value, uncertainty, options, buf, cap, needed) &
+  bind(C, name="rm_uncertain_format")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_format_options
+  integer(c_int32_t) :: rm_uncertain_format
+  real(c_double), value :: value, uncertainty
+  type(rm_format_options), intent(in) :: options
+  type(c_ptr), value :: buf
+  integer(c_size_t), value :: cap
+  integer(c_size_t), intent(out) :: needed
+end function rm_uncertain_format
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `real(c_double), value` | - | see the C header | - |
+| `uncertainty` | `real(c_double), value` | - | see the C header | - |
+| `options` | `type(rm_format_options), intent(in)` | - | sampler options | a `rm_line_bayes_options` |
+| `buf` | `type(c_ptr), value` | - | see the C header | - |
+| `cap` | `integer(c_size_t), value` | - | see the C header | - |
+| `needed` | `integer(c_size_t), intent(out)` | - | see the C header | - |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_format`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_format_f32`
+
+**In plain words:** Writes a single precision value with its uncertainty as text.
+
+**Call:**
+
+```fortran
+function rm_uncertain_format_f32(value, uncertainty, options, buf, cap, needed) &
+  bind(C, name="rm_uncertain_format_f32")
+  import :: c_ptr, c_int32_t, c_size_t, c_float, rm_format_options
+  integer(c_int32_t) :: rm_uncertain_format_f32
+  real(c_float), value :: value, uncertainty
+  type(rm_format_options), intent(in) :: options
+  type(c_ptr), value :: buf
+  integer(c_size_t), value :: cap
+  integer(c_size_t), intent(out) :: needed
+end function rm_uncertain_format_f32
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `real(c_float), value` | - | see the C header | - |
+| `uncertainty` | `real(c_float), value` | - | see the C header | - |
+| `options` | `type(rm_format_options), intent(in)` | - | sampler options | a `rm_line_bayes_options` |
+| `buf` | `type(c_ptr), value` | - | see the C header | - |
+| `cap` | `integer(c_size_t), value` | - | see the C header | - |
+| `needed` | `integer(c_size_t), intent(out)` | - | see the C header | - |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_format_f32`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_line_bayes_work_len`
+
+**In plain words:** Gives the size of the work memory of `rm_uncertain_fit_line_bayes`.
+
+**Call:**
+
+```fortran
+function rm_uncertain_line_bayes_work_len(n, components, out) bind(C, name="rm_uncertain_line_bayes_work_len")
+  import :: c_int32_t, c_size_t
+  integer(c_int32_t) :: rm_uncertain_line_bayes_work_len
+  integer(c_size_t), value :: n, components
+  integer(c_size_t), intent(out) :: out
+end function rm_uncertain_line_bayes_work_len
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `components` | `integer(c_size_t), value` | - |  | - |
+| `out` | `integer(c_size_t), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_line_bayes_work_len`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_line_chi2`
+
+**In plain words:** Gives chi squared of a given line, with an extra scatter if you want one.
+
+**Call:**
+
+```fortran
+function rm_uncertain_line_chi2(x, y, sx, sy, rho, n, params, intrinsic_sd, out) &
+  bind(C, name="rm_uncertain_line_chi2")
+  import :: c_ptr, c_int32_t, c_size_t, c_double
+  integer(c_int32_t) :: rm_uncertain_line_chi2
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*), params(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  real(c_double), value :: intrinsic_sd
+  real(c_double), intent(out) :: out
+end function rm_uncertain_line_chi2
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `params` | `real(c_double), intent(in)` | - | the fitted parameters | array of the size given in the C header |
+| `intrinsic_sd` | `real(c_double), value` | - | extra scatter | 0 or more |
+| `out` | `real(c_double), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_line_chi2`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_line_ln_likelihood`
+
+**In plain words:** Gives the log likelihood of a given line, with an extra scatter if you want one.
+
+**Call:**
+
+```fortran
+function rm_uncertain_line_ln_likelihood(x, y, sx, sy, rho, n, params, intrinsic_sd, out) &
+  bind(C, name="rm_uncertain_line_ln_likelihood")
+  import :: c_ptr, c_int32_t, c_size_t, c_double
+  integer(c_int32_t) :: rm_uncertain_line_ln_likelihood
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*), params(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  real(c_double), value :: intrinsic_sd
+  real(c_double), intent(out) :: out
+end function rm_uncertain_line_ln_likelihood
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `params` | `real(c_double), intent(in)` | - | the fitted parameters | array of the size given in the C header |
+| `intrinsic_sd` | `real(c_double), value` | - | extra scatter | 0 or more |
+| `out` | `real(c_double), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_line_ln_likelihood`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_line_predict`
+
+**In plain words:** Gives the value of a fitted line at one x, with its uncertainty.
+
+**Call:**
+
+```fortran
+function rm_uncertain_line_predict(params, cov, x, value, std_dev) bind(C, name="rm_uncertain_line_predict")
+  import :: c_int32_t, c_double
+  integer(c_int32_t) :: rm_uncertain_line_predict
+  real(c_double), intent(in) :: params(*), cov(*)
+  real(c_double), value :: x
+  real(c_double), intent(out) :: value, std_dev
+end function rm_uncertain_line_predict
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `params` | `real(c_double), intent(in)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(in)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `x` | `real(c_double), value` | - | x values | length n |
+| `value` | `real(c_double), intent(out)` | - | see the C header | - |
+| `std_dev` | `real(c_double), intent(out)` | - | see the C header | - |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_line_predict`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_line_scatter_at_chi2`
+
+**In plain words:** Fits a line and finds the extra scatter that makes chi squared equal to a target.
+
+**Call:**
+
+```fortran
+function rm_uncertain_line_scatter_at_chi2(x, y, sx, sy, rho, n, target_chi2, params, cov, out) &
+  bind(C, name="rm_uncertain_line_scatter_at_chi2")
+  import :: c_ptr, c_int32_t, c_size_t, c_double, rm_line_scatter_fit
+  integer(c_int32_t) :: rm_uncertain_line_scatter_at_chi2
+  real(c_double), intent(in) :: x(*), y(*), sx(*), sy(*)
+  type(c_ptr), value :: rho
+  integer(c_size_t), value :: n
+  real(c_double), value :: target_chi2
+  real(c_double), intent(out) :: params(*), cov(*)
+  type(rm_line_scatter_fit), intent(out) :: out
+end function rm_uncertain_line_scatter_at_chi2
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `x` | `real(c_double), intent(in)` | - | x values | length n |
+| `y` | `real(c_double), intent(in)` | - | y values | length n |
+| `sx` | `real(c_double), intent(in)` | - | errors of x | length n, 0 or more |
+| `sy` | `real(c_double), intent(in)` | - | errors of y | length n, 0 or more |
+| `rho` | `type(c_ptr), value` | - | correlation of the x and y errors, or `c_null_ptr` for 0 | length n, each in (-1, 1) |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `target_chi2` | `real(c_double), value` | - | wanted chi squared | above 0 |
+| `params` | `real(c_double), intent(out)` | - | the fitted parameters | array of the size given in the C header |
+| `cov` | `real(c_double), intent(out)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `out` | `type(rm_line_scatter_fit), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_line_scatter_at_chi2`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_parse`
+
+**In plain words:** Reads a value with uncertainty from text.
+
+**Call:**
+
+```fortran
+function rm_uncertain_parse(text, len, implied_last_digit, value, uncertainty, err_kind, err_pos) &
+  bind(C, name="rm_uncertain_parse")
+  import :: c_ptr, c_int32_t, c_size_t, c_double
+  integer(c_int32_t) :: rm_uncertain_parse
+  type(c_ptr), value :: text
+  integer(c_size_t), value :: len
+  integer(c_int32_t), value :: implied_last_digit
+  real(c_double), intent(out) :: value, uncertainty
+  integer(c_int32_t), intent(out) :: err_kind
+  integer(c_size_t), intent(out) :: err_pos
+end function rm_uncertain_parse
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `text` | `type(c_ptr), value` | - | see the C header | - |
+| `len` | `integer(c_size_t), value` | - | see the C header | - |
+| `implied_last_digit` | `integer(c_int32_t), value` | - | see the C header | - |
+| `value` | `real(c_double), intent(out)` | - | see the C header | - |
+| `uncertainty` | `real(c_double), intent(out)` | - | see the C header | - |
+| `err_kind` | `integer(c_int32_t), intent(out)` | - | see the C header | - |
+| `err_pos` | `integer(c_size_t), intent(out)` | - | see the C header | - |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_parse`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_weighted_mean`
+
+**In plain words:** Combines values with weights 1/u^2 and checks that they agree. The quoted error is `u_internal * birge_ratio`.
+
+**Call:**
+
+```fortran
+function rm_uncertain_weighted_mean(values, u, n, out) bind(C, name="rm_uncertain_weighted_mean")
+  import :: c_int32_t, c_size_t, c_double, rm_combine_result
+  integer(c_int32_t) :: rm_uncertain_weighted_mean
+  real(c_double), intent(in) :: values(*), u(*)
+  integer(c_size_t), value :: n
+  type(rm_combine_result), intent(out) :: out
+end function rm_uncertain_weighted_mean
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `real(c_double), intent(in)` | - | the values | length n |
+| `u` | `real(c_double), intent(in)` | - | errors of the values | length n, above 0 |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `out` | `type(rm_combine_result), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_weighted_mean`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_weighted_mean_correlated`
+
+**In plain words:** Combines values whose errors are correlated, with a covariance matrix.
+
+**Call:**
+
+```fortran
+function rm_uncertain_weighted_mean_correlated(values, cov, n, work, work_len, out) &
+  bind(C, name="rm_uncertain_weighted_mean_correlated")
+  import :: c_int32_t, c_size_t, c_double, rm_combine_result
+  integer(c_int32_t) :: rm_uncertain_weighted_mean_correlated
+  real(c_double), intent(in) :: values(*), cov(*)
+  integer(c_size_t), value :: n
+  real(c_double), intent(inout) :: work(*)
+  integer(c_size_t), value :: work_len
+  type(rm_combine_result), intent(out) :: out
+end function rm_uncertain_weighted_mean_correlated
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `real(c_double), intent(in)` | - | the values | length n |
+| `cov` | `real(c_double), intent(in)` | - | the covariance matrix, row-major | array of the size given in the C header |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `work` | `real(c_double), intent(inout)` | - | work memory | `work_len` numbers or more |
+| `work_len` | `integer(c_size_t), value` | - | size of `work` | from the work-length function |
+| `out` | `type(rm_combine_result), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_weighted_mean_correlated`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_weighted_mean_of`
+
+**In plain words:** Combines uncertain handles. The result handle keeps the correlation to the inputs.
+
+**Call:**
+
+```fortran
+function rm_uncertain_weighted_mean_of(values, n, out, stats) bind(C, name="rm_uncertain_weighted_mean_of")
+  import :: c_ptr, c_int32_t, c_size_t, rm_combine_result
+  integer(c_int32_t) :: rm_uncertain_weighted_mean_of
+  type(c_ptr), intent(in) :: values(*)
+  integer(c_size_t), value :: n
+  type(c_ptr), intent(out) :: out
+  type(c_ptr), value :: stats   ! c_null_ptr or c_loc of a rm_combine_result
+end function rm_uncertain_weighted_mean_of
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `type(c_ptr), intent(in)` | - | the values | length n |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `out` | `type(c_ptr), intent(out)` | - | the result | a valid variable |
+| `stats` | `type(c_ptr), value` | - | fit statistics (`chi2`, `dof`, `scale`) | a variable of the type `rm_fit_stats` |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_weighted_mean_of`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_weighted_mean_scaled`
+
+**In plain words:** Combines values like `rm_uncertain_weighted_mean`. The quoted error is `u_internal * max(1, birge_ratio)`.
+
+**Call:**
+
+```fortran
+function rm_uncertain_weighted_mean_scaled(values, u, n, out) &
+  bind(C, name="rm_uncertain_weighted_mean_scaled")
+  import :: c_int32_t, c_size_t, c_double, rm_combine_result
+  integer(c_int32_t) :: rm_uncertain_weighted_mean_scaled
+  real(c_double), intent(in) :: values(*), u(*)
+  integer(c_size_t), value :: n
+  type(rm_combine_result), intent(out) :: out
+end function rm_uncertain_weighted_mean_scaled
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `values` | `real(c_double), intent(in)` | - | the values | length n |
+| `u` | `real(c_double), intent(in)` | - | errors of the values | length n, above 0 |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `out` | `type(rm_combine_result), intent(out)` | - | the result | a valid variable |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_weighted_mean_scaled`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
+### `rm_uncertain_weights_of_mean`
+
+**In plain words:** Gives the weight of each value in the weighted mean. The weights add up to 1.
+
+**Call:**
+
+```fortran
+function rm_uncertain_weights_of_mean(u, n, weights) bind(C, name="rm_uncertain_weights_of_mean")
+  import :: c_int32_t, c_size_t, c_double
+  integer(c_int32_t) :: rm_uncertain_weights_of_mean
+  real(c_double), intent(in) :: u(*)
+  integer(c_size_t), value :: n
+  real(c_double), intent(out) :: weights(*)
+end function rm_uncertain_weights_of_mean
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `u` | `real(c_double), intent(in)` | - | errors of the values | length n, above 0 |
+| `n` | `integer(c_size_t), value` | - | number of points | as the arrays |
+| `weights` | `real(c_double), intent(out)` | - | the weights | length n |
+
+**Result:** An `integer(c_int32_t)` status. 0 is `RM_OK`. The outputs are written only on success.
+
+**Errors:**
+
+- A null pointer gives status 5. The fit, text and weighted mean functions give the statuses 11 to 27 (`RM_FIT_*`, `RM_FORMAT_*`, `RM_PARSE_ERROR`, `RM_COMBINE_*`, `RM_INVALID_OPTION`). Read the name with `rm_uncertain_status_name`.
+
+**Method:** The binding calls the C function `rm_uncertain_weights_of_mean`; see `capi/include/ricemath_uncertain.h` and the page of the same function in `docs/pages/functions.md`.
+
 ## Prebuilt archives
 
 Prebuilt archives are on the release page: https://github.com/ricemath/ricemath-uncertain/releases
@@ -1743,9 +2802,9 @@ Download `SHA256SUMS.txt` from the same release. Then run this command in the do
 sha256sum -c SHA256SUMS.txt
 ```
 
-## Not offered yet: text forms and the weighted mean
+## What the module does not offer
 
-The Fortran module does not yet bind `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library. The binding needs `iso_c_binding` interfaces for a text buffer and a result type, and a run of the generator in `fortran/tools/`. A later task adds them.
+The module binds every function of the C header under its C name. A test (`fortran/test/check.f90`, `test_coverage`) reads the header and fails when a function is not bound. It has no exceptions. The batch functions and the fixed-size type are not in this module (see the list above). Use a loop over the single-value calls.
 
 ## Errors
 
