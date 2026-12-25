@@ -176,7 +176,8 @@ class Sampler:
             m = E * ((yv[i] + sh) * py + (self.alpha + self.beta * xi[i]) / self.s2)
             self.eta[i] = m + math.sqrt(E) * self.g.norm()
 
-    def step_labels(self):
+    def step_labels(self) -> None:
+        """Draw the component labels."""
         K, xi = self.K, self.xi
         for i in range(self.n):
             lw = [math.log(self.pi[k]) - 0.5 * math.log(self.tau2[k])
@@ -194,7 +195,8 @@ class Sampler:
                     break
             self.lab[i] = pick
 
-    def step_line(self):
+    def step_line(self) -> None:
+        """Draw slope, intercept and sigma squared."""
         n, xi, eta, g = self.n, self.xi, self.eta, self.g
         mxi = sum(xi) / n
         me = sum(eta) / n
@@ -205,7 +207,8 @@ class Sampler:
         r = sum((eta[i] - self.alpha - self.beta * xi[i]) ** 2 for i in range(n))
         self.s2 = r / g.chi2(n - 2)
 
-    def step_mixture(self):
+    def step_mixture(self) -> None:
+        """Draw the weights, means and variances of the components."""
         K, g, xi, lab = self.K, self.g, self.xi, self.lab
         nk = [0] * K
         sk = [0.0] * K
@@ -224,13 +227,15 @@ class Sampler:
         for k in range(K):
             self.tau2[k] = (self.w2 + ss[k]) / g.chi2(nk[k] + 1)
 
-    def step_hyper(self):
+    def step_hyper(self) -> None:
+        """Draw the hyper-parameters."""
         K, g = self.K, self.g
         self.mu0 = sum(self.mu) / K + math.sqrt(self.u2 / K) * g.norm()
         self.u2 = (self.w2 + sum((m - self.mu0) ** 2 for m in self.mu)) / g.chi2(K + 1)
         self.w2 = g.chi2(K + 3) / (1 / self.u2 + sum(1 / t for t in self.tau2))
 
-    def sweep(self):
+    def sweep(self) -> list[float]:
+        """Run one sweep and return [alpha, beta, s2]."""
         self.step_limits()
         self.step_xi()
         self.step_eta()
@@ -241,7 +246,11 @@ class Sampler:
         return [self.alpha, self.beta, self.s2]
 
 
-def sweeps(x, y, sx, sy, rho, ul, K, seed, nsweep):
+def sweeps(  # noqa: PLR0913, PLR0917 - the data, the mixture size, the seed and the length
+    x: list[float], y: list[float], sx: list[float], sy: list[float], rho: list[float],
+    ul: list[bool], K: int, seed: int, nsweep: int,
+) -> list[list[float]]:
+    """Return the first nsweep sweeps."""
     st = Sampler(x, y, sx, sy, rho, ul, K, seed)
     return [st.sweep() for _ in range(nsweep)]
 
