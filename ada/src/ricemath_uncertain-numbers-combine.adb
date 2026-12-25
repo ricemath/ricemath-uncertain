@@ -88,8 +88,7 @@ is
    function Weighted_Mean (Values, U : Real_Array) return Combine_Result
    is (Plain (Values, U, False));
 
-   function Weighted_Mean_Scaled
-     (Values, U : Real_Array) return Combine_Result
+   function Weighted_Mean_Scaled (Values, U : Real_Array) return Combine_Result
    is (Plain (Values, U, True));
 
    --  Cholesky factor in place (lower triangle of the flat n by n matrix).
@@ -317,15 +316,15 @@ is
                Sy := Sy + E;
             end loop;
             declare
-               Mean : Uncertain := Values (0) * (Y (0) / Sy);
+               --  The sum changes its input count, so it lives in a vector.
                Out_Vector : Value_Vectors.Vector;
             begin
+               Out_Vector.Append (Values (0) * (Y (0) / Sy));
                for I in 1 .. N - 1 loop
-                  Mean := Mean + Values (I) * (Y (I) / Sy);
+                  Out_Vector.Replace_Element
+                    (0, Out_Vector (0) + Values (I) * (Y (I) / Sy));
                end loop;
-               Out_Vector.Append (Mean);
-               return
-                 (Success => True, Mean => Out_Vector, Stats => R.Stats);
+               return (Success => True, Mean => Out_Vector, Stats => R.Stats);
             end;
          end;
       end;

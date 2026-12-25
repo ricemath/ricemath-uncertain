@@ -38,7 +38,10 @@ package Ricemath_Uncertain.Numbers.Combine with SPARK_Mode => Off is
    --  Errors as Weighted_Mean, and Not_Positive_Definite.
    function Weighted_Mean_Correlated
      (Values, Cov : Real_Array) return Combine_Result;
-   type Weights_Result (Success : Boolean; Count : Natural) is record
+   type Weights_Result
+     (Success : Boolean;
+      Count   : Natural)
+   is record
       case Success is
          when True =>
             Weights : Real_Array (1 .. Count);
