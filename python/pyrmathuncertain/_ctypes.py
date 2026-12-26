@@ -12,6 +12,7 @@ from ._errors import (
 )
 from ._mc import McResult, monte_carlo
 from ._native import lib
+from ._ratio import RatioInterval, ratio_interval, ratio_interval_of
 from ._value import (
     Uncertain,
     correlated_values,
@@ -31,6 +32,7 @@ __all__ = [
     "NotAnInputError",
     "NotPositiveSemidefiniteError",
     "NotSymmetricError",
+    "RatioInterval",
     "Uncertain",
     "UncertainError",
     "VarIdExhaustedError",
@@ -43,5 +45,7 @@ __all__ = [
     "erfc",
     "gamma",
     "monte_carlo",
+    "ratio_interval",
+    "ratio_interval_of",
 ]
 __version__: str = lib.rm_uncertain_version().decode("ascii")

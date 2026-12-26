@@ -42,6 +42,12 @@ class BcesStats(c.Structure):
     _fields_ = [("mean_x", c.c_double), ("mean_y", c.c_double), ("intrinsic_variance", c.c_double)]
 
 
+class RatioIntervalStruct(c.Structure):
+    """Ratio interval in header field order."""
+
+    _fields_ = [("kind", c.c_int32), ("low", c.c_double), ("high", c.c_double)]
+
+
 class LineScatterFit(c.Structure):
     """Scatter fit result in header field order."""
 
@@ -235,6 +241,8 @@ def load() -> c.CDLL:
             ],
         ),
         ("line_predict", [doubles, doubles, double, doubles, doubles]),
+        ("ratio_interval", [double] * 6 + [c.POINTER(RatioIntervalStruct)]),
+        ("ratio_interval_of", [handle, handle, double, c.POINTER(RatioIntervalStruct)]),
         ("fit_parameters", [doubles, doubles, size, handles]),
         *_text_groups(handle, double, size),
     ]

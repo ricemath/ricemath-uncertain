@@ -11,6 +11,7 @@ try:
         DimensionMismatchError,
         InvalidStdDevError,
         McResult,
+        RatioInterval,
         NonFiniteCovarianceError,
         NotAnInputError,
         NotPositiveSemidefiniteError,
@@ -27,6 +28,8 @@ try:
         erfc,
         gamma,
         monte_carlo,
+        ratio_interval,
+        ratio_interval_of,
     )
 except ModuleNotFoundError as error:
     if error.name != f"{__name__}._native_pyo3":
@@ -35,6 +38,7 @@ except ModuleNotFoundError as error:
         DimensionMismatchError,
         InvalidStdDevError,
         McResult,
+        RatioInterval,
         NonFiniteCovarianceError,
         NotAnInputError,
         NotPositiveSemidefiniteError,
@@ -51,6 +55,8 @@ except ModuleNotFoundError as error:
         erfc,
         gamma,
         monte_carlo,
+        ratio_interval,
+        ratio_interval_of,
     )
 
 __all__ = [
@@ -58,6 +64,7 @@ __all__ = [
     "InvalidStdDevError",
     "LibraryNotFoundError",
     "McResult",
+    "RatioInterval",
     "NonFiniteCovarianceError",
     "NotAnInputError",
     "NotPositiveSemidefiniteError",
@@ -74,4 +81,6 @@ __all__ = [
     "erfc",
     "gamma",
     "monte_carlo",
+    "ratio_interval",
+    "ratio_interval_of",
 ]
