@@ -286,6 +286,33 @@ static XLOPER12 *agree(XLOPER12 *a, XLOPER12 *b, agree_fn function) {
     else { result.xltype = xltypeNum; result.val.num = (double)flag; out = &result; }
     free(left); free(right); release(&first); release(&second); return out;
 }
+typedef int32_t (*ratio_fn)(double, double, double, double, double, double, rm_uncertain_ratio_result *);
+/* One row of three cells: the kind (0 Bounded, 1 Outside, 2 AtMost, 3 AtLeast, 4 Unlimited), then low and high.
+   A limit that does not exist is the error value #N/A, never a number. */
+static XLOPER12 *ratio(XLOPER12 *a, XLOPER12 *b, ratio_fn function) {
+    XLOPER12 first = {0}; XLOPER12 second = {0};
+    if (!coerce(a, &first)) { return error_result(xlerrValue); }
+    if (!coerce(b, &second)) { release(&first); return error_result(xlerrValue); }
+    size_t n = 0; size_t m = 0;
+    double *left = plain_numbers(&first, &n); double *right = plain_numbers(&second, &m);
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH; rm_uncertain_ratio_result interval = {0};
+    if (left != NULL && right != NULL && n == 4 && m == 2) { status = function(left[0], left[1], left[2], left[3], right[0], right[1], &interval); }
+    XLOPER12 *out = error_result(excel_error(status));
+    if (status == RM_UNCERTAIN_OK) {
+        free(cells); cells = calloc(4, sizeof(*cells));
+        if (cells != NULL) {
+            const double limits[2] = {interval.low, interval.high};
+            cells[0].xltype = xltypeNum; cells[0].val.num = (double)interval.kind;
+            for (size_t i = 0; i < 2; ++i) {
+                if (isnan(limits[i])) { cells[i + 1].xltype = xltypeErr; cells[i + 1].val.err = xlerrNA; }
+                else { cells[i + 1].xltype = xltypeNum; cells[i + 1].val.num = limits[i]; }
+            }
+            result.xltype = xltypeMulti; result.val.array.lparray = cells;
+            result.val.array.rows = 1; result.val.array.columns = 3; out = &result;
+        }
+    }
+    free(left); free(right); release(&first); release(&second); return out;
+}
 typedef int32_t (*matrix_fn)(rm_uncertain *const *, size_t, double *);
 static XLOPER12 *matrix(XLOPER12 *a, XLOPER12 *b, matrix_fn function) {
     (void)b; XLOPER12 range = {0};
