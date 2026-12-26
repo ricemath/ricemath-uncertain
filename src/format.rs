@@ -6,11 +6,6 @@
 //! digits of a float stay in a fixed array on the stack. The rules are in
 //! `docs/expansion/format-and-parse-rs.md`.
 
-#![expect(
-    clippy::indexing_slicing,
-    reason = "digit arrays have a fixed size and every index is bounded by `len`"
-)]
-
 #[cfg(feature = "alloc")]
 use alloc::string::String;
 use core::fmt::{self, Write};
@@ -210,12 +205,24 @@ impl Dec {
         }
     }
 
+    /// Digit `i` (0 when out of the array).
+    fn dg(&self, i: usize) -> u8 {
+        self.d.get(i).copied().unwrap_or(0)
+    }
+
+    /// Set digit `i` (nothing when out of the array).
+    fn set(&mut self, i: usize, v: u8) {
+        if let Some(c) = self.d.get_mut(i) {
+            *c = v;
+        }
+    }
+
     fn is_zero(&self) -> bool {
-        self.len == 1 && self.d[0] == 0
+        self.len == 1 && self.dg(0) == 0
     }
 
     fn trim(&mut self) {
-        while self.len > 1 && self.d[self.len - 1] == 0 {
+        while self.len > 1 && self.dg(self.len - 1) == 0 {
             self.len -= 1;
         }
     }
@@ -232,15 +239,15 @@ impl Dec {
     fn mul_small(&mut self, f: u64) -> Option<()> {
         let mut carry = 0_u64;
         for i in 0..self.len {
-            let t = u64::from(self.d[i]) * f + carry;
-            self.d[i] = u8::try_from(t % 10).unwrap_or(0);
+            let t = u64::from(self.dg(i)) * f + carry;
+            self.set(i, u8::try_from(t % 10).unwrap_or(0));
             carry = t / 10;
         }
         while carry > 0 {
             if self.len == CAP {
                 return None;
             }
-            self.d[self.len] = u8::try_from(carry % 10).unwrap_or(0);
+            self.set(self.len, u8::try_from(carry % 10).unwrap_or(0));
             self.len += 1;
             carry /= 10;
         }
@@ -266,7 +273,7 @@ impl Dec {
         }
         out.len = 0;
         while m > 0 {
-            out.d[out.len] = u8::try_from(m % 10).unwrap_or(0);
+            out.set(out.len, u8::try_from(m % 10).unwrap_or(0));
             out.len += 1;
             m /= 10;
         }
@@ -291,7 +298,7 @@ impl Dec {
     }
 
     fn get(&self, i: usize) -> u8 {
-        if i < self.len { self.d[i] } else { 0 }
+        if i < self.len { self.dg(i) } else { 0 }
     }
 
     fn increment(&mut self) -> Option<()> {
@@ -301,15 +308,16 @@ impl Dec {
                 if self.len == CAP {
                     return None;
                 }
-                self.d[self.len] = 1;
+                self.set(self.len, 1);
                 self.len += 1;
                 return Some(());
             }
-            if self.d[i] == 9 {
-                self.d[i] = 0;
+            let v = self.dg(i);
+            if v == 9 {
+                self.set(i, 0);
                 i += 1;
             } else {
-                self.d[i] += 1;
+                self.set(i, v + 1);
                 return Some(());
             }
         }
@@ -327,18 +335,21 @@ impl Dec {
             if shift + self.len > CAP {
                 return None;
             }
-            out.d[..shift].fill(0);
-            out.d[shift..shift + self.len].copy_from_slice(&self.d[..self.len]);
+            for i in 0..self.len {
+                out.set(shift + i, self.dg(i));
+            }
             out.len = shift + self.len;
             return Some(out);
         }
         let k = us(p - self.e);
         let first = self.get(k - 1);
-        let rest = (0..k - 1).take(self.len).any(|i| self.d[i] != 0);
+        let rest = (0..k - 1).take(self.len).any(|i| self.dg(i) != 0);
         let kept = self.get(k);
         if k < self.len {
             let n = self.len - k;
-            out.d[..n].copy_from_slice(&self.d[k..self.len]);
+            for i in 0..n {
+                out.set(i, self.dg(k + i));
+            }
             out.len = n;
         }
         if first > 5 || (first == 5 && (rest || kept % 2 == 1)) {
@@ -355,7 +366,7 @@ impl Dec {
         if r.len > n {
             r = Self::zero();
             r.len = n;
-            r.d[n - 1] = 1;
+            r.set(n - 1, 1);
             r.e = p + 1;
         }
         Some(r)
@@ -364,7 +375,7 @@ impl Dec {
 
 /// Write the digits of `r` (an integer at decimal place `place`) as a fixed-point number.
 fn write_fixed(w: &mut impl Write, r: &Dec, place: i32) -> fmt::Result {
-    let digit = |i: usize| char::from(b'0' + r.d[r.len - 1 - i]);
+    let digit = |i: usize| char::from(b'0' + r.dg(r.len - 1 - i));
     if place >= 0 {
         for i in 0..r.len {
             w.write_char(digit(i))?;
@@ -578,7 +589,7 @@ fn write_impl(
             w.write_char('(')?;
             if place < 0 && r.len <= us(-place) {
                 for i in (0..r.len).rev() {
-                    w.write_char(char::from(b'0' + r.d[i]))?;
+                    w.write_char(char::from(b'0' + r.dg(i)))?;
                 }
             } else {
                 write_fixed(w, &r, place)?;
@@ -797,7 +808,10 @@ impl Write for Buf {
         if end > BUF {
             return Err(fmt::Error);
         }
-        self.b[self.n..end].copy_from_slice(s.as_bytes());
+        self.b
+            .get_mut(self.n..end)
+            .ok_or(fmt::Error)?
+            .copy_from_slice(s.as_bytes());
         self.n = end;
         Ok(())
     }
@@ -838,7 +852,11 @@ impl Parser<'_> {
     }
 
     fn eat(&mut self, lit: &str) -> bool {
-        if self.b[self.i..].starts_with(lit.as_bytes()) {
+        if self
+            .b
+            .get(self.i..)
+            .is_some_and(|t| t.starts_with(lit.as_bytes()))
+        {
             self.i += lit.len();
             true
         } else {
@@ -848,8 +866,10 @@ impl Parser<'_> {
 
     fn eat_nocase(&mut self, lit: &str) -> bool {
         let n = lit.len();
-        if self.b.len() >= self.i + n
-            && self.b[self.i..self.i + n].eq_ignore_ascii_case(lit.as_bytes())
+        if self
+            .b
+            .get(self.i..self.i + n)
+            .is_some_and(|t| t.eq_ignore_ascii_case(lit.as_bytes()))
         {
             self.i += n;
             true
@@ -995,7 +1015,7 @@ impl Parser<'_> {
         if ok.is_err() {
             return err(ParseErrorKind::TooLong, pos);
         }
-        let text = core::str::from_utf8(&buf.b[..buf.n]).unwrap_or("0");
+        let text = core::str::from_utf8(buf.b.get(..buf.n).unwrap_or(&[])).unwrap_or("0");
         text.parse::<f64>()
             .or_else(|_| err(ParseErrorKind::UnexpectedChar, pos))
     }
@@ -1088,7 +1108,7 @@ impl Parser<'_> {
         let u = if o.implied_last_digit && vm.special.is_none() {
             let mut buf = Buf { b: [0; BUF], n: 0 };
             let _ = write!(buf, "1e{}", ve - vm.frac);
-            core::str::from_utf8(&buf.b[..buf.n])
+            core::str::from_utf8(buf.b.get(..buf.n).unwrap_or(&[]))
                 .unwrap_or("0")
                 .parse::<f64>()
                 .unwrap_or(0.0)
