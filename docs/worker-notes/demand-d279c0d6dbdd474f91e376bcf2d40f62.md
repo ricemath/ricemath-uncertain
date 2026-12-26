@@ -1,4 +1,0 @@
-- Plan: replace the 'on: [push, pull_request]' line in .github/workflows/ci.yml with the owner's text.
-- Then find tests/scripts that read the old line and update them; add one CHANGELOG line under Unreleased.
-- Run only the focused checks for the changed files (not the full gate).
-- Updated gate-prerequisites.mjs:226 to the new on: block; reran test.
