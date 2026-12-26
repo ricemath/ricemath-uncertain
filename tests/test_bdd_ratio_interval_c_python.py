@@ -2,6 +2,7 @@
 
 import os
 import subprocess
+import sys
 from importlib import import_module
 from pathlib import Path
 
@@ -50,10 +51,10 @@ def run_python() -> subprocess.CompletedProcess[str]:
     """Run the Python ratio interval tests against the built C library."""
     env = os.environ | {
         "PYTHONPATH": str(ROOT / "python"),
-        "RICEMATH_UNCERTAIN_LIB": str(ROOT / "target" / "release" / "libricemath_uncertain_capi.so"),
+        "RICEMATH_UNCERTAIN_LIB": str(ROOT / "target/release/libricemath_uncertain_capi.so"),
     }
     return subprocess.run(
-        ["python3", "-m", "pytest", "-q", "-p", "no:cacheprovider",
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
          "python/tests/test_ratio_interval.py"],
         cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=False,
     )
