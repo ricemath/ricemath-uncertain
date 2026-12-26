@@ -93,17 +93,30 @@ static int ratio_row_ok(const XLOPER12 *out, const double *row, double tol) {
     }
     return 1;
 }
+static int read_bits(FILE *file, double *out) {
+    char field[32]; char *end = NULL; uint64_t raw = 0;
+    if (fscanf(file, "%31s", field) != 1) { return 0; }
+    errno = 0; raw = strtoull(field, &end, 16);
+    if (errno != 0 || end == field || *end != '\0') { return 0; }
+    memcpy(out, &raw, sizeof(raw)); return 1;
+}
 int replay_ratio(HMODULE module, const char *path) {
     FILE *file = path == NULL ? NULL : fopen(path, "r");
     union { FARPROC raw; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } udf = {.raw = GetProcAddress(module, "xll_ratio_interval")};
     if (file == NULL || udf.raw == NULL) { puts("XLL ratio replay: missing file or export"); if (file != NULL) { (void)fclose(file); } return 1; }
     double tol = 0; unsigned rows = 0; unsigned differences = 0; double row[9];
-    if (fscanf(file, "%lf", &tol) != 1) { (void)fclose(file); return 1; }
-    while (fscanf(file, "%lf %lf %lf %lf %lf %lf %lf %lf %lf", &row[0], &row[1], &row[2], &row[3], &row[4], &row[5], &row[6], &row[7], &row[8]) == 9) {
-        XLOPER12 left[4] = {0}; XLOPER12 right[2] = {0};
+    if (!read_bits(file, &tol)) { (void)fclose(file); return 1; }
+    for (;;) {
+        char kind[16];
+        if (fscanf(file, "%15s", kind) != 1) { break; }
+        row[0] = (double)strtoul(kind, NULL, 10);
+        int complete = 1;
+        for (int i = 1; i < 9 && complete; ++i) { complete = read_bits(file, &row[i]); }
+        if (!complete) { ++differences; break; }
+        XLOPER12 left[4] = {{{0}, 0}}; XLOPER12 right[2] = {{{0}, 0}};
         for (int i = 0; i < 4; ++i) { left[i].xltype = xltypeNum; left[i].val.num = row[1 + i]; }
         for (int i = 0; i < 2; ++i) { right[i].xltype = xltypeNum; right[i].val.num = row[5 + i]; }
-        XLOPER12 first = {0}; XLOPER12 second = {0};
+        XLOPER12 first = {{0}, 0}; XLOPER12 second = {{0}, 0};
         first.xltype = xltypeMulti; first.val.array.lparray = left; first.val.array.rows = 1; first.val.array.columns = 4;
         second.xltype = xltypeMulti; second.val.array.lparray = right; second.val.array.rows = 1; second.val.array.columns = 2;
         const XLOPER12 *out = udf.call(&first, &second);

@@ -47,6 +47,7 @@ static int register_udf(const XLOPER12 *module, const char *symbol, const char *
 #define type_scalar "QQ$"
 #define type_combine "QQQ$"
 #define type_agree "QQQ$"
+#define type_ratio "QQQ$"
 XLL_EXPORT int WINAPI xlAutoOpen(void) {
     union { FARPROC raw; excel12_fn call; } callback = {.raw = GetProcAddress(GetModuleHandleW(NULL), "MdCallBack12")};
     excel = callback.call; if (excel == NULL) { return 0; }

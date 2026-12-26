@@ -3,11 +3,12 @@
 Usage: python3 -I excel-xll/tools/gen_ratio.py out.txt
 
 Input is tests/fixtures/ratio.json. The first line is the f64 tolerance. Each case is one line:
-kind a u_a b u_b correlation k low high, with C hexadecimal floats. A limit that does not exist is
-written nan.
+kind a u_a b u_b correlation k low high. Each double is its 16 hexadecimal digits of IEEE bits; a
+limit that does not exist is the bits of a NaN (7ff8000000000000).
 """
 
 import json
+import struct
 import sys
 from pathlib import Path
 
@@ -16,8 +17,9 @@ KINDS = {"Bounded": 0, "Outside": 1, "AtMost": 2, "AtLeast": 3, "Unlimited": 4}
 
 
 def hexed(text: str | None) -> str:
-    """Return a C hexadecimal float, or nan for a limit that does not exist."""
-    return "nan" if text is None else float(text).hex()
+    """Return the bits of a double as 16 hexadecimal digits; None is a NaN."""
+    value = float("nan") if text is None else float(text)
+    return f"{struct.unpack('>Q', struct.pack('>d', value))[0]:016x}"
 
 
 def main() -> None:

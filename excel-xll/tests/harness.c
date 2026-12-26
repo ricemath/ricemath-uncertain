@@ -35,6 +35,7 @@ static int reject_coercion;
 #define type_scalar "QQ$"
 #define type_combine "QQQ$"
 #define type_agree "QQQ$"
+#define type_ratio "QQQ$"
 static const char *const ids[] = {
 #define UDF(name, id, shape, help) "UNCERTAIN." #id,
 #include "udf_list.h"
