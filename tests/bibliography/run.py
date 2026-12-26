@@ -14,6 +14,8 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 _SPEC = importlib.util.spec_from_file_location("bibliography", ROOT / "tools" / "bibliography.py")
+if _SPEC is None or _SPEC.loader is None:
+    sys.exit("cannot load tools/bibliography.py")
 TOOL = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(TOOL)
 

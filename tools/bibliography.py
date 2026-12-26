@@ -202,8 +202,10 @@ def bib(works: dict) -> str:
     out = ["% Written by tools/bibliography.py --write. Do not edit by hand.\n"]
     for key in sorted(works):
         w = works[key]
-        out.append(f"@{kinds.get(w.get('kind'), 'misc')}{{{key},")
-        out.append(f"  author = {{{' and '.join(w.get('authors', []))}}},")
+        out.extend((
+            f"@{kinds.get(w.get('kind'), 'misc')}{{{key},",
+            f"  author = {{{' and '.join(w.get('authors', []))}}},",
+        ))
         out.append(f"  title = {{{w.get('title', '')}}},")
         out.append(f"  year = {{{w.get('year', '')}}},")
         out.extend(
@@ -304,7 +306,7 @@ def functions_page(text: str, works: dict, funcs: dict) -> str:
         m = re.match(r"### (\S+)$", sec[0])
         if m and m.group(1) in funcs:
             entry = funcs[m.group(1)]
-            body = list(sec)
+            body = sec.copy()
             while body and body[-1].strip() == "":
                 body.pop()
             text_line = "**Sources:** " + sources_text(works, entry)
