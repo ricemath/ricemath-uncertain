@@ -482,8 +482,8 @@ fn ratio_status(error: ricemath_uncertain::ratio::RatioError) -> i32 {
     }
 }
 
-/// Ratio interval of `a / b`. `out` holds 5 doubles: the kind (1 Bounded, 2 Outside, 3 AtMost,
-/// 4 AtLeast, 5 Unlimited), then lower, upper, at_most, at_least. A limit that does not exist
+/// Ratio interval of `a / b`. `out` holds 5 doubles: the kind (1 `Bounded`, 2 `Outside`, 3 `AtMost`,
+/// 4 `AtLeast`, 5 `Unlimited`), then `lower`, `upper`, `at_most`, `at_least`. A limit that does not exist
 /// for the kind is NaN.
 ///
 /// # Safety
