@@ -127,7 +127,7 @@ func lbValidate(d *LineBayesData, o *LineBayesOptions) error { //nolint:gocyclo 
 		}
 	}
 	for i := range n {
-		if limit(i) && (d.Sy[i] <= 0 || (d.Rho != nil && d.Rho[i] != 0)) {
+		if limit(i) && (d.Sy[i] <= 0 || (len(d.Rho) > 0 && d.Rho[i] != 0)) {
 			return ErrFitInvalidUncertainty
 		}
 	}
@@ -157,13 +157,13 @@ func lbRss(x, y []float64, alpha, beta float64) (sum float64) {
 // their covariance cov, the summary of sigma, and the chain (alpha, beta, sigma^2 per kept
 // sweep, 3 * Samples values). Rust: line_bayes::fit_line_bayes.
 func FitLineBayes(data *LineBayesData, opt LineBayesOptions) (params, cov, chain []float64, fit LineBayesFit, err error) { //nolint:funlen,gocyclo // The Gibbs sweep follows the Rust function branch for branch.
-	if err = lbValidate(data, &opt); err != nil {
+	if err := lbValidate(data, &opt); err != nil {
 		return nil, nil, nil, fit, err
 	}
 	n, kk := len(data.X), opt.Components
 	nf := float64(n)
 	x, sx, sy := data.X, data.Sx, data.Sy
-	limit := func(i int) bool { return data.UpperLimit != nil && data.UpperLimit[i] }
+	limit := func(i int) bool { return len(data.UpperLimit) > 0 && data.UpperLimit[i] }
 	rho := func(i int) float64 {
 		if data.Rho == nil {
 			return 0
