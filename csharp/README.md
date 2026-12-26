@@ -1323,6 +1323,35 @@ var (value, uncertainty) = Uncertain.Parse(s);
 
 **Errors:** `UncertainException` for an invalid input. See the list of kinds above. `DimensionMismatch` when the lengths differ.
 
+### `RatioInterval`
+
+**In plain words:** Gives the interval of a / b at the factor k, also when the denominator may be 0.
+
+**Call:** `static RatioResult RatioInterval(double a, double uA, double b, double uB, double correlation, double k)`
+
+**Result:** A `RatioResult` with `Kind` (`RatioKind.Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited`), `Low` and `High`. A limit that does not exist is `null`. For `Outside` the limits are not a range: every ratio at most `Low` or at least `High`. For an exact fraction, divide two exact numbers: C# has no fraction type here.
+
+**Errors:** `UncertainException` for an invalid input.
+
+```csharp
+RatioResult r = Uncertain.RatioInterval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96);
+Console.WriteLine(r.Kind);
+```
+
+```text
+Bounded
+```
+
+### `RatioIntervalOf`
+
+**In plain words:** The same call for two values of this assembly; their shared inputs set the correlation.
+
+**Call:** `static RatioResult RatioIntervalOf(Uncertain a, Uncertain b, double k)`
+
+**Result:** As `RatioInterval`.
+
+**Errors:** `UncertainException` for an invalid input.
+
 ### `WeightedMeanOf`
 
 **In plain words:** Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation.

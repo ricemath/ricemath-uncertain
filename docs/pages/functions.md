@@ -1895,12 +1895,20 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 | Ada | `Ratio_Interval_Call (A, U_A, B, U_B, Correlation, K)` in `Numbers.Ratio` | `Ratio_Interval_Of (A, B, K)` |
 | JavaScript | `api.ratioInterval(a, uA, b, uB, correlation, k)` | `api.ratioIntervalOf(x, y, k)` |
 | Excel | `=UNCERTAIN.RATIO_INTERVAL(a, uA, b, uB, correlation, k)` | `=UNCERTAIN.RATIO_INTERVAL_OF(a, b, k)` |
+| R | `ratio_interval(a, u_a, b, u_b, correlation, k)` | `ratio_interval_of(a, b, k)` |
+| Java | `Uncertain.ratioInterval(a, uA, b, uB, correlation, k)` | `Uncertain.ratioIntervalOf(a, b, k)` |
+| C# | `Uncertain.RatioInterval(a, uA, b, uB, correlation, k)` | `Uncertain.RatioIntervalOf(a, b, k)` |
+| Perl | `ratio_interval($a, $u_a, $b, $u_b, $correlation, $k)` | `ratio_interval_of($x, $y, $k)` |
 
 **Sources:** method in `docs/methods/ratio.md` (kind: definition); no outside source.
 
 ## Ratio interval in C and Python
 
 The C library has `rm_uncertain_ratio_interval` (plain numbers) and `rm_uncertain_ratio_interval_of` (two handles that share inputs). The result has a kind (`RM_UNCERTAIN_RATIO_BOUNDED`, `_OUTSIDE`, `_AT_MOST`, `_AT_LEAST`, `_UNLIMITED`) and two limits `low` and `high`; a limit that does not exist is NaN. Python (the compiled module and the ctypes layer) has `ratio_interval` and `ratio_interval_of` with the same names and results; the result is a `RatioInterval` with `kind`, `low` and `high`, and a limit that does not exist is `None`. Python accepts `fractions.Fraction` as an exact number with no uncertainty; C divides two exact numbers.
+
+## Ratio interval in R, Java, C# and Perl
+
+R, Java and C# call the C library (`rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`). Perl is pure Perl and follows the same steps as the Rust function; its oracle replay is the check. The kind is a name (`"Bounded"`, `"Outside"`, `"AtMost"`, `"AtLeast"`, `"Unlimited"`; an enum in Java and C#), and a limit that does not exist is `NA` in R, an empty `OptionalDouble` in Java, `null` in C# and `undef` in Perl. Other languages divide two exact numbers, as today; these four have no fraction type.
 
 ## Text forms and the weighted mean in other languages
 

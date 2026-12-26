@@ -278,6 +278,24 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **It fails when:** the input is too short, not finite, has a bad uncertainty, `line` is not 0 to 3, or the lengths differ (error class `uncertain_error`).
 
+### Ratio interval: ratio_interval, ratio_interval_of
+
+**In plain words:** Gives the interval of a / b at the factor k, also when the denominator may be 0.
+
+**Inputs:** `ratio_interval(a, u_a, b, u_b, correlation = 0, k = 1)` takes numbers. `ratio_interval_of(a, b, k = 1)` takes two uncertain numbers; their shared inputs set the correlation.
+
+**Result:** A list with `kind` (`"Bounded"`, `"Outside"`, `"AtMost"`, `"AtLeast"` or `"Unlimited"`), `low` and `high`. A limit that does not exist is `NA`. For `"Outside"` the limits are not a range: every ratio at most `low` or at least `high`. For an exact fraction, divide two exact numbers: R has no fraction type here.
+
+**Errors:** an invalid input stops with an `uncertain_error`.
+
+```r
+ratio_interval(10, 0.5, 4, 0.8, 0, 1.96)$kind
+```
+
+```text
+[1] "Bounded"
+```
+
 ### Weighted means: weighted_mean, weighted_mean_scaled, weighted_mean_correlated, weights_of_mean, agrees_within, weighted_mean_of
 
 **In plain words:** Combine measurements of one quantity, and test whether two values agree.
