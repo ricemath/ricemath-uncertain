@@ -1153,16 +1153,16 @@ This dist is pure Perl and does not call the C library. The functions `format_un
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Technical notes
 
 For maintainers. The dist is a pure-Perl port of the Rust crate. The tests use `Test2::V0` and replay the fixture rows of the Rust core.
 To build the dist: `perl Makefile.PL`, `make distcheck`, `make dist` in a copy of `perl/`.
 The gate (`tools/gate.sh`) runs `perl -c` and `podchecker`, `perlcritic` at severity 3 with `perl/.perlcriticrc`, `perltidy` with `perl/.perltidyrc` (no change allowed), and `prove -I perl/lib -r perl/t`.
 Write a lint exception only as `## no critic (Policy::Name) -- reason`.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

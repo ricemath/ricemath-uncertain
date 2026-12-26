@@ -227,27 +227,6 @@ The text functions `format_f32` and `parse` are not in this package: R has no fl
 
 **It fails when:** it does not fail.
 
-## Not offered yet: text forms and the weighted mean
-
-The R package does not yet call `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library (the planned R function `format` and the S4 method `format` of a value). The C code in `r/src/` has no wrapper for them, and the R tests have no replay of the reference files. They are not available yet.
-
-## Release notes
-
-This is the first release of the R package.
-It has the functions on this page.
-The status name `not an input` of the C library is written `not_an_input` in R.
-
-## More
-
-The same functions with more detail are in [the function list](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/functions.md).
-
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ### Fits: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls
 
 **In plain words:** Fit a line, a polynomial or a linear model through points that have uncertainties.
@@ -305,3 +284,24 @@ ratio_interval(10, 0.5, 4, 0.8, 0, 1.96)$kind
 **Result:** A list with `mean`, `u_internal`, `chi2`, `dof`, `birge_ratio` and `u_external` (`weighted_mean_of`: a list with `value`, an uncertain number, and `stats`).
 
 **It fails when:** there are no values, a value is not finite, an uncertainty is not above 0, or the matrix is not positive definite (error class `uncertain_error`).
+
+## Not offered yet: text forms and the weighted mean
+
+The R package does not yet call `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library (the planned R function `format` and the S4 method `format` of a value). The C code in `r/src/` has no wrapper for them, and the R tests have no replay of the reference files. They are not available yet.
+
+## Release notes
+
+This is the first release of the R package.
+It has the functions on this page.
+The status name `not an input` of the C library is written `not_an_input` in R.
+
+## More
+
+The same functions with more detail are in [the function list](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/functions.md).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->

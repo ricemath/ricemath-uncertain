@@ -2570,13 +2570,6 @@ Newest first. Only changes that you can see from MATLAB and Octave are listed. T
 
 Ask a question or report a fault on the [issues page](https://github.com/ricemath/ricemath-uncertain/issues).
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
-
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
-
-<!-- user-page -->
-
 ## Technical notes
 
 These notes are for maintainers.
@@ -2587,3 +2580,10 @@ These notes are for maintainers.
 - `matlab/tests/test_replay.m` replays every reference row of the Rust core through the gateway. `matlab/tests/test_docs.m` runs each example of this page and compares its output with the block that follows it.
 - Handle results have the broadcast argument shape. `clone` keeps input identities. `covariance_matrix(values)` takes a handle vector and gives a column, not a square matrix.
 - See [C API status codes](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md#status-codes) for every C error.
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
