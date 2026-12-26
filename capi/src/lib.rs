@@ -15,10 +15,10 @@ use ricemath_uncertain::format::{
     self, Digits, Exponent, FormatError, FormatOptions, ParseError, ParseErrorKind, ParseOptions,
     Style,
 };
+use ricemath_uncertain::ratio::{self, RatioError, RatioInterval};
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
-use ricemath_uncertain::ratio::{self, RatioError, RatioInterval};
 use ricemath_uncertain::{line_bayes, line_scatter};
 use std::panic::catch_unwind;
 
@@ -2546,7 +2546,11 @@ pub unsafe extern "C" fn rm_uncertain_ratio_interval(
         return RM_UNCERTAIN_NULL_POINTER;
     }
     // SAFETY: out is non-null and writable by the caller's contract.
-    unsafe { ratio_output(out, || ratio::ratio_interval(a, u_a, b, u_b, correlation, k)) }
+    unsafe {
+        ratio_output(out, || {
+            ratio::ratio_interval(a, u_a, b, u_b, correlation, k)
+        })
+    }
 }
 
 /// The same interval for two handles; the correlation comes from their shared inputs.
@@ -2565,9 +2569,5 @@ pub unsafe extern "C" fn rm_uncertain_ratio_interval_of(
         return RM_UNCERTAIN_NULL_POINTER;
     }
     // SAFETY: the handles are live; the output write happens after the borrows end.
-    unsafe {
-        ratio_output(out, || {
-            ratio::ratio_interval_of(&(*a).0, &(*b).0, k)
-        })
-    }
+    unsafe { ratio_output(out, || ratio::ratio_interval_of(&(*a).0, &(*b).0, k)) }
 }
