@@ -3,14 +3,27 @@
 Run: python3 -I tests/bibliography/run.py.
 """
 
+import contextlib
+import importlib.util
+import io
 import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-TOOL = ROOT / "tools" / "bibliography.py"
+_SPEC = importlib.util.spec_from_file_location("bibliography", ROOT / "tools" / "bibliography.py")
+TOOL = importlib.util.module_from_spec(_SPEC)
+_SPEC.loader.exec_module(TOOL)
+
+
+class Result(NamedTuple):
+    """Exit code and error text of one run."""
+
+    returncode: int
+    stderr: str
+
 
 SRC = "pub fn alpha() {}\npub fn beta() {}\n"
 WORKS = (
@@ -25,25 +38,18 @@ FUNCS = (
 METHODS = "# M\n\n## alpha\n\nx\n\n## beta\n\ny\n"
 
 
-def sample(  # noqa: PLR0913
-    tmp: Path,
-    *,
-    src: str = SRC,
-    works: str = WORKS,
-    funcs: str = FUNCS,
-    methods: str = METHODS,
-    gaps: str = "",
-    first: str = "",
-) -> None:
+def sample(tmp: Path, **kw: str) -> None:
     """Write a small sample tree and run --write on it."""
+    given = {"src": SRC, "works": WORKS, "funcs": FUNCS, "methods": METHODS, "gaps": "", "first": ""}
+    given.update(kw)
     (tmp / "src").mkdir()
-    (tmp / "src" / "m.rs").write_text(src)
+    (tmp / "src" / "m.rs").write_text(given["src"])
     for rel, text in {
-        "docs/bibliography/works.toml": works,
-        "docs/bibliography/functions.toml": funcs,
-        "docs/methods/m.md": methods,
-        "docs/missing-citations.txt": gaps,
-        "docs/bibliography/first-gaps.txt": first,
+        "docs/bibliography/works.toml": given["works"],
+        "docs/bibliography/functions.toml": given["funcs"],
+        "docs/methods/m.md": given["methods"],
+        "docs/missing-citations.txt": given["gaps"],
+        "docs/bibliography/first-gaps.txt": given["first"],
     }.items():
         path = tmp / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -51,17 +57,15 @@ def sample(  # noqa: PLR0913
     run(tmp, "--write")
 
 
-def run(tmp: Path, flag: str) -> subprocess.CompletedProcess[str]:
-    """Run the tool with one flag on a sample tree."""
-    return subprocess.run(  # noqa: S603
-        [sys.executable, "-I", str(TOOL), flag, f"--root={tmp}"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+def run(tmp: Path, flag: str) -> Result:
+    """Run the tool in this process with one flag on a sample tree."""
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+        code = TOOL.main(["bibliography.py", flag, f"--root={tmp}"])
+    return Result(code, err.getvalue())
 
 
-def case(name: str, *, expect_ok: bool, needle: str | None = None, **kw: str) -> bool:
+def case(name: str, needle: str | None, *, expect_ok: bool, **kw: str) -> bool:
     """Run one sample and print ok or FAIL."""
     tmp = Path(tempfile.mkdtemp())
     try:
@@ -78,26 +82,29 @@ def case(name: str, *, expect_ok: bool, needle: str | None = None, **kw: str) ->
 
 def main() -> int:
     """Run every case; give the exit code."""
+    bad_read = FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')
     results = [
-        case("good sample passes", expect_ok=True),
-        case("function with no entry fails and is named", expect_ok=False,
-             needle="gamma: no entry", src=SRC + "pub fn gamma() {}\n"),
-        case("complete function in gap list fails", expect_ok=False, "alpha: is complete", gaps="alpha\tr\n", first="alpha\n"),
-        case("gap name not in first-gaps fails", expect_ok=False, "not in docs/bibliography/first-gaps.txt",
-             funcs=FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"'),
-             gaps="beta\tnobody read it\n", first=""),
-        case("ref with read none must be a gap", expect_ok=False, "beta: is not complete",
-             funcs=FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"')),
-        case("ref with read none passes as a listed gap", expect_ok=True,
-             funcs=FUNCS.replace('read = "direct"', 'read = "none"').replace('"p. 1"', '"missing"'),
-             gaps="beta\tnobody read it\n", first="beta\n"),
-        case("name not in src fails", expect_ok=False, "delta: not a public function",
+        case("good sample passes", None, expect_ok=True),
+        case("function with no entry fails and is named", "gamma: no entry", expect_ok=False,
+             src=SRC + "pub fn gamma() {}\n"),
+        case("complete function in gap list fails", "alpha: is complete", expect_ok=False,
+             gaps="alpha\tr\n", first="alpha\n"),
+        case("gap name not in first-gaps fails", "not in docs/bibliography/first-gaps.txt",
+             expect_ok=False, funcs=bad_read, gaps="beta\tnobody read it\n", first=""),
+        case("ref with read none must be a gap", "beta: is not complete", expect_ok=False,
+             funcs=bad_read),
+        case("ref with read none passes as a listed gap", None, expect_ok=True,
+             funcs=bad_read, gaps="beta\tnobody read it\n", first="beta\n"),
+        case("name not in src fails", "delta: not a public function", expect_ok=False,
              funcs=FUNCS + '\n["delta"]\nkind = "same-as"\nof = "alpha"\n'),
-        case("ref names no work", expect_ok=False, "not in works.toml", funcs=FUNCS.replace("smith2000", "nobody1")),
-        case("via without work fails", expect_ok=False, "needs `via`",
+        case("ref names no work", "not in works.toml", expect_ok=False,
+             funcs=FUNCS.replace("smith2000", "nobody1")),
+        case("via without work fails", "needs `via`", expect_ok=False,
              funcs=FUNCS.replace('read = "direct"', 'read = "via"')),
-        case("heading missing fails", expect_ok=False, "heading missing", methods="# M\n\n## alpha\n\nx\n"),
-        case("direct ref without locator fails", expect_ok=False, "needs a locator", funcs=FUNCS.replace('"p. 1"', '"missing"')),
+        case("heading missing fails", "heading missing", expect_ok=False,
+             methods="# M\n\n## alpha\n\nx\n"),
+        case("direct ref without locator fails", "needs a locator", expect_ok=False,
+             funcs=FUNCS.replace('"p. 1"', '"missing"')),
     ]
     # a written file that differs: edit the bib after --write
     tmp = Path(tempfile.mkdtemp())

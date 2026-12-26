@@ -218,7 +218,7 @@ function withArrays(state, arrays, use, pointers = /** @type {number[]} */ ([]))
   });
 }
 /** Run an exported fit function and read its result: parameters, covariance rows, chi2, dof, scale.
- * @param {WasmState} state @param {string} name @param {(ArrayLike<number> | null)[]} arrays
+ * @param {WasmState} state @param {string} _name @param {(ArrayLike<number> | null)[]} arrays
  * @param {(pointers: number[], out: number) => number} run @param {number} p
  * @returns {import('./uncertain.d.ts').FitResult}
  */
@@ -440,6 +440,7 @@ export async function load(source) {
       });
     },
     /** Ratio interval of two values of the module; the shared inputs set the correlation.
+     * @this {UncertainModule}
      * @param {PublicUncertain} a @param {PublicUncertain} b @param {number} k
      * @returns {import('./uncertain.d.ts').RatioInterval} */
     ratioIntervalOf(a, b, k) {
@@ -622,6 +623,7 @@ export async function load(source) {
       }));
     },
     /** Fitted parameters and covariance rows as correlated uncertain values; free each one.
+     * @this {UncertainModule}
      * @param {number[]} params @param {number[][]} cov @returns {UncertainValue[]} */
     fitParameters(params, cov) { return this.correlatedValues(params, cov); },
     /** @param {number} status @returns {string} */
