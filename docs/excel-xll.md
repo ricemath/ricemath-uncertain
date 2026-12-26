@@ -91,6 +91,7 @@ Rust core, with transcendental math through `libm`.
 These functions of the C library are not in the XLL. Each has a reason.
 
 - The line and model fits (`fit_line_weighted`, `fit_line_york`, `fit_line_bces`, `fit_line_scatter`, `fit_line_scatter_ml`, `fit_line_bayes`, `fit_polynomial`, `fit_linear_model`, `fit_gls`, `line_scatter_at_chi2`) and the line tools (`line_chi2`, `line_ln_likelihood`, `line_predict`): each takes four to fourteen arguments (arrays, options and work memory). Every UDF of this add-in has two range arguments, and the cell layout for the fit results is not decided.
+- The ratio interval (`ratio_interval`, `ratio_interval_of`): it takes six arguments or two pointers and gives a result struct with a kind and two limits, and a UDF has two range arguments.
 - `weighted_mean_scaled`, `weighted_mean_correlated`, `weighted_mean_of` and `weights_of_mean`: they need a covariance matrix or a settings argument as a third argument. `WEIGHTED_MEAN` is offered.
 - `format`, `format_f32` and `parse`: they work with text in a caller buffer. Excel formats and reads numbers itself.
 - `new`, `exact`, `clone`, `free`, `nominal`, `variance`, `derivative`, `fit_parameters`: handles do not exist in a cell. An affine range holds the value.

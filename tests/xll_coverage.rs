@@ -4,6 +4,8 @@ use std::fs;
 
 /// Functions that the XLL cannot offer, each with its reason (the page `docs/excel-xll.md` repeats them).
 const EXCEPTIONS: &[(&str, &str)] = &[
+    ("ratio_interval", "six arguments and a result struct"),
+    ("ratio_interval_of", "pointer arguments and a result struct"),
     ("fit_gls", "more than two arguments; UDFs take two ranges"),
     ("fit_linear_model", "more than two arguments"),
     (
