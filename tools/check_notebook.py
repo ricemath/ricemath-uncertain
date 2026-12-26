@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Run notebooks/first_steps.ipynb in plain Python and compare each stored output.
 
 Numbers in the stored text must agree with the fresh run to a relative 1e-12.
@@ -11,9 +10,10 @@ import math
 import pathlib
 import re
 import sys
+from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import gen_notebook  # noqa: E402
+import gen_notebook
 
 NOTEBOOK = gen_notebook.TARGET
 REL_TOL = 1e-12
@@ -32,7 +32,7 @@ EXPECTED = [
 ]
 
 
-def stored_text(cell):
+def stored_text(cell: dict[str, Any]) -> str:
     """Return the text that the stored outputs show for one code cell."""
     parts = []
     for output in cell.get("outputs", []):
@@ -43,13 +43,14 @@ def stored_text(cell):
     return "".join(parts)
 
 
-def same_number(a, b):
+def same_number(a: float, b: float) -> bool:
+    """Return True when two numbers agree to REL_TOL relative (or are equal)."""
     if a == b:
         return True
     return abs(a - b) <= REL_TOL * max(abs(a), abs(b))
 
 
-def texts_agree(stored, fresh):
+def texts_agree(stored: str, fresh: str) -> str | None:
     """Return None when the texts agree, else a short reason."""
     if stored == fresh:
         return None
@@ -59,13 +60,23 @@ def texts_agree(stored, fresh):
     f_nums = NUMBER.findall(fresh)
     if s_parts != f_parts or len(s_nums) != len(f_nums):
         return f"text differs: stored {stored!r}, fresh {fresh!r}"
-    for s_num, f_num in zip(s_nums, f_nums):
+    for s_num, f_num in zip(s_nums, f_nums, strict=True):
         if not same_number(float(s_num), float(f_num)):
             return f"number differs: stored {s_num}, fresh {f_num}"
     return None
 
 
-def main():
+def lookup(namespace: dict[str, Any], dotted: str) -> object:
+    """Return the value of a dotted name such as 'r.samples' in the notebook namespace."""
+    head, *rest = dotted.split(".")
+    value = namespace[head]
+    for part in rest:
+        value = value[part] if isinstance(value, dict) else getattr(value, part)
+    return value
+
+
+def main() -> int:
+    """Run the notebook and compare its stored outputs and the checked values."""
     gen_notebook.prepare_package()
     notebook = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
     namespace = {"__name__": "__main__"}
@@ -80,7 +91,7 @@ def main():
         if reason is not None:
             failures.append(f"cell {number} ({cell['id']}): {reason}")
     for name, expected, origin in EXPECTED:
-        value = eval(name, {}, namespace)
+        value = lookup(namespace, name)
         ok = value == expected if isinstance(expected, int) else (
             same_number(float(value), expected) or (expected == 0.0 and value == 0.0))
         if not ok:
