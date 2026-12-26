@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Make notebooks/first_steps.ipynb from notebooks/first_steps.md (standard library only).
 
 The .md file has ordinary paragraphs (markdown cells) and ```python blocks (code cells).
@@ -18,15 +17,20 @@ import json
 import os
 import pathlib
 import sys
+from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "notebooks" / "first_steps.md"
 TARGET = ROOT / "notebooks" / "first_steps.ipynb"
 
 
-def parse_cells(text):
+class NotebookSourceError(ValueError):
+    """The .md file uses syntax that the generator does not accept."""
+
+
+def parse_cells(text: str) -> list[tuple[str, str]]:
     """Return a list of (kind, source) pairs. kind is 'markdown' or 'code'."""
-    cells = []
+    cells: list[tuple[str, str]] = []
     lines = text.split("\n")
     i = 0
     while i < len(lines):
@@ -36,14 +40,16 @@ def parse_cells(text):
         if lines[i].startswith("```"):
             lang = lines[i][3:].strip()
             if lang != "python":
-                raise ValueError(f"line {i + 1}: only ```python blocks are allowed")
+                msg = f"line {i + 1}: only ```python blocks are allowed"
+                raise NotebookSourceError(msg)
             j = i + 1
             body = []
             while j < len(lines) and lines[j] != "```":
                 body.append(lines[j])
                 j += 1
             if j >= len(lines):
-                raise ValueError(f"line {i + 1}: code block is not closed")
+                msg = f"line {i + 1}: code block is not closed"
+                raise NotebookSourceError(msg)
             cells.append(("code", "\n".join(body) + "\n"))
             i = j + 1
             continue
@@ -57,7 +63,7 @@ def parse_cells(text):
     return cells
 
 
-def run_code(source, namespace):
+def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
     """Run one code cell. Return (printed text, repr of final expression or None)."""
     kept = "\n".join(line for line in source.split("\n") if not line.startswith("%"))
     tree = ast.parse(kept)
@@ -66,23 +72,25 @@ def run_code(source, namespace):
         last = tree.body.pop()
         final = ast.Expression(body=last.value)
     out = io.StringIO()
+    # The notebook source is this repository's own trusted text, run on purpose.
     with contextlib.redirect_stdout(out):
-        exec(compile(tree, "<cell>", "exec"), namespace)
+        exec(compile(tree, "<cell>", "exec"), namespace)  # noqa: S102
         value = None
         if final is not None:
-            value = eval(compile(final, "<cell>", "eval"), namespace)
+            value = eval(compile(final, "<cell>", "eval"), namespace)  # noqa: S307
     return out.getvalue(), (None if value is None else repr(value))
 
 
-def cell_id(index, kind, source):
-    digest = hashlib.sha256(f"{index}:{kind}:{source}".encode("utf-8")).hexdigest()
+def cell_id(index: int, kind: str, source: str) -> str:
+    """Return a stable 12-digit id for a cell."""
+    digest = hashlib.sha256(f"{index}:{kind}:{source}".encode()).hexdigest()
     return digest[:12]
 
 
-def build_notebook(text):
+def build_notebook(text: str) -> dict[str, Any]:
     """Return the notebook as a dict, with outputs from running every code cell."""
-    namespace = {"__name__": "__main__"}
-    cells = []
+    namespace: dict[str, Any] = {"__name__": "__main__"}
+    cells: list[dict[str, Any]] = []
     count = 0
     for index, (kind, source) in enumerate(parse_cells(text)):
         base = {
@@ -115,19 +123,21 @@ def build_notebook(text):
     }
 
 
-def render(text):
+def render(text: str) -> str:
+    """Return the notebook file text for the given source text."""
     notebook = build_notebook(text)
     return json.dumps(notebook, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
 
 
-def prepare_package():
+def prepare_package() -> None:
     """Use the package of the gate: python/ on the path and the C library of target/release."""
     sys.path.insert(0, str(ROOT / "python"))
     os.environ.setdefault("RICEMATH_UNCERTAIN_LIB",
                           str(ROOT / "target" / "release" / "libricemath_uncertain_capi.so"))
 
 
-def main(argv):
+def main(argv: list[str]) -> int:
+    """Write the notebook, or with --check compare it with the committed file."""
     if argv not in ([], ["--check"]):
         print("usage: gen_notebook.py [--check]", file=sys.stderr)
         return 2
