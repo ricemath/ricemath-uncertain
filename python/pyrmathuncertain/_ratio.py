@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import ctypes as c
-import inspect
 import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -14,7 +13,6 @@ from ._native import RatioIntervalStruct, lib
 if TYPE_CHECKING:
     from ._value import Uncertain
 
-_INPUTS = 6
 _KINDS = ("Bounded", "Outside", "AtMost", "AtLeast", "Unlimited")
 
 
@@ -38,24 +36,13 @@ def _view(out: RatioIntervalStruct) -> RatioInterval:
     return RatioInterval(_KINDS[out.kind], limit(out.low), limit(out.high))
 
 
-def ratio_interval(*inputs: float) -> RatioInterval:
-    """Interval of a / b: call with a, u_a, b, u_b, correlation, k; raises UncertainError."""
-    if len(inputs) != _INPUTS:
-        msg = f"ratio_interval takes a, u_a, b, u_b, correlation, k ({_INPUTS} numbers)"
-        raise TypeError(msg)
+def ratio_interval(
+    a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
+) -> RatioInterval:
+    """Interval of a / b; raises UncertainError."""
     out = RatioIntervalStruct()
-    check(lib.rm_uncertain_ratio_interval(*inputs, c.byref(out)))
+    check(lib.rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, c.byref(out)))
     return _view(out)
-
-
-# The function takes six numbers; its def has a star parameter, so the names are set here.
-ratio_interval.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
-    [
-        inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float)
-        for name in ("a", "u_a", "b", "u_b", "correlation", "k")
-    ],
-    return_annotation=RatioInterval,
-)
 
 
 def ratio_interval_of(a: Uncertain, b: Uncertain, k: float) -> RatioInterval:
