@@ -66,7 +66,7 @@ def texts_agree(stored: str, fresh: str) -> str | None:
     return None
 
 
-def lookup(namespace: dict[str, Any], dotted: str) -> Any:  # noqa: ANN401 - values of any type
+def lookup(namespace: dict[str, Any], dotted: str) -> Any:
     """Return the value of a dotted name such as 'r.samples' in the notebook namespace."""
     head, *rest = dotted.split(".")
     value = namespace[head]
@@ -95,7 +95,7 @@ def main() -> int:
         ok = (
             value == expected
             if isinstance(expected, int)
-            else (same_number(float(value), expected) or (expected == 0.0 and value == 0.0))
+            else (same_number(float(value), expected) or value == expected == 0.0)
         )
         if not ok:
             failures.append(f"{name} = {value!r}, expected {expected!r} ({origin})")

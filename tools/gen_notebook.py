@@ -71,9 +71,10 @@ def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
     """
     kept = "\n".join(line for line in source.split("\n") if not line.startswith("%"))
     tree = ast.parse(kept)
-    last = None
+    last: ast.Expr | None = None
     if tree.body and isinstance(tree.body[-1], ast.Expr):
-        last = tree.body.pop()
+        last = tree.body[-1]
+        tree.body.pop()
     shown: list[str] = []
 
     def show(value: object) -> None:
@@ -85,9 +86,9 @@ def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
     sys.displayhook = show
     try:
         with contextlib.redirect_stdout(out):
-            exec(compile(ast.Module(body=tree.body, type_ignores=[]), "<cell>", "exec"), namespace)  # noqa: S102
+            exec(compile(ast.Module(body=tree.body, type_ignores=[]), "<cell>", "exec"), namespace)  # noqa: S102 - cells run like a kernel
             if last is not None:
-                value = eval(compile(ast.Expression(body=last.value), "<cell>", "eval"), namespace)  # noqa: S307
+                value = eval(compile(ast.Expression(body=last.value), "<cell>", "eval"), namespace)
                 show(value)
     finally:
         sys.displayhook = previous
