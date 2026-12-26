@@ -13,12 +13,14 @@ use Math::RiceMath::Uncertain::Line
     qw(fit_line_bces line_chi2 line_ln_likelihood fit_line_scatter line_scatter_at_chi2 fit_line_scatter_ml fit_line_bayes);
 use Math::RiceMath::Uncertain::Combine
     qw(weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
+use Math::RiceMath::Uncertain::Ratio qw(ratio_interval ratio_interval_of);
 use Math::RiceMath::Uncertain::Fixed ();
 our @EXPORT_OK
     = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma
     fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters
     fit_line_bces line_chi2 line_ln_likelihood fit_line_scatter line_scatter_at_chi2 fit_line_scatter_ml fit_line_bayes
-    weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
+    weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of
+    ratio_interval ratio_interval_of);
 sub UncertainN     { return 'Math::RiceMath::Uncertain::UncertainN' }
 sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
@@ -434,6 +436,24 @@ Result: 1 when the values agree, else 0.
 Errors: CombineNonFinite, CombineInvalidUncertainty.
 
     print agrees_within( 10, 1, 12, 2, 0, 1 ), "\n";
+
+=head2 ratio_interval
+
+C<ratio_interval($a, $u_a, $b, $u_b, $correlation, $k)> gives the interval of a / b at the factor k. This pure Perl dist does not call the C library; it follows the same steps as the Rust function, and the oracle rows of the repository are replayed against it.
+Inputs: a, b: numbers; u_a, u_b: uncertainties, zero or more; correlation: from -1 to 1 (default 0); k: above 0 (default 1).
+Result: a hash reference with C<kind> (C<Bounded>, C<Outside>, C<AtMost>, C<AtLeast> or C<Unlimited>), C<low> and C<high>. A limit that does not exist is C<undef>. C<Outside> means every ratio at most low or at least high; it is not a range.
+Errors: RatioNonFinite, RatioNegativeStdDev, RatioInvalidCorrelation, RatioInvalidFactor, RatioZeroDenominator.
+For an exact fraction, divide two exact numbers: Perl has no fraction type here.
+
+    my $i = ratio_interval( 10, 0.5, 4, 0.8, 0, 1.96 );
+    print "$i->{kind}\n";
+
+=head2 ratio_interval_of
+
+C<ratio_interval_of($x, $y, $k)> is the same call for two Uncertain objects; their shared inputs set the correlation.
+
+    my $x = Uncertain()->new( 10, 0.5 );
+    my $r = ratio_interval_of( $x, $x, 1.96 );
 
 =head2 weighted_mean_of
 

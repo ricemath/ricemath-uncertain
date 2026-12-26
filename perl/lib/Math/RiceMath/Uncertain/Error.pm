@@ -21,6 +21,11 @@ my %messages = (
     CombineNonFinite           => 'a value is not finite',
     CombineInvalidUncertainty  => 'invalid uncertainty, correlation or limit',
     CombineNotPositiveDefinite => 'the covariance matrix is not positive definite',
+    RatioNonFinite             => 'a value of the ratio interval is not finite',
+    RatioNegativeStdDev        => 'a standard deviation of the ratio interval is negative',
+    RatioInvalidCorrelation    => 'the correlation must be from -1 to 1',
+    RatioInvalidFactor         => 'the factor k must be above 0',
+    RatioZeroDenominator       => 'the denominator and its standard deviation are both 0',
 );
 
 sub new {
