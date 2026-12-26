@@ -191,6 +191,8 @@ if out.returncode != 0:
 crates = sorted(glob.glob(os.path.join(root, "target", "package", "ricemath-uncertain-*.crate")))
 if len(crates) != 1:
     raise SystemExit(f"expected exactly one .crate file, found {len(crates)}")
+# A fresh target folder: a test binary built for another unpack path would keep its old paths.
+shutil.rmtree(os.path.join(root, "target", "package-test"), ignore_errors=True)
 tmp = tempfile.mkdtemp(prefix="pkgtest-")
 try:
     with tarfile.open(crates[0], "r:gz") as tar:
