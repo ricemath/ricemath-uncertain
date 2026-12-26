@@ -10,6 +10,7 @@ Usage:
 """
 
 import ast
+import code
 import contextlib
 import hashlib
 import io
@@ -81,8 +82,13 @@ def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
     ast.fix_missing_locations(tree)
     module = compile(tree, "<cell>", "exec")
     out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        exec(module, namespace)  # a failing cell raises here and stops the run
+    err = io.StringIO()
+    interpreter = code.InteractiveInterpreter(locals=namespace)
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        interpreter.runcode(module)
+    if err.getvalue():  # the interpreter writes a traceback here when a cell fails
+        msg = f"code cell failed:\n{err.getvalue()}"
+        raise RuntimeError(msg)
     value = namespace.pop(_VALUE_NAME, None)
     return out.getvalue(), (None if value is None else repr(value))
 
