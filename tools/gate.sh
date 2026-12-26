@@ -338,7 +338,7 @@ step "npm page: first example of wasm/js/README.md runs on the packed package, s
 node --test wasm/tests/readme.mjs
 
 step "wasm line fits with scatter, weighted mean, header coverage: reference files and invalid input (Node)"
-node --test wasm/tests/fit.mjs wasm/tests/line_scatter.mjs wasm/tests/combine.mjs wasm/tests/coverage.mjs
+node --test wasm/tests/fit.mjs wasm/tests/line_scatter.mjs wasm/tests/combine.mjs wasm/tests/coverage.mjs wasm/tests/ratio.mjs
 
 step "wasm replay: every case of tools/oracle/cases_arith.json and cases_math.json, bits equal to the Rust core (Node)"
 cargo run --offline $J --quiet -p ricemath-uncertain-wasm --example core_results |

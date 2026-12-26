@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- JavaScript (wasm) and Excel: the ratio interval (`ratioInterval`, `ratioIntervalOf`, `RatioError`, `RATIO_KIND` in `wasm/js/uncertain.js`; Office.js functions `RATIO_INTERVAL` and `RATIO_INTERVAL_OF`), with the export `rm_wasm_ratio_interval`; a limit that does not exist is `null` in JavaScript and empty text in Excel; replayed against `tests/fixtures/ratio.json`; the user pages, `docs/pages/functions.md` and the guide show the calls for Go, Ada, JavaScript and Excel;
 - Ada: generic child package `Numbers.Ratio` with `Ratio_Interval_Call` and `Ratio_Interval_Of` (the interval of Fieller; the kind is a discriminant and a limit that does not exist has no component), replayed against `tests/fixtures/ratio.json`; fractions are two exact numbers divided.
 - Rust: `Uncertain::from_fraction` and `UncertainN::from_fraction` make a value with no uncertain input from an exact `Fraction` (rounded one time; `None` when `Fraction::to_float` gives `None`), and the crate exports `Fraction`. Example: a measured length times 1/3. Dependency: `ricemath-core` is now 0.1.3 (the checked copy is `vendor/generated/ricemath-core`; the old copy folder is deleted).
 - CI: the `gate` workflow runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests, not on every task branch push; a newer push cancels the older run of the same ref, except for tags and release branches.

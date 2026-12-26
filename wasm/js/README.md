@@ -138,6 +138,8 @@ The table is the index. Each name links to its section. Words to know: a value i
 | [`weightedMeanCorrelated`](#weightedmeancorrelated) | Weighted mean when the inputs have a covariance matrix (generalised least squares for a constant). |
 | [`weightsOfMean`](#weightsofmean) | Shows which input dominates: the weights w_i / sum w. |
 | [`agreesWithin`](#agreeswithin) | Tells whether two measurements agree within k standard deviations of their difference. |
+| [`ratioInterval`](#ratiointerval) | Every ratio a / b that agrees with the data, also when b may be near 0; a limit that does not exist is `null`. |
+| [`ratioIntervalOf`](#ratiointervalof) | The same for two values of the crate; the shared inputs set the correlation. |
 | [`weightedMeanOf`](#weightedmeanof) | Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation. |
 | [`monteCarlo`](#montecarlo) | Tries many random inputs through your formula. |
 | [`libm`](#libm) | Gives `exp`, `ln`, `sin` and `cos` from the module. |
@@ -1705,6 +1707,64 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
   ```
 
 - **Method:** It compares the difference with k times the standard deviation of the difference.
+
+### `ratioInterval`
+
+**In plain words:** Every ratio a / b that agrees with the data (the interval of Fieller), also when b may be near 0; a limit that does not exist is `null`.
+
+- **Call:** `api.ratioInterval(a, uA, b, uB, correlation, k)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `a`, `b` | `number` | any | Numerator and denominator. | Finite; `b` not 0 when `uB` is 0 |
+  | `uA`, `uB` | `number` | as `a`, `b` | Their standard deviations. | 0 or more |
+  | `correlation` | `number` | none | How the two move together. | From -1 to 1 |
+  | `k` | `number` | none | The number of standard deviations; 1.96 gives about 95 %. | Above 0 |
+
+- **Result:** `{ kind, lower, upper, atMost, atLeast }`. Read `kind` first: `Bounded` (`lower` and `upper`), `Outside` (every ratio up to `atMost` or from `atLeast`), `AtMost`, `AtLeast` or `Unlimited` (no limit). A limit that does not exist for the kind is `null`, not a number. JavaScript has no standard fraction type, so a fraction is the division of two exact numbers.
+- **Errors:** `RatioError`: `non_finite`, `negative_std_dev`, `invalid_correlation`, `invalid_factor` or `zero_denominator`: fix the input named.
+- **Example:**
+
+  ```js
+  const i = api.ratioInterval(10, 0.5, 4, 0.8, 0, 1.96);
+  console.log(i.kind, i.lower.toFixed(4), i.upper.toFixed(4), i.atMost);
+  ```
+
+  ```text
+  Bounded 1.7657 4.1421 null
+  ```
+
+- **Method:** The interval of Fieller: the ratios r for which a - r b is within k standard deviations of 0.
+
+### `ratioIntervalOf`
+
+**In plain words:** The ratio interval of two values of the crate; the shared inputs set the correlation.
+
+- **Call:** `api.ratioIntervalOf(a, b, k)`
+- **Inputs:**
+
+  | Name | Type | Unit | Meaning | Limits |
+  |---|---|---|---|---|
+  | `a`, `b` | `Uncertain` | any | Numerator and denominator. | Values of this instance |
+  | `k` | `number` | none | The number of standard deviations. | Above 0 |
+
+- **Result:** The same object as `ratioInterval`.
+- **Errors:** `RatioError` as `ratioInterval`, and `TypeError` if a value is not an `Uncertain` of this instance.
+- **Example:**
+
+  ```js
+  const x = api.create(10, 0.5);
+  const i = api.ratioIntervalOf(x, x, 1.96);
+  console.log(i.kind, i.lower.toFixed(4), i.upper.toFixed(4));
+  x.free();
+  ```
+
+  ```text
+  Bounded 1.0000 1.0000
+  ```
+
+- **Method:** As `ratioInterval`, with the correlation of the two values.
 
 ### `weightedMeanOf`
 
