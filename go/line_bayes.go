@@ -93,22 +93,27 @@ func (m *lbMoments) push(a, b, s float64) {
 	m.sss += float64(ds * (s - m.ms))
 }
 
-func lbValidate(d *LineBayesData, o *LineBayesOptions) error { //nolint:gocyclo // Input checks follow the Rust function one by one.
+// lbValidateShape checks the lengths and the number of free points.
+func lbValidateShape(d *LineBayesData) error {
 	n := len(d.X)
 	if len(d.Y) != n || len(d.Sx) != n || len(d.Sy) != n ||
 		(d.Rho != nil && len(d.Rho) != n) || (d.UpperLimit != nil && len(d.UpperLimit) != n) {
 		return ErrFitDimensionMismatch
 	}
-	limit := func(i int) bool { return len(d.UpperLimit) > i && d.UpperLimit[i] }
 	free := 0
 	for i := range n {
-		if !limit(i) {
+		if !(len(d.UpperLimit) > i && d.UpperLimit[i]) {
 			free++
 		}
 	}
 	if free < 5 {
 		return ErrFitTooFewPoints
 	}
+	return nil
+}
+
+// lbValidateValues checks the values of the data.
+func lbValidateValues(d *LineBayesData) error {
 	for _, v := range [][]float64{d.X, d.Y, d.Sx, d.Sy} {
 		if err := fitAllFinite(v); err != nil {
 			return err
@@ -126,10 +131,21 @@ func lbValidate(d *LineBayesData, o *LineBayesOptions) error { //nolint:gocyclo 
 			return ErrFitInvalidUncertainty
 		}
 	}
-	for i := range n {
-		if limit(i) && (d.Sy[i] <= 0 || (len(d.Rho) > 0 && d.Rho[i] != 0)) {
+	for i := range d.X {
+		limit := len(d.UpperLimit) > i && d.UpperLimit[i]
+		if limit && (d.Sy[i] <= 0 || (len(d.Rho) > 0 && d.Rho[i] != 0)) {
 			return ErrFitInvalidUncertainty
 		}
+	}
+	return nil
+}
+
+func lbValidate(d *LineBayesData, o *LineBayesOptions) error {
+	if err := lbValidateShape(d); err != nil {
+		return err
+	}
+	if err := lbValidateValues(d); err != nil {
+		return err
 	}
 	if o.Components <= 0 || o.Thin <= 0 || o.Samples < 2 || o.BurnIn < 0 {
 		return ErrFitNoDegreesOfFreedom
@@ -152,206 +168,272 @@ func lbRss(x, y []float64, alpha, beta float64) (sum float64) {
 	return sum
 }
 
+// lbSampler is the state of one Gibbs run.
+type lbSampler struct {
+	data                         *LineBayesData
+	n, kk                        int
+	nf, kf                       float64
+	yv, xi, eta                  []float64
+	lab                          []int
+	pi, mu, tau2                 []float64
+	nk, sumXi, lw, ss            []float64
+	alpha, beta, sigma2          float64
+	mu0, u2, w2                  float64
+	rng                          mcRng
+}
+
+func (s *lbSampler) limit(i int) bool { return len(s.data.UpperLimit) > 0 && s.data.UpperLimit[i] }
+
+func (s *lbSampler) rho(i int) float64 {
+	if s.data.Rho == nil {
+		return 0
+	}
+	return s.data.Rho[i]
+}
+
+// lbNewSampler computes the start values.
+func lbNewSampler(data *LineBayesData, opt *LineBayesOptions) (*lbSampler, error) {
+	n, kk := len(data.X), opt.Components
+	s := &lbSampler{data: data, n: n, kk: kk, nf: float64(n), kf: float64(kk)}
+	x, sy := data.X, data.Sy
+	s.yv = append([]float64(nil), data.Y...)
+	s.xi = append([]float64(nil), x...)
+	s.eta = append([]float64(nil), data.Y...)
+	s.lab = make([]int, n)
+	s.pi, s.mu, s.tau2 = make([]float64, kk), make([]float64, kk), make([]float64, kk)
+	s.nk, s.sumXi, s.lw, s.ss = make([]float64, kk), make([]float64, kk), make([]float64, kk), make([]float64, kk)
+	var sumx, sumy float64
+	for i := range n {
+		sumx += x[i]
+		sumy += s.yv[i]
+	}
+	mx, my := sumx/s.nf, sumy/s.nf
+	sxx0 := lbSumSq(x, x, mx, mx)
+	cxy0 := lbSumSq(x, s.yv, mx, my)
+	if sxx0 <= 0 || math.IsNaN(sxx0) {
+		return nil, ErrFitSingular
+	}
+	s.beta = cxy0 / sxx0
+	s.alpha = my - float64(s.beta*mx)
+	rss := lbRss(x, s.yv, s.alpha, s.beta)
+	s.sigma2 = rss / (s.nf - 2)
+	if s.sigma2 <= 0 {
+		var t float64
+		for _, v := range sy {
+			t += float64(v * v)
+		}
+		s.sigma2 = t / s.nf
+	}
+	if s.sigma2 <= 0 || math.IsNaN(s.sigma2) {
+		return nil, ErrFitSingular
+	}
+	v0 := sxx0 / s.nf
+	s.mu0, s.u2, s.w2 = mx, v0, v0
+	for i := range s.lab {
+		s.lab[i] = i % kk
+	}
+	for k := range kk {
+		s.pi[k], s.mu[k], s.tau2[k] = 1/s.kf, mx, v0
+	}
+	s.rng = newMcRng(opt.Seed)
+	return s, nil
+}
+
+// stepLimits draws the upper limits (step 1).
+func (s *lbSampler) stepLimits() {
+	sy := s.data.Sy
+	for i := range s.n {
+		if s.limit(i) {
+			t := (s.data.Y[i] - s.eta[i]) / sy[i]
+			z := lbTruncatedBelow(&s.rng, t)
+			s.yv[i] = s.eta[i] + float64(sy[i]*z)
+		}
+	}
+}
+
+// stepXi draws xi (step 2).
+func (s *lbSampler) stepXi() {
+	x, sx, sy := s.data.X, s.data.Sx, s.data.Sy
+	for i := range s.n {
+		if sx[i] == 0 {
+			s.xi[i] = x[i]
+			continue
+		}
+		k := s.lab[i]
+		sxy := float64(float64(s.rho(i)*sx[i]) * sy[i])
+		om := 1 - float64(s.rho(i)*s.rho(i))
+		px := 1 / float64(float64(sx[i]*sx[i])*om)
+		xhatXY := x[i]
+		if sy[i] > 0 {
+			xhatXY = x[i] + float64(sxy/float64(sy[i]*sy[i])*(s.eta[i]-s.yv[i]))
+		}
+		v := 1 / (px + float64(s.beta*s.beta)/s.sigma2 + 1/s.tau2[k])
+		m := v * (float64(xhatXY*px) + float64(s.beta*(s.eta[i]-s.alpha))/s.sigma2 + s.mu[k]/s.tau2[k])
+		s.xi[i] = m + float64(math.Sqrt(v)*s.rng.normal())
+	}
+}
+
+// stepEta draws eta (step 3).
+func (s *lbSampler) stepEta() {
+	x, sx, sy := s.data.X, s.data.Sx, s.data.Sy
+	for i := range s.n {
+		if sy[i] == 0 {
+			s.eta[i] = s.yv[i]
+			continue
+		}
+		sxy := float64(float64(s.rho(i)*sx[i]) * sy[i])
+		om := 1 - float64(s.rho(i)*s.rho(i))
+		py := 1 / float64(float64(sy[i]*sy[i])*om)
+		shift := 0.0
+		if sx[i] > 0 {
+			shift = float64(sxy*(s.xi[i]-x[i])) / float64(sx[i]*sx[i])
+		}
+		e := 1 / (py + 1/s.sigma2)
+		m := e * (float64((s.yv[i]+shift)*py) + (s.alpha+float64(s.beta*s.xi[i]))/s.sigma2)
+		s.eta[i] = m + float64(math.Sqrt(e)*s.rng.normal())
+	}
+}
+
+// stepLabels draws the mixture labels (step 4).
+func (s *lbSampler) stepLabels() {
+	kk := s.kk
+	for i := range s.n {
+		best := math.Inf(-1)
+		for k := range kk {
+			d := s.xi[i] - s.mu[k]
+			s.lw[k] = math.Log(s.pi[k]) - float64(0.5*math.Log(s.tau2[k])) - float64(float64(0.5*d)*d)/s.tau2[k]
+			best = math.Max(best, s.lw[k])
+		}
+		var tot float64
+		for k := range s.lw {
+			s.lw[k] = math.Exp(s.lw[k] - best)
+			tot += s.lw[k]
+		}
+		u := s.rng.uniform()
+		var cum float64
+		pick := kk - 1
+		for k := range kk {
+			cum += s.lw[k] / tot
+			if cum >= u {
+				pick = k
+				break
+			}
+		}
+		s.lab[i] = pick
+	}
+}
+
+// stepLine draws alpha and beta (step 5) and sigma^2 (step 6).
+func (s *lbSampler) stepLine() error {
+	var sxi, seta float64
+	for i := range s.n {
+		sxi += s.xi[i]
+		seta += s.eta[i]
+	}
+	mxi, meta := sxi/s.nf, seta/s.nf
+	sxx := lbSumSq(s.xi, s.xi, mxi, mxi)
+	if sxx <= 0 || math.IsNaN(sxx) {
+		return ErrFitSingular
+	}
+	sxe := lbSumSq(s.xi, s.eta, mxi, meta)
+	s.beta = sxe/sxx + float64(math.Sqrt(s.sigma2/sxx)*s.rng.normal())
+	e := meta + float64(math.Sqrt(s.sigma2/s.nf)*s.rng.normal())
+	s.alpha = e - float64(s.beta*mxi)
+	s.sigma2 = lbRss(s.xi, s.eta, s.alpha, s.beta) / lbChi2(&s.rng, s.n-2)
+	return nil
+}
+
+// stepMixture draws pi, mu and tau^2 (step 7).
+func (s *lbSampler) stepMixture() {
+	kk := s.kk
+	for k := range kk {
+		s.nk[k], s.sumXi[k], s.ss[k] = 0, 0, 0
+	}
+	for i := range s.n {
+		s.nk[s.lab[i]]++
+		s.sumXi[s.lab[i]] += s.xi[i]
+	}
+	var gsum float64
+	for k := range kk {
+		s.pi[k] = lbGammaInt(&s.rng, int(s.nk[k])+1)
+		gsum += s.pi[k]
+	}
+	for k := range s.pi {
+		s.pi[k] /= gsum
+	}
+	for k := range kk {
+		sm := 1 / (1/s.u2 + s.nk[k]/s.tau2[k])
+		mh := sm * (s.mu0/s.u2 + s.sumXi[k]/s.tau2[k])
+		s.mu[k] = mh + float64(math.Sqrt(sm)*s.rng.normal())
+	}
+	for i := range s.n {
+		k := s.lab[i]
+		s.ss[k] += float64((s.xi[i] - s.mu[k]) * (s.xi[i] - s.mu[k]))
+	}
+	for k := range kk {
+		s.tau2[k] = (s.w2 + s.ss[k]) / lbChi2(&s.rng, int(s.nk[k])+1)
+	}
+}
+
+// stepHyper draws mu0, u^2 and w^2 (step 8).
+func (s *lbSampler) stepHyper() {
+	var smu float64
+	for _, m := range s.mu {
+		smu += m
+	}
+	s.mu0 = smu/s.kf + float64(math.Sqrt(s.u2/s.kf)*s.rng.normal())
+	var dev float64
+	for _, m := range s.mu {
+		dev += float64((m - s.mu0) * (m - s.mu0))
+	}
+	s.u2 = (s.w2 + dev) / lbChi2(&s.rng, s.kk+1)
+	rate := 1 / s.u2
+	for _, t := range s.tau2 {
+		rate += 1 / t
+	}
+	s.w2 = lbChi2(&s.rng, s.kk+3) / rate
+}
+
+// sweep runs one full Gibbs sweep.
+func (s *lbSampler) sweep() error {
+	s.stepLimits()
+	s.stepXi()
+	s.stepEta()
+	s.stepLabels()
+	if err := s.stepLine(); err != nil {
+		return err
+	}
+	s.stepMixture()
+	s.stepHyper()
+	if !lbHealthy(s.alpha, s.beta, s.sigma2, s.mu0, s.u2, s.w2, s.pi, s.tau2) {
+		return ErrFitSingular
+	}
+	return nil
+}
+
 // FitLineBayes runs the Gibbs sampler of Kelly 2007 for a line with errors in both variables,
 // intrinsic scatter and upper limits in y. It returns the posterior means params [alpha, beta],
 // their covariance cov, the summary of sigma, and the chain (alpha, beta, sigma^2 per kept
 // sweep, 3 * Samples values). Rust: line_bayes::fit_line_bayes.
-func FitLineBayes(data *LineBayesData, opt LineBayesOptions) (params, cov, chain []float64, fit LineBayesFit, err error) { //nolint:funlen,gocyclo // The Gibbs sweep follows the Rust function branch for branch.
+func FitLineBayes(data *LineBayesData, opt LineBayesOptions) (params, cov, chain []float64, fit LineBayesFit, err error) {
 	if err := lbValidate(data, &opt); err != nil {
 		return nil, nil, nil, fit, err
 	}
-	n, kk := len(data.X), opt.Components
-	nf := float64(n)
-	x, sx, sy := data.X, data.Sx, data.Sy
-	limit := func(i int) bool { return len(data.UpperLimit) > 0 && data.UpperLimit[i] }
-	rho := func(i int) float64 {
-		if data.Rho == nil {
-			return 0
-		}
-		return data.Rho[i]
+	s, err := lbNewSampler(data, &opt)
+	if err != nil {
+		return nil, nil, nil, fit, err
 	}
-	yv := append([]float64(nil), data.Y...)
-	xi := append([]float64(nil), x...)
-	eta := append([]float64(nil), data.Y...)
-	lab := make([]int, n)
-	pi, mu, tau2 := make([]float64, kk), make([]float64, kk), make([]float64, kk)
-	nk, sumXi, lw, ss := make([]float64, kk), make([]float64, kk), make([]float64, kk), make([]float64, kk)
-	// Start.
-	var sumx, sumy float64
-	for i := range n {
-		sumx += x[i]
-		sumy += yv[i]
-	}
-	mx, my := sumx/nf, sumy/nf
-	sxx0 := lbSumSq(x, x, mx, mx)
-	cxy0 := lbSumSq(x, yv, mx, my)
-	if sxx0 <= 0 || math.IsNaN(sxx0) {
-		return nil, nil, nil, fit, ErrFitSingular
-	}
-	beta := cxy0 / sxx0
-	alpha := my - float64(beta*mx)
-	rss := lbRss(x, yv, alpha, beta)
-	sigma2 := rss / (nf - 2)
-	if sigma2 <= 0 {
-		var t float64
-		for _, s := range sy {
-			t += float64(s * s)
-		}
-		sigma2 = t / nf
-	}
-	if sigma2 <= 0 || math.IsNaN(sigma2) {
-		return nil, nil, nil, fit, ErrFitSingular
-	}
-	v0 := sxx0 / nf
-	mu0, u2, w2 := mx, v0, v0
-	for i := range lab {
-		lab[i] = i % kk
-	}
-	kf := float64(kk)
-	for k := range kk {
-		pi[k], mu[k], tau2[k] = 1/kf, mx, v0
-	}
-	rng := newMcRng(opt.Seed)
 	var mom lbMoments
 	total := opt.BurnIn + opt.Samples*opt.Thin
 	chain = make([]float64, 3*opt.Samples)
 	kept := 0
 	for sweep := range total {
-		// 1. Upper limits.
-		for i := range n {
-			if limit(i) {
-				t := (data.Y[i] - eta[i]) / sy[i]
-				z := lbTruncatedBelow(&rng, t)
-				yv[i] = eta[i] + float64(sy[i]*z)
-			}
-		}
-		// 2. xi.
-		for i := range n {
-			if sx[i] == 0 {
-				xi[i] = x[i]
-				continue
-			}
-			k := lab[i]
-			sxy := float64(float64(rho(i)*sx[i]) * sy[i])
-			om := 1 - float64(rho(i)*rho(i))
-			px := 1 / float64(float64(sx[i]*sx[i])*om)
-			xhatXY := x[i]
-			if sy[i] > 0 {
-				xhatXY = x[i] + float64(sxy/float64(sy[i]*sy[i])*(eta[i]-yv[i]))
-			}
-			s := 1 / (px + float64(beta*beta)/sigma2 + 1/tau2[k])
-			m := s * (float64(xhatXY*px) + float64(beta*(eta[i]-alpha))/sigma2 + mu[k]/tau2[k])
-			xi[i] = m + float64(math.Sqrt(s)*rng.normal())
-		}
-		// 3. eta.
-		for i := range n {
-			if sy[i] == 0 {
-				eta[i] = yv[i]
-				continue
-			}
-			sxy := float64(float64(rho(i)*sx[i]) * sy[i])
-			om := 1 - float64(rho(i)*rho(i))
-			py := 1 / float64(float64(sy[i]*sy[i])*om)
-			shift := 0.0
-			if sx[i] > 0 {
-				shift = float64(sxy*(xi[i]-x[i])) / float64(sx[i]*sx[i])
-			}
-			e := 1 / (py + 1/sigma2)
-			m := e * (float64((yv[i]+shift)*py) + (alpha+float64(beta*xi[i]))/sigma2)
-			eta[i] = m + float64(math.Sqrt(e)*rng.normal())
-		}
-		// 4. Labels.
-		for i := range n {
-			best := math.Inf(-1)
-			for k := range kk {
-				d := xi[i] - mu[k]
-				lw[k] = math.Log(pi[k]) - float64(0.5*math.Log(tau2[k])) - float64(float64(0.5*d)*d)/tau2[k]
-				best = math.Max(best, lw[k])
-			}
-			var tot float64
-			for k := range lw {
-				lw[k] = math.Exp(lw[k] - best)
-				tot += lw[k]
-			}
-			u := rng.uniform()
-			var cum float64
-			pick := kk - 1
-			for k := range kk {
-				cum += lw[k] / tot
-				if cum >= u {
-					pick = k
-					break
-				}
-			}
-			lab[i] = pick
-		}
-		// 5. alpha, beta.
-		var sxi, seta float64
-		for i := range n {
-			sxi += xi[i]
-			seta += eta[i]
-		}
-		mxi, meta := sxi/nf, seta/nf
-		sxx := lbSumSq(xi, xi, mxi, mxi)
-		if sxx <= 0 || math.IsNaN(sxx) {
-			return nil, nil, nil, fit, ErrFitSingular
-		}
-		sxe := lbSumSq(xi, eta, mxi, meta)
-		beta = sxe/sxx + float64(math.Sqrt(sigma2/sxx)*rng.normal())
-		e := meta + float64(math.Sqrt(sigma2/nf)*rng.normal())
-		alpha = e - float64(beta*mxi)
-		// 6. sigma^2.
-		sigma2 = lbRss(xi, eta, alpha, beta) / lbChi2(&rng, n-2)
-		// 7. pi, mu, tau^2.
-		for k := range kk {
-			nk[k], sumXi[k], ss[k] = 0, 0, 0
-		}
-		for i := range n {
-			nk[lab[i]]++
-			sumXi[lab[i]] += xi[i]
-		}
-		var gsum float64
-		for k := range kk {
-			pi[k] = lbGammaInt(&rng, int(nk[k])+1)
-			gsum += pi[k]
-		}
-		for k := range pi {
-			pi[k] /= gsum
-		}
-		for k := range kk {
-			sm := 1 / (1/u2 + nk[k]/tau2[k])
-			mh := sm * (mu0/u2 + sumXi[k]/tau2[k])
-			mu[k] = mh + float64(math.Sqrt(sm)*rng.normal())
-		}
-		for i := range n {
-			k := lab[i]
-			ss[k] += float64((xi[i] - mu[k]) * (xi[i] - mu[k]))
-		}
-		for k := range kk {
-			tau2[k] = (w2 + ss[k]) / lbChi2(&rng, int(nk[k])+1)
-		}
-		// 8. mu0, u^2, w^2.
-		var smu float64
-		for _, m := range mu {
-			smu += m
-		}
-		mu0 = smu/kf + float64(math.Sqrt(u2/kf)*rng.normal())
-		var dev float64
-		for _, m := range mu {
-			dev += float64((m - mu0) * (m - mu0))
-		}
-		u2 = (w2 + dev) / lbChi2(&rng, kk+1)
-		rate := 1 / u2
-		for _, t := range tau2 {
-			rate += 1 / t
-		}
-		w2 = lbChi2(&rng, kk+3) / rate
-		if !lbHealthy(alpha, beta, sigma2, mu0, u2, w2, pi, tau2) {
-			return nil, nil, nil, fit, ErrFitSingular
+		if err := s.sweep(); err != nil {
+			return nil, nil, nil, fit, err
 		}
 		if sweep >= opt.BurnIn && (sweep-opt.BurnIn+1)%opt.Thin == 0 {
-			chain[3*kept], chain[3*kept+1], chain[3*kept+2] = alpha, beta, sigma2
-			mom.push(alpha, beta, math.Sqrt(sigma2))
+			chain[3*kept], chain[3*kept+1], chain[3*kept+2] = s.alpha, s.beta, s.sigma2
+			mom.push(s.alpha, s.beta, math.Sqrt(s.sigma2))
 			kept++
 		}
 	}
