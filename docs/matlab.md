@@ -2485,6 +2485,8 @@ ricemath.uncertain.free([a, b, r.value]);
 
 `ricemath.uncertain.ratio_interval(a, u_a, b, u_b, correlation, k)` gives honest limits for `a / b` when `b` has a large uncertainty. `ricemath.uncertain.ratio_interval_of(a, b, k)` does the same for two handles, and takes the correlation from the inputs that they share. Both return a struct with `kind`, `low` and `high`.
 
+### `ratio_interval`
+
 ```matlab
 r = ricemath.uncertain.ratio_interval(10, 0.5, 4, 0.8, 0, 1.96);
 if strcmp(r.kind, 'Bounded')
@@ -2492,7 +2494,27 @@ if strcmp(r.kind, 'Bounded')
 end
 ```
 
+```text
+between 1.76575 and 4.14207
+```
+
 Read `r.kind` first. It is the text `'Bounded'`, `'Outside'`, `'AtMost'`, `'AtLeast'` or `'Unlimited'`. For `'Outside'` the two numbers are not a range. A limit that does not exist is `NaN` (test it with `isnan`). The test `matlab/tests/test_ratio.m` replays every row of the ratio interval oracle (the reference file `ratio.json` of the repository) with the tolerance of its header. MATLAB has no fraction type: to get an exact fraction, divide two exact numbers.
+
+### `ratio_interval_of`
+
+`ricemath.uncertain.ratio_interval_of(a, b, k)` takes two handles. It reads the correlation from the inputs that they share, then calls the same C function.
+
+```matlab
+a = ricemath.uncertain.new(10, 0.5);
+b = ricemath.uncertain.new(4, 0.8);
+r = ricemath.uncertain.ratio_interval_of(a, b, 1.96);
+printf('%s %g %g\n', r.kind, r.low, r.high);
+ricemath.uncertain.free([a, b]);
+```
+
+```text
+Bounded 1.76575 4.14207
+```
 
 ## Not offered yet: text forms
 
