@@ -3,7 +3,8 @@ function test_ratio()
     % limit form (NaN) and the correlation that a shared input causes.
     % Tolerance comes from the fixture header; the fixture is read in place.
     % Copyright (c) 2026 Kevin J. Rice
-    path = fullfile(fileparts(mfilename('fullpath')), '..', '..', 'tests', 'fixtures', 'ratio.json');
+    here = fileparts(mfilename('fullpath'));
+    path = fullfile(here, '..', '..', 'tests', 'fixtures', 'ratio.json');
     document = jsondecode(fileread(path));
     tol = document.header.tolerance_rel_f64;
     cases = document.cases;
@@ -17,8 +18,9 @@ end
 
 function check_case(c, tol)
     % One oracle row: the kind is equal and each limit agrees, or is NaN where absent.
-    r = ricemath.uncertain.ratio_interval(str2double(c.a), str2double(c.u_a), str2double(c.b), ...
-                                          str2double(c.u_b), str2double(c.correlation), str2double(c.k));
+    r = ricemath.uncertain.ratio_interval(str2double(c.a), str2double(c.u_a), ...
+        str2double(c.b), str2double(c.u_b), str2double(c.correlation), ...
+        str2double(c.k));
     switch c.kind
         case 'Bounded'
             want = [str2double(c.lower), str2double(c.upper)];
@@ -56,7 +58,8 @@ function check_shared()
     a = ricemath.uncertain.add(x, y);
     shared = ricemath.uncertain.ratio_interval_of(a, x, 2);
     ua = ricemath.uncertain.std_dev(a);
-    by_number = ricemath.uncertain.ratio_interval(ricemath.uncertain.nominal(a), ua, 10, 0.5, 0.5 / ua, 2);
+    by_number = ricemath.uncertain.ratio_interval( ...
+        ricemath.uncertain.nominal(a), ua, 10, 0.5, 0.5 / ua, 2);
     assert(strcmp(shared.kind, by_number.kind));
     assert(abs(shared.low - by_number.low) <= 1e-9 * abs(by_number.high));
     assert(abs(shared.high - by_number.high) <= 1e-9 * abs(by_number.high));
