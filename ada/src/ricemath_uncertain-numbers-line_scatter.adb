@@ -167,8 +167,7 @@ is
             declare
                B3 : constant Real := Slope_Bisector (B1, B2);
                Q  : constant Real :=
-                 (B1 + B2)
-                 * Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
+                 (B1 + B2) * Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
             begin
                B := B3;
                W1 := (1.0 + B2 * B2) * B3 / Q;
@@ -1043,6 +1042,90 @@ is
       return Sum;
    end Rss_Of;
 
+   --  Upper limits need a positive Sy and no correlation.
+   function Limits_Valid
+     (Sy, Rho : Real_Array; Upper_Limit : Bool_Array) return Boolean;
+   function Limits_Valid
+     (Sy, Rho : Real_Array; Upper_Limit : Bool_Array) return Boolean is
+   begin
+      if Upper_Limit'Length = 0 then
+         return True;
+      end if;
+      for I in 0 .. Sy'Length - 1 loop
+         if Upper_Limit (Upper_Limit'First + I)
+           and then (Sy (Sy'First + I) <= 0.0
+                     or else (Rho'Length /= 0
+                              and then Rho (Rho'First + I) /= 0.0))
+         then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Limits_Valid;
+
+   --  Checks of the Bayesian fit input; Err names the first failure.
+   function Bayes_Input_Ok
+     (X, Y, Sx, Sy, Rho : Real_Array;
+      Upper_Limit       : Bool_Array;
+      Options           : Bayes_Options;
+      Err               : out Fit_Error) return Boolean;
+   function Bayes_Input_Ok
+     (X, Y, Sx, Sy, Rho : Real_Array;
+      Upper_Limit       : Bool_Array;
+      Options           : Bayes_Options;
+      Err               : out Fit_Error) return Boolean
+   is
+      N : constant Natural := X'Length;
+
+      function Limit (I : Natural) return Boolean
+      is (Upper_Limit'Length /= 0
+          and then Upper_Limit (Upper_Limit'First + I));
+
+      Free : Natural := 0;
+   begin
+      Err := F.Singular;
+      if Y'Length /= N
+        or else Sx'Length /= N
+        or else Sy'Length /= N
+        or else (Rho'Length /= 0 and then Rho'Length /= N)
+        or else (Upper_Limit'Length /= 0 and then Upper_Limit'Length /= N)
+      then
+         Err := F.Dimension_Mismatch;
+         return False;
+      end if;
+      for I in 0 .. N - 1 loop
+         if not Limit (I) then
+            Free := Free + 1;
+         end if;
+      end loop;
+      if Free < 5 then
+         Err := F.Too_Few_Points;
+         return False;
+      elsif not (All_Finite (X)
+                 and then All_Finite (Y)
+                 and then All_Finite (Sx)
+                 and then All_Finite (Sy))
+      then
+         Err := F.Non_Finite;
+         return False;
+      end if;
+      if not Uncertainties_Valid (Sx, Sy, Rho, True)
+        or else not Limits_Valid (Sy, Rho, Upper_Limit)
+      then
+         Err := F.Invalid_Uncertainty;
+         return False;
+      end if;
+      if Options.Components <= 0
+        or else Options.Thin <= 0
+        or else Options.Samples < 2
+        or else Options.Burn_In < 0
+      then
+         Err := F.No_Degrees_Of_Freedom;
+         return False;
+      end if;
+      return True;
+   end Bayes_Input_Ok;
+
    function Fit_Line_Bayes
      (X, Y, Sx, Sy, Rho : Real_Array;
       Upper_Limit       : Bool_Array;
@@ -1054,60 +1137,12 @@ is
       is (Upper_Limit'Length /= 0
           and then Upper_Limit (Upper_Limit'First + I));
 
-      Free : Natural := 0;
+      Input_Err : Fit_Error;
    begin
-      if Y'Length /= N
-        or else Sx'Length /= N
-        or else Sy'Length /= N
-        or else (Rho'Length /= 0 and then Rho'Length /= N)
-        or else (Upper_Limit'Length /= 0 and then Upper_Limit'Length /= N)
+      if not Bayes_Input_Ok
+               (X, Y, Sx, Sy, Rho, Upper_Limit, Options, Input_Err)
       then
-         return Bayes_Fail (F.Dimension_Mismatch);
-      end if;
-      for I in 0 .. N - 1 loop
-         if not Limit (I) then
-            Free := Free + 1;
-         end if;
-      end loop;
-      if Free < 5 then
-         return Bayes_Fail (F.Too_Few_Points);
-      elsif not (All_Finite (X)
-                 and then All_Finite (Y)
-                 and then All_Finite (Sx)
-                 and then All_Finite (Sy))
-      then
-         return Bayes_Fail (F.Non_Finite);
-      end if;
-      for E of Sx loop
-         if E < 0.0 then
-            return Bayes_Fail (F.Invalid_Uncertainty);
-         end if;
-      end loop;
-      for E of Sy loop
-         if E < 0.0 then
-            return Bayes_Fail (F.Invalid_Uncertainty);
-         end if;
-      end loop;
-      for E of Rho loop
-         if not (Finite (E) and then E > -1.0 and then E < 1.0) then
-            return Bayes_Fail (F.Invalid_Uncertainty);
-         end if;
-      end loop;
-      for I in 0 .. N - 1 loop
-         if Limit (I)
-           and then (Sy (Sy'First + I) <= 0.0
-                     or else (Rho'Length /= 0
-                              and then Rho (Rho'First + I) /= 0.0))
-         then
-            return Bayes_Fail (F.Invalid_Uncertainty);
-         end if;
-      end loop;
-      if Options.Components <= 0
-        or else Options.Thin <= 0
-        or else Options.Samples < 2
-        or else Options.Burn_In < 0
-      then
-         return Bayes_Fail (F.No_Degrees_Of_Freedom);
+         return Bayes_Fail (Input_Err);
       end if;
       declare
          D                                         : constant Data :=
