@@ -10,7 +10,6 @@ Usage:
 """
 
 import ast
-import code
 import contextlib
 import hashlib
 import io
@@ -64,18 +63,6 @@ def parse_cells(text: str) -> list[tuple[str, str]]:
     return cells
 
 
-class _CellRunner(code.InteractiveInterpreter):
-    """Run cells the way a notebook kernel does, so an error stops the generator."""
-
-    def showtraceback(self) -> None:
-        """Re-raise the error of the cell instead of printing a traceback."""
-        error = sys.exception()  # runcode calls this from its except clause
-        if error is None:
-            msg = "no error to show"
-            raise RuntimeError(msg)
-        raise error
-
-
 def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
     """Run one code cell. Return (printed text, repr of final expression or None).
 
@@ -93,15 +80,15 @@ def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
         if value is not None:
             shown.append(repr(value))
 
-    runner = _CellRunner(locals=namespace)
     out = io.StringIO()
     previous = sys.displayhook
     sys.displayhook = show
     try:
         with contextlib.redirect_stdout(out):
-            runner.runcode(compile(ast.Module(body=tree.body, type_ignores=[]), "<cell>", "exec"))
+            exec(compile(ast.Module(body=tree.body, type_ignores=[]), "<cell>", "exec"), namespace)  # noqa: S102
             if last is not None:
-                runner.runcode(compile(ast.Interactive(body=[last]), "<cell>", "single"))
+                value = eval(compile(ast.Expression(body=last.value), "<cell>", "eval"), namespace)  # noqa: S307
+                show(value)
     finally:
         sys.displayhook = previous
     return out.getvalue(), (shown[0] if shown else None)
@@ -125,7 +112,7 @@ def build_notebook(text: str) -> dict[str, Any]:
             "source": source.splitlines(keepends=True),
         }
         if kind == "markdown":
-            cells.append({"cell_type": "markdown", **base})
+            cells.append({"cell_type": "markdown"} | base)
             continue
         count += 1
         printed, final = run_code(source, namespace)
@@ -147,7 +134,7 @@ def build_notebook(text: str) -> dict[str, Any]:
                     "output_type": "execute_result",
                 }
             )
-        cells.append({"cell_type": "code", "execution_count": count, "outputs": outputs, **base})
+        cells.append({"cell_type": "code", "execution_count": count, "outputs": outputs} | base)
     return {
         "cells": cells,
         "metadata": {

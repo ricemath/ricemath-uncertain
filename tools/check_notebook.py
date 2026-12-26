@@ -66,7 +66,7 @@ def texts_agree(stored: str, fresh: str) -> str | None:
     return None
 
 
-def lookup(namespace: dict[str, Any], dotted: str) -> object:
+def lookup(namespace: dict[str, Any], dotted: str) -> Any:  # noqa: ANN401 - values of any type
     """Return the value of a dotted name such as 'r.samples' in the notebook namespace."""
     head, *rest = dotted.split(".")
     value = namespace[head]
