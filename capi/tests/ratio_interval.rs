@@ -178,8 +178,7 @@ fn given_invalid_inputs_when_called_then_the_status_names_the_error_and_out_is_u
 }
 
 #[test]
-fn given_two_handles_that_share_an_input_when_called_then_it_equals_the_plain_call() -> Outcome<()>
-{
+fn given_two_handles_that_share_an_input_when_called_then_it_equals_the_plain_call() {
     let (mut x, mut y, mut a, mut b) = (
         core::ptr::null_mut(),
         core::ptr::null_mut(),
@@ -217,5 +216,4 @@ fn given_two_handles_that_share_an_input_when_called_then_it_equals_the_plain_ca
     for handle in [x, y, a, b] {
         c!(rm_uncertain_free(handle));
     }
-    Ok(())
 }
