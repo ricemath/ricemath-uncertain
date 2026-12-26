@@ -7,6 +7,7 @@ with API_Tests;
 with Doc_Checks;
 with Combine_Checks;
 with Fit_Checks;
+with Ratio_Checks;
 
 procedure Run_Tests is
    use AUnit.Test_Suites;
@@ -14,6 +15,7 @@ procedure Run_Tests is
    package Doc_Caller is new AUnit.Test_Caller (Doc_Checks.Test);
    package Fit_Caller is new AUnit.Test_Caller (Fit_Checks.Test);
    package Combine_Caller is new AUnit.Test_Caller (Combine_Checks.Test);
+   package Ratio_Caller is new AUnit.Test_Caller (Ratio_Checks.Test);
    function Suite return Access_Test_Suite;
    function Suite return Access_Test_Suite is
       Result : constant Access_Test_Suite := new Test_Suite;
@@ -52,6 +54,22 @@ procedure Run_Tests is
         (Combine_Caller.Create
            ("agreement and mean of values",
             Combine_Checks.Agreement_And_Mean_Of'Access));
+      Result.Add_Test
+        (Ratio_Caller.Create
+           ("ratio interval replay of the reference file",
+            Ratio_Checks.Replay_Fixture'Access));
+      Result.Add_Test
+        (Ratio_Caller.Create
+           ("ratio interval absent limits",
+            Ratio_Checks.Absent_Limits'Access));
+      Result.Add_Test
+        (Ratio_Caller.Create
+           ("ratio interval invalid input",
+            Ratio_Checks.Invalid_Input'Access));
+      Result.Add_Test
+        (Ratio_Caller.Create
+           ("ratio interval of values with a shared input",
+            Ratio_Checks.Shared_Input'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);
