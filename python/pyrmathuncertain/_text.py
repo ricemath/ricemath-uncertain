@@ -80,7 +80,12 @@ def _arr(values: Sequence[float]) -> c.Array[c.c_double]:
 
 def combine_result(stats: CombineStats) -> CombineResult:
     return CombineResult(
-        stats.mean, stats.u_internal, stats.chi2, stats.dof, stats.birge_ratio, stats.u_external
+        stats.mean,
+        stats.u_internal,
+        stats.chi2,
+        stats.dof,
+        stats.birge_ratio,
+        stats.u_external,
     )
 
 

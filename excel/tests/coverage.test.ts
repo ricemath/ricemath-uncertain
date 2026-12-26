@@ -13,6 +13,8 @@ export const exceptions: Readonly<Record<string, string>> = {
   free: "the wrapper owns the memory of every value; a cell never frees it",
   clone: "a value is not changed in place, so a copy is never needed",
   status_name: "the Excel error carries the status name in its message",
+  ratio_interval: "OPEN: a later row adds the ratio interval to Excel",
+  ratio_interval_of: "OPEN: a later row adds the ratio interval to Excel",
   monte_carlo: "it takes a callback, and a custom function cannot take one",
   fit_work_len_normal: "the wrapper owns the work memory of each fit",
   fit_work_len_gls: "the wrapper owns the work memory of each fit",

@@ -33,6 +33,8 @@ module ricemath_uncertain
   public :: rm_uncertain_weighted_mean, rm_uncertain_weighted_mean_scaled, rm_uncertain_combine_work_len
   public :: rm_uncertain_weighted_mean_correlated, rm_uncertain_weights_of_mean
   public :: rm_uncertain_agrees_within, rm_uncertain_weighted_mean_of
+  public :: rm_uncertain_ratio_interval, rm_uncertain_ratio_interval_of, rm_ratio_result
+  public :: RM_RATIO_BOUNDED, RM_RATIO_OUTSIDE, RM_RATIO_AT_MOST, RM_RATIO_AT_LEAST, RM_RATIO_UNLIMITED
   public :: rm_uncertain_fit_line_bces, rm_uncertain_line_chi2, rm_uncertain_line_ln_likelihood
   public :: rm_uncertain_fit_line_scatter, rm_uncertain_line_scatter_at_chi2
   public :: rm_uncertain_fit_line_scatter_ml, rm_uncertain_line_bayes_work_len, rm_uncertain_fit_line_bayes
@@ -65,6 +67,12 @@ module ricemath_uncertain
     integer(c_size_t) :: dof
     real(c_double) :: birge_ratio, u_external
   end type rm_combine_result
+  type, bind(C) :: rm_ratio_result
+    integer(c_int32_t) :: kind
+    real(c_double) :: low, high
+  end type rm_ratio_result
+  integer(c_int32_t), parameter :: RM_RATIO_BOUNDED = 0, RM_RATIO_OUTSIDE = 1, RM_RATIO_AT_MOST = 2
+  integer(c_int32_t), parameter :: RM_RATIO_AT_LEAST = 3, RM_RATIO_UNLIMITED = 4
   type, bind(C) :: rm_bces_stats
     real(c_double) :: mean_x, mean_y, intrinsic_variance
   end type rm_bces_stats
@@ -635,6 +643,22 @@ module ricemath_uncertain
       real(c_double), value :: a, u_a, b, u_b, correlation, k
       integer(c_int32_t), intent(out) :: agrees
     end function rm_uncertain_agrees_within
+
+    function rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, out) &
+      bind(C, name="rm_uncertain_ratio_interval")
+      import :: c_int32_t, c_double, rm_ratio_result
+      integer(c_int32_t) :: rm_uncertain_ratio_interval
+      real(c_double), value :: a, u_a, b, u_b, correlation, k
+      type(rm_ratio_result), intent(out) :: out
+    end function rm_uncertain_ratio_interval
+
+    function rm_uncertain_ratio_interval_of(a, b, k, out) bind(C, name="rm_uncertain_ratio_interval_of")
+      import :: c_ptr, c_int32_t, c_double, rm_ratio_result
+      integer(c_int32_t) :: rm_uncertain_ratio_interval_of
+      type(c_ptr), value :: a, b
+      real(c_double), value :: k
+      type(rm_ratio_result), intent(out) :: out
+    end function rm_uncertain_ratio_interval_of
 
     function rm_uncertain_weighted_mean_of(values, n, out, stats) bind(C, name="rm_uncertain_weighted_mean_of")
       import :: c_ptr, c_int32_t, c_size_t, rm_combine_result

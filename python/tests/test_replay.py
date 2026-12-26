@@ -59,7 +59,10 @@ def test_monte_carlo_equal_bits() -> None:
         "linear": (linear_inputs, lambda v: 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0),
         "exp": ([u.Uncertain(1.0, 0.5)], _exp),
         "sin_times": ([u.Uncertain(1.0, 0.2), u.Uncertain(-3.0, 1.5)], _sin_times),
-        "no_samples": (linear_inputs, lambda v: 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0),
+        "no_samples": (
+            linear_inputs,
+            lambda v: 3.0 * v[0] - 2.0 * v[1] + 0.5 * v[2] + 1.0,
+        ),
     }
     for name, line in lines.items():
         inputs, fn = sets[name]

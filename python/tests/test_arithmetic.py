@@ -22,7 +22,10 @@ class _NativeInput(u.Uncertain):
         values = (c.c_void_p * 2)()
         check(
             lib.rm_uncertain_correlated_values(
-                (c.c_double * 2)(3, 2), (c.c_double * 4)(0.16, 0.06, 0.06, 0.09), 2, values
+                (c.c_double * 2)(3, 2),
+                (c.c_double * 4)(0.16, 0.06, 0.06, 0.09),
+                2,
+                values,
             )
         )
         return tuple(cls._owned(c.c_void_p(handle)) for handle in values)

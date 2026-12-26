@@ -120,6 +120,9 @@ objects and numbers rather than status/output-pointer pairs.
 | `monte_carlo(inputs, f, samples, seed)` | `monte_carlo` | `McResult`; unsigned native-size samples and 64-bit seed |
 | `McResult` | `rm_uncertain_mc_result` | Frozen fields `mean`, `std_dev`, `low`, `high`, `samples`; low/high are 2.5%/97.5% quantiles |
 | `McResult.agrees_with(linear, rel_tol)` | Python comparison of `std_dev` | Checks deviation difference against `rel_tol * mc.std_dev` |
+| `ratio_interval(a, u_a, b, u_b, correlation, k)` | `ratio_interval` | `RatioInterval`; fields `kind`, `low`, `high`; a limit that does not exist is `None` |
+| `ratio_interval_of(a, b, k)` | `ratio_interval_of` | `RatioInterval` for two values; the correlation comes from the shared inputs |
+| `RatioInterval` | `rm_uncertain_ratio_result` | Frozen fields `kind` (`Bounded`, `Outside`, `AtMost`, `AtLeast`, `Unlimited`), `low`, `high` |
 | `__version__` | `version` | Library version string |
 | `repr(x)` | `nominal`, `std_dev` | Python representation of both properties |
 

@@ -77,7 +77,10 @@ def test_monte_carlo_equal_bits_pyo3() -> None:
     sets = {
         "linear": (linear_inputs, _linear),
         "exp": ([native.Uncertain(1.0, 0.5)], _exp),
-        "sin_times": ([native.Uncertain(1.0, 0.2), native.Uncertain(-3.0, 1.5)], _sin_times),
+        "sin_times": (
+            [native.Uncertain(1.0, 0.2), native.Uncertain(-3.0, 1.5)],
+            _sin_times,
+        ),
         "no_samples": (linear_inputs, _linear),
     }
     for name, line in lines.items():

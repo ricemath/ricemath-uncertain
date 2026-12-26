@@ -47,7 +47,11 @@ def lanes(count: int) -> list[array]:
 
 def outputs(count: int, code: str = "d") -> list[array]:
     """Return zeroed output buffers of one float format and a status buffer."""
-    return [array(code, [0.0] * count), array(code, [0.0] * count), array("i", [0] * count)]
+    return [
+        array(code, [0.0] * count),
+        array(code, [0.0] * count),
+        array("i", [0] * count),
+    ]
 
 
 @pytest.mark.parametrize("name", OPS)

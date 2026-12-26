@@ -18,13 +18,13 @@ def test_public_stubs() -> None:
     definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
     public = set(vars(native)["__all__"]) - {"__version__"}
     assert public == set(definitions)
-    classes = {"Uncertain", "McResult", "LengthMismatchError"}
+    classes = {"Uncertain", "McResult", "RatioInterval", "LengthMismatchError"}
     errors = {name for name in public if name.endswith("Error")} - {"LengthMismatchError"}
     functions = public - classes - errors
-    for name in functions | {"Uncertain", "McResult"}:
+    for name in functions | {"Uncertain", "McResult", "RatioInterval"}:
         node = definitions[name]
         if name in classes:
-            node = next(child for child in node.body if child.name == "__init__")
+            node = next(child for child in node.body if getattr(child, "name", "") == "__init__")
         expected = [arg.arg for arg in node.args.args if arg.arg != "self"]
         assert list(inspect.signature(getattr(native, name)).parameters) == expected
     for node in definitions["Uncertain"].body:

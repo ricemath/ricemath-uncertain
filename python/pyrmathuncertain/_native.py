@@ -39,7 +39,17 @@ class CombineStats(c.Structure):
 class BcesStats(c.Structure):
     """BCES means and intrinsic variance in header field order."""
 
-    _fields_ = [("mean_x", c.c_double), ("mean_y", c.c_double), ("intrinsic_variance", c.c_double)]
+    _fields_ = [
+        ("mean_x", c.c_double),
+        ("mean_y", c.c_double),
+        ("intrinsic_variance", c.c_double),
+    ]
+
+
+class RatioIntervalStruct(c.Structure):
+    """Ratio interval in header field order."""
+
+    _fields_ = [("kind", c.c_int32), ("low", c.c_double), ("high", c.c_double)]
 
 
 class LineScatterFit(c.Structure):
@@ -68,7 +78,11 @@ class LineBayesOptions(c.Structure):
 class LineBayesFit(c.Structure):
     """Bayesian line fit result in header field order."""
 
-    _fields_ = [("scatter_mean", c.c_double), ("scatter_sd", c.c_double), ("samples", c.c_size_t)]
+    _fields_ = [
+        ("scatter_mean", c.c_double),
+        ("scatter_sd", c.c_double),
+        ("samples", c.c_size_t),
+    ]
 
 
 class MonteCarloResult(c.Structure):
@@ -84,7 +98,11 @@ def _text_groups(
 ) -> list[tuple[str, list[object]]]:
     """Prototypes of the text and weighted mean functions."""
     doubles, i32, stats = c.POINTER(double), c.c_int32, c.POINTER(CombineStats)
-    options, text, sizes = c.POINTER(FormatOptions), c.POINTER(c.c_uint8), c.POINTER(size)
+    options, text, sizes = (
+        c.POINTER(FormatOptions),
+        c.POINTER(c.c_uint8),
+        c.POINTER(size),
+    )
     return [
         ("format", [double, double, options, text, size, sizes]),
         ("format_f32", [c.c_float, c.c_float, options, text, size, sizes]),
@@ -93,7 +111,10 @@ def _text_groups(
         ("combine_work_len", [size, sizes]),
         ("weighted_mean_correlated", [doubles, doubles, size, doubles, size, stats]),
         ("weights_of_mean", [doubles, size, doubles]),
-        ("agrees_within", [double, double, double, double, double, double, c.POINTER(i32)]),
+        (
+            "agrees_within",
+            [double, double, double, double, double, double, c.POINTER(i32)],
+        ),
         ("weighted_mean_of", [c.POINTER(handle), size, c.POINTER(handle), stats]),
     ]
 
@@ -209,14 +230,23 @@ def load() -> c.CDLL:
                 c.POINTER(FitStats),
             ],
         ),
-        ("fit_line_bces", [*five, size, c.c_int32, doubles, doubles, c.POINTER(BcesStats)]),
+        (
+            "fit_line_bces",
+            [*five, size, c.c_int32, doubles, doubles, c.POINTER(BcesStats)],
+        ),
         ("line_chi2 line_ln_likelihood", [*five, size, doubles, double, doubles]),
-        ("fit_line_scatter", [*five, size, doubles, doubles, c.POINTER(LineScatterFit)]),
+        (
+            "fit_line_scatter",
+            [*five, size, doubles, doubles, c.POINTER(LineScatterFit)],
+        ),
         (
             "line_scatter_at_chi2",
             [*five, size, double, doubles, doubles, c.POINTER(LineScatterFit)],
         ),
-        ("fit_line_scatter_ml", [*five, size, doubles, doubles, c.POINTER(LineScatterMlFit)]),
+        (
+            "fit_line_scatter_ml",
+            [*five, size, doubles, doubles, c.POINTER(LineScatterMlFit)],
+        ),
         ("line_bayes_work_len", [size, size, c.POINTER(size)]),
         (
             "fit_line_bayes",
@@ -235,6 +265,8 @@ def load() -> c.CDLL:
             ],
         ),
         ("line_predict", [doubles, doubles, double, doubles, doubles]),
+        ("ratio_interval", [double] * 6 + [c.POINTER(RatioIntervalStruct)]),
+        ("ratio_interval_of", [handle, handle, double, c.POINTER(RatioIntervalStruct)]),
         ("fit_parameters", [doubles, doubles, size, handles]),
         *_text_groups(handle, double, size),
     ]

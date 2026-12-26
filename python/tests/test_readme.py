@@ -99,9 +99,12 @@ def test_readme_shared_page_rules() -> None:
     assert README.rstrip().endswith(checker["FOOTER"])
     shared = (ROOT / "docs/pages/functions.md").read_text()
     for name, body in SECTIONS.items():
-        if name in {"copy", "derivative", "format", "Arithmetic operators"} or name.startswith(
-            "0."
-        ):
+        if name in {
+            "copy",
+            "derivative",
+            "format",
+            "Arithmetic operators",
+        } or name.startswith("0."):
             continue
         source = (
             "Uncertain::new"
@@ -119,6 +122,8 @@ def test_readme_shared_page_rules() -> None:
                 "covariance_matrix",
                 "correlated_values",
                 "monte_carlo",
+                "ratio_interval",
+                "ratio_interval_of",
             }
             else "Uncertain::" + name
         )

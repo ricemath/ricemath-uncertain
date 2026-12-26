@@ -100,6 +100,17 @@ def monte_carlo(
     samples: int,
     seed: int,
 ) -> McResult: ...
+
+class RatioInterval:
+    kind: str
+    low: float | None
+    high: float | None
+    def __init__(self, kind: str, low: float | None, high: float | None) -> None: ...
+
+def ratio_interval(
+    a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
+) -> RatioInterval: ...
+def ratio_interval_of(a: Uncertain, b: Uncertain, k: float) -> RatioInterval: ...
 def add_batch(
     a_nominal: Buffer,
     a_std_dev: Buffer,

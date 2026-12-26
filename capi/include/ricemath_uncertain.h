@@ -201,7 +201,29 @@ int32_t rm_uncertain_line_bayes_work_len(size_t n, size_t components, size_t *ou
 int32_t rm_uncertain_fit_line_bayes(const double *x, const double *y, const double *sx, const double *sy, const double *rho, const uint8_t *upper_limit, size_t n, const rm_uncertain_line_bayes_options *options, double *work, size_t work_len, double *chain, size_t chain_len, double *params, double *cov, rm_uncertain_line_bayes_fit *out); /* upper_limit: one byte per point; chain NULL or 3 * samples doubles. */
 const char *rm_uncertain_version(void); /* Core version text. */
 
+/* Ratio interval of a / b at the factor k. Statuses: 28 ratio_non_finite;
+ * 29 ratio_negative_std_dev; 30 ratio_invalid_correlation; 31 ratio_invalid_factor;
+ * 32 ratio_zero_denominator. kind BOUNDED: every r with low <= r <= high.
+ * OUTSIDE: every r <= low or r >= high (b may be 0); do not read it as a range.
+ * AT_MOST: every r <= high, low is NaN. AT_LEAST: every r >= low, high is NaN.
+ * UNLIMITED: every r, low and high are NaN. A limit that does not exist is NaN. */
+enum {
+    RM_UNCERTAIN_RATIO_BOUNDED = 0,
+    RM_UNCERTAIN_RATIO_OUTSIDE = 1,
+    RM_UNCERTAIN_RATIO_AT_MOST = 2,
+    RM_UNCERTAIN_RATIO_AT_LEAST = 3,
+    RM_UNCERTAIN_RATIO_UNLIMITED = 4
+};
+typedef struct rm_uncertain_ratio_result {
+    int32_t kind;
+    double low;
+    double high;
+} rm_uncertain_ratio_result;
+int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_result *out);
+int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_result *out); /* Correlation from shared inputs. */
+
 #ifdef __cplusplus
 }
 #endif
+
 #endif

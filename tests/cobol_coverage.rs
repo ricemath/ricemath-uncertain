@@ -14,6 +14,14 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "UTF-8 text in a caller byte buffer; takes a single-precision float",
     ),
     (
+        "ratio_interval",
+        "gives a result struct with a kind and two limits that may be NaN",
+    ),
+    (
+        "ratio_interval_of",
+        "takes pointers to uncertain values and gives a result struct",
+    ),
+    (
         "parse",
         "reads a UTF-8 byte buffer and gives error kinds with byte positions",
     ),

@@ -77,7 +77,12 @@ def fit_line_york(
 
 
 def fit_polynomial(
-    x: Sequence[float], y: Sequence[float], sy: Sequence[float], degree: int, *, scale: bool = False
+    x: Sequence[float],
+    y: Sequence[float],
+    sy: Sequence[float],
+    degree: int,
+    *,
+    scale: bool = False,
 ) -> FitResult:
     """Weighted polynomial of the given degree; params run from power 0 upward."""
     p = degree + 1

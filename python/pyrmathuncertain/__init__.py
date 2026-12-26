@@ -15,6 +15,7 @@ try:
         NotAnInputError,
         NotPositiveSemidefiniteError,
         NotSymmetricError,
+        RatioInterval,
         Uncertain,
         UncertainError,
         VarIdExhaustedError,
@@ -27,6 +28,8 @@ try:
         erfc,
         gamma,
         monte_carlo,
+        ratio_interval,
+        ratio_interval_of,
     )
 except ModuleNotFoundError as error:
     if error.name != f"{__name__}._native_pyo3":
@@ -39,6 +42,7 @@ except ModuleNotFoundError as error:
         NotAnInputError,
         NotPositiveSemidefiniteError,
         NotSymmetricError,
+        RatioInterval,
         Uncertain,
         UncertainError,
         VarIdExhaustedError,
@@ -51,6 +55,8 @@ except ModuleNotFoundError as error:
         erfc,
         gamma,
         monte_carlo,
+        ratio_interval,
+        ratio_interval_of,
     )
 
 __all__ = [
@@ -62,6 +68,7 @@ __all__ = [
     "NotAnInputError",
     "NotPositiveSemidefiniteError",
     "NotSymmetricError",
+    "RatioInterval",
     "Uncertain",
     "UncertainError",
     "VarIdExhaustedError",
@@ -74,4 +81,6 @@ __all__ = [
     "erfc",
     "gamma",
     "monte_carlo",
+    "ratio_interval",
+    "ratio_interval_of",
 ]

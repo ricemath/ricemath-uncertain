@@ -12,7 +12,10 @@ import pytest
 
 def test_core_runs() -> None:
     """Given the core runs, when replayed, then finite and NaN fields agree."""
-    inputs = [u.Uncertain(2, 0.3), *u.correlated_values([1, -0.5], [[0.04, 0.012], [0.012, 0.09]])]
+    inputs = [
+        u.Uncertain(2, 0.3),
+        *u.correlated_values([1, -0.5], [[0.04, 0.012], [0.012, 0.09]]),
+    ]
     records = [
         json.loads(line)
         for line in Path(os.environ["RICEMATH_UNCERTAIN_CORE"]).read_text().splitlines()

@@ -23,6 +23,8 @@ exceptions <- c(
   clone = "R values are never changed in place, so a copy is the same object",
   free = "an R finalizer frees each handle when it is collected",
   status_name = "internal: the status of each call becomes an uncertain_error",
+  ratio_interval = "a later task adds the ratio interval to R",
+  ratio_interval_of = "a later task adds the ratio interval to R",
   fit_work_len_normal = "internal: the package makes the work space itself",
   fit_work_len_gls = "internal: the package makes the work space itself",
   combine_work_len = "internal: the package makes the work space itself",

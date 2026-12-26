@@ -78,7 +78,12 @@ _BY = json.loads(
 def test_scatter_reference_replay() -> None:
     """Given the scatter reference file, when fitted, then results match within tolerance."""
     tol = _SC["header"]["tolerance_rel"]
-    names = {"YOnX": "y_on_x", "XOnY": "x_on_y", "Bisector": "bisector", "Orthogonal": "orthogonal"}
+    names = {
+        "YOnX": "y_on_x",
+        "XOnY": "x_on_y",
+        "Bisector": "bisector",
+        "Orthogonal": "orthogonal",
+    }
     for case in _SC["cases"]:
         x, y, sx, sy = (_f(case[k]) for k in ("x", "y", "sx", "sy"))
         rho = None if case["rho"] is None else _f(case["rho"])

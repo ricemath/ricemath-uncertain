@@ -20,6 +20,8 @@ export const exceptions = {
   format: "OPEN: text output has no Ada function; a later row adds it",
   format_f32: "OPEN: text output has no Ada function; a later row adds it",
   parse: "OPEN: text input has no Ada function; a later row adds it",
+  ratio_interval: "OPEN: the ratio interval has no Ada function; a later row adds it",
+  ratio_interval_of: "OPEN: the ratio interval has no Ada function; a later row adds it",
 };
 
 const ada = (name) => name.replace(/(^|_)(\w)/g, (_, u, c) => u + c.toUpperCase());
