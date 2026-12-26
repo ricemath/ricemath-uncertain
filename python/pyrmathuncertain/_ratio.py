@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ctypes as c
+import inspect
 import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -45,6 +46,16 @@ def ratio_interval(*inputs: float) -> RatioInterval:
     out = RatioIntervalStruct()
     check(lib.rm_uncertain_ratio_interval(*inputs, c.byref(out)))
     return _view(out)
+
+
+# The function takes six numbers; its def has one star parameter, so the named signature is set here.
+ratio_interval.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
+    [
+        inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float)
+        for name in ("a", "u_a", "b", "u_b", "correlation", "k")
+    ],
+    return_annotation=RatioInterval,
+)
 
 
 def ratio_interval_of(a: Uncertain, b: Uncertain, k: float) -> RatioInterval:
