@@ -1,10 +1,13 @@
 //! Exact fractions as inputs with no uncertainty.
-use ricemath_uncertain::{Fraction, Uncertain, UncertainN};
+#[cfg(feature = "alloc")]
+use ricemath_uncertain::Uncertain;
+use ricemath_uncertain::{Fraction, UncertainN};
 
 fn frac(n: i128, d: i128) -> Fraction {
     Fraction::new(n, d).unwrap()
 }
 
+#[cfg(feature = "alloc")]
 #[test]
 fn third_times_measured_value() {
     let length = Uncertain::new(9.0, 0.3).unwrap();
@@ -16,6 +19,7 @@ fn third_times_measured_value() {
     assert!((part.std_dev() - 0.1).abs() < 1e-12);
 }
 
+#[cfg(feature = "alloc")]
 #[test]
 fn negative_and_zero() {
     let neg = Uncertain::from_fraction(frac(-1, 4)).unwrap();
@@ -48,5 +52,6 @@ fn fixed_size_f64_and_f32() {
 fn out_of_f32_range_is_none() {
     let tiny = frac(1, i128::MAX);
     assert!(UncertainN::<f32, 1>::from_fraction(tiny).is_none());
+    #[cfg(feature = "alloc")]
     assert!(Uncertain::from_fraction(tiny).is_some());
 }
