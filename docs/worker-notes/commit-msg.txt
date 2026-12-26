@@ -1,7 +1,0 @@
-Refactory 29: remove 4 nolint markers in go/format.go and go/line_bayes.go
-
-Split formatImpl, textParser.plain, lbValidate and FitLineBayes into helper
-functions; arithmetic and order unchanged. All 4 exceptions removed; baseline
-entries for both files dropped.
-
-Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
