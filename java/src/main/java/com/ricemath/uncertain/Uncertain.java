@@ -9,6 +9,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.lang.ref.Cleaner;
 import java.lang.ref.Reference;
+import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -313,6 +314,55 @@ public final class Uncertain implements AutoCloseable {
             MemorySegment out = arena.allocate(ValueLayout.JAVA_INT);
             Native.call("agrees_within", a, uA, b, uB, correlation, k, out);
             return out.get(ValueLayout.JAVA_INT, 0) != 0;
+        }
+    }
+
+    private static RatioInterval readRatio(MemorySegment out) {
+        RatioKind kind = RatioKind.values()[out.get(ValueLayout.JAVA_INT, 0)];
+        return new RatioInterval(kind, limit(out.get(ValueLayout.JAVA_DOUBLE, 8)), limit(out.get(ValueLayout.JAVA_DOUBLE, 16)));
+    }
+
+    private static OptionalDouble limit(double x) {
+        return Double.isNaN(x) ? OptionalDouble.empty() : OptionalDouble.of(x);
+    }
+
+    /**
+     * Gives the ratio interval of a / b at the factor k. Divide two exact numbers for an exact fraction.
+     *
+     * @param a the numerator
+     * @param uA its standard deviation
+     * @param b the denominator
+     * @param uB its standard deviation
+     * @param correlation their correlation, from -1 to 1
+     * @param k the factor
+     * @return the kind and the limits; a limit that does not exist is empty
+     * @throws UncertainException when an input is invalid
+     */
+    public static RatioInterval ratioInterval(double a, double uA, double b, double uB, double correlation, double k) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(24, 8);
+            Native.call("ratio_interval", a, uA, b, uB, correlation, k, out);
+            return readRatio(out);
+        }
+    }
+
+    /**
+     * Gives the ratio interval of a / b for two values of this library; shared inputs set the correlation.
+     *
+     * @param a the numerator
+     * @param b the denominator
+     * @param k the factor
+     * @return the kind and the limits; a limit that does not exist is empty
+     * @throws UncertainException when an input is invalid
+     */
+    public static RatioInterval ratioIntervalOf(Uncertain a, Uncertain b, double k) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(24, 8);
+            Native.call("ratio_interval_of", argument(a), argument(b), k, out);
+            return readRatio(out);
+        } finally {
+            Reference.reachabilityFence(a);
+            Reference.reachabilityFence(b);
         }
     }
 
