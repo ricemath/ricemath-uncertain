@@ -1063,6 +1063,22 @@ is
       return True;
    end Limits_Valid;
 
+   --  The number of points that are not upper limits.
+   function Free_Points (N : Natural; Upper_Limit : Bool_Array) return Natural;
+   function Free_Points (N : Natural; Upper_Limit : Bool_Array) return Natural
+   is
+      Free : Natural := 0;
+   begin
+      for I in 0 .. N - 1 loop
+         if Upper_Limit'Length = 0
+           or else not Upper_Limit (Upper_Limit'First + I)
+         then
+            Free := Free + 1;
+         end if;
+      end loop;
+      return Free;
+   end Free_Points;
+
    --  Checks of the Bayesian fit input; Err names the first failure.
    function Bayes_Input_Ok
      (X, Y, Sx, Sy, Rho : Real_Array;
@@ -1077,11 +1093,6 @@ is
    is
       N : constant Natural := X'Length;
 
-      function Limit (I : Natural) return Boolean
-      is (Upper_Limit'Length /= 0
-          and then Upper_Limit (Upper_Limit'First + I));
-
-      Free : Natural := 0;
    begin
       Err := F.Singular;
       if Y'Length /= N
@@ -1093,12 +1104,7 @@ is
          Err := F.Dimension_Mismatch;
          return False;
       end if;
-      for I in 0 .. N - 1 loop
-         if not Limit (I) then
-            Free := Free + 1;
-         end if;
-      end loop;
-      if Free < 5 then
+      if Free_Points (N, Upper_Limit) < 5 then
          Err := F.Too_Few_Points;
          return False;
       elsif not (All_Finite (X)
