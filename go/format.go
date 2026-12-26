@@ -462,17 +462,25 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) {
 		formatZeroUncertainty(&w, value, vdec, o, bits)
 		return w.String(), nil
 	}
+	if err := formatRounded(&w, value, u, vdec, o, sep); err != nil {
+		return "", err
+	}
+	return w.String(), nil
+}
+
+// formatRounded writes a finite value with a finite uncertainty above 0.
+func formatRounded(w *strings.Builder, value, u float64, vdec dec, o FormatOptions, sep string) error {
 	ud, ok := decFromFloat(u)
 	if !ok {
-		return "", ErrFormatTooWide
+		return ErrFormatTooWide
 	}
 	r, ok := ud.roundSig(o.Digits.count())
 	if !ok {
-		return "", ErrFormatTooWide
+		return ErrFormatTooWide
 	}
 	v, ok := vdec.roundTo(r.e)
 	if !ok {
-		return "", ErrFormatTooWide
+		return ErrFormatTooWide
 	}
 	m := max(v.topExp(), r.topExp())
 	hasExp, exp := formatExponent(o.Exponent, m)
