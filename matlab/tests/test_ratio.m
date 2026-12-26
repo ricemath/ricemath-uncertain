@@ -18,9 +18,8 @@ end
 
 function check_case(c, tol)
     % One oracle row: the kind is equal and each limit agrees, or is NaN where absent.
-    r = ricemath.uncertain.ratio_interval(str2double(c.a), str2double(c.u_a), ...
-        str2double(c.b), str2double(c.u_b), str2double(c.correlation), ...
-        str2double(c.k));
+    v = structfun(@str2double, rmfield(c, 'kind'), 'UniformOutput', false);
+    r = ricemath.uncertain.ratio_interval(v.a, v.u_a, v.b, v.u_b, v.correlation, v.k);
     switch c.kind
         case 'Bounded'
             want = [str2double(c.lower), str2double(c.upper)];
@@ -58,8 +57,8 @@ function check_shared()
     a = ricemath.uncertain.add(x, y);
     shared = ricemath.uncertain.ratio_interval_of(a, x, 2);
     ua = ricemath.uncertain.std_dev(a);
-    by_number = ricemath.uncertain.ratio_interval( ...
-        ricemath.uncertain.nominal(a), ua, 10, 0.5, 0.5 / ua, 2);
+    nom = ricemath.uncertain.nominal(a);
+    by_number = ricemath.uncertain.ratio_interval(nom, ua, 10, 0.5, 0.5 / ua, 2);
     assert(strcmp(shared.kind, by_number.kind));
     assert(abs(shared.low - by_number.low) <= 1e-9 * abs(by_number.high));
     assert(abs(shared.high - by_number.high) <= 1e-9 * abs(by_number.high));
