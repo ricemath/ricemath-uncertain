@@ -542,6 +542,11 @@ node --test ada/tests/coverage.mjs
 # Ada tools are optional. All generated files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"
 export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+# gnatcheck is installed outside the default PATH; put it first when the folder exists.
+if [ -d "$HOME/.local/opt/gnatcheck/gate-bin" ]; then
+  PATH="$HOME/.local/opt/gnatcheck/gate-bin:$PATH"
+  export PATH
+fi
 step "Ada: missing-tool and Rust-source regression tests"
 node --test ada/tests/gate.mjs
 ada_before=$(git status --porcelain --untracked-files=all --ignored -- ada)
@@ -556,14 +561,23 @@ if optional_tool gprbuild && optional_tool gnatformat; then
 else printf 'SKIPPED: gnatformat\n'; fi
 step "Ada: gnatcheck"
 if optional_tool gprbuild && optional_tool gnatcheck; then
-  nice -n 10 gnatcheck -P ada/ricemath_uncertain.gpr -U -j2 -rules -from=ada/gnatcheck.rules
+  # The rule file path must be absolute: gnatcheck reads a relative one from the project folder.
+  gnatcheck_status=0
+  nice -n 10 gnatcheck -P ada/ricemath_uncertain.gpr -U -j2 -rules -from="$PWD/ada/gnatcheck.rules" || gnatcheck_status=$?
+  if [ "$gnatcheck_status" -ne 0 ]; then
+    if [ -s "$ADA_BUILD_ROOT/obj/gnatcheck.out" ]; then
+      cat "$ADA_BUILD_ROOT/obj/gnatcheck.out"
+    fi
+    fail "gnatcheck exited with status $gnatcheck_status"
+  fi
 else printf 'SKIPPED: gnatcheck\n'; fi
 step "Ada: gnatprove level 2, silver (absence of run-time errors)"
 if optional_tool gprbuild && optional_tool gnatprove; then
   nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --timeout=10 --checks-as-errors=on
 else printf 'SKIPPED: gnatprove\n'; fi
 step "Ada: AUnit tests"
-if optional_tool gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
+if optional_tool gprbuild; then
+  gprls -P aunit -s >/dev/null 2>&1 || fail "AUnit is not installed (gprls cannot find aunit.gpr); install AUnit"
   nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
   target/ada/bin/run_tests
 else printf 'SKIPPED: AUnit\n'; fi
