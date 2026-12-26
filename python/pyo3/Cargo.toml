@@ -7,7 +7,7 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [patch.crates-io]
-ricemath-core = { path = "../../vendor/generated/num-core" }
+ricemath-core = { path = "../../vendor/generated/ricemath-core" }
 
 [lib]
 name = "_native_pyo3"
@@ -22,7 +22,7 @@ free-threaded = []
 ricemath-uncertain = { path = "../..", features = ["mc"] }
 ricemath-uncertain-capi = { path = "../../capi" }
 # Named only so that maturin puts this checked copy into the source package (the patch above needs it).
-ricemath-core = { path = "../../vendor/generated/num-core" }
+ricemath-core = { path = "../../vendor/generated/ricemath-core" }
 pyo3 = { version = "=0.30.1", features = ["extension-module"] }
 
 [lints.rust]

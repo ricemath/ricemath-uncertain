@@ -301,7 +301,7 @@ fn core_snapshot_is_valid_and_has_one_package() {
     );
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let src = format!("{}/vendor/generated/num-core", env!("CARGO_MANIFEST_DIR"));
+    let src = format!("{}/vendor/generated/ricemath-core", env!("CARGO_MANIFEST_DIR"));
     for entry in std::fs::read_dir(&src).unwrap() {
         let path = entry.unwrap().path();
         if path.is_file() {

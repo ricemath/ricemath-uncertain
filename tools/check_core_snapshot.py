@@ -9,7 +9,7 @@ import shutil
 import sys
 from pathlib import Path
 
-DEFAULT = "vendor/generated/num-core"
+DEFAULT = "vendor/generated/ricemath-core"
 
 
 def _read_snapshot(root: Path, snapshot: Path) -> tuple[list[str], set[str], str | None]:
