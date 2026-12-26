@@ -207,11 +207,13 @@ const char *rm_uncertain_version(void); /* Core version text. */
  * OUTSIDE: every r <= low or r >= high (b may be 0); do not read it as a range.
  * AT_MOST: every r <= high, low is NaN. AT_LEAST: every r >= low, high is NaN.
  * UNLIMITED: every r, low and high are NaN. A limit that does not exist is NaN. */
-#define RM_UNCERTAIN_RATIO_BOUNDED 0
-#define RM_UNCERTAIN_RATIO_OUTSIDE 1
-#define RM_UNCERTAIN_RATIO_AT_MOST 2
-#define RM_UNCERTAIN_RATIO_AT_LEAST 3
-#define RM_UNCERTAIN_RATIO_UNLIMITED 4
+enum {
+    RM_UNCERTAIN_RATIO_BOUNDED = 0,
+    RM_UNCERTAIN_RATIO_OUTSIDE = 1,
+    RM_UNCERTAIN_RATIO_AT_MOST = 2,
+    RM_UNCERTAIN_RATIO_AT_LEAST = 3,
+    RM_UNCERTAIN_RATIO_UNLIMITED = 4
+};
 typedef struct rm_uncertain_ratio_result {
     int32_t kind;
     double low;
