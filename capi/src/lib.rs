@@ -2512,11 +2512,11 @@ fn ratio_view(interval: RatioInterval<f64>) -> RmUncertainRatioResult {
 }
 
 // Writes the view of a finished core call; `out` is non-null, aligned and writable.
-unsafe fn ratio_output(
+unsafe fn ratio_write(
     out: *mut RmUncertainRatioResult,
-    operation: impl FnOnce() -> Result<RatioInterval<f64>, RatioError>,
+    result: Result<Result<RatioInterval<f64>, RatioError>, i32>,
 ) -> i32 {
-    match guarded(operation) {
+    match result {
         Ok(Ok(interval)) => {
             // SAFETY: out is non-null, aligned and writable; all input borrows have ended.
             unsafe { out.write(ratio_view(interval)) };
@@ -2545,12 +2545,9 @@ pub unsafe extern "C" fn rm_uncertain_ratio_interval(
     if out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
+    let result = guarded(|| ratio::ratio_interval(a, u_a, b, u_b, correlation, k));
     // SAFETY: out is non-null and writable by the caller's contract.
-    unsafe {
-        ratio_output(out, || {
-            ratio::ratio_interval(a, u_a, b, u_b, correlation, k)
-        })
-    }
+    unsafe { ratio_write(out, result) }
 }
 
 /// The same interval for two handles; the correlation comes from their shared inputs.
@@ -2568,6 +2565,13 @@ pub unsafe extern "C" fn rm_uncertain_ratio_interval_of(
     if a.is_null() || b.is_null() || out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
     }
-    // SAFETY: the handles are live; the output write happens after the borrows end.
-    unsafe { ratio_output(out, || ratio::ratio_interval_of(&(*a).0, &(*b).0, k)) }
+    let result = guarded(|| {
+        // SAFETY: the caller keeps the non-null handle live for the call.
+        let a = unsafe { &(*a).0 };
+        // SAFETY: the caller keeps the non-null handle live for the call.
+        let b = unsafe { &(*b).0 };
+        ratio::ratio_interval_of(a, b, k)
+    });
+    // SAFETY: out is non-null and writable; the borrows ended.
+    unsafe { ratio_write(out, result) }
 }
