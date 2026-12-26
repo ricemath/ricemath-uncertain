@@ -19,14 +19,6 @@ bdd.scenarios("features/ratio_interval_r_java_csharp_perl.feature")
 
 # Each language runs its own native test, which replays tests/fixtures/ratio.json and checks the
 # absent limit and the shared input; the pages are read from the files below.
-COMMANDS = {
-    "R": (["Rscript", "testthat.R"], ROOT / "r" / "tests"),
-    "Java": (["java", "--enable-native-access=ALL-UNNAMED", f"-Dricemath.repo={ROOT}",
-              f"-Dricemath.uncertain.lib={LIB}", "-cp", f"{JAVA}/main:{JAVA}/test",
-              "com.ricemath.uncertain.RatioTest"], ROOT),
-    "C#": (["dotnet", CSHARP_DLL], ROOT),
-    "Perl": (["prove", "-I", "perl/lib", "perl/t/18-ratio.t"], ROOT),
-}
 PAGES = {"R": "r/README.md", "Java": "java/README.md", "C#": "csharp/README.md",
          "Perl": "docs/perl.md"}
 
@@ -50,15 +42,24 @@ bdd.given("the ratio interval acceptance targets")(targets)
 # One step runs the native test of any language, so no step is repeated per language.
 def run_language(language: str) -> subprocess.CompletedProcess[str]:
     """Run the native ratio interval test of one language."""
-    command, cwd = COMMANDS[language]
     env = os.environ | {
-        "RICEMATH_REPO_ROOT": str(ROOT), "RICEMATH_REPO": str(ROOT),
-        "RICEMATH_UNCERTAIN_LIB": str(LIB), "R_LIBS": str(ROOT / "target" / "r" / "lib"),
+        "RICEMATH_REPO_ROOT": str(ROOT),
+        "RICEMATH_REPO": str(ROOT),
+        "RICEMATH_UNCERTAIN_LIB": str(LIB),
+        "R_LIBS": str(ROOT / "target" / "r" / "lib"),
     }
-    return subprocess.run(
-        ["/usr/bin/env", *command], cwd=cwd, env=env,
-        capture_output=True, text=True, timeout=60, check=False,
-    )
+    options = {"cwd": ROOT, "env": env, "capture_output": True, "text": True,
+               "timeout": 60, "check": False}
+    if language == "R":
+        return subprocess.run(["Rscript", "testthat.R"], **{**options, "cwd": ROOT / "r" / "tests"})
+    if language == "Java":
+        return subprocess.run(
+            ["java", "--enable-native-access=ALL-UNNAMED", f"-Dricemath.repo={ROOT}",
+             f"-Dricemath.uncertain.lib={LIB}", "-cp", f"{JAVA}/main:{JAVA}/test",
+             "com.ricemath.uncertain.RatioTest"], **options)
+    if language == "C#":
+        return subprocess.run(["dotnet", CSHARP_DLL], **options)
+    return subprocess.run(["prove", "-I", "perl/lib", "perl/t/18-ratio.t"], **options)
 
 
 bdd.when(bdd.parsers.parse("the {language} ratio interval test runs"),
