@@ -181,10 +181,11 @@ func FitLineWeighted(x, y, sy []float64, scaleByReducedChi2 bool) (*FitResult, e
 	if err := fitAllPositive(sy); err != nil {
 		return nil, err
 	}
-	a, b, stt, xbar, sw, err := fitWlineCore(x, y, sy)
+	core, err := fitWlineCore(x, y, sy)
 	if err != nil {
 		return nil, err
 	}
+	a, b, stt, xbar, sw := core.a, core.b, core.stt, core.xbar, core.sw
 	chi2 := 0.0
 	for i := range n {
 		r := (y[i] - a - float64(b*x[i])) / sy[i]
@@ -199,7 +200,11 @@ func FitLineWeighted(x, y, sy []float64, scaleByReducedChi2 bool) (*FitResult, e
 	return fitFinish(chi2, n, 2, scaleByReducedChi2, []float64{a, b}, cov)
 }
 
-func fitWlineCore(x, y, sy []float64) (a, b, stt, xbar, sw float64, err error) {
+// wlineCore holds the intercept, slope and sums of the weighted line fit.
+type wlineCore struct{ a, b, stt, xbar, sw float64 }
+
+func fitWlineCore(x, y, sy []float64) (wlineCore, error) {
+	var stt, xbar, sw float64
 	var sx, sy0 float64
 	for i := range x {
 		w := 1 / float64(sy[i]*sy[i])
@@ -217,10 +222,10 @@ func fitWlineCore(x, y, sy []float64) (a, b, stt, xbar, sw float64, err error) {
 		sty += float64(float64(w*t) * (y[i] - ybar))
 	}
 	if !(stt > 0) || math.IsInf(stt, 0) || math.IsInf(sw, 0) {
-		return 0, 0, 0, 0, 0, ErrFitSingular
+		return wlineCore{}, ErrFitSingular
 	}
-	b = sty / stt
-	return ybar - float64(b*xbar), b, stt, xbar, sw, nil
+	b := sty / stt
+	return wlineCore{ybar - float64(b*xbar), b, stt, xbar, sw}, nil
 }
 
 func fitYorkCheck(x, y, sx, sy, rho []float64) error {
@@ -265,10 +270,11 @@ func FitLineYork(x, y, sx, sy, rho []float64, scaleByReducedChi2 bool) (*FitResu
 		}
 		return rho[i]
 	}
-	_, b, _, _, _, err := fitWlineCore(x, y, sy)
+	core, err := fitWlineCore(x, y, sy)
 	if err != nil {
 		return nil, err
 	}
+	b := core.b
 	vOf := func(i int, b float64) float64 {
 		return float64(sy[i]*sy[i]) + float64(float64(b*b)*float64(sx[i]*sx[i])) -
 			float64(float64(float64(2*b)*rOf(i))*float64(sx[i]*sy[i]))
