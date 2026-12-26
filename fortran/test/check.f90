@@ -331,15 +331,16 @@ contains
   ! A limit that does not exist is NaN in both the result and the fixture; a limit that exists
   ! must agree within tol times the larger absolute limit.
   logical function ratio_limit_ok(got, want, both, tol) result(ok)
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_nan
     real(c_double), intent(in) :: got, want, both(2), tol
     real(c_double) :: scale
     scale = 0.0_c_double
-    if (both(1) == both(1)) scale = abs(both(1))
-    if (both(2) == both(2)) scale = max(scale, abs(both(2)))
-    if (want /= want) then
-      ok = got /= got
+    if (.not. ieee_is_nan(both(1))) scale = abs(both(1))
+    if (.not. ieee_is_nan(both(2))) scale = max(scale, abs(both(2)))
+    if (ieee_is_nan(want)) then
+      ok = ieee_is_nan(got)
     else
-      ok = got == got .and. abs(got - want) <= tol * scale
+      ok = .not. ieee_is_nan(got) .and. abs(got - want) <= tol * scale
     end if
   end function ratio_limit_ok
 
