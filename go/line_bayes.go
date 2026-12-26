@@ -102,7 +102,7 @@ func lbValidateShape(d *LineBayesData) error {
 	}
 	free := 0
 	for i := range n {
-		if !(len(d.UpperLimit) > i && d.UpperLimit[i]) {
+		if len(d.UpperLimit) <= i || !d.UpperLimit[i] {
 			free++
 		}
 	}

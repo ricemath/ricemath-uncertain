@@ -494,32 +494,30 @@ func formatRounded(w *strings.Builder, value, u float64, vdec dec, o FormatOptio
 	} else if o.AlwaysSign {
 		w.WriteByte('+')
 	}
-	writeFixed(&w, v, place)
+	writeFixed(w, v, place)
 	switch o.Style {
 	case StyleParenthesis:
-		formatParenthesisTail(&w, r, place)
+		formatParenthesisTail(w, r, place)
 		if hasExp {
-			writeExpSuffix(&w, o.Style, exp)
+			writeExpSuffix(w, o.Style, exp)
 		}
 	case StylePercent:
 		if hasExp {
-			writeExpSuffix(&w, o.Style, exp)
+			writeExpSuffix(w, o.Style, exp)
 		}
 		w.WriteString(sep)
-		if err := formatPercentTail(&w, value, u); err != nil {
-			return "", err
-		}
+		return formatPercentTail(w, value, u)
 	case StylePlusMinus, StylePlusMinusSign, StyleLatex:
 		w.WriteString(sep)
-		writeFixed(&w, r, place)
+		writeFixed(w, r, place)
 		if group {
 			w.WriteByte(')')
 		}
 		if hasExp {
-			writeExpSuffix(&w, o.Style, exp)
+			writeExpSuffix(w, o.Style, exp)
 		}
 	}
-	return w.String(), nil
+	return nil
 }
 
 func floorDiv(a, b int) int {
