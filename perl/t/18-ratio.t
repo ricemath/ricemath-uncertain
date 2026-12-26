@@ -6,7 +6,7 @@ use Test2::V0;
 use Carp qw(croak);
 use File::Spec;
 use FindBin;
-use JSON::PP ();
+use JSON::PP                  ();
 use Math::RiceMath::Uncertain qw(ratio_interval ratio_interval_of covariance correlated_values);
 
 # Given each oracle row of the ratio interval (tests/fixtures/ratio.json, read in place), when it
@@ -24,21 +24,23 @@ my $tol     = $fixture->{header}{tolerance_rel_f64};
 sub want {
     my ($row) = @_;
     my $kind = $row->{kind};
-    return ( $row->{lower},    $row->{upper} )    if $kind eq 'Bounded';
-    return ( $row->{at_most},  $row->{at_least} ) if $kind eq 'Outside';
-    return ( undef,            $row->{x} )        if $kind eq 'AtMost';
-    return ( $row->{x},        undef )            if $kind eq 'AtLeast';
-    return ( undef, undef );
+    return ( $row->{lower},   $row->{upper} )    if $kind eq 'Bounded';
+    return ( $row->{at_most}, $row->{at_least} ) if $kind eq 'Outside';
+    return ( undef,           $row->{x} )        if $kind eq 'AtMost';
+    return ( $row->{x},       undef )            if $kind eq 'AtLeast';
+    return ( undef,           undef );
 }
 
 subtest 'every oracle row replays' => sub {
     ok( @{ $fixture->{cases} } > 100, 'many rows' );
     for my $row ( @{ $fixture->{cases} } ) {
-        my $got = ratio_interval( map { $row->{$_} + 0 } qw(a u_a b u_b correlation k) );
-        my @want = want($row);
-        my @have = ( $got->{low}, $got->{high} );
+        my $got   = ratio_interval( map { $row->{$_} + 0 } qw(a u_a b u_b correlation k) );
+        my @want  = want($row);
+        my @have  = ( $got->{low}, $got->{high} );
         my $scale = 0;
-        for my $w ( grep { defined } @want ) { $scale = abs($w) if abs($w) > $scale }
+        for my $w ( grep {defined} @want ) {
+            $scale = abs($w) if abs($w) > $scale;
+        }
         is( $got->{kind}, $row->{kind}, "$row->{name} kind" );
         for my $i ( 0, 1 ) {
             if ( !defined $want[$i] ) {
@@ -73,14 +75,14 @@ subtest 'shared inputs set the correlation' => sub {
     my $by = ratio_interval( $x->nominal(), $x->std_dev(), $b->nominal(), $b->std_dev(), $corr, 2 );
     ok( abs( $corr - 0.25 ) < 1e-12, 'the shared input gives a correlation' );
     is( $of->{kind}, $by->{kind}, 'kind' );
-    ok( abs( $of->{low} - $by->{low} ) <= 1e-12 * abs( $by->{low} ), 'low' );
+    ok( abs( $of->{low} - $by->{low} ) <= 1e-12 * abs( $by->{low} ),    'low' );
     ok( abs( $of->{high} - $by->{high} ) <= 1e-12 * abs( $by->{high} ), 'high' );
 };
 
 subtest 'bad inputs throw' => sub {
     ok( dies { ratio_interval( 1, -1, 2, 1, 0, 1 ) }, 'negative sd' );
-    ok( dies { ratio_interval( 1, 1, 0, 0, 0, 1 ) },  'zero denominator' );
-    ok( dies { ratio_interval( 1, 1, 2, 1, 2, 1 ) },  'bad correlation' );
+    ok( dies { ratio_interval( 1,  1, 0, 0, 0, 1 ) }, 'zero denominator' );
+    ok( dies { ratio_interval( 1,  1, 2, 1, 2, 1 ) }, 'bad correlation' );
 };
 
 done_testing;

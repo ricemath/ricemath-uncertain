@@ -4,3 +4,4 @@ R: C glue, R fns, NAMESPACE, coverage test edited; next R test+docs, then java
 R done+committed (tests pass). next java
 Java done+committed. next C#
 C# done+committed. next Perl (port src/ratio.rs), then docs, feature+bdd, changelog
+Perl port+tests pass; next lint perl, docs (functions.md, guide, r/java/csharp pages), feature+bdd, CHANGELOG

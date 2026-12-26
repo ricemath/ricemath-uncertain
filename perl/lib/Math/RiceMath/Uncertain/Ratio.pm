@@ -14,11 +14,11 @@ sub _max    { my ( $x, $y ) = @_; return $x > $y ? $x : $y }
 # The checks and the scaled formulas of src/ratio.rs; the same steps, in the same order.
 sub _validate {
     my ( $a, $ua, $b, $ub, $correlation, $k ) = @_;
-    _fail('RatioNonFinite')       if grep { !_finite($_) } $a, $ua, $b, $ub, $correlation, $k;
-    _fail('RatioNegativeStdDev')  if $ua < 0 || $ub < 0;
+    _fail('RatioNonFinite')          if grep { !_finite($_) } $a, $ua, $b, $ub, $correlation, $k;
+    _fail('RatioNegativeStdDev')     if $ua < 0           || $ub < 0;
     _fail('RatioInvalidCorrelation') if $correlation < -1 || $correlation > 1;
-    _fail('RatioInvalidFactor')   if $k <= 0;
-    _fail('RatioZeroDenominator') if $b == 0 && $ub == 0;
+    _fail('RatioInvalidFactor')      if $k <= 0;
+    _fail('RatioZeroDenominator')    if $b == 0 && $ub == 0;
     return;
 }
 
@@ -72,7 +72,7 @@ sub ratio_interval_of {
     my $corr = 0;
     if ( $ua > 0 && $ub > 0 ) {
         $corr = $a->covariance($b) / $ua / $ub;
-        $corr = 1  if $corr > 1;
+        $corr =  1 if $corr > 1;
         $corr = -1 if $corr < -1;
     }
     return ratio_interval( $a->nominal(), $ua, $b->nominal(), $ub, $corr, $k // 1 );
