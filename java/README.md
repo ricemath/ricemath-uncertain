@@ -136,10 +136,6 @@ The C library has one function for each name here. The Java method has the same 
 
 Not called from Java: `rm_uncertain_status_name`. The exception gives the text, and a status number never reaches you.
 
-Not called from Java: `rm_uncertain_ratio_interval`, `rm_uncertain_ratio_interval_of`. The ratio interval is not yet in the Java package; a later task adds it.
-
-Not called from Java: `rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`. A later task adds the ratio interval to Java.
-
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 The batch functions are not in the C library, so Java has no method for them. Use a loop.
@@ -861,6 +857,19 @@ System.out.println(Uncertain.format(0.2, 0.01, null));
 
 ```text
 0.200+/-0.010
+```
+
+## Ratio interval
+
+`Uncertain.ratioInterval(a, uA, b, uB, correlation, k)` gives the interval of `a / b` at the factor `k` as a `RatioInterval` with a `kind` (`RatioKind.BOUNDED`, `OUTSIDE`, `AT_MOST`, `AT_LEAST` or `UNLIMITED`) and two limits `low` and `high`. A limit that does not exist is an empty `OptionalDouble`. For `OUTSIDE` the two limits are not a range: every ratio at most `low` or at least `high`. `Uncertain.ratioIntervalOf(a, b, k)` is the same call for two values of this package; their shared inputs set the correlation. For an exact fraction, divide two exact numbers: Java has no fraction type here.
+
+```java
+RatioInterval i = Uncertain.ratioInterval(10, 0.5, 4, 0.8, 0, 1.96);
+System.out.println(i.kind());
+```
+
+```text
+BOUNDED
 ```
 
 ## Threads

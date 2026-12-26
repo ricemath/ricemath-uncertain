@@ -148,6 +148,8 @@ Each section below has its own example. Notes on the other names are after the s
 - [`weighted_mean_correlated`](#weighted_mean_correlated)
 - [`weights_of_mean`](#weights_of_mean)
 - [`agrees_within`](#agrees_within)
+- [`ratio_interval`](#ratio_interval)
+- [`ratio_interval_of`](#ratio_interval_of)
 - [`weighted_mean_of`](#weighted_mean_of)
 - [`monte_carlo`](#monte_carlo)
 - [`McResult::agrees_with`](#mcresultagrees_with)
@@ -968,6 +970,51 @@ print agrees_within( 10, 1, 12, 2, 0, 1 ), "\n";
 
 ```text
 1
+```
+
+### `ratio_interval`
+**In plain words:** Gives the interval of a / b at the factor k, also when the denominator may be 0. For an exact fraction, divide two exact numbers: this dist has no fraction type.
+
+- **Call:** `ratio_interval($a, $u_a, $b, $u_b, $correlation, $k)`
+- **Inputs:** a, b: numbers; u_a, u_b: uncertainties, zero or more; correlation: from -1 to 1 (default 0); k: above 0 (default 1).
+- **Result:** a hash reference with `kind` (`Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited`), `low` and `high`. A limit that does not exist is `undef`. `Outside` means every ratio at most `low` or at least `high`; it is not a range.
+- **Errors:** RatioNonFinite, RatioNegativeStdDev, RatioInvalidCorrelation, RatioInvalidFactor, RatioZeroDenominator. Each is an error object with `kind()`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(ratio_interval);
+my $i = ratio_interval( 10, 0.5, 4, 2.5, -1, 2 );
+print "$i->{kind}\n";
+```
+
+<!-- example output -->
+
+```text
+Outside
+```
+
+### `ratio_interval_of`
+**In plain words:** The same call for two Uncertain objects; their shared inputs set the correlation.
+
+- **Call:** `ratio_interval_of($x, $y, $k)`
+- **Inputs:** x, y: Uncertain objects; k: above 0 (default 1).
+- **Result:** as `ratio_interval`.
+- **Errors:** as `ratio_interval`.
+- **Example:**
+```perl
+use strict;
+use warnings;
+use Math::RiceMath::Uncertain qw(Uncertain ratio_interval_of);
+my $x = Uncertain()->new( 10, 0.5 );
+my $i = ratio_interval_of( $x, $x, 1.96 );
+print "$i->{kind}\n";
+```
+
+<!-- example output -->
+
+```text
+Bounded
 ```
 
 ### `weighted_mean_of`

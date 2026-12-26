@@ -735,6 +735,35 @@ SEXP C_agrees_within(SEXP a, SEXP ua, SEXP b, SEXP ub, SEXP correlation, SEXP k)
     return status == RM_UNCERTAIN_OK ? Rf_ScalarLogical(agrees != 0) : status_result(status);
 }
 
+/* Returns list(kind = integer, low, high); the R side names the kind and turns NaN into NA. */
+static SEXP ratio_items(const rm_uncertain_ratio_result *r)
+{
+    static const char *const labels[] = {"kind", "low", "high"};
+    SEXP items[3];
+    items[0] = PROTECT(Rf_ScalarInteger((int)r->kind));
+    items[1] = PROTECT(Rf_ScalarReal(r->low));
+    items[2] = PROTECT(Rf_ScalarReal(r->high));
+    SEXP out = named_list(3, labels, items);
+    UNPROTECT(3);
+    return out;
+}
+
+SEXP C_ratio_interval(SEXP a, SEXP ua, SEXP b, SEXP ub, SEXP correlation, SEXP k)
+{
+    rm_uncertain_ratio_result r;
+    int32_t status = rm_uncertain_ratio_interval(get_double(a, "a"), get_double(ua, "u_a"), get_double(b, "b"),
+                                                 get_double(ub, "u_b"), get_double(correlation, "correlation"),
+                                                 get_double(k, "k"), &r);
+    return status == RM_UNCERTAIN_OK ? ratio_items(&r) : status_result(status);
+}
+
+SEXP C_ratio_interval_of(SEXP a, SEXP b, SEXP k)
+{
+    rm_uncertain_ratio_result r;
+    int32_t status = rm_uncertain_ratio_interval_of(get_handle(a), get_handle(b), get_double(k, "k"), &r);
+    return status == RM_UNCERTAIN_OK ? ratio_items(&r) : status_result(status);
+}
+
 /* Returns list(value = handle, stats = list). */
 SEXP C_weighted_mean_of(SEXP values)
 {
@@ -962,6 +991,8 @@ static const R_CallMethodDef CALL_METHODS[] = {
     {"C_weighted_mean_correlated", (DL_FUNC)&C_weighted_mean_correlated, 2},
     {"C_weights_of_mean", (DL_FUNC)&C_weights_of_mean, 1},
     {"C_agrees_within", (DL_FUNC)&C_agrees_within, 6},
+    {"C_ratio_interval", (DL_FUNC)&C_ratio_interval, 6},
+    {"C_ratio_interval_of", (DL_FUNC)&C_ratio_interval_of, 3},
     {"C_weighted_mean_of", (DL_FUNC)&C_weighted_mean_of, 1},
     {"C_fit_line_bces", (DL_FUNC)&C_fit_line_bces, 6},
     {"C_line_score", (DL_FUNC)&C_line_score, 8},
