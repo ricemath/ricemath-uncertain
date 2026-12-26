@@ -1,8 +1,8 @@
 package uncertain
 
 import (
-	"errors"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"math/big"

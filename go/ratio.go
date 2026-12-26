@@ -130,6 +130,10 @@ func RatioIntervalCall(a, ua, b, ub, correlation, k float64) (RatioInterval, err
 	if err := ratioCheck(a, ua, b, ub, correlation, k); err != nil {
 		return RatioInterval{}, err
 	}
+	return ratioFieller(a, ua, b, ub, correlation, k), nil
+}
+
+func ratioFieller(a, ua, b, ub, correlation, k float64) RatioInterval {
 	nan := math.NaN()
 	sa := math.Max(math.Abs(a), ua)
 	if sa == 0 {
@@ -161,16 +165,16 @@ func RatioIntervalCall(a, ua, b, ub, correlation, k float64) (RatioInterval, err
 	}
 	if bigA == 0 {
 		if bigB == 0 {
-			return ratioResult(RatioUnlimited, nan, nan, nan, nan), nil
+			return ratioResult(RatioUnlimited, nan, nan, nan, nan)
 		}
 		x := back(bigC / (bigB + bigB))
 		if bigB > 0 {
-			return ratioResult(RatioAtLeast, nan, nan, nan, x), nil
+			return ratioResult(RatioAtLeast, nan, nan, nan, x)
 		}
-		return ratioResult(RatioAtMost, nan, nan, x, nan), nil
+		return ratioResult(RatioAtMost, nan, nan, x, nan)
 	}
 	if bigA < 0 && d <= 0 {
-		return ratioResult(RatioUnlimited, nan, nan, nan, nan), nil
+		return ratioResult(RatioUnlimited, nan, nan, nan, nan)
 	}
 	root := 0.0
 	if d > 0 {
@@ -187,9 +191,9 @@ func RatioIntervalCall(a, ua, b, ub, correlation, k float64) (RatioInterval, err
 		lo, hi = hi, lo
 	}
 	if bigA > 0 {
-		return ratioResult(RatioBounded, lo, hi, nan, nan), nil
+		return ratioResult(RatioBounded, lo, hi, nan, nan)
 	}
-	return ratioResult(RatioOutside, nan, nan, lo, hi), nil
+	return ratioResult(RatioOutside, nan, nan, lo, hi)
 }
 
 // RatioIntervalOf returns the interval of a/b for two uncertain values. The covariance of the
