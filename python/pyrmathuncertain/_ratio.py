@@ -36,7 +36,7 @@ def _view(out: RatioIntervalStruct) -> RatioInterval:
     return RatioInterval(_KINDS[out.kind], limit(out.low), limit(out.high))
 
 
-def ratio_interval(  # noqa: PLR0913, PLR0917
+def ratio_interval(
     a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
 ) -> RatioInterval:
     """Return the interval of a / b; raise UncertainError on bad input."""
