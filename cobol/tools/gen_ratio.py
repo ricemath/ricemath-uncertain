@@ -3,8 +3,8 @@
 Usage: python3 -I cobol/tools/gen_ratio.py out.txt
 
 Input is tests/fixtures/ratio.json. Every double is written as two unsigned 32-bit decimal
-halves "high low". A limit that does not exist is written "A 0 0"; a limit that exists is
-"P high low". The first line "T high low" holds the f64 tolerance of the fixture header.
+halves "high low". A limit that does not exist is written "N 0 0"; a limit that exists is
+"Y high low". The first line "T high low" holds the f64 tolerance of the fixture header.
 """
 
 import json
@@ -24,7 +24,7 @@ def halves(value: float) -> str:
 
 def limit(text: str | None) -> str:
     """Return the limit field: absent, or present with its halves."""
-    return "A 0 0" if text is None else f"P {halves(float(text))}"
+    return "N 0 0" if text is None else f"Y {halves(float(text))}"
 
 
 def main() -> None:
