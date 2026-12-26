@@ -31,6 +31,8 @@ STATS = {
     "weighted_mean_correlated": ["values", "cov"],
     "weights_of_mean": ["u"],
     "weighted_mean_of": ["values"],
+    "ratio_interval": ["a", "u_a", "b", "u_b", "correlation", "k"],
+    "ratio_interval_of": ["a", "b", "k"],
 }
 
 
@@ -106,7 +108,12 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                            "a number, or a column of weights; "
                            "values are never handles except "
                            "the field value of weighted_mean_of, which is owned")
-        elif vector_args:
+        if name.startswith("ratio_interval"):
+            help_inputs = ("%   Real scalars; ratio_interval_of takes two handle IDs, whose shared "
+                           "inputs set the correlation. k is the coverage factor.\n")
+            output_help = ("a struct with kind (text: Bounded, Outside, AtMost, AtLeast or "
+                           "Unlimited), low and high; a limit that does not exist is NaN")
+        elif vector_args and name not in STATS:
             help_inputs = ("% Slice inputs: full real vectors; "
                            "covariance is flattened row-major.\n")
             output_help = ("column [mean; std_dev; low; high; samples]; "
