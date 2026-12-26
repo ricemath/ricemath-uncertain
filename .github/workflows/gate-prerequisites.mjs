@@ -223,7 +223,7 @@ test('real workflows have full action pins and the CI runs the gate on pushes an
     [`.github/workflows/${name}`, readFileSync(join(repository, '.github/workflows', name), 'utf8')]));
   checkStep(runReleaseStep(pinStep, files), 0);
   const ci = files['.github/workflows/ci.yml'];
-  assert.match(ci, /^on: \[push, pull_request\]$/m);
+  assert.match(ci, /^on:\n  push:\n    branches: \[main, 'dev-\*', 'release\/\*\*'\]\n    tags: \['\*\*'\]\n  pull_request:\n/m);
   assert.match(ci, /permissions:\n  contents: read/);
   assert.match(ci, /runs-on: ubuntu-24\.04/);
   for (const command of ['bash .github/workflows/gate-setup.sh',
