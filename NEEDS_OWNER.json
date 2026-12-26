@@ -1,7 +1,0 @@
-{"point": "tools/gate.sh line 65 runs .github/workflows/gate-prerequisites.mjs, whose test 'real workflows have full action pins and the CI runs the gate on pushes and pull requests' asserts the old line `on: [push, pull_request]` (line 226). Task point 2 says to change that line, but the path is outside the packet scope, and the base copy must be restored. With the restored base file the gate fails (1 test); with the file edited the gate passes.",
- "options": [
-  {"text": "Allow .github/workflows/gate-prerequisites.mjs and change only the one assert at line 226 to match the new on: block (the text of point 1).", "pros": ["gate stays green with the new ci.yml", "follows task point 2 exactly"], "cons": ["widens scope by one file", "conflicts with the review finding that says restore base"]},
-  {"text": "Keep the base gate-prerequisites.mjs and drop the ci.yml change, so the gate stays green and the task ends unchanged.", "pros": ["no scope change", "no gate break"], "cons": ["the task goal (no gate run on task branch pushes) is not reached"]},
-  {"text": "Move the assert for the on: block out of gate-prerequisites.mjs into a new test under tests/ and keep the old assert deleted there.", "pros": ["new file lands in allowed tests/ path", "no edit to the .mjs"], "cons": ["needs the old assert removed from the .mjs, which is still out of scope", "adds a test that point 2 forbids"]}
- ],
- "recommended": 1}
