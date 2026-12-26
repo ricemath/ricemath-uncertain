@@ -776,6 +776,48 @@ is
          Small, Moved    : Boolean;
          T, L            : Real;
          Q               : Vec3;
+
+         --  Backtracking line search from P along Step; sets Moved.
+         procedure Search_Step;
+         procedure Search_Step is
+         begin
+            T := 1.0;
+            Moved := False;
+            for Half in 1 .. 60 loop
+               Q :=
+                 [P (0) + T * Step (0),
+                  P (1) + T * Step (1),
+                  P (2) + T * Step (2)];
+               if Q (2) < 0.0 then
+                  Q (2) := 0.0;
+               end if;
+               L := Ll (Q);
+               if Finite (L)
+                 and then L >= Cur - 8.0 * Eps_64 * Real'Max (abs Cur, 1.0)
+               then
+                  P := Q;
+                  Cur := L;
+                  Moved := True;
+                  exit;
+               end if;
+               T := T * 0.5;
+            end loop;
+         end Search_Step;
+
+         --  True when each used component of Step is below the tolerance.
+         function Step_Is_Small return Boolean;
+         function Step_Is_Small return Boolean is
+            Result : Boolean := True;
+         begin
+            for I in 0 .. K - 1 loop
+               if not (abs Step (I)
+                       <= Newton_Tol * Scalar.Sqrt (abs Inv (I, I)))
+               then
+                  Result := False;
+               end if;
+            end loop;
+            return Result;
+         end Step_Is_Small;
       begin
          if not Start.Success then
             return Start;
@@ -824,35 +866,8 @@ is
                   Step (I) := Step (I) + Inv (I, J) * G (J);
                end loop;
             end loop;
-            Small := True;
-            for I in 0 .. K - 1 loop
-               if not (abs Step (I)
-                       <= Newton_Tol * Scalar.Sqrt (abs Inv (I, I)))
-               then
-                  Small := False;
-               end if;
-            end loop;
-            T := 1.0;
-            Moved := False;
-            for Half in 1 .. 60 loop
-               Q :=
-                 [P (0) + T * Step (0),
-                  P (1) + T * Step (1),
-                  P (2) + T * Step (2)];
-               if Q (2) < 0.0 then
-                  Q (2) := 0.0;
-               end if;
-               L := Ll (Q);
-               if Finite (L)
-                 and then L >= Cur - 8.0 * Eps_64 * Real'Max (abs Cur, 1.0)
-               then
-                  P := Q;
-                  Cur := L;
-                  Moved := True;
-                  exit;
-               end if;
-               T := T * 0.5;
-            end loop;
+            Small := Step_Is_Small;
+            Search_Step;
             if Small or else not Moved then
                Converged := True;
                exit;
