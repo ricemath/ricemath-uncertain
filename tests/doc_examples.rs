@@ -464,6 +464,16 @@ pub(crate) mod readme_examples {
         Ok::<(), ricemath_uncertain::UncertainError>(())
     }
 
+    // example: Uncertain::from_fraction
+    fn ex_uncertain_from_fraction() -> Result<(), ricemath_uncertain::UncertainError> {
+        use ricemath_uncertain::{Fraction, Uncertain};
+        let length = Uncertain::new(9.0, 0.3)?; // metres
+        let third = Uncertain::from_fraction(Fraction::new(1, 3).unwrap()).unwrap();
+        let part = length * third;
+        println!("{:.1} +/- {:.1}", part.nominal(), part.std_dev());
+        Ok(())
+    }
+
     // example: Uncertain::exact
     fn ex_uncertain_exact() {
         use ricemath_uncertain::Uncertain;
@@ -871,6 +881,9 @@ pub(crate) mod readme_examples {
         all.push(("Uncertain::powi", || ex_uncertain_powi().finish()));
         all.push(("Uncertain::powf", || ex_uncertain_powf().finish()));
         all.push(("Uncertain::new", || ex_uncertain_new().finish()));
+        all.push(("Uncertain::from_fraction", || {
+            ex_uncertain_from_fraction().finish()
+        }));
         all.push(("Uncertain::exact", unit!(ex_uncertain_exact)));
         all.push(("Uncertain::nominal", || ex_uncertain_nominal().finish()));
         all.push(("Uncertain::std_dev", || ex_uncertain_std_dev().finish()));
