@@ -10,11 +10,6 @@ bdd = import_module("pytest_bdd")
 
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "target" / "release" / "libricemath_uncertain_capi.so"
-JAVA = ROOT / "target" / "java-ratio"
-CSHARP_DLL = (
-    "target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/"
-    "RiceMath.Uncertain.Tests.dll"
-)
 bdd.scenarios("features/ratio_interval_r_java_csharp_perl.feature")
 
 # Each language runs its own native test, which replays tests/fixtures/ratio.json and checks the
@@ -48,18 +43,30 @@ def run_language(language: str) -> subprocess.CompletedProcess[str]:
         "RICEMATH_UNCERTAIN_LIB": str(LIB),
         "R_LIBS": str(ROOT / "target" / "r" / "lib"),
     }
-    options = {"cwd": ROOT, "env": env, "capture_output": True, "text": True,
-               "timeout": 60, "check": False}
+    # Java reads its two properties from this variable, so every command below is a literal list.
+    env["JAVA_TOOL_OPTIONS"] = f"-Dricemath.repo={ROOT} -Dricemath.uncertain.lib={LIB}"
     if language == "R":
-        return subprocess.run(["Rscript", "testthat.R"], **{**options, "cwd": ROOT / "r" / "tests"})
+        return subprocess.run(
+            ["/usr/bin/env", "Rscript", "testthat.R"],
+            cwd=ROOT / "r" / "tests", env=env, capture_output=True, text=True, timeout=60,
+            check=False,
+        )
     if language == "Java":
         return subprocess.run(
-            ["java", "--enable-native-access=ALL-UNNAMED", f"-Dricemath.repo={ROOT}",
-             f"-Dricemath.uncertain.lib={LIB}", "-cp", f"{JAVA}/main:{JAVA}/test",
-             "com.ricemath.uncertain.RatioTest"], **options)
+            ["/usr/bin/env", "java", "--enable-native-access=ALL-UNNAMED", "-cp",
+             "target/java-ratio/main:target/java-ratio/test", "com.ricemath.uncertain.RatioTest"],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=False,
+        )
     if language == "C#":
-        return subprocess.run(["dotnet", CSHARP_DLL], **options)
-    return subprocess.run(["prove", "-I", "perl/lib", "perl/t/18-ratio.t"], **options)
+        return subprocess.run(
+            ["/usr/bin/env", "dotnet",
+             "target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/RiceMath.Uncertain.Tests.dll"],
+            cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=False,
+        )
+    return subprocess.run(
+        ["/usr/bin/env", "prove", "-I", "perl/lib", "perl/t/18-ratio.t"],
+        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60, check=False,
+    )
 
 
 bdd.when(bdd.parsers.parse("the {language} ratio interval test runs"),
