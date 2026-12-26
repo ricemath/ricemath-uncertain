@@ -1886,7 +1886,6 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 
 **It fails when:** as `ratio_interval`.
 
-**Sources:** method in `docs/methods/ratio.md` (kind: definition); no outside source.
 
 **The ratio interval in Go, Ada, JavaScript and Excel.** These four languages have the ratio interval as native code with the same kinds and limits as Rust, replayed against the reference rows of the ratio interval. A limit that does not exist is NaN in C and Go, has no component in Ada, is `null` in JavaScript and is empty text in Excel. None of them has a standard fraction type, so a fraction is the division of two exact numbers.
 
@@ -1896,6 +1895,8 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 | Ada | `Ratio_Interval_Call (A, U_A, B, U_B, Correlation, K)` in `Numbers.Ratio` | `Ratio_Interval_Of (A, B, K)` |
 | JavaScript | `api.ratioInterval(a, uA, b, uB, correlation, k)` | `api.ratioIntervalOf(x, y, k)` |
 | Excel | `=UNCERTAIN.RATIO_INTERVAL(a, uA, b, uB, correlation, k)` | `=UNCERTAIN.RATIO_INTERVAL_OF(a, b, k)` |
+
+**Sources:** method in `docs/methods/ratio.md` (kind: definition); no outside source.
 
 ## Text forms and the weighted mean in other languages
 
