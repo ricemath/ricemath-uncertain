@@ -100,29 +100,33 @@ static int read_bits(FILE *file, double *out) {
     if (errno != 0 || end == field || *end != '\0') { return 0; }
     memcpy(out, &raw, sizeof(raw)); return 1;
 }
+static int read_ratio_row(FILE *file, double *row) {
+    char kind[16];
+    if (fscanf(file, "%15s", kind) != 1) { return 0; }
+    row[0] = (double)strtoul(kind, NULL, 10);
+    for (int i = 1; i < 9; ++i) { if (!read_bits(file, &row[i])) { return -1; } }
+    return 1;
+}
+static int ratio_row_call(XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *), const double *row, double tol) {
+    XLOPER12 left[4] = {{{0}, 0}}; XLOPER12 right[2] = {{{0}, 0}};
+    for (int i = 0; i < 4; ++i) { left[i].xltype = xltypeNum; left[i].val.num = row[1 + i]; }
+    for (int i = 0; i < 2; ++i) { right[i].xltype = xltypeNum; right[i].val.num = row[5 + i]; }
+    XLOPER12 first = {{0}, 0}; XLOPER12 second = {{0}, 0};
+    first.xltype = xltypeMulti; first.val.array.lparray = left; first.val.array.rows = 1; first.val.array.columns = 4;
+    second.xltype = xltypeMulti; second.val.array.lparray = right; second.val.array.rows = 1; second.val.array.columns = 2;
+    return ratio_row_ok(call(&first, &second), row, tol);
+}
 int replay_ratio(HMODULE module, const char *path) {
     FILE *file = path == NULL ? NULL : fopen(path, "r");
     union { FARPROC raw; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } udf = {.raw = GetProcAddress(module, "xll_ratio_interval")};
     if (file == NULL || udf.raw == NULL) { puts("XLL ratio replay: missing file or export"); if (file != NULL) { (void)fclose(file); } return 1; }
     double tol = 0; unsigned rows = 0; unsigned differences = 0; double row[9];
-    if (!read_bits(file, &tol)) { (void)fclose(file); return 1; }
-    for (;;) {
-        char kind[16];
-        if (fscanf(file, "%15s", kind) != 1) { break; }
-        row[0] = (double)strtoul(kind, NULL, 10);
-        int complete = 1;
-        for (int i = 1; i < 9 && complete; ++i) { complete = read_bits(file, &row[i]); }
-        if (!complete) { ++differences; break; }
-        XLOPER12 left[4] = {{{0}, 0}}; XLOPER12 right[2] = {{{0}, 0}};
-        for (int i = 0; i < 4; ++i) { left[i].xltype = xltypeNum; left[i].val.num = row[1 + i]; }
-        for (int i = 0; i < 2; ++i) { right[i].xltype = xltypeNum; right[i].val.num = row[5 + i]; }
-        XLOPER12 first = {{0}, 0}; XLOPER12 second = {{0}, 0};
-        first.xltype = xltypeMulti; first.val.array.lparray = left; first.val.array.rows = 1; first.val.array.columns = 4;
-        second.xltype = xltypeMulti; second.val.array.lparray = right; second.val.array.rows = 1; second.val.array.columns = 2;
-        const XLOPER12 *out = udf.call(&first, &second);
+    int got = read_bits(file, &tol) ? 1 : -1;
+    while (got > 0 && (got = read_ratio_row(file, row)) > 0) {
         ++rows;
-        if (!ratio_row_ok(out, row, tol)) { if (differences < 10) { printf("XLL ratio difference at row %u\n", rows); } ++differences; }
+        differences += ratio_row_call(udf.call, row, tol) ? 0U : 1U;
     }
+    differences += got < 0 ? 1U : 0U;
     (void)fclose(file);
     printf("XLL ratio replay: %u rows, %u differences\n", rows, differences);
     return differences != 0 || rows < 400;
