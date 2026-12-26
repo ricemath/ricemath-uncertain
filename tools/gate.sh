@@ -170,6 +170,60 @@ if size > LIMIT:
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PACKAGE_FILES
 
+step "crates.io package: unpacked package tests (no python3, node, git)"
+python3 -I - <<'PACKAGE_TEST'
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+root = os.getcwd()
+out = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"],
+                     capture_output=True, text=True, check=False)
+if out.returncode != 0:
+    raise SystemExit(f"cargo package failed:\n{out.stderr}")
+crates = sorted(glob.glob(os.path.join(root, "target", "package", "ricemath-uncertain-*.crate")))
+if len(crates) != 1:
+    raise SystemExit(f"expected exactly one .crate file, found {len(crates)}")
+tmp = tempfile.mkdtemp(prefix="pkgtest-")
+try:
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(tmp)
+    dirs = glob.glob(os.path.join(tmp, "ricemath-uncertain-*"))
+    if len(dirs) != 1:
+        raise SystemExit("unpacked package folder not found")
+    bindir = os.path.join(tmp, "bin")
+    os.mkdir(bindir)
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        real = shutil.which(tool)
+        if real:
+            os.symlink(real, os.path.join(bindir, tool))
+    for tool in ("python3", "node", "git"):
+        path = os.path.join(bindir, tool)
+        with open(path, "w") as handle:
+            handle.write(f"#!/bin/sh\necho '{tool} is not available in the package test' >&2\nexit 127\n")
+        os.chmod(path, 0o755)
+    env = dict(os.environ, PATH=bindir,
+               CARGO_TARGET_DIR=os.path.join(root, "target", "package-test"))
+    # cargo needs its home and rustup toolchain: keep HOME, drop nothing else.
+    result = subprocess.run(["cargo", "test", "--offline"], cwd=dirs[0], env=env,
+                            capture_output=True, text=True, check=False)
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
+    if result.returncode != 0:
+        sys.stdout.write(result.stdout[-20000:])
+        sys.stderr.write(result.stderr[-20000:])
+        raise SystemExit(f"package tests failed (exit {result.returncode})")
+    print(f"package tests passed: {total}")
+    if total == 0:
+        raise SystemExit("package tests ran 0 tests")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+PACKAGE_TEST
+
 step "workflow actions are pinned by full commit hash"
 python3 -I - <<'WORKFLOW_PINS'
 from pathlib import Path
