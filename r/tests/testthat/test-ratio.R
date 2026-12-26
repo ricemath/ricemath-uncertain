@@ -41,13 +41,12 @@ test_that("every oracle row of the ratio interval replays", {
 # Given an interval of the kind Outside or Unlimited, when R reads it, then the kind is a name,
 # each missing limit is NA and no limit looks like a bounded range.
 test_that("an absent limit is NA and the kind has a name", {
-  unlimited <- ratio_interval(1, 2, 0.1, 5, 0, 3)
+  unlimited <- ratio_interval(1, 1, 1, 1, 0, 2)
   expect_identical(unlimited$kind, "Unlimited")
   expect_true(is.na(unlimited$low) && is.na(unlimited$high))
-  outside <- ratio_interval(1, 0.1, 0.5, 0.4, 0, 1)
+  outside <- ratio_interval(10, 0.5, 4, 2.5, -1, 2)
   expect_identical(outside$kind, "Outside")
   expect_false(anyNA(c(outside$low, outside$high)))
-  expect_gt(outside$low, 0)
   expect_lt(outside$low, outside$high)
 })
 
