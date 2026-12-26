@@ -1325,7 +1325,7 @@ var (value, uncertainty) = Uncertain.Parse(s);
 
 ### `RatioInterval`
 
-**In plain words:** Gives the interval of a / b at the factor k, also when the denominator may be 0.
+**In plain words:** Gives every ratio of two measured numbers that agrees with the data, and tells when the range is in two parts or has no end.
 
 **Call:** `static RatioResult RatioInterval(double a, double uA, double b, double uB, double correlation, double k)`
 
@@ -1344,7 +1344,7 @@ Bounded
 
 ### `RatioIntervalOf`
 
-**In plain words:** The same call for two values of this assembly; their shared inputs set the correlation.
+**In plain words:** The same interval for two values of the crate; the covariance comes from the shared inputs.
 
 **Call:** `static RatioResult RatioIntervalOf(Uncertain a, Uncertain b, double k)`
 
