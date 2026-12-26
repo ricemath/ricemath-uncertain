@@ -92,8 +92,11 @@ def main() -> int:
             failures.append(f"cell {number} ({cell['id']}): {reason}")
     for name, expected, origin in EXPECTED:
         value = lookup(namespace, name)
-        ok = value == expected if isinstance(expected, int) else (
-            same_number(float(value), expected) or (expected == 0.0 and value == 0.0))
+        ok = (
+            value == expected
+            if isinstance(expected, int)
+            else (same_number(float(value), expected) or (expected == 0.0 and value == 0.0))
+        )
         if not ok:
             failures.append(f"{name} = {value!r}, expected {expected!r} ({origin})")
         elif not isinstance(expected, int) and not math.isfinite(value):

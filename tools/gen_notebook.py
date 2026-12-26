@@ -10,6 +10,7 @@ Usage:
 """
 
 import ast
+import code
 import contextlib
 import hashlib
 import io
@@ -63,22 +64,47 @@ def parse_cells(text: str) -> list[tuple[str, str]]:
     return cells
 
 
+class _CellRunner(code.InteractiveInterpreter):
+    """Run cells the way a notebook kernel does, so an error stops the generator."""
+
+    def showtraceback(self) -> None:
+        """Re-raise the error of the cell instead of printing a traceback."""
+        error = sys.exception()  # runcode calls this from its except clause
+        if error is None:
+            msg = "no error to show"
+            raise RuntimeError(msg)
+        raise error
+
+
 def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
-    """Run one code cell. Return (printed text, repr of final expression or None)."""
+    """Run one code cell. Return (printed text, repr of final expression or None).
+
+    The statements run as a module. A final expression runs in 'single' mode, so its
+    value goes through sys.displayhook, as it does in a notebook kernel.
+    """
     kept = "\n".join(line for line in source.split("\n") if not line.startswith("%"))
     tree = ast.parse(kept)
-    final = None
+    last = None
     if tree.body and isinstance(tree.body[-1], ast.Expr):
         last = tree.body.pop()
-        final = ast.Expression(body=last.value)
+    shown: list[str] = []
+
+    def show(value: object) -> None:
+        if value is not None:
+            shown.append(repr(value))
+
+    runner = _CellRunner(locals=namespace)
     out = io.StringIO()
-    # The notebook source is this repository's own trusted text, run on purpose.
-    with contextlib.redirect_stdout(out):
-        exec(compile(tree, "<cell>", "exec"), namespace)  # noqa: S102
-        value = None
-        if final is not None:
-            value = eval(compile(final, "<cell>", "eval"), namespace)  # noqa: S307
-    return out.getvalue(), (None if value is None else repr(value))
+    previous = sys.displayhook
+    sys.displayhook = show
+    try:
+        with contextlib.redirect_stdout(out):
+            runner.runcode(compile(ast.Module(body=tree.body, type_ignores=[]), "<cell>", "exec"))
+            if last is not None:
+                runner.runcode(compile(ast.Interactive(body=[last]), "<cell>", "single"))
+    finally:
+        sys.displayhook = previous
+    return out.getvalue(), (shown[0] if shown else None)
 
 
 def cell_id(index: int, kind: str, source: str) -> str:
@@ -105,13 +131,23 @@ def build_notebook(text: str) -> dict[str, Any]:
         printed, final = run_code(source, namespace)
         outputs = []
         if printed:
-            outputs.append({"name": "stdout", "output_type": "stream",
-                            "text": printed.splitlines(keepends=True)})
+            outputs.append(
+                {
+                    "name": "stdout",
+                    "output_type": "stream",
+                    "text": printed.splitlines(keepends=True),
+                }
+            )
         if final is not None:
-            outputs.append({"data": {"text/plain": [final]}, "execution_count": count,
-                            "metadata": {}, "output_type": "execute_result"})
-        cells.append({"cell_type": "code", "execution_count": count, "outputs": outputs,
-                      **base})
+            outputs.append(
+                {
+                    "data": {"text/plain": [final]},
+                    "execution_count": count,
+                    "metadata": {},
+                    "output_type": "execute_result",
+                }
+            )
+        cells.append({"cell_type": "code", "execution_count": count, "outputs": outputs, **base})
     return {
         "cells": cells,
         "metadata": {
@@ -132,8 +168,9 @@ def render(text: str) -> str:
 def prepare_package() -> None:
     """Use the package of the gate: python/ on the path and the C library of target/release."""
     sys.path.insert(0, str(ROOT / "python"))
-    os.environ.setdefault("RICEMATH_UNCERTAIN_LIB",
-                          str(ROOT / "target" / "release" / "libricemath_uncertain_capi.so"))
+    os.environ.setdefault(
+        "RICEMATH_UNCERTAIN_LIB", str(ROOT / "target" / "release" / "libricemath_uncertain_capi.so")
+    )
 
 
 def main(argv: list[str]) -> int:
@@ -145,8 +182,10 @@ def main(argv: list[str]) -> int:
     rendered = render(SOURCE.read_text(encoding="utf-8"))
     if argv == ["--check"]:
         if not TARGET.exists() or TARGET.read_bytes() != rendered.encode("utf-8"):
-            print("notebooks/first_steps.ipynb is not the generated notebook; run gen_notebook.py",
-                  file=sys.stderr)
+            print(
+                "notebooks/first_steps.ipynb is not the generated notebook; run gen_notebook.py",
+                file=sys.stderr,
+            )
             return 1
         print("notebook matches its source")
         return 0
