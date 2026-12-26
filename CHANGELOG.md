@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Rust: `Uncertain::from_fraction` and `UncertainN::from_fraction` make a value with no uncertain input from an exact `Fraction` (rounded one time; `None` when `Fraction::to_float` gives `None`), and the crate exports `Fraction`. Example: a measured length times 1/3. Dependency: `ricemath-core` is now 0.1.3 (the checked copy is `vendor/generated/ricemath-core`; `vendor/generated/num-core` is deleted).
+- Rust: `Uncertain::from_fraction` and `UncertainN::from_fraction` make a value with no uncertain input from an exact `Fraction` (rounded one time; `None` when `Fraction::to_float` gives `None`), and the crate exports `Fraction`. Example: a measured length times 1/3. Dependency: `ricemath-core` is now 0.1.3 (the checked copy is `vendor/generated/ricemath-core`; the old copy folder is deleted).
 - CI: the `gate` workflow runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests, not on every task branch push; a newer push cancels the older run of the same ref, except for tags and release branches.
 - Python: `notebooks/first_steps.ipynb`, a first-steps notebook made by `tools/gen_notebook.py` from `notebooks/first_steps.md`; `tools/check_notebook.py` runs it against the gate's package in the gate (`--check` and the numbers of the outputs).
 - COBOL: the weighted mean, `agrees_within`, the fit functions and the line fits with scatter of the C library (18 functions and 6 helper calls), the copybook `RMFITS`, the test program `cobol/tests/fits.cob`, and a coverage test (`tests/cobol_coverage.rs`) that reads the C header; `format`, `format_f32` and `parse` are named on the page as not offered, with the reason.
