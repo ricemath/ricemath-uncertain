@@ -6,7 +6,6 @@ use ricemath_uncertain::UncertainN;
 use ricemath_uncertain::{Uncertain, correlated_values, covariance};
 use serde_json::Value;
 
-
 #[cfg(feature = "alloc")]
 type D<const K: usize> = Dual<f64, K>;
 
