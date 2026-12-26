@@ -166,6 +166,8 @@ Index:
 | [`rm_uncertain_derivative`](#rm_uncertain_derivative) | d value / d input; input needs exactly one independent input, else status 10. |
 | [`rm_uncertain_covariance`](#rm_uncertain_covariance) | Covariance. |
 | [`rm_uncertain_correlation`](#rm_uncertain_correlation) | Correlation; NaN for zero deviation. |
+| [`rm_uncertain_ratio_interval`](#rm_uncertain_ratio_interval) | Honest limits of a ratio of two measured numbers. |
+| [`rm_uncertain_ratio_interval_of`](#rm_uncertain_ratio_interval_of) | The same for two values that share inputs. |
 | [`rm_uncertain_covariance_matrix`](#rm_uncertain_covariance_matrix) |  |
 | [`rm_uncertain_correlated_values`](#rm_uncertain_correlated_values) | Writes the row-major n*n covariance matrix of n values to out. |
 | [`rm_uncertain_monte_carlo`](#rm_uncertain_monte_carlo) |  |
@@ -174,7 +176,7 @@ Index:
 
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
-Use a loop over the single-value calls. The fixed-size type `UncertainN` and single precision (`f32`) are not in the C library.
+Use a loop over the single-value calls. A fraction such as 1/3 has no special input in C: divide two exact numbers (`rm_uncertain_exact` for each, then `rm_uncertain_div`). The fixed-size type `UncertainN` and single precision (`f32`) are not in the C library.
 
 ### `rm_uncertain_new`
 
@@ -2251,6 +2253,101 @@ Printed result:
 ```
 
 **Method:** It reads the stored derivative of `value` for the identity of `input`.
+
+### `rm_uncertain_ratio_interval`
+
+**In plain words:** Gives every ratio of two measured numbers that agrees with the data, and tells when the range is in two parts or has no end.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_interval *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `double` | any | the numerator | finite |
+| `u_a` | `double` | unit of `a` | standard deviation of `a` | 0 or more |
+| `b` | `double` | any | the denominator | finite |
+| `u_b` | `double` | unit of `b` | standard deviation of `b` | 0 or more; not 0 together with `b` 0 |
+| `correlation` | `double` | none | correlation of `a` and `b` | -1 to 1 |
+| `k` | `double` | none | coverage factor, for example 1.96 for about 95 % | above 0 |
+| `out` | `rm_uncertain_ratio_interval *` | none | receives `kind`, `low` and `high` | not null |
+
+**Result:** `out->kind` is one of `RM_UNCERTAIN_RATIO_BOUNDED` (every ratio from `low` to `high`), `RM_UNCERTAIN_RATIO_OUTSIDE` (every ratio up to `low` or from `high`: the two numbers are not a range), `RM_UNCERTAIN_RATIO_AT_MOST` (every ratio up to `high`; `low` is NaN), `RM_UNCERTAIN_RATIO_AT_LEAST` (every ratio from `low`; `high` is NaN) or `RM_UNCERTAIN_RATIO_UNLIMITED` (every ratio; both are NaN). A limit that does not exist is NaN: never use it as a number.
+
+**Errors:**
+
+- `RM_UNCERTAIN_RATIO_NON_FINITE` (28): a value is NaN or infinite.
+- `RM_UNCERTAIN_RATIO_NEGATIVE_STD_DEV` (29): `u_a` or `u_b` is negative.
+- `RM_UNCERTAIN_RATIO_INVALID_CORRELATION` (30): the correlation is outside [-1, 1].
+- `RM_UNCERTAIN_RATIO_INVALID_FACTOR` (31): `k` is not above 0.
+- `RM_UNCERTAIN_RATIO_ZERO_DENOMINATOR` (32): `b` and `u_b` are both 0.
+- `RM_UNCERTAIN_NULL_POINTER` (5): `out` is null. `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic.
+
+On an error nothing is written.
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain_ratio_interval r;
+rm_uncertain_ratio_interval(10.0, 0.5, 4.0, 2.4, 0.0, 1.96, &r);
+printf("%s %.4f %.4f\n", r.kind == RM_UNCERTAIN_RATIO_OUTSIDE ? "outside" : "other", r.low, r.high);
+```
+
+Printed result:
+
+```text
+outside -14.1943 1.1387
+```
+
+**Method:** It calls the ratio interval of the Rust library (the interval of Fieller); C does not compute it again.
+
+### `rm_uncertain_ratio_interval_of`
+
+**In plain words:** The same interval for two values that share inputs; the correlation comes from the shared inputs.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_interval *out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `const rm_uncertain *` | any | the numerator | live, not null |
+| `b` | `const rm_uncertain *` | any | the denominator | live, not null |
+| `k` | `double` | none | coverage factor | above 0 |
+| `out` | `rm_uncertain_ratio_interval *` | none | receives `kind`, `low` and `high` | not null |
+
+**Result:** As `rm_uncertain_ratio_interval`. A value divided by itself with a mean more than `k` standard deviations from 0 gives both limits 1.
+
+**Errors:** As `rm_uncertain_ratio_interval`; a null handle gives `RM_UNCERTAIN_NULL_POINTER` (5).
+
+**Example:**
+
+<!-- example -->
+```c
+rm_uncertain *x;
+rm_uncertain_ratio_interval r;
+rm_uncertain_new(10.0, 0.5, &x);
+rm_uncertain_ratio_interval_of(x, x, 1.96, &r);
+printf("%.1f %.1f\n", r.low, r.high);
+rm_uncertain_free(x);
+```
+
+Printed result:
+
+```text
+1.0 1.0
+```
+
+**Method:** It reads the covariance from the shared inputs and calls the ratio interval of the Rust library.
 
 ### `rm_uncertain_covariance`
 

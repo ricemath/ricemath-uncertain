@@ -24,6 +24,23 @@ assert!(interval.contains(2.5));
 Ok::<(), ricemath_uncertain::ratio::RatioError>(())
 ```
 
+The same example in C and in Python:
+
+```c
+rm_uncertain_ratio_interval r;
+rm_uncertain_ratio_interval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96, &r);
+/* r.kind is RM_UNCERTAIN_RATIO_BOUNDED; r.low and r.high are 1.7657 and 4.1421 */
+```
+
+```python
+from pyrmathuncertain import ratio_interval
+
+r = ratio_interval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96)
+print(r.kind, r.low, r.high)  # Bounded, 1.7657..., 4.1421...
+```
+
+Always read the kind first. For `Outside` the two numbers are not a range, and a limit that does not exist is NaN in C and `None` in Python. For values that share inputs use `rm_uncertain_ratio_interval_of` in C and `ratio_interval_of` in Python.
+
 The limits are 1.7657 and 4.1421 g/mL: not symmetric around 2.5. With a volume uncertainty of
 2.4 mL the volume may be near 0, so the result is `Outside`: every density from about 1.1387 g/mL up, or below about -14.19 g/mL. Read it as "at least 1.14 g/mL" and
 ignore the negative part. With 1 and 1 (both standard deviation 1) the result is `Unlimited`: the data tell nothing.

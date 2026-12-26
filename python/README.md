@@ -1384,6 +1384,73 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 
 **Method:** It uses first-order propagation with the derivative of `gamma`.
 
+### `ratio_interval`
+
+**In plain words:** Gives every ratio of two measured numbers that agrees with the data, and tells when the range is in two parts or has no end.
+
+**Call:** `ratio_interval(a: float, u_a: float, b: float, u_b: float, correlation: float, k: float) -> RatioInterval`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `float` | Any | Numerator. | Finite. |
+| `u_a` | `float` | Unit of a | Standard deviation of `a`. | 0 or more. |
+| `b` | `float` | Any | Denominator. | Finite. |
+| `u_b` | `float` | Unit of b | Standard deviation of `b`. | 0 or more; not 0 together with `b` 0. |
+| `correlation` | `float` | None | Correlation of `a` and `b`. | -1 to 1. |
+| `k` | `float` | None | Coverage factor, for example 1.96 for about 95 %. | Above 0. |
+
+**Result:** a `RatioInterval` with `kind` (`"Bounded"`, `"Outside"`, `"AtMost"`, `"AtLeast"` or `"Unlimited"`), `low` and `high`. `Bounded`: every ratio from `low` to `high`. `Outside`: every ratio up to `low` or from `high` (do not read it as a range). `AtMost`: every ratio up to `high`. `AtLeast`: every ratio from `low`. `Unlimited`: every ratio. A limit that does not exist is `None`. The compiled module and the ctypes layer give the same result.
+
+**Errors:** `UncertainError` with the status name `ratio_non_finite`, `ratio_negative_std_dev`, `ratio_invalid_correlation`, `ratio_invalid_factor` or `ratio_zero_denominator`.
+
+**Example:**
+
+```python
+from pyrmathuncertain import ratio_interval
+
+r = ratio_interval(10.0, 0.5, 4.0, 2.4, 0.0, 1.96)
+print(r.kind, f"{r.low:.4f}", f"{r.high:.4f}")
+```
+
+```text
+Outside -14.1943 1.1387
+```
+
+### `ratio_interval_of`
+
+**In plain words:** The same interval for two values that share inputs; the correlation comes from the shared inputs.
+
+**Call:** `ratio_interval_of(a: Uncertain, b: Uncertain, k: float) -> RatioInterval`
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | `Uncertain` | Any | Numerator. | Any value of this type. |
+| `b` | `Uncertain` | Any | Denominator. | Any value of this type. |
+| `k` | `float` | None | Coverage factor. | Above 0. |
+
+**Result:** a `RatioInterval`, as `ratio_interval`.
+
+**Errors:** As `ratio_interval`.
+
+**Example:**
+
+```python
+from pyrmathuncertain import Uncertain, ratio_interval_of
+
+x = Uncertain(10.0, 0.5)
+print(ratio_interval_of(x, x, 1.96))
+```
+
+```text
+RatioInterval(kind='Bounded', low=1.0, high=1.0)
+```
+
+An exact fraction is a number with no uncertainty: `fractions.Fraction(1, 3) * x` gives one third of the value and one third of its uncertainty, and adds none of its own.
+
 ### `covariance`
 
 **In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
