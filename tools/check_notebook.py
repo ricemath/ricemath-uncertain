@@ -66,10 +66,10 @@ def texts_agree(stored: str, fresh: str) -> str | None:
     return None
 
 
-def lookup(namespace: dict[str, object], dotted: str) -> object:
+def lookup(namespace: dict[str, Any], dotted: str) -> Any:
     """Return the value of a dotted name such as 'r.samples' in the notebook namespace."""
     head, *rest = dotted.split(".")
-    value: object = namespace[head]
+    value: Any = namespace[head]
     for part in rest:
         value = value[part] if isinstance(value, dict) else getattr(value, part)
     return value

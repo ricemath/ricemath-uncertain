@@ -10,7 +10,6 @@ Usage:
 """
 
 import ast
-import code
 import contextlib
 import hashlib
 import io
@@ -18,7 +17,6 @@ import json
 import os
 import pathlib
 import sys
-import traceback
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -65,22 +63,10 @@ def parse_cells(text: str) -> list[tuple[str, str]]:
     return cells
 
 
-class CellError(RuntimeError):
-    """A code cell raised an exception; the message is the traceback text."""
-
-
-class _CellInterpreter(code.InteractiveInterpreter):
-    """Interpreter that raises instead of printing a traceback, so a failed cell stops the run."""
-
-    def showtraceback(self) -> None:
-        """Raise CellError with the traceback text of the failed cell."""
-        raise CellError(traceback.format_exc())
-
-
 _VALUE_NAME = "_cell_value_"
 
 
-def run_code(source: str, namespace: dict[str, object]) -> tuple[str, str | None]:
+def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
     """Run one code cell. Return (printed text, repr of final expression or None).
 
     The statements run as a module in one namespace. A final expression is assigned to a
@@ -95,9 +81,8 @@ def run_code(source: str, namespace: dict[str, object]) -> tuple[str, str | None
     ast.fix_missing_locations(tree)
     module = compile(tree, "<cell>", "exec")
     out = io.StringIO()
-    interpreter = _CellInterpreter(locals=namespace)
     with contextlib.redirect_stdout(out):
-        interpreter.runcode(module)
+        exec(module, namespace)  # a failing cell raises here and stops the run
     value = namespace.pop(_VALUE_NAME, None)
     return out.getvalue(), (None if value is None else repr(value))
 
