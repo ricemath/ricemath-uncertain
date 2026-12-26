@@ -11,6 +11,10 @@ bdd = import_module("pytest_bdd")
 ROOT = Path(__file__).resolve().parents[1]
 LIB = ROOT / "target" / "release" / "libricemath_uncertain_capi.so"
 JAVA = ROOT / "target" / "java-ratio"
+CSHARP_DLL = (
+    "target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/"
+    "RiceMath.Uncertain.Tests.dll"
+)
 bdd.scenarios("features/ratio_interval_r_java_csharp_perl.feature")
 
 # Each language runs its own native test, which replays tests/fixtures/ratio.json and checks the
@@ -23,7 +27,6 @@ COMMANDS = {
     "C#": (["dotnet", CSHARP_DLL], ROOT),
     "Perl": (["prove", "-I", "perl/lib", "perl/t/18-ratio.t"], ROOT),
 }
-CSHARP_DLL = "target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/RiceMath.Uncertain.Tests.dll"
 PAGES = {"R": "r/README.md", "Java": "java/README.md", "C#": "csharp/README.md",
          "Perl": "docs/perl.md"}
 
@@ -31,8 +34,13 @@ PAGES = {"R": "r/README.md", "Java": "java/README.md", "C#": "csharp/README.md",
 # Existing targets: the test of each language is in its own folder.
 def targets() -> None:
     """Check that the test files belong to this checkout."""
-    for name in ("r/tests/testthat/test-ratio.R", "java/src/test/java/com/ricemath/uncertain/RatioTest.java",
-                 "csharp/tests/Program.cs", "perl/t/18-ratio.t", "tests/fixtures/ratio.json"):
+    for name in (
+        "r/tests/testthat/test-ratio.R",
+        "java/src/test/java/com/ricemath/uncertain/RatioTest.java",
+        "csharp/tests/Program.cs",
+        "perl/t/18-ratio.t",
+        "tests/fixtures/ratio.json",
+    ):
         assert (ROOT / name).is_file(), name
 
 
@@ -47,8 +55,10 @@ def run_language(language: str) -> subprocess.CompletedProcess[str]:
         "RICEMATH_REPO_ROOT": str(ROOT), "RICEMATH_REPO": str(ROOT),
         "RICEMATH_UNCERTAIN_LIB": str(LIB), "R_LIBS": str(ROOT / "target" / "r" / "lib"),
     }
-    return subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True,
-                          timeout=60, check=False)
+    return subprocess.run(
+        ["/usr/bin/env", *command], cwd=cwd, env=env,
+        capture_output=True, text=True, timeout=60, check=False,
+    )
 
 
 bdd.when(bdd.parsers.parse("the {language} ratio interval test runs"),
@@ -70,7 +80,9 @@ def read_page(language: str) -> str:
     return (ROOT / PAGES[language]).read_text()
 
 
-bdd.when(bdd.parsers.parse("the page of {language} is read"), target_fixture="page")(read_page)
+bdd.when(
+    bdd.parsers.parse("the page of {language} is read"), target_fixture="page",
+)(read_page)
 
 
 # The sentence about exact division is the same in the four pages.
@@ -80,4 +92,6 @@ def names_call(page: str, call: str) -> None:
     assert "divide two exact numbers" in page
 
 
-bdd.then(bdd.parsers.parse("the page names the {call} call and says to divide two exact numbers"))(names_call)
+bdd.then(
+    bdd.parsers.parse("the page names the {call} call and says to divide two exact numbers"),
+)(names_call)
