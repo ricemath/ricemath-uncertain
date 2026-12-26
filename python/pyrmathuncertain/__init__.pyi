@@ -98,3 +98,13 @@ def gamma(x: Uncertain) -> Uncertain: ...
 def monte_carlo(
     inputs: Sequence[Uncertain], f: Callable[[tuple[float, ...]], float], samples: int, seed: int
 ) -> McResult: ...
+
+class RatioInterval:
+    kind: str
+    low: float | None
+    high: float | None
+
+def ratio_interval(
+    a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
+) -> RatioInterval: ...
+def ratio_interval_of(a: Uncertain, b: Uncertain, k: float) -> RatioInterval: ...

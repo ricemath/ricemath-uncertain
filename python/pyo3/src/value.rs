@@ -7,10 +7,6 @@ use ricemath_uncertain::Uncertain as CoreValue;
 pub(crate) struct Uncertain(CoreValue);
 
 impl Uncertain {
-    pub(crate) fn core(&self) -> &CoreValue {
-        &self.0
-    }
-
     fn binary(
         &self,
         other: &Bound<'_, PyAny>,
