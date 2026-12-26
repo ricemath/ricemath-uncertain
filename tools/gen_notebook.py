@@ -10,6 +10,7 @@ Usage:
 """
 
 import ast
+import code
 import contextlib
 import hashlib
 import io
@@ -17,6 +18,7 @@ import json
 import os
 import pathlib
 import sys
+import traceback
 from typing import Any
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -63,36 +65,41 @@ def parse_cells(text: str) -> list[tuple[str, str]]:
     return cells
 
 
-def run_code(source: str, namespace: dict[str, Any]) -> tuple[str, str | None]:
+class CellError(RuntimeError):
+    """A code cell raised an exception; the message is the traceback text."""
+
+
+class _CellInterpreter(code.InteractiveInterpreter):
+    """Interpreter that raises instead of printing a traceback, so a failed cell stops the run."""
+
+    def showtraceback(self) -> None:
+        """Raise CellError with the traceback text of the failed cell."""
+        raise CellError(traceback.format_exc())
+
+
+_VALUE_NAME = "_cell_value_"
+
+
+def run_code(source: str, namespace: dict[str, object]) -> tuple[str, str | None]:
     """Run one code cell. Return (printed text, repr of final expression or None).
 
-    The statements run as a module. A final expression runs in 'single' mode, so its
-    value goes through sys.displayhook, as it does in a notebook kernel.
+    The statements run as a module in one namespace. A final expression is assigned to a
+    reserved name, so its value is kept and shown as a notebook kernel would show it.
     """
     kept = "\n".join(line for line in source.split("\n") if not line.startswith("%"))
     tree = ast.parse(kept)
-    last: ast.Expr | None = None
     if tree.body and isinstance(tree.body[-1], ast.Expr):
         last = tree.body[-1]
-        tree.body.pop()
-    shown: list[str] = []
-
-    def show(value: object) -> None:
-        if value is not None:
-            shown.append(repr(value))
-
+        target = ast.Name(id=_VALUE_NAME, ctx=ast.Store())
+        tree.body[-1] = ast.copy_location(ast.Assign(targets=[target], value=last.value), last)
+    ast.fix_missing_locations(tree)
+    module = compile(tree, "<cell>", "exec")
     out = io.StringIO()
-    previous = sys.displayhook
-    sys.displayhook = show
-    try:
-        with contextlib.redirect_stdout(out):
-            exec(compile(ast.Module(body=tree.body, type_ignores=[]), "<cell>", "exec"), namespace)  # noqa: S102 - cells run like a kernel
-            if last is not None:
-                value = eval(compile(ast.Expression(body=last.value), "<cell>", "eval"), namespace)
-                show(value)
-    finally:
-        sys.displayhook = previous
-    return out.getvalue(), (shown[0] if shown else None)
+    interpreter = _CellInterpreter(locals=namespace)
+    with contextlib.redirect_stdout(out):
+        interpreter.runcode(module)
+    value = namespace.pop(_VALUE_NAME, None)
+    return out.getvalue(), (None if value is None else repr(value))
 
 
 def cell_id(index: int, kind: str, source: str) -> str:
