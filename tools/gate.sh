@@ -182,7 +182,9 @@ import tarfile
 import tempfile
 
 root = os.getcwd()
-out = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline"],
+# ricemath-core 0.1.3 is not on the registry yet: patch it to the checked copy, by absolute path.
+patch = ["--config", f"patch.crates-io.ricemath-core.path='{root}/vendor/generated/ricemath-core'"]
+out = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline", *patch],
                      capture_output=True, text=True, check=False)
 if out.returncode != 0:
     raise SystemExit(f"cargo package failed:\n{out.stderr}")
@@ -210,7 +212,7 @@ try:
     env = dict(os.environ, PATH=bindir,
                CARGO_TARGET_DIR=os.path.join(root, "target", "package-test"))
     # cargo needs its home and rustup toolchain: keep HOME, drop nothing else.
-    result = subprocess.run(["cargo", "test", "--offline"], cwd=dirs[0], env=env,
+    result = subprocess.run(["cargo", "test", "--offline", *patch], cwd=dirs[0], env=env,
                             capture_output=True, text=True, check=False)
     total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
     if result.returncode != 0:
