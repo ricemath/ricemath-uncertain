@@ -131,8 +131,7 @@ FOLDERS = ("src/", "tests/", "examples/")
 EXTRA = ("benches/batch.rs", "docs/benchmarks.md", "docs/core-spec.md", "docs/f32.md",
          "docs/monte-carlo.md", "docs/mutants/math.md", "docs/mutants/14-math.md", "docs/validation/",
          "docs/validation-report.json", "tools/oracle/cases_arith.json",
-         "tools/oracle/cases_math.json", "tools/check_core_snapshot.py",
-         "tools/lint/check_fn_docs.py")
+         "tools/oracle/cases_math.json")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5_000_000
 
