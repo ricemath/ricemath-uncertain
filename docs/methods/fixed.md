@@ -14,6 +14,10 @@ Definition: a value with nominal `value`, all derivatives 0 and no input slot. I
 
 Derivation. Given nominals `m` and a symmetric positive semidefinite covariance `C`, take the Cholesky factor `C = L L'` and make `x_i = m_i + sum_j L_ij z_j` with independent unit inputs `z_j` (`s_j = 1`). Then `cov(x_i, x_k) = sum_j L_ij L_kj = C_ik`. Output `i` has nominal `m_i` and derivative row `L_i`. The code checks that `C` is finite, symmetric and positive semidefinite within the absolute tolerance `max(1e-12, 64 EPSILON) * max|C_ij|`; a failed check, or a non-finite factor, gives `None`.
 
+## UncertainN::from_fraction
+
+Definition: a value with no derivative and no input deviation, whose nominal is `Fraction::to_float` of the fraction (one rounding). `None` when `to_float` gives `None`.
+
 ## UncertainN::nominal
 
 Definition: returns the stored nominal value, with no check and no unit conversion.
