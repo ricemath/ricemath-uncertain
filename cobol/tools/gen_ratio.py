@@ -18,7 +18,7 @@ KINDS = {"Bounded": 0, "Outside": 1, "AtMost": 2, "AtLeast": 3, "Unlimited": 4}
 
 def halves(value: float) -> str:
     """Return "high low" for a double."""
-    bits = struct.unpack(">Q", struct.pack(">d", float(value)))[0]
+    bits = struct.unpack(">Q", struct.pack(">d", value))[0]
     return f"{bits >> 32} {bits & 0xFFFFFFFF}"
 
 
