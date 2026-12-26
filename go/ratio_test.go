@@ -66,7 +66,7 @@ func ratioClose(t *testing.T, name string, got float64, want string, tol, scale 
 	}
 }
 
-func wantLimits(t *testing.T, c ratioCase) (got []string) {
+func wantLimits(t *testing.T, c *ratioCase) (got []string) {
 	t.Helper()
 	switch c.Kind {
 	case "Bounded":
@@ -89,7 +89,7 @@ func TestRatioIntervalReplay(t *testing.T) {
 		if got.Kind.String() != c.Kind {
 			t.Fatalf("%s: kind %v, want %s", c.Name, got.Kind, c.Kind)
 		}
-		want := wantLimits(t, c)
+		want := wantLimits(t, &c)
 		var have []float64
 		switch got.Kind {
 		case RatioBounded:
@@ -169,32 +169,50 @@ func TestRatioIntervalOfSharedInput(t *testing.T) {
 	if got.Kind != RatioBounded || got.Lower != 1 || got.Upper != 1 {
 		t.Fatalf("x/x: %+v", got)
 	}
-	a, _ := New(10, 0.5)
-	b, _ := New(4, 0.8)
+	a, err := New(10, 0.5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := New(4, 0.8)
+	if err != nil {
+		t.Fatal(err)
+	}
 	indep, err := RatioIntervalOf(a, b, 1.96)
 	if err != nil {
 		t.Fatal(err)
 	}
-	plain, _ := RatioIntervalCall(10, 0.5, 4, 0.8, 0, 1.96)
+	plain, err := RatioIntervalCall(10, 0.5, 4, 0.8, 0, 1.96)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if fmt.Sprint(indep) != fmt.Sprint(plain) {
 		t.Fatalf("independent: %+v vs %+v", indep, plain)
 	}
 	// Shared input: a = 2 x, b = x + y has a covariance, so the limits differ from the independent call.
-	y, _ := New(3, 0.4)
+	y, err := New(3, 0.4)
+	if err != nil {
+		t.Fatal(err)
+	}
 	a2, b2 := x.MulFloat(2), x.Add(y)
 	shared, err := RatioIntervalOf(a2, b2, 1.96)
 	if err != nil {
 		t.Fatal(err)
 	}
 	corr := Covariance(a2, b2) / a2.StdDev() / b2.StdDev()
-	want, _ := RatioIntervalCall(a2.Nominal(), a2.StdDev(), b2.Nominal(), b2.StdDev(), corr, 1.96)
+	want, err := RatioIntervalCall(a2.Nominal(), a2.StdDev(), b2.Nominal(), b2.StdDev(), corr, 1.96)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if fmt.Sprint(shared) != fmt.Sprint(want) || corr <= 0 {
 		t.Fatalf("shared: %+v vs %+v (corr %v)", shared, want, corr)
 	}
 }
 
 func TestExactRatAddsNoUncertainty(t *testing.T) {
-	length, _ := New(9, 0.3)
+	length, err := New(9, 0.3)
+	if err != nil {
+		t.Fatal(err)
+	}
 	third, ok := ExactRat(big.NewRat(1, 3))
 	if !ok || third.StdDev() != 0 {
 		t.Fatalf("third: %v %v", third, ok)

@@ -338,7 +338,7 @@ func FitLineScatter(x, y, sx, sy, rho []float64) (params, cov []float64, fit Lin
 // LineScatterAtChi2 returns the smallest scatter eps >= 0 for which the York fit has chi squared
 // not above targetChi2. Rust: line_scatter::line_scatter_at_chi2.
 func LineScatterAtChi2(x, y, sx, sy, rho []float64, targetChi2 float64) (params, cov []float64, fit LineScatterFit, err error) { //nolint:funlen // One bisection with its checks; the Rust function has the same shape.
-	if err := lsCheck(x, y, sx, sy, rho, 3, false); err != nil {
+	if err = lsCheck(x, y, sx, sy, rho, 3, false); err != nil {
 		return nil, nil, fit, err
 	}
 	if math.IsNaN(targetChi2) || math.IsInf(targetChi2, 0) || !(targetChi2 > 0) {
@@ -441,7 +441,7 @@ func lsInvert(m *lsMat, k int) (lsMat, bool) {
 // FitLineScatterMl is the maximum-likelihood line with intrinsic scatter: the maximum of
 // LineLnLikelihood over a, b and s = eps^2 >= 0. Rust: line_scatter::fit_line_scatter_ml.
 func FitLineScatterMl(x, y, sx, sy, rho []float64) (params, cov []float64, fit LineScatterMlFit, err error) { //nolint:funlen,gocyclo // Fisher scoring follows the Rust function branch for branch.
-	if err := lsCheck(x, y, sx, sy, rho, 4, false); err != nil {
+	if err = lsCheck(x, y, sx, sy, rho, 4, false); err != nil {
 		return nil, nil, fit, err
 	}
 	n := len(x)
