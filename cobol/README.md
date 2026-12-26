@@ -230,7 +230,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, Uncertain::from_fraction, UncertainN::from_fraction
 
-Not in this language: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls, line_predict, fit_parameters, work_len_normal, work_len_gls, fit_line_bces, line_chi2, line_ln_likelihood, line_scatter_at_chi2, fit_line_scatter, fit_line_scatter_ml, fit_line_bayes, line_bayes_work_len, ratio_interval, ratio_interval_of
+Not in this language: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls, line_predict, fit_parameters, work_len_normal, work_len_gls, fit_line_bces, line_chi2, line_ln_likelihood, line_scatter_at_chi2, fit_line_scatter, fit_line_scatter_ml, fit_line_bayes, line_bayes_work_len
 
 Not in this language: write_uncertain, write_uncertain_f32, format_uncertain, format_uncertain_f32, parse_uncertain
 
@@ -1764,6 +1764,79 @@ CALL "rm_uncertain_version"
 
 **Method:** It returns the version text of the Rust core.
 
+### `rm_uncertain_ratio_interval`
+
+**In plain words:** Finds honest limits for a divided by b when b has a large uncertainty. The result can have no end, so read the kind first.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_ratio_interval" USING
+    BY VALUE A BY VALUE U-A BY VALUE B BY VALUE U-B
+    BY VALUE CORRELATION BY VALUE K
+    BY REFERENCE RM-UNCERTAIN-RATIO-RESULT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `a`, `b` | `COMP-2` | caller units | the two values; BY VALUE |
+| `u_a`, `u_b` | `COMP-2` | caller units | their standard deviations; BY VALUE |
+| `correlation` | `COMP-2` | - | -1 to 1; BY VALUE |
+| `k` | `COMP-2` | - | coverage factor, for example 1.96; BY VALUE |
+| `out` | record | - | kind and two limits (copybook `RMRATIO`) |
+
+**Result:** `RM-UNCERTAIN-RATIO-RESULT` (copybook `RMRATIO`) holds `RM-RATIO-KIND` and the two limits `RM-RATIO-LOW` and `RM-RATIO-HIGH`. The kind is `RM-UNCERTAIN-RATIO-BOUNDED` (0), `-OUTSIDE` (1), `-AT-MOST` (2), `-AT-LEAST` (3) or `-UNLIMITED` (4). A limit that does not exist is NaN in the C record. COBOL has no NaN test: copy each limit into `RM-RATIO-VIEW` with its own flag. `RM-VIEW-LOW-PRESENT` and `RM-VIEW-HIGH-PRESENT` are `"Y"` when the limit exists and `"N"` when it does not. When a flag is `"N"`, the number next to it is 0 and is not a limit: do not read it. The paragraph `MAKE-VIEW` of `cobol/tests/ratio.cob` does this copy by the bits of the double. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid record.
+- `RM-UNCERTAIN-RATIO-NON-FINITE` (28): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-RATIO-NEGATIVE-STD-DEV` (29): an uncertainty is negative. Pass zero or more.
+- `RM-UNCERTAIN-RATIO-INVALID-CORRELATION` (30): the correlation is outside -1 to 1. Pass a value in range.
+- `RM-UNCERTAIN-RATIO-INVALID-FACTOR` (31): k is not finite or is negative. Pass a valid factor.
+- `RM-UNCERTAIN-RATIO-ZERO-DENOMINATOR` (32): b and u_b are both zero. Pass a non-zero b or a positive u_b.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `ratio_interval`. `cobol/tests/ratio.cob` replays every row of the ratio interval oracle (`tests/fixtures/ratio.json`) with the tolerance of its header. COBOL has no fraction type: to get an exact fraction, divide two exact numbers.
+
+### `rm_uncertain_ratio_interval_of`
+
+**In plain words:** The same interval for two uncertain values. Their shared inputs set the correlation.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_ratio_interval_of" USING
+    BY VALUE H-A BY VALUE H-B BY VALUE K
+    BY REFERENCE RM-UNCERTAIN-RATIO-RESULT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning |
+|---|---|---|---|
+| `a`, `b` | `USAGE POINTER` | - | two uncertain values; BY VALUE. The inputs that they share set the correlation |
+| `k` | `COMP-2` | - | coverage factor; BY VALUE |
+| `out` | record | - | kind and two limits (copybook `RMRATIO`) |
+
+**Result:** `RM-UNCERTAIN-RATIO-RESULT` (copybook `RMRATIO`) holds `RM-RATIO-KIND` and the two limits `RM-RATIO-LOW` and `RM-RATIO-HIGH`. The kind is `RM-UNCERTAIN-RATIO-BOUNDED` (0), `-OUTSIDE` (1), `-AT-MOST` (2), `-AT-LEAST` (3) or `-UNLIMITED` (4). A limit that does not exist is NaN in the C record. COBOL has no NaN test: copy each limit into `RM-RATIO-VIEW` with its own flag. `RM-VIEW-LOW-PRESENT` and `RM-VIEW-HIGH-PRESENT` are `"Y"` when the limit exists and `"N"` when it does not. When a flag is `"N"`, the number next to it is 0 and is not a limit: do not read it. The paragraph `MAKE-VIEW` of `cobol/tests/ratio.cob` does this copy by the bits of the double. A failed call writes nothing.
+
+**Errors:**
+
+- `RM-UNCERTAIN-NULL-POINTER` (5): a required pointer is null. Pass a valid record.
+- `RM-UNCERTAIN-RATIO-NON-FINITE` (28): an input is not finite. Pass finite numbers.
+- `RM-UNCERTAIN-RATIO-NEGATIVE-STD-DEV` (29): an uncertainty is negative. Pass zero or more.
+- `RM-UNCERTAIN-RATIO-INVALID-CORRELATION` (30): the correlation is outside -1 to 1. Pass a value in range.
+- `RM-UNCERTAIN-RATIO-INVALID-FACTOR` (31): k is not finite or is negative. Pass a valid factor.
+- `RM-UNCERTAIN-RATIO-ZERO-DENOMINATOR` (32): b and u_b are both zero. Pass a non-zero b or a positive u_b.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
+
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `ratio_interval`. `cobol/tests/ratio.cob` replays every row of the ratio interval oracle (`tests/fixtures/ratio.json`) with the tolerance of its header. COBOL has no fraction type: to get an exact fraction, divide two exact numbers.
+
 ### `rm_uncertain_weighted_mean`
 
 **In plain words:** Combines several measurements of one quantity with weights 1/u^2 and checks that they agree.
@@ -2853,7 +2926,7 @@ CALL "rm_uncertain_fit_line_bayes" USING
 
 ## Not offered: text forms
 
-The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse`. It does not bind `rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of` either: they give a result struct with a kind and two limits, and a limit can be NaN. They read and write UTF-8 text in a byte buffer, with a length and error positions in `size_t`. A fixed COBOL field does not carry that length, and `rm_uncertain_format_f32` takes a single-precision value. Use the numbers from the weighted mean and the fits, and make the text in COBOL.
+The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse`. They read and write UTF-8 text in a byte buffer, with a length and error positions in `size_t`. A fixed COBOL field does not carry that length, and `rm_uncertain_format_f32` takes a single-precision value. Use the numbers from the weighted mean and the fits, and make the text in COBOL.
 
 ## Errors
 

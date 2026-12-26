@@ -2481,6 +2481,19 @@ ricemath.uncertain.free([a, b, r.value]);
 
 **Method:** It reads the value and the covariance of the handles and forms the weighted mean. The result handle keeps the correlation to the inputs.
 
+## Ratio interval
+
+`ricemath.uncertain.ratio_interval(a, u_a, b, u_b, correlation, k)` gives honest limits for `a / b` when `b` has a large uncertainty. `ricemath.uncertain.ratio_interval_of(a, b, k)` does the same for two handles, and takes the correlation from the inputs that they share. Both return a struct with `kind`, `low` and `high`.
+
+```matlab
+r = ricemath.uncertain.ratio_interval(10, 0.5, 4, 0.8, 0, 1.96);
+if strcmp(r.kind, 'Bounded')
+    printf('between %g and %g\n', r.low, r.high);
+end
+```
+
+Read `r.kind` first. It is the text `'Bounded'`, `'Outside'`, `'AtMost'`, `'AtLeast'` or `'Unlimited'`. For `'Outside'` the two numbers are not a range. A limit that does not exist is `NaN` (test it with `isnan`). The test `matlab/tests/test_ratio.m` replays every row of the ratio interval oracle (`tests/fixtures/ratio.json`) with the tolerance of its header. MATLAB has no fraction type: to get an exact fraction, divide two exact numbers.
+
 ## Not offered yet: text forms
 
 The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the gateway. A later task does that.
