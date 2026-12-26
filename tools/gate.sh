@@ -565,12 +565,12 @@ if optional_tool gprbuild && gprls -P aunit -s >/dev/null 2>&1; then
 else printf 'SKIPPED: AUnit\n'; fi
 [ "$ada_before" = "$(git status --porcelain --untracked-files=all --ignored -- ada)" ] || fail "Ada build changed the source tree"
 
-step "Notebook: first_steps.ipynb is generated from its source and its outputs agree"
-python3 -I tools/gen_notebook.py --check
-RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" python3 -I tools/check_notebook.py
 step "Python: ruff check and ruff format --check (python/)"
 ruff check --config tools/lint/ruff.toml python
 ruff format --config tools/lint/ruff.toml --check python
+step "Notebook: first_steps.ipynb is generated from its source and its outputs agree"
+python3 -I tools/gen_notebook.py --check
+RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" python3 -I tools/check_notebook.py
 step "Python: package tests under pytest (ctypes over the C library)"
 mkdir -p target/python
 cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results > target/python/core_results.jsonl
