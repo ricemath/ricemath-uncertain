@@ -337,7 +337,7 @@ func FitLineScatter(x, y, sx, sy, rho []float64) (params, cov []float64, fit Lin
 
 // LineScatterAtChi2 returns the smallest scatter eps >= 0 for which the York fit has chi squared
 // not above targetChi2. Rust: line_scatter::line_scatter_at_chi2.
-func LineScatterAtChi2(x, y, sx, sy, rho []float64, targetChi2 float64) (params, cov []float64, fit LineScatterFit, err error) {
+func LineScatterAtChi2(x, y, sx, sy, rho []float64, targetChi2 float64) (params, cov []float64, fit LineScatterFit, err error) { //nolint:funlen // One bisection with its checks; the Rust function has the same shape.
 	if err = lsCheck(x, y, sx, sy, rho, 3, false); err != nil {
 		return nil, nil, fit, err
 	}
