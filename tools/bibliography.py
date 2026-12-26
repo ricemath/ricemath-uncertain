@@ -205,9 +205,9 @@ def bib(works: dict) -> str:
         out.extend((
             f"@{kinds.get(w.get('kind'), 'misc')}{{{key},",
             f"  author = {{{' and '.join(w.get('authors', []))}}},",
+            f"  title = {{{w.get('title', '')}}},",
+            f"  year = {{{w.get('year', '')}}},",
         ))
-        out.append(f"  title = {{{w.get('title', '')}}},")
-        out.append(f"  year = {{{w.get('year', '')}}},")
         out.extend(
             f"  {'journal' if k == 'container' else k} = {{{w[k]}}},"
             for k in ("container", "volume", "pages", "publisher", "doi", "url")
