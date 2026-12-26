@@ -625,7 +625,7 @@ export async function load(source) {
     /** Fitted parameters and covariance rows as correlated uncertain values; free each one.
      * @this {UncertainModule}
      * @param {number[]} params @param {number[][]} cov @returns {UncertainValue[]} */
-    fitParameters(params, cov) { return this.correlatedValues(params, cov); },
+    fitParameters(params, cov) { return /** @type {UncertainValue[]} */ (/** @type {unknown} */ (this.correlatedValues(params, cov))); },
     /** @param {number} status @returns {string} */
     statusName(status) { return stringAt(state, state.rm_uncertain_status_name(status) >>> 0); },
     /** @returns {string} */

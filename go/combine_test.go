@@ -98,9 +98,9 @@ func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk 
 				t.Fatal(err)
 			}
 			combClose(t, s.UExternal, str(c, "u_scaled"), tol, name+" u_scaled")
-			w, err := WeightsOfMean(u)
-			if err != nil {
-				t.Fatal(err)
+			w, err3 := WeightsOfMean(u)
+			if err3 != nil {
+				t.Fatal(err3)
 			}
 			for i, ws := range list(c, "weights") {
 				combClose(t, w[i], ws, tol, name+" weight")

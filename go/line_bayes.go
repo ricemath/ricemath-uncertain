@@ -416,7 +416,8 @@ func (s *lbSampler) sweep() error {
 // their covariance cov, the summary of sigma, and the chain (alpha, beta, sigma^2 per kept
 // sweep, 3 * Samples values). Rust: line_bayes::fit_line_bayes.
 func FitLineBayes(data *LineBayesData, opt LineBayesOptions) (params, cov, chain []float64, fit LineBayesFit, err error) {
-	if err := lbValidate(data, &opt); err != nil {
+	err = lbValidate(data, &opt)
+	if err != nil {
 		return nil, nil, nil, fit, err
 	}
 	s, err := lbNewSampler(data, &opt)
