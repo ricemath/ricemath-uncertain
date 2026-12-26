@@ -156,9 +156,9 @@ const x = api.create(10, 0.5);
 const i = api.ratioIntervalOf(x, x, 1.96); // kind 'Bounded', lower = upper = 1
 ```
 
-The result is `{ kind, lower, upper, atMost, atLeast }`. Read `kind` first: `RATIO_KIND.Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited` (the strings of the Rust enum). A limit that does not exist for the kind is `null` in JavaScript, where the C library gives NaN; it is not a usable number. `Bounded` uses `lower` and `upper`. `Outside` uses `atMost` and `atLeast` (every ratio up to `atMost` or from `atLeast`), so it never looks like a bounded range. `Unlimited` has no limit. Invalid input throws `RatioError`; its `statusName` is `non_finite`, `negative_std_dev`, `invalid_correlation`, `invalid_factor` or `zero_denominator`.
+The result is `{ kind, lower, upper, atMost, atLeast }`. Read `kind` first: `RATIO_KIND.Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited` (the strings of the Rust enum). A limit that does not exist for the kind is `null` in JavaScript, where the C library gives NaN; it is not a usable number. `Bounded` uses `lower` and `upper`. `Outside` uses `atMost` and `atLeast` (every ratio up to `atMost` or from `atLeast`), so it never looks like a bounded range. `Unlimited` has no limit. Invalid input throws `RatioError`; its `statusName` names the cause, for example `zero_denominator`.
 
-JavaScript has no standard fraction type, so a fraction is the division of two exact numbers,.
+JavaScript has no standard fraction type, so a fraction is one exact number over another,.
 
 ## Line fits with intrinsic scatter and upper limits
 
