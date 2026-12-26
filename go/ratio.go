@@ -150,16 +150,16 @@ func RatioIntervalCall(a, ua, b, ub, correlation, k float64) (RatioInterval, err
 	sb := math.Max(math.Abs(b), ub)
 	a1, ua1, b1, ub1 := a/sa, ua/sa, b/sb, ub/sb
 	k2 := k * k
-	bigA := (b1 - k*ub1) * (b1 + k*ub1)
-	bigC := (a1 - k*ua1) * (a1 + k*ua1)
+	bigA := float64(b1-float64(k*ub1)) * float64(b1+float64(k*ub1))
+	bigC := float64(a1-float64(k*ua1)) * float64(a1+float64(k*ua1))
 	bigB := float64(a1*b1) - float64(float64(float64(k2*correlation)*ua1)*ub1)
 	p := b1 * ua1
 	q := a1 * ub1
-	m := p - correlation*q
+	m := p - float64(correlation*q)
 	g := (1 - correlation) * (1 + correlation)
 	s := float64(m*m) + float64(float64(g*q)*q)
 	w := float64(float64(float64(g*ua1)*ua1)*ub1) * ub1
-	d := s - k2*w
+	d := s - float64(k2*w)
 	rho := sa / sb
 	back := func(r float64) float64 {
 		if r == 0 {
