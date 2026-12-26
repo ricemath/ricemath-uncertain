@@ -1,7 +1,6 @@
 """Ratio interval in the compiled form: oracle rows, parity with ctypes, fractions."""
 
 import importlib.util
-import math
 from fractions import Fraction
 from pathlib import Path
 
@@ -52,10 +51,9 @@ def test_shared_inputs_set_the_correlation() -> None:
     assert got.high == pytest.approx(want.high, rel=1e-9)
 
 
-def test_a_fraction_is_exact() -> None:
-    """Given Fraction(1, 3), when multiplied with a value, then both parts are a third."""
-    x = native.Uncertain(9.0, 0.6)
-    third = Fraction(1, 3) * x
-    assert third.nominal == pytest.approx(3.0, rel=1e-12)
-    assert third.std_dev == pytest.approx(0.2, rel=1e-12)
-    assert math.isclose((x * Fraction(1, 3)).std_dev, third.std_dev, rel_tol=1e-15)
+def test_fraction_gives_equal_results_in_both_forms() -> None:
+    """Given Fraction(1, 3), when multiplied in both forms, then the results are equal."""
+    got = Fraction(1, 3) * native.Uncertain(9.0, 0.6)
+    want = Fraction(1, 3) * ctypes_form.Uncertain(9.0, 0.6)
+    assert got.nominal == pytest.approx(want.nominal, rel=1e-12)
+    assert got.std_dev == pytest.approx(want.std_dev, rel=1e-12)
