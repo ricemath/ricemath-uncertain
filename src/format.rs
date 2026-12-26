@@ -852,7 +852,11 @@ impl Parser<'_> {
     }
 
     fn eat(&mut self, lit: &str) -> bool {
-        if self.b.get(self.i..).is_some_and(|t| t.starts_with(lit.as_bytes())) {
+        if self
+            .b
+            .get(self.i..)
+            .is_some_and(|t| t.starts_with(lit.as_bytes()))
+        {
             self.i += lit.len();
             true
         } else {
