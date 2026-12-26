@@ -5,10 +5,13 @@ from __future__ import annotations
 import ctypes as c
 import math
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from ._errors import check
 from ._native import RatioIntervalStruct, lib
-from ._value import Uncertain
+
+if TYPE_CHECKING:
+    from ._value import Uncertain
 
 _KINDS = ("Bounded", "Outside", "AtMost", "AtLeast", "Unlimited")
 
@@ -33,7 +36,7 @@ def _view(out: RatioIntervalStruct) -> RatioInterval:
     return RatioInterval(_KINDS[out.kind], limit(out.low), limit(out.high))
 
 
-def ratio_interval(
+def ratio_interval(  # noqa: PLR0913, PLR0917 - the C call has six inputs
     a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
 ) -> RatioInterval:
     """Interval of a / b at the factor k; raises UncertainError for invalid input."""

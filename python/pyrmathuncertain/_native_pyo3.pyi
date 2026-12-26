@@ -100,6 +100,7 @@ def monte_carlo(
     samples: int,
     seed: int,
 ) -> McResult: ...
+
 class RatioInterval:
     kind: str
     low: float | None
