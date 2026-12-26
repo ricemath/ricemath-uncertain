@@ -104,7 +104,8 @@ def stats_lines(root: Path) -> list[str]:
     for c in scatter["cases"]:
         rho = c["rho"]
         data = [
-            len(c["x"]), 0 if rho is None else 1, *c["x"], *c["y"], *c["sx"], *c["sy"], *(rho or []),
+            len(c["x"]), 0 if rho is None else 1,
+            *c["x"], *c["y"], *c["sx"], *c["sy"], *(rho or []),
         ]
         bces = []
         for name in ("YOnX", "XOnY", "Bisector", "Orthogonal"):
@@ -113,7 +114,8 @@ def stats_lines(root: Path) -> list[str]:
         out.append(record("bces", data, bces, tol))
         e = c["eval"]
         out.append(
-            record("eval", [*data, e["a"], e["b"], e["eps"]], [e["chi2"], e["ln_likelihood"]], 1e-12)
+            record("eval", [*data, e["a"], e["b"], e["eps"]],
+                   [e["chi2"], e["ln_likelihood"]], 1e-12)
         )
         m = c["ml"]
         out.append(record("ml", data, [m["a"], m["b"], m["s"], m["ln_likelihood"]], tol))
