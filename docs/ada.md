@@ -785,6 +785,28 @@ These functions are in the generic child package `Numbers.Combine`, which has no
 
 **Example:** `M := C.Weighted_Mean_Of (Values);`
 
+### Ratio interval
+
+These functions are in the generic child package `Numbers.Ratio`, which has no parameter: `package R is new N.Ratio;`. They give honest limits (the interval of Fieller) for the ratio a/b of two measured numbers. A result record has a `Success` flag. Read `Value` when it is true and `Error` when it is false.
+
+**Call:** `function Ratio_Interval_Call (A, U_A, B, U_B, Correlation, K : Real) return Ratio_Result`
+
+`Value` is a `Ratio_Interval` record. Read its discriminant `Kind` first: `Bounded`, `Outside`, `At_Most`, `At_Least` or `Unlimited`. A limit that does not exist is absent in Ada: the record has a component only for the limits of its kind, so an absent limit is not a number and a read of it raises `Constraint_Error`. In C the same limit is NaN. `Bounded` has `Lower` and `Upper`. `Outside` has `Outside_At_Most` and `Outside_At_Least` (every ratio at or below the first, or at or above the second). `At_Most` has `Only_At_Most`. `At_Least` has `Only_At_Least`. `Unlimited` has no limit.
+
+**Units:** `A`, `U_A`, `B` and `U_B` in one unit; the limits have the unit of a/b. `Correlation` and `K` have no unit; `K = 1.96` gives about 95 %.
+
+**It fails when:** `Success` is false with `Non_Finite`, `Negative_Std_Dev`, `Invalid_Correlation` (outside -1 to 1), `Invalid_Factor` (`K` not above 0) or `Zero_Denominator` (`B` and `U_B` are both 0).
+
+**Example:** `I := R.Ratio_Interval_Call (10.0, 0.5, 4.0, 0.8, 0.0, 1.96);`
+
+**Call:** `function Ratio_Interval_Of (A, B : Uncertain; K : Real) return Ratio_Result`
+
+The same for two `Uncertain` values. The covariance of their shared inputs gives the correlation. Errors are as for `Ratio_Interval_Call`.
+
+**Example:** `I := R.Ratio_Interval_Of (A, B, 1.96);`
+
+Ada has no standard fraction type, so a fraction is two exact numbers divided: `Exact (1.0) / Exact (3.0)` has no uncertainty.
+
 ### Line fits with intrinsic scatter and upper limits
 
 These functions are in the generic child package `Ricemath_Uncertain.Numbers.Line_Scatter`. Make an instance with `package S is new Numbers.Line_Scatter;`. The fits take `X`, `Y`, `Sx`, `Sy` and `Rho` (all `Real_Array`; `Rho` may be empty for no correlation). `Sx` holds the x uncertainties and may hold zeros; `Sy` holds the y uncertainties. A fit returns a `Line_Result` record. When `Success` is true it holds `Params` (a, b), the flat row-major `Cov` and the fields of the function. When `Success` is false it holds `Error`, a `Fit_Error` as in the fits above. `Line_Chi2` and `Line_Ln_Likelihood` return a `Real_Result` with `Value`. Exact numbers stay fractions of integers, as in the Rust code.

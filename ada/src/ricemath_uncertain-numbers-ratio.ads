@@ -51,6 +51,5 @@ package Ricemath_Uncertain.Numbers.Ratio with SPARK_Mode => Off is
      (A, U_A, B, U_B, Correlation, K : Real) return Ratio_Result;
    --  The same for two uncertain values; the covariance of the shared inputs
    --  gives the correlation. Errors as Ratio_Interval_Call.
-   function Ratio_Interval_Of
-     (A, B : Uncertain; K : Real) return Ratio_Result;
+   function Ratio_Interval_Of (A, B : Uncertain; K : Real) return Ratio_Result;
 end Ricemath_Uncertain.Numbers.Ratio;

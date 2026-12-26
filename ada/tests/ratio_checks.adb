@@ -186,9 +186,12 @@ is
    --  A read of an absent limit must fail: the component does not exist.
    function Reads_Bounded_Limit (R : F.Ratio_Interval) return Boolean;
    function Reads_Bounded_Limit (R : F.Ratio_Interval) return Boolean is
-      Low : constant Long_Float := R.Lower;
    begin
-      return Low = Low;
+      declare
+         Low : constant Long_Float := R.Lower;
+      begin
+         return Low = Low;
+      end;
    exception
       when Constraint_Error =>
          return False;
