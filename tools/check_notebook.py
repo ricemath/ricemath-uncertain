@@ -75,6 +75,20 @@ def lookup(namespace: dict[str, Any], dotted: str) -> object:
     return value
 
 
+def to_float(value: object) -> float:
+    """Return a stored value as a float, or NaN when it is not a number."""
+    if isinstance(value, bool):
+        return math.nan
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return math.nan
+    return math.nan
+
+
 def main() -> int:
     """Run the notebook and compare its stored outputs and the checked values."""
     gen_notebook.prepare_package()
@@ -92,14 +106,14 @@ def main() -> int:
             failures.append(f"cell {number} ({cell['id']}): {reason}")
     for name, expected, origin in EXPECTED:
         value = lookup(namespace, name)
-        ok = (
-            value == expected
-            if isinstance(expected, int)
-            else (same_number(float(value), expected) or value == expected == 0.0)
-        )
+        as_float = to_float(value)
+        if isinstance(expected, int):
+            ok = value == expected
+        else:
+            ok = same_number(as_float, expected) or value == expected == 0.0
         if not ok:
             failures.append(f"{name} = {value!r}, expected {expected!r} ({origin})")
-        elif not isinstance(expected, int) and not math.isfinite(value):
+        elif not isinstance(expected, int) and not math.isfinite(as_float):
             failures.append(f"{name} is not finite")
     if failures:
         print("\n".join(failures), file=sys.stderr)
