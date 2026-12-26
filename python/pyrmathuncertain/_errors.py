@@ -13,7 +13,7 @@ class UncertainError(Exception):
         """Resolve the status name and core error description."""
         self.status = status
         self.status_name = lib.rm_uncertain_status_name(status).decode("ascii")
-        detail = {**_MESSAGES, **_RATIO_MESSAGES}.get(status, self.status_name)
+        detail = (_MESSAGES | _RATIO_MESSAGES).get(status, self.status_name)
         super().__init__(f"{self.status_name}: {detail}")
 
 
