@@ -7,7 +7,7 @@ use Carp qw(croak);
 use File::Spec;
 use FindBin;
 use JSON::PP ();
-use Math::RiceMath::Uncertain qw(Uncertain ratio_interval ratio_interval_of covariance);
+use Math::RiceMath::Uncertain qw(ratio_interval ratio_interval_of covariance correlated_values);
 
 # Given each oracle row of the ratio interval (tests/fixtures/ratio.json, read in place), when it
 # is replayed, then the kind is equal and the limits agree within the fixture tolerance.
@@ -67,12 +67,11 @@ subtest 'an absent limit is undef' => sub {
 
 # Given two objects that share an input, when asked, then the correlation of the shared input is used.
 subtest 'shared inputs set the correlation' => sub {
-    my $x  = Uncertain()->new( 10, 0.5 );
-    my $y  = Uncertain()->new( 4,  0.8 );
-    my $b  = $x + $y;
-    my $of = ratio_interval_of( $x, $b, 2 );
+    my ( $x, $b ) = @{ correlated_values( [ 10, 4 ], [ [ 0.25, 0.1 ], [ 0.1, 0.64 ] ] ) };
+    my $of   = ratio_interval_of( $x, $b, 2 );
     my $corr = covariance( $x, $b ) / $x->std_dev() / $b->std_dev();
     my $by = ratio_interval( $x->nominal(), $x->std_dev(), $b->nominal(), $b->std_dev(), $corr, 2 );
+    ok( abs( $corr - 0.25 ) < 1e-12, 'the shared input gives a correlation' );
     is( $of->{kind}, $by->{kind}, 'kind' );
     ok( abs( $of->{low} - $by->{low} ) <= 1e-12 * abs( $by->{low} ), 'low' );
     ok( abs( $of->{high} - $by->{high} ) <= 1e-12 * abs( $by->{high} ), 'high' );

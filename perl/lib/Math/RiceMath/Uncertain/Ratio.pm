@@ -79,3 +79,26 @@ sub ratio_interval_of {
 }
 
 1;
+
+=head1 NAME
+
+Math::RiceMath::Uncertain::Ratio - the ratio interval of a quotient
+
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Uncertain qw(ratio_interval);
+    my $i = ratio_interval( 10, 0.5, 4, 0.8, 0, 1.96 );
+
+=head1 DESCRIPTION
+
+Pure-Perl port of the Rust module C<ratio>. See L<Math::RiceMath::Uncertain/FUNCTIONS>.
+
+=head1 AUTHOR
+
+Kevin J. Rice E<lt>info@ricemath.comE<gt>
+
+=head1 LICENSE
+
+Copyright (c) 2026 Kevin J. Rice. MIT OR Apache-2.0
+
+=cut
