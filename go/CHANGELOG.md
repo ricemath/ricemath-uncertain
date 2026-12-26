@@ -10,6 +10,8 @@ Each release is the git tag `go/v<version>`.
 First Go release.
 
 - Independent inputs and exact values: `New`, `Exact`.
+- `RatioIntervalCall`, `RatioIntervalOf`, `RatioInterval`: honest limits for a ratio of two measured numbers.
+- `ExactRat`: an exact `*big.Rat` input with no uncertainty.
 - Arithmetic, covariance and correlation: `Covariance`, `Correlation`, `CovarianceMatrix`.
 - Correlated inputs: `CorrelatedValues`.
 - Math functions and special functions: `Erf`, `Erfc`, `Gamma`.

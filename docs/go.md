@@ -163,6 +163,34 @@ fmt.Println(text, value, u)
 
 The tests `ExampleFormatUncertain` and `ExampleWeightedMean` in `go/format_example_test.go` run these calls and check the output.
 
+## Ratio interval and exact fractions
+
+`RatioIntervalCall(a, ua, b, ub, correlation, k)` gives every ratio `a/b` that agrees with the data
+(the interval of Fieller). Use it instead of `r ± u` when `ub/b` is about 5 % or more. `k = 1.96` gives about 95 %.
+`RatioIntervalOf(a, b, k)` does the same for two `Uncertain` values; the correlation comes from their shared inputs.
+
+```go
+x, _ := uncertain.New(10, 0.5)
+i, err := uncertain.RatioIntervalOf(x, x, 1.96) // Bounded, Lower = Upper = 1
+```
+
+The result `RatioInterval` has a `Kind` (`RatioBounded`, `RatioOutside`, `RatioAtMost`, `RatioAtLeast`,
+`RatioUnlimited`) and the limits `Lower`, `Upper`, `AtMost`, `AtLeast`. Read `Kind` first. A limit that does not
+exist for the kind is `NaN`, the same as in the C library; it is not a usable number. Use `HasLower`, `HasUpper`,
+`HasAtMost` and `HasAtLeast` to test for it. `Bounded` uses `Lower` and `Upper`. `Outside` uses `AtMost` and
+`AtLeast` (every `r <= AtMost` or `r >= AtLeast`), so it never looks like a bounded range. `Unlimited` has no limit.
+`Contains(r)` tests one ratio. Errors are `RatioError` values (`ErrRatioNonFinite` and others).
+
+`ExactRat(*big.Rat)` makes an exact value from a fraction, for example `ExactRat(big.NewRat(1, 3))`. It has no
+uncertainty, so `length.Mul(third)` keeps only the uncertainty of `length`. `ok` is false for `nil` or a fraction
+outside the range of `float64`.
+
+| Rust item | Go name |
+|---|---|
+| `ratio_interval`, `ratio_interval_of` | `RatioIntervalCall`, `RatioIntervalOf` |
+| `RatioInterval`, `RatioError` | `RatioInterval` (`Kind`, limits), `RatioError` |
+| `Uncertain::from_fraction` | `ExactRat` (`*big.Rat`) |
+
 ## Errors
 
 `New` and `CorrelatedValues` return an `error`. The following comparable `UncertainError` values support
