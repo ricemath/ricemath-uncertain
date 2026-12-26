@@ -328,6 +328,21 @@ contains
     call expect(bad == 0, "stats replay: every case agrees with the fixtures")
   end subroutine test_stats_replay
 
+  ! A limit that does not exist is NaN in both the result and the fixture; a limit that exists
+  ! must agree within tol times the larger absolute limit.
+  logical function ratio_limit_ok(got, want, both, tol) result(ok)
+    real(c_double), intent(in) :: got, want, both(2), tol
+    real(c_double) :: scale
+    scale = 0.0_c_double
+    if (both(1) == both(1)) scale = abs(both(1))
+    if (both(2) == both(2)) scale = max(scale, abs(both(2)))
+    if (want /= want) then
+      ok = got /= got
+    else
+      ok = got == got .and. abs(got - want) <= tol * scale
+    end if
+  end function ratio_limit_ok
+
   logical function stats_case(tag, v, ni, ne, tol) result(ok)
     character(len=*), intent(in) :: tag
     real(c_double), target, intent(in) :: v(:)
@@ -337,6 +352,7 @@ contains
     integer(c_int8_t), allocatable, target :: upper(:)
     real(c_double) :: e(ne), chi
     type(rm_combine_result) :: res
+    type(rm_ratio_result) :: rr
     type(rm_fit_stats) :: fs
     type(rm_bces_stats) :: bs
     type(rm_line_scatter_ml_fit) :: ml
@@ -401,6 +417,10 @@ contains
       ok = st == RM_OK .and. group_error(p, e(1:q)) <= tol .and. group_error(c, e(q + 1:q + q * q)) <= tol &
         .and. group_error([chi], e(q + q * q + 1:q + q * q + 1)) <= tol &
         .and. fs%dof == nint(e(q + q * q + 2))
+    case ("ratio")
+      st = rm_uncertain_ratio_interval(v(1), v(2), v(3), v(4), v(5), v(6), rr)
+      ok = st == RM_OK .and. rr%kind == nint(e(1)) .and. ratio_limit_ok(rr%low, e(2), e(2:3), tol) &
+        .and. ratio_limit_ok(rr%high, e(3), e(2:3), tol)
     case ("bces", "eval", "ml")
       has_rho = nint(v(2)) == 1
       if (has_rho) then
@@ -469,6 +489,32 @@ contains
     end select
   end function stats_case
 
+  ! Two values that share an input: the call on handles equals the call on numbers with the
+  ! correlation that the shared input causes. a = x + y and b = x, so rho = u_x / u_a.
+  subroutine test_ratio_shared()
+    type(c_ptr) :: x, y, a, b
+    type(rm_ratio_result) :: by_handle, by_number
+    real(c_double) :: na, ua, nb, ub, rho
+    integer(c_int32_t) :: st
+    st = rm_uncertain_new(10.0_c_double, 0.5_c_double, x)
+    st = rm_uncertain_new(1.0_c_double, 0.3_c_double, y)
+    st = rm_uncertain_add(x, y, a)
+    b = x
+    st = rm_uncertain_nominal(a, na)
+    st = rm_uncertain_std_dev(a, ua)
+    st = rm_uncertain_nominal(b, nb)
+    st = rm_uncertain_std_dev(b, ub)
+    rho = ub * ub / (ua * ub)
+    st = rm_uncertain_ratio_interval_of(a, b, 2.0_c_double, by_handle)
+    call expect(st == RM_OK, "ratio_interval_of status")
+    st = rm_uncertain_ratio_interval(na, ua, nb, ub, rho, 2.0_c_double, by_number)
+    call expect(by_handle%kind == by_number%kind .and. near(by_handle%low, by_number%low, 1.0e-9_c_double) &
+      .and. near(by_handle%high, by_number%high, 1.0e-9_c_double), "ratio_interval_of uses the shared correlation")
+    call rm_uncertain_free(a)
+    call rm_uncertain_free(y)
+    call rm_uncertain_free(x)
+  end subroutine test_ratio_shared
+
   ! Direct checks of functions with no fixture: prediction, parameters, agreement, text, handles.
   subroutine test_stats_direct()
     real(c_double) :: params(2), cov(4), val, sd, x(6), y(6), sx(6), sy(6), p2(2), c2(4)
@@ -508,6 +554,7 @@ contains
     st = rm_uncertain_ratio_interval(1.0_c_double, 0.1_c_double, 0.0_c_double, 1.0_c_double, &
       0.0_c_double, 2.0_c_double, rr)
     call expect(st == RM_OK .and. rr%kind /= RM_RATIO_BOUNDED, "ratio_interval b near zero is not bounded")
+    call test_ratio_shared()
     st = rm_uncertain_new(1.0_c_double, 0.1_c_double, h(1))
     st = rm_uncertain_new(3.0_c_double, 0.1_c_double, h(2))
     st = rm_uncertain_weighted_mean_of(h, 2_c_size_t, m, c_loc(stats))
