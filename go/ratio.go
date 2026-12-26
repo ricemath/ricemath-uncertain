@@ -134,7 +134,6 @@ func RatioIntervalCall(a, ua, b, ub, correlation, k float64) (RatioInterval, err
 }
 
 func ratioFieller(a, ua, b, ub, correlation, k float64) RatioInterval {
-	nan := math.NaN()
 	sa := math.Max(math.Abs(a), ua)
 	if sa == 0 {
 		sa = 1
@@ -153,6 +152,11 @@ func ratioFieller(a, ua, b, ub, correlation, k float64) RatioInterval {
 	w := float64(float64(float64(g*ua1)*ua1)*ub1) * ub1
 	d := s - float64(k2*w)
 	rho := sa / sb
+	return ratioSolve(bigA, bigB, bigC, d, k, rho)
+}
+
+func ratioSolve(bigA, bigB, bigC, d, k, rho float64) RatioInterval {
+	nan := math.NaN()
 	back := func(r float64) float64 {
 		if r == 0 {
 			return 0
