@@ -8,7 +8,8 @@ cd "$root"
 out=target/cobol
 mkdir -p "$out"
 python3 -I cobol/tools/gen_replay.py "$out/core_results.jsonl" "$out/cases.txt"
-for test in direct replay fits; do
+python3 -I cobol/tools/gen_ratio.py "$out/ratio_cases.txt"
+for test in direct replay fits ratio; do
   # Static library: calls are linked into the program.
   cobc -x -free -static -I cobol/copybooks -o "$out/$test-static" "cobol/tests/$test.cob" \
     target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm
@@ -22,3 +23,5 @@ LD_LIBRARY_PATH=target/release "$out/direct-shared"
 LD_LIBRARY_PATH=target/release "$out/fits-shared"
 "$out/replay-static" "$out/cases.txt"
 LD_LIBRARY_PATH=target/release "$out/replay-shared" "$out/cases.txt"
+"$out/ratio-static" "$out/ratio_cases.txt"
+LD_LIBRARY_PATH=target/release "$out/ratio-shared" "$out/ratio_cases.txt"

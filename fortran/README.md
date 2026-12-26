@@ -2802,6 +2802,19 @@ Download `SHA256SUMS.txt` from the same release. Then run this command in the do
 sha256sum -c SHA256SUMS.txt
 ```
 
+## Ratio interval
+
+`rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, out)` gives honest limits for `a / b` when `b` has a large uncertainty. `rm_uncertain_ratio_interval_of(a, b, k, out)` does the same for two uncertain values, and takes the correlation from the inputs that they share. `out` is a `type(rm_ratio_result)` with `kind`, `low` and `high`.
+
+```fortran
+type(rm_ratio_result) :: r
+status = rm_uncertain_ratio_interval(10.0_c_double, 0.5_c_double, 4.0_c_double, 0.8_c_double, &
+                                     0.0_c_double, 1.96_c_double, r)
+if (status == RM_OK .and. r%kind == RM_RATIO_BOUNDED) print *, r%low, r%high
+```
+
+Read `r%kind` first. The kind is one of `RM_RATIO_BOUNDED`, `RM_RATIO_OUTSIDE`, `RM_RATIO_AT_MOST`, `RM_RATIO_AT_LEAST` and `RM_RATIO_UNLIMITED`. For `RM_RATIO_OUTSIDE` the two numbers are not a range. A limit that does not exist is NaN (test it with `ieee_is_nan`). The test replays every row of the ratio interval oracle (the reference file `ratio.json` of the repository) with the tolerance of its header. There is no fraction type in Fortran: to get an exact fraction, divide two exact numbers.
+
 ## What the module does not offer
 
 The module binds every function of the C header under its C name. A test (`fortran/test/check.f90`, `test_coverage`) reads the header and fails when a function is not bound. It has no exceptions. The batch functions and the fixed-size type are not in this module (see the list above). Use a loop over the single-value calls.

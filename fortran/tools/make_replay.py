@@ -125,6 +125,35 @@ def stats_lines(root: Path) -> list[str]:
     rows = list(chain.from_iterable(c["chain"]))
     out.append(record("chain", [len(c["x"]), c["seed"], c["components"], *c["x"], *c["y"], *c["sx"],
                                 *c["sy"], *c["rho"], *upper], rows, bayes["tolerance_chain_rel"]))
+    return out + ratio_lines(root)
+
+
+KINDS = {"Bounded": 0, "Outside": 1, "AtMost": 2, "AtLeast": 3, "Unlimited": 4}
+
+
+def ratio_lines(root: Path) -> list[str]:
+    """Return one stats line per ratio interval case: six inputs, then kind, low and high.
+
+    An absent limit is written as nan. The tolerance is the f64 value of the fixture header.
+    """
+    fixture = json.loads((root / "tests/fixtures/ratio.json").read_text())
+    tol = fixture["header"]["tolerance_rel_f64"]
+    out = []
+    for c in fixture["cases"]:
+        nan = float("nan")
+        kind = c["kind"]
+        if kind == "Bounded":
+            low, high = float(c["lower"]), float(c["upper"])
+        elif kind == "Outside":
+            low, high = float(c["at_most"]), float(c["at_least"])
+        elif kind == "AtMost":
+            low, high = nan, float(c["x"])
+        elif kind == "AtLeast":
+            low, high = float(c["x"]), nan
+        else:
+            low, high = nan, nan
+        inputs = [c[k] for k in ("a", "u_a", "b", "u_b", "correlation", "k")]
+        out.append(record("ratio", inputs, [KINDS[kind], low, high], tol))
     return out
 
 

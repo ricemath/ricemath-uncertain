@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 int replay(HMODULE module, const char *path);
 static int read_integer(FILE *file, int base, uint64_t *out) {
     char field[32]; char *end = NULL;
@@ -76,4 +77,57 @@ int replay(HMODULE module, const char *path) {
     (void)fclose(file);
     printf("XLL replay: %u replayed, %u unregistered, %u differences\n", rows, skipped, differences);
     return differences != 0 || end == 0 || rows == 0;
+}
+/* Given each ratio interval row, when UNCERTAIN.RATIO_INTERVAL runs, then the kind is equal, each limit agrees within
+   the tolerance, and a limit that does not exist is the error value #N/A. */
+int replay_ratio(HMODULE module, const char *path);
+static int ratio_row_ok(const XLOPER12 *out, const double *row, double tol) {
+    if (out->xltype != xltypeMulti || out->val.array.rows != 1 || out->val.array.columns != 3) { return 0; }
+    const XLOPER12 *cell = out->val.array.lparray;
+    if (cell[0].xltype != xltypeNum || cell[0].val.num != row[0]) { return 0; }
+    double scale = 0;
+    for (int i = 0; i < 2; ++i) { if (!isnan(row[7 + i]) && fabs(row[7 + i]) > scale) { scale = fabs(row[7 + i]); } }
+    for (int i = 0; i < 2; ++i) {
+        if (isnan(row[7 + i])) { if (cell[1 + i].xltype != xltypeErr || cell[1 + i].val.err != xlerrNA) { return 0; } }
+        else if (cell[1 + i].xltype != xltypeNum || !(fabs(cell[1 + i].val.num - row[7 + i]) <= tol * scale)) { return 0; }
+    }
+    return 1;
+}
+static int read_bits(FILE *file, double *out) {
+    char field[32]; char *end = NULL; uint64_t raw = 0;
+    if (fscanf(file, "%31s", field) != 1) { return 0; }
+    errno = 0; raw = strtoull(field, &end, 16);
+    if (errno != 0 || end == field || *end != '\0') { return 0; }
+    memcpy(out, &raw, sizeof(raw)); return 1;
+}
+static int read_ratio_row(FILE *file, double *row) {
+    char kind[16];
+    if (fscanf(file, "%15s", kind) != 1) { return 0; }
+    row[0] = (double)strtoul(kind, NULL, 10);
+    for (int i = 1; i < 9; ++i) { if (!read_bits(file, &row[i])) { return -1; } }
+    return 1;
+}
+static int ratio_row_call(XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *), const double *row, double tol) {
+    XLOPER12 left[4] = {{{0}, 0}}; XLOPER12 right[2] = {{{0}, 0}};
+    for (int i = 0; i < 4; ++i) { left[i].xltype = xltypeNum; left[i].val.num = row[1 + i]; }
+    for (int i = 0; i < 2; ++i) { right[i].xltype = xltypeNum; right[i].val.num = row[5 + i]; }
+    XLOPER12 first = {{0}, 0}; XLOPER12 second = {{0}, 0};
+    first.xltype = xltypeMulti; first.val.array.lparray = left; first.val.array.rows = 1; first.val.array.columns = 4;
+    second.xltype = xltypeMulti; second.val.array.lparray = right; second.val.array.rows = 1; second.val.array.columns = 2;
+    return ratio_row_ok(call(&first, &second), row, tol);
+}
+int replay_ratio(HMODULE module, const char *path) {
+    FILE *file = path == NULL ? NULL : fopen(path, "r");
+    union { FARPROC raw; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } udf = {.raw = GetProcAddress(module, "xll_ratio_interval")};
+    if (file == NULL || udf.raw == NULL) { puts("XLL ratio replay: missing file or export"); if (file != NULL) { (void)fclose(file); } return 1; }
+    double tol = 0; unsigned rows = 0; unsigned differences = 0; double row[9];
+    int got = read_bits(file, &tol) ? 1 : -1;
+    while (got > 0 && (got = read_ratio_row(file, row)) > 0) {
+        ++rows;
+        differences += ratio_row_call(udf.call, row, tol) ? 0U : 1U;
+    }
+    differences += got < 0 ? 1U : 0U;
+    (void)fclose(file);
+    printf("XLL ratio replay: %u rows, %u differences\n", rows, differences);
+    return differences != 0 || rows < 400;
 }
