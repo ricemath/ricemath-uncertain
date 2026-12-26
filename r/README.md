@@ -229,7 +229,7 @@ The text functions `format_f32` and `parse` are not in this package: R has no fl
 
 ## Not offered yet: text forms and the weighted mean
 
-The R package does not yet call `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library (the planned R function `format` and the S4 method `format` of a value). The C code in `r/src/` has no wrapper for them, and the R tests have no replay of the reference files. A later task adds them.
+The R package does not yet call `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library (the planned R function `format` and the S4 method `format` of a value). The C code in `r/src/` has no wrapper for them, and the R tests have no replay of the reference files. They are not available yet.
 
 ## Release notes
 

@@ -819,7 +819,7 @@ These functions are in the generic child package `Ricemath_Uncertain.Numbers.Lin
 
 **It fails when:** There are fewer than 3 points, the lengths differ, a value is not finite or an uncertainty is not valid.
 
-**Example:** the program below prints the line, the scatter, chi squared and the degrees of freedom. The gate checks the output.
+**Example:** the program below prints the line, the scatter, chi squared and the degrees of freedom.
 
 ```ada
 R : constant S.Line_Result :=
