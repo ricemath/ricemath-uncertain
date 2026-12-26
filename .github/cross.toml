@@ -1,0 +1,14 @@
+# Settings of `cross` for the emulated jobs of release-ci.yml: one table for each target.
+# The QEMU 5.1.0 of the cross images calculates wrongly on these two targets; the job installs
+# the new QEMU on the runner, so they run with the native runner.
+[target.i686-unknown-linux-gnu]
+
+[target.armv7-unknown-linux-gnueabihf]
+
+[target.s390x-unknown-linux-gnu]
+runner = "native"
+
+[target.riscv64gc-unknown-linux-gnu]
+
+[target.powerpc64le-unknown-linux-gnu]
+runner = "native"

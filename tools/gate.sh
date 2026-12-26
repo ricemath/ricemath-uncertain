@@ -129,10 +129,9 @@ ROOT_FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.js
 FOLDERS = ("src/", "tests/", "examples/")
 # Files outside FOLDERS that a test, a doc test or a build reads (Cargo.toml include).
 EXTRA = ("benches/batch.rs", "docs/benchmarks.md", "docs/core-spec.md", "docs/f32.md",
-         "docs/monte-carlo.md", "docs/mutants/math.md", "docs/validation/",
+         "docs/monte-carlo.md", "docs/mutants/math.md", "docs/mutants/14-math.md", "docs/validation/",
          "docs/validation-report.json", "tools/oracle/cases_arith.json",
-         "tools/oracle/cases_math.json", "tools/check_core_snapshot.py",
-         "tools/lint/check_fn_docs.py")
+         "tools/oracle/cases_math.json")
 REQUIRED = ("Cargo.toml", "README.md", "LICENSE-MIT", "LICENSE-APACHE", "src/lib.rs")
 LIMIT = 5_000_000
 
@@ -169,6 +168,64 @@ if size > LIMIT:
     raise SystemExit(f"crates.io package: archive is {size} bytes, limit {LIMIT}")
 print(f"crates.io package: {len(paths)} files, archive {size} bytes")
 PACKAGE_FILES
+
+step "crates.io package: unpacked package tests (no python3, node, git)"
+python3 -I - <<'PACKAGE_TEST'
+import glob
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+root = os.getcwd()
+# ricemath-core 0.1.3 is not on the registry yet: patch it to the checked copy, by absolute path.
+patch = ["--config", f"patch.crates-io.ricemath-core.path='{root}/vendor/generated/ricemath-core'"]
+out = subprocess.run(["cargo", "package", "--no-verify", "--allow-dirty", "--offline", *patch],
+                     capture_output=True, text=True, check=False)
+if out.returncode != 0:
+    raise SystemExit(f"cargo package failed:\n{out.stderr}")
+crates = sorted(glob.glob(os.path.join(root, "target", "package", "ricemath-uncertain-*.crate")))
+if len(crates) != 1:
+    raise SystemExit(f"expected exactly one .crate file, found {len(crates)}")
+# A fresh target folder: a test binary built for another unpack path would keep its old paths.
+shutil.rmtree(os.path.join(root, "target", "package-test"), ignore_errors=True)
+tmp = tempfile.mkdtemp(prefix="pkgtest-")
+try:
+    with tarfile.open(crates[0], "r:gz") as tar:
+        tar.extractall(tmp)
+    dirs = glob.glob(os.path.join(tmp, "ricemath-uncertain-*"))
+    if len(dirs) != 1:
+        raise SystemExit("unpacked package folder not found")
+    bindir = os.path.join(tmp, "bin")
+    os.mkdir(bindir)
+    for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
+        real = shutil.which(tool)
+        if real:
+            os.symlink(real, os.path.join(bindir, tool))
+    for tool in ("python3", "node", "git"):
+        path = os.path.join(bindir, tool)
+        with open(path, "w") as handle:
+            handle.write(f"#!/bin/sh\necho '{tool} is not available in the package test' >&2\nexit 127\n")
+        os.chmod(path, 0o755)
+    env = dict(os.environ, PATH=bindir,
+               CARGO_TARGET_DIR=os.path.join(root, "target", "package-test"))
+    # cargo needs its home and rustup toolchain: keep HOME, drop nothing else.
+    result = subprocess.run(["cargo", "test", "--offline", *patch], cwd=dirs[0], env=env,
+                            capture_output=True, text=True, check=False)
+    total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
+    if result.returncode != 0:
+        sys.stdout.write(result.stdout[-20000:])
+        sys.stderr.write(result.stderr[-20000:])
+        raise SystemExit(f"package tests failed (exit {result.returncode})")
+    print(f"package tests passed: {total}")
+    if total == 0:
+        raise SystemExit("package tests ran 0 tests")
+finally:
+    shutil.rmtree(tmp, ignore_errors=True)
+PACKAGE_TEST
 
 step "workflow actions are pinned by full commit hash"
 python3 -I - <<'WORKFLOW_PINS'

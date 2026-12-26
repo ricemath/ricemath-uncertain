@@ -32,6 +32,7 @@ Change its package name and URL by hand.
 - Pin each action to a full commit id.
 - Do not use `-march=native` or `target-cpu=native`.
 - Do not use `macos-13` or `macos-14`.
+- Each system tests the core crate from the unpacked package (`cargo package`, one `.crate` file, `cargo test` in it); the emulated job reads `.github/cross.toml` (one table for each target).
 - Line ends stay LF: the `GIT_CONFIG_*` values in `env` set `core.autocrlf` and `core.eol` before the checkout.
 
 ## crates.io
