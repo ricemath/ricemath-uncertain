@@ -86,3 +86,5 @@ subtest 'bad inputs throw' => sub {
 };
 
 done_testing;
+
+1;
