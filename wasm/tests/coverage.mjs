@@ -19,6 +19,8 @@ export const exceptions = {
   line_scatter_at_chi2: 'option targetChi2 of fitLineScatter',
   format: 'OPEN: text output is not in the wrapper; a later row adds it',
   format_f32: 'OPEN: text output is not in the wrapper; a later row adds it',
+  ratio_interval: 'OPEN: the ratio interval is in the C and Python bindings; a later row adds it here',
+  ratio_interval_of: 'OPEN: the ratio interval is in the C and Python bindings; a later row adds it here',
   parse: 'OPEN: text input is not in the wrapper; a later row adds it',
 };
 
