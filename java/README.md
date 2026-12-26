@@ -136,6 +136,8 @@ The C library has one function for each name here. The Java method has the same 
 
 Not called from Java: `rm_uncertain_status_name`. The exception gives the text, and a status number never reaches you.
 
+Not called from Java yet: `rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`. A later task adds the ratio interval to Java.
+
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 The batch functions are not in the C library, so Java has no method for them. Use a loop.
