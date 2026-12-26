@@ -48,7 +48,7 @@ def ratio_interval(*inputs: float) -> RatioInterval:
     return _view(out)
 
 
-# The function takes six numbers; its def has one star parameter, so the named signature is set here.
+# The function takes six numbers; its def has a star parameter, so the names are set here.
 ratio_interval.__signature__ = inspect.Signature(  # type: ignore[attr-defined]
     [
         inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float)
