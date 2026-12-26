@@ -13,7 +13,7 @@ macro_rules! c {
 
 type Outcome<T> = Result<T, Box<dyn core::error::Error + Send + Sync>>;
 
-const EMPTY: RmUncertainRatioInterval = RmUncertainRatioInterval {
+const EMPTY: RmUncertainRatioResult = RmUncertainRatioResult {
     kind: -1,
     low: 0.0,
     high: 0.0,
@@ -31,7 +31,7 @@ fn num(case: &Value, key: &str) -> Outcome<f64> {
     Ok(case[key].as_str().ok_or(key.to_owned())?.parse::<f64>()?)
 }
 
-fn call(a: f64, ua: f64, b: f64, ub: f64, rho: f64, k: f64) -> (i32, RmUncertainRatioInterval) {
+fn call(a: f64, ua: f64, b: f64, ub: f64, rho: f64, k: f64) -> (i32, RmUncertainRatioResult) {
     let mut out = EMPTY;
     let status = c!(rm_uncertain_ratio_interval(
         a,

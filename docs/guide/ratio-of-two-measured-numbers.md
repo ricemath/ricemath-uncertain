@@ -27,7 +27,7 @@ Ok::<(), ricemath_uncertain::ratio::RatioError>(())
 The same example in C and in Python:
 
 ```c
-rm_uncertain_ratio_interval r;
+rm_uncertain_ratio_result r;
 rm_uncertain_ratio_interval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96, &r);
 /* r.kind is RM_UNCERTAIN_RATIO_BOUNDED; r.low and r.high are 1.7657 and 4.1421 */
 ```

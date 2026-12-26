@@ -2478,7 +2478,7 @@ pub const RM_UNCERTAIN_RATIO_UNLIMITED: i32 = 4;
 /// Ratio interval: a kind and two limits. A limit that does not exist is NaN.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct RmUncertainRatioInterval {
+pub struct RmUncertainRatioResult {
     /// One of the `RM_UNCERTAIN_RATIO_*` kinds.
     pub kind: i32,
     /// The lower limit (see the kind); NaN when absent.
@@ -2498,7 +2498,7 @@ fn ratio_status(error: RatioError) -> i32 {
     }
 }
 
-fn ratio_view(interval: RatioInterval<f64>) -> RmUncertainRatioInterval {
+fn ratio_view(interval: RatioInterval<f64>) -> RmUncertainRatioResult {
     let (kind, low, high) = match interval {
         RatioInterval::Bounded { lower, upper } => (RM_UNCERTAIN_RATIO_BOUNDED, lower, upper),
         RatioInterval::Outside { at_most, at_least } => {
@@ -2508,12 +2508,12 @@ fn ratio_view(interval: RatioInterval<f64>) -> RmUncertainRatioInterval {
         RatioInterval::AtLeast(x) => (RM_UNCERTAIN_RATIO_AT_LEAST, x, f64::NAN),
         _ => (RM_UNCERTAIN_RATIO_UNLIMITED, f64::NAN, f64::NAN),
     };
-    RmUncertainRatioInterval { kind, low, high }
+    RmUncertainRatioResult { kind, low, high }
 }
 
 // Writes the view of a finished core call; `out` is non-null, aligned and writable.
 unsafe fn ratio_output(
-    out: *mut RmUncertainRatioInterval,
+    out: *mut RmUncertainRatioResult,
     operation: impl FnOnce() -> Result<RatioInterval<f64>, RatioError>,
 ) -> i32 {
     match guarded(operation) {
@@ -2540,7 +2540,7 @@ pub unsafe extern "C" fn rm_uncertain_ratio_interval(
     u_b: f64,
     correlation: f64,
     k: f64,
-    out: *mut RmUncertainRatioInterval,
+    out: *mut RmUncertainRatioResult,
 ) -> i32 {
     if out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;
@@ -2563,7 +2563,7 @@ pub unsafe extern "C" fn rm_uncertain_ratio_interval_of(
     a: *const RmUncertain,
     b: *const RmUncertain,
     k: f64,
-    out: *mut RmUncertainRatioInterval,
+    out: *mut RmUncertainRatioResult,
 ) -> i32 {
     if a.is_null() || b.is_null() || out.is_null() {
         return RM_UNCERTAIN_NULL_POINTER;

@@ -155,6 +155,8 @@ If it occurs with valid inputs, report the call and its error attributes on the 
 - [`gamma`](#gamma)
 - [`covariance`](#covariance)
 - [`correlation`](#correlation)
+- [`ratio_interval`](#ratio_interval)
+- [`ratio_interval_of`](#ratio_interval_of)
 - [`covariance_matrix`](#covariance_matrix)
 - [`correlated_values`](#correlated_values)
 - [`monte_carlo`](#monte_carlo)
@@ -1401,7 +1403,7 @@ print(f"{y.nominal:.6f} +/- {y.std_dev:.6f}")
 | `correlation` | `float` | None | Correlation of `a` and `b`. | -1 to 1. |
 | `k` | `float` | None | Coverage factor, for example 1.96 for about 95 %. | Above 0. |
 
-**Result:** a `RatioInterval` with `kind` (`"Bounded"`, `"Outside"`, `"AtMost"`, `"AtLeast"` or `"Unlimited"`), `low` and `high`. `Bounded`: every ratio from `low` to `high`. `Outside`: every ratio up to `low` or from `high` (do not read it as a range). `AtMost`: every ratio up to `high`. `AtLeast`: every ratio from `low`. `Unlimited`: every ratio. A limit that does not exist is `None`. The compiled module and the ctypes layer give the same result.
+**Result:** a `RatioInterval` with `kind` (`"Bounded"`, `"Outside"`, `"AtMost"`, `"AtLeast"` or `"Unlimited"`), `low` and `high`. `Bounded`: every ratio from `low` to `high`. `Outside`: every ratio up to `low` or from `high` (do not read it as a range). `AtMost`: every ratio up to `high`. `AtLeast`: every ratio from `low`. `Unlimited`: every ratio. A limit that does not exist is `None`. Both Python forms give the same result.
 
 **Errors:** `UncertainError` with the status name `ratio_non_finite`, `ratio_negative_std_dev`, `ratio_invalid_correlation`, `ratio_invalid_factor` or `ratio_zero_denominator`.
 
@@ -1417,6 +1419,8 @@ print(r.kind, f"{r.low:.4f}", f"{r.high:.4f}")
 ```text
 Outside -14.1943 1.1387
 ```
+
+**Method:** It calls the ratio interval of the Rust library (the interval of Fieller); Python does not compute it again.
 
 ### `ratio_interval_of`
 
@@ -1448,6 +1452,8 @@ print(ratio_interval_of(x, x, 1.96))
 ```text
 RatioInterval(kind='Bounded', low=1.0, high=1.0)
 ```
+
+**Method:** It reads the covariance from the shared inputs and calls the ratio interval of the Rust library.
 
 An exact fraction is a number with no uncertainty: `fractions.Fraction(1, 3) * x` gives one third of the value and one third of its uncertainty, and adds none of its own.
 

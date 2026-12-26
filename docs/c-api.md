@@ -2261,7 +2261,7 @@ Printed result:
 **Call:**
 
 ```c
-int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_interval *out);
+int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_result *out);
 ```
 
 **Inputs:**
@@ -2274,7 +2274,7 @@ int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, 
 | `u_b` | `double` | unit of `b` | standard deviation of `b` | 0 or more; not 0 together with `b` 0 |
 | `correlation` | `double` | none | correlation of `a` and `b` | -1 to 1 |
 | `k` | `double` | none | coverage factor, for example 1.96 for about 95 % | above 0 |
-| `out` | `rm_uncertain_ratio_interval *` | none | receives `kind`, `low` and `high` | not null |
+| `out` | `rm_uncertain_ratio_result *` | none | receives `kind`, `low` and `high` | not null |
 
 **Result:** `out->kind` is one of `RM_UNCERTAIN_RATIO_BOUNDED` (every ratio from `low` to `high`), `RM_UNCERTAIN_RATIO_OUTSIDE` (every ratio up to `low` or from `high`: the two numbers are not a range), `RM_UNCERTAIN_RATIO_AT_MOST` (every ratio up to `high`; `low` is NaN), `RM_UNCERTAIN_RATIO_AT_LEAST` (every ratio from `low`; `high` is NaN) or `RM_UNCERTAIN_RATIO_UNLIMITED` (every ratio; both are NaN). A limit that does not exist is NaN: never use it as a number.
 
@@ -2293,7 +2293,7 @@ On an error nothing is written.
 
 <!-- example -->
 ```c
-rm_uncertain_ratio_interval r;
+rm_uncertain_ratio_result r;
 rm_uncertain_ratio_interval(10.0, 0.5, 4.0, 2.4, 0.0, 1.96, &r);
 printf("%s %.4f %.4f\n", r.kind == RM_UNCERTAIN_RATIO_OUTSIDE ? "outside" : "other", r.low, r.high);
 ```
@@ -2313,7 +2313,7 @@ outside -14.1943 1.1387
 **Call:**
 
 ```c
-int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_interval *out);
+int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_result *out);
 ```
 
 **Inputs:**
@@ -2323,7 +2323,7 @@ int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain
 | `a` | `const rm_uncertain *` | any | the numerator | live, not null |
 | `b` | `const rm_uncertain *` | any | the denominator | live, not null |
 | `k` | `double` | none | coverage factor | above 0 |
-| `out` | `rm_uncertain_ratio_interval *` | none | receives `kind`, `low` and `high` | not null |
+| `out` | `rm_uncertain_ratio_result *` | none | receives `kind`, `low` and `high` | not null |
 
 **Result:** As `rm_uncertain_ratio_interval`. A value divided by itself with a mean more than `k` standard deviations from 0 gives both limits 1.
 
@@ -2334,7 +2334,7 @@ int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain
 <!-- example -->
 ```c
 rm_uncertain *x;
-rm_uncertain_ratio_interval r;
+rm_uncertain_ratio_result r;
 rm_uncertain_new(10.0, 0.5, &x);
 rm_uncertain_ratio_interval_of(x, x, 1.96, &r);
 printf("%.1f %.1f\n", r.low, r.high);

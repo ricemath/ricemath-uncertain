@@ -212,13 +212,13 @@ const char *rm_uncertain_version(void); /* Core version text. */
 #define RM_UNCERTAIN_RATIO_AT_MOST 2
 #define RM_UNCERTAIN_RATIO_AT_LEAST 3
 #define RM_UNCERTAIN_RATIO_UNLIMITED 4
-typedef struct rm_uncertain_ratio_interval {
+typedef struct rm_uncertain_ratio_result {
     int32_t kind;
     double low;
     double high;
-} rm_uncertain_ratio_interval;
-int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_interval *out);
-int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_interval *out); /* Correlation from shared inputs. */
+} rm_uncertain_ratio_result;
+int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_result *out);
+int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_result *out); /* Correlation from shared inputs. */
 
 #ifdef __cplusplus
 }
