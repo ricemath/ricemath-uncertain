@@ -41,3 +41,4 @@ UDF(sin, SIN, unary, "Returns the sine of a dimensionless affine value as an aff
 UDF(sqrt, SQRT, unary, "Returns the square root of a dimensionless affine value as an affine row.")
 UDF(add, ADD, binary, "Returns a plus b of two affine values as an affine row.")
 UDF(mul, MUL, binary, "Returns a times b of two affine values as an affine row.")
+UDF(ratio_interval, RATIO_INTERVAL, ratio, "Ratio interval of a over b: first range is a,u_a,b,u_b; second is correlation,k. Returns kind, low, high; a limit that does not exist is #N/A.")

@@ -837,7 +837,8 @@ EXCEL_LINT
   if xll_ready; then
     if have wine; then
       cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results -- --xll-records > target/xll/fixture_results.tsv
-      WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures
+      python3 -I excel-xll/tools/gen_ratio.py target/xll/ratio_cases.txt
+      WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures target/xll/ratio_cases.txt
     else printf 'SKIPPED: wine missing (XLL harness)\n'; fi
   fi
   printf '\nGATE GREEN\n'

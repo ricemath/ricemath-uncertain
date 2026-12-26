@@ -276,13 +276,34 @@ static mxArray *mean_call(const char *name, int count, const mxArray *in[])
     check_status(status);
     return combine_record(&result, NULL);
 }
+/* The ratio interval: kind as text, then low and high; a limit that does not exist is NaN. */
+static mxArray *ratio_call(const char *name, int count, const mxArray *in[])
+{
+    static const char *const kinds[] = {"Bounded", "Outside", "AtMost", "AtLeast", "Unlimited"};
+    rm_uncertain_ratio_result result = {0};
+    if (strcmp(name, "ratio_interval") == 0 && count == 6) {
+        check_status(rm_uncertain_ratio_interval(scalar_arg(in[0]), scalar_arg(in[1]), scalar_arg(in[2]),
+                                                 scalar_arg(in[3]), scalar_arg(in[4]), scalar_arg(in[5]),
+                                                 &result));
+    } else if (strcmp(name, "ratio_interval_of") == 0 && count == 3) {
+        check_status(rm_uncertain_ratio_interval_of(lookup(scalar_arg(in[0]))->value,
+                                                    lookup(scalar_arg(in[1]))->value,
+                                                    scalar_arg(in[2]), &result));
+    } else {
+        fail("invalid_argument", "Wrong number of arguments for the ratio interval.");
+    }
+    static const char *const names[] = {"kind", "low", "high"};
+    mxArray *values[] = {mxCreateString(kinds[result.kind >= 0 && result.kind <= 4 ? result.kind : 4]),
+                         number(result.low), number(result.high)};
+    return record(names, values, 3);
+}
 static int is_stats_name(const char *name)
 {
     static const char *const names[] = {"fit_line_weighted", "fit_line_york", "fit_polynomial",
         "fit_linear_model", "fit_gls", "line_predict", "fit_line_bces", "line_chi2", "line_ln_likelihood",
         "fit_line_scatter", "line_scatter_at_chi2", "fit_line_scatter_ml", "fit_line_bayes",
         "weighted_mean", "weighted_mean_scaled", "weighted_mean_correlated", "weights_of_mean",
-        "weighted_mean_of"};
+        "weighted_mean_of", "ratio_interval", "ratio_interval_of"};
     for (size_t index = 0; index < sizeof(names) / sizeof(names[0]); ++index) {
         if (strcmp(name, names[index]) == 0) { return 1; }
     }
@@ -291,7 +312,8 @@ static int is_stats_name(const char *name)
 static mxArray *stats_call(const char *name, int count, const mxArray *in[])
 {
     mxArray *result = NULL;
-    if (strncmp(name, "weigh", 5) == 0) { result = mean_call(name, count, in); }
+    if (strncmp(name, "ratio", 5) == 0) { result = ratio_call(name, count, in); }
+    else if (strncmp(name, "weigh", 5) == 0) { result = mean_call(name, count, in); }
     else if (strcmp(name, "fit_line_bayes") == 0) { result = bayes_call(count, in); }
     else if (strncmp(name, "fit_line_w", 10) == 0 || strcmp(name, "fit_line_york") == 0 ||
              strcmp(name, "fit_polynomial") == 0) { result = fit_data_call(name, count, in); }
