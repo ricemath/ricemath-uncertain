@@ -90,6 +90,10 @@ impl Uncertain {
     /// matrix; [`crate::UncertainN::input`] uses fixed storage and supports `f32`.
     ///
     /// Read more: [Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::new` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     pub fn new(nominal: f64, std_dev: f64) -> Result<Self, UncertainError> {
         if std_dev.is_nan() || std_dev < 0.0 {
             return Err(UncertainError::InvalidStdDev);
@@ -133,6 +137,10 @@ impl Uncertain {
     /// identities; [`crate::UncertainN::exact`] uses fixed storage.
     ///
     /// Read more: [Constant](https://en.wikipedia.org/wiki/Constant_(mathematics)).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::exact` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn exact(value: f64) -> Self {
         Self {
@@ -166,6 +174,10 @@ impl Uncertain {
     /// reports squared units; [`crate::UncertainN::nominal`] reads the fixed-size type.
     ///
     /// Read more: [Measurement uncertainty](https://en.wikipedia.org/wiki/Measurement_uncertainty).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::nominal` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn nominal(&self) -> f64 {
         self.nominal
@@ -195,6 +207,10 @@ impl Uncertain {
     /// values; [`Self::nominal`] returns the central value.
     ///
     /// Read more: [Standard deviation](https://en.wikipedia.org/wiki/Standard_deviation).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::std_dev` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn std_dev(&self) -> f64 {
         self.derivatives
@@ -234,6 +250,10 @@ impl Uncertain {
     /// compares two quantities; [`covariance_matrix`] handles several quantities.
     ///
     /// Read more: [Variance](https://en.wikipedia.org/wiki/Variance).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::variance` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn variance(&self) -> f64 {
         covariance(self, self)
@@ -265,6 +285,10 @@ impl Uncertain {
     /// uses shared identities; [`Self::exact`] creates a value without derivatives.
     ///
     /// Read more: [Partial derivative](https://en.wikipedia.org/wiki/Partial_derivative).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::derivatives` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     pub fn derivatives(&self) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_ {
         self.derivatives.iter().copied()
     }
@@ -295,6 +319,10 @@ impl Uncertain {
     /// [`Self::exp2`] uses base two.
     ///
     /// Read more: [Exponential function](https://en.wikipedia.org/wiki/Exponential_function).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::exp` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn exp(&self) -> Self {
         let (value, derivative) = crate::math::d_exp(self.nominal);
@@ -326,6 +354,10 @@ impl Uncertain {
     /// [`Self::powf`] raises a value to a constant exponent.
     ///
     /// Read more: [Exponential function](https://en.wikipedia.org/wiki/Exponential_function).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::exp2` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn exp2(&self) -> Self {
         let (value, derivative) = crate::math::d_exp2(self.nominal);
@@ -359,6 +391,10 @@ impl Uncertain {
     /// [`Self::exp2`] uses base two.
     ///
     /// Read more: [Exponential function](https://en.wikipedia.org/wiki/Exponential_function).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::exp_m1` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn exp_m1(&self) -> Self {
         let (value, derivative) = crate::math::d_exp_m1(self.nominal);
@@ -391,6 +427,10 @@ impl Uncertain {
     /// [`Self::log10`] uses base ten; [`Self::log2`] uses base two.
     ///
     /// Read more: [Natural logarithm](https://en.wikipedia.org/wiki/Natural_logarithm).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::ln` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn ln(&self) -> Self {
         let (value, derivative) = crate::math::d_ln(self.nominal);
@@ -423,6 +463,10 @@ impl Uncertain {
     /// [`Self::log10`] uses base ten.
     ///
     /// Read more: [Natural logarithm](https://en.wikipedia.org/wiki/Natural_logarithm).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::ln_1p` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn ln_1p(&self) -> Self {
         let (value, derivative) = crate::math::d_ln_1p(self.nominal);
@@ -455,6 +499,10 @@ impl Uncertain {
     /// [`Self::log`] accepts a constant base.
     ///
     /// Read more: [Logarithm](https://en.wikipedia.org/wiki/Logarithm).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::log10` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn log10(&self) -> Self {
         let (value, derivative) = crate::math::d_log10(self.nominal);
@@ -487,6 +535,10 @@ impl Uncertain {
     /// [`Self::log10`] uses base ten; [`Self::log`] accepts a constant base.
     ///
     /// Read more: [Logarithm](https://en.wikipedia.org/wiki/Logarithm).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::log2` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn log2(&self) -> Self {
         let (value, derivative) = crate::math::d_log2(self.nominal);
@@ -520,6 +572,10 @@ impl Uncertain {
     /// roots including negative values; [`Self::hypot`] computes a two-value norm.
     ///
     /// Read more: [Square root](https://en.wikipedia.org/wiki/Square_root).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::sqrt` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn sqrt(&self) -> Self {
         let (value, derivative) = crate::math::d_sqrt(self.nominal);
@@ -550,6 +606,10 @@ impl Uncertain {
     /// [`Self::sqrt`] takes a square root; [`Self::powf`] uses a constant real exponent.
     ///
     /// Read more: [Cube root](https://en.wikipedia.org/wiki/Cube_root).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::cbrt` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn cbrt(&self) -> Self {
         let (value, derivative) = crate::math::d_cbrt(self.nominal);
@@ -580,6 +640,10 @@ impl Uncertain {
     /// [`Self::tan`] gives tangent.
     ///
     /// Read more: [Sine and cosine](https://en.wikipedia.org/wiki/Sine_and_cosine).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::sin` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn sin(&self) -> Self {
         let (value, derivative) = crate::math::d_sin(self.nominal);
@@ -611,6 +675,10 @@ impl Uncertain {
     /// [`Self::tan`] gives tangent.
     ///
     /// Read more: [Sine and cosine](https://en.wikipedia.org/wiki/Sine_and_cosine).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::cos` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn cos(&self) -> Self {
         let (value, derivative) = crate::math::d_cos(self.nominal);
@@ -642,6 +710,10 @@ impl Uncertain {
     /// [`Self::sin`] gives sine.
     ///
     /// Read more: [Trigonometric functions](https://en.wikipedia.org/wiki/Trigonometric_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::tan` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn tan(&self) -> Self {
         let (value, derivative) = crate::math::d_tan(self.nominal);
@@ -674,6 +746,10 @@ impl Uncertain {
     /// [`Self::atan2`] retains quadrant information.
     ///
     /// Read more: [Inverse trigonometric functions](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::asin` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn asin(&self) -> Self {
         let (value, derivative) = crate::math::d_asin(self.nominal);
@@ -706,6 +782,10 @@ impl Uncertain {
     /// [`Self::atan2`] retains quadrant information.
     ///
     /// Read more: [Inverse trigonometric functions](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::acos` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn acos(&self) -> Self {
         let (value, derivative) = crate::math::d_acos(self.nominal);
@@ -736,6 +816,10 @@ impl Uncertain {
     /// [`Self::asin`] inverts sine.
     ///
     /// Read more: [Inverse trigonometric functions](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::atan` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn atan(&self) -> Self {
         let (value, derivative) = crate::math::d_atan(self.nominal);
@@ -767,6 +851,10 @@ impl Uncertain {
     /// [`Self::sin`] gives circular sine.
     ///
     /// Read more: [Hyperbolic functions](https://en.wikipedia.org/wiki/Hyperbolic_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::sinh` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn sinh(&self) -> Self {
         let (value, derivative) = crate::math::d_sinh(self.nominal);
@@ -798,6 +886,10 @@ impl Uncertain {
     /// [`Self::cos`] gives circular cosine.
     ///
     /// Read more: [Hyperbolic functions](https://en.wikipedia.org/wiki/Hyperbolic_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::cosh` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn cosh(&self) -> Self {
         let (value, derivative) = crate::math::d_cosh(self.nominal);
@@ -830,6 +922,10 @@ impl Uncertain {
     /// [`Self::tan`] gives circular tangent.
     ///
     /// Read more: [Hyperbolic functions](https://en.wikipedia.org/wiki/Hyperbolic_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::tanh` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn tanh(&self) -> Self {
         let (value, derivative) = crate::math::d_tanh(self.nominal);
@@ -861,6 +957,10 @@ impl Uncertain {
     /// [`Self::asin`] inverts circular sine.
     ///
     /// Read more: [Inverse hyperbolic functions](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::asinh` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn asinh(&self) -> Self {
         let (value, derivative) = crate::math::d_asinh(self.nominal);
@@ -893,6 +993,10 @@ impl Uncertain {
     /// [`Self::acos`] inverts circular cosine.
     ///
     /// Read more: [Inverse hyperbolic functions](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::acosh` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn acosh(&self) -> Self {
         let (value, derivative) = crate::math::d_acosh(self.nominal);
@@ -925,6 +1029,10 @@ impl Uncertain {
     /// [`Self::atan`] inverts circular tangent.
     ///
     /// Read more: [Inverse hyperbolic functions](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::atanh` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn atanh(&self) -> Self {
         let (value, derivative) = crate::math::d_atanh(self.nominal);
@@ -956,6 +1064,10 @@ impl Uncertain {
     /// [`Self::hypot`] combines two components; [`Self::sqrt`] takes a square root.
     ///
     /// Read more: [Absolute value](https://en.wikipedia.org/wiki/Absolute_value).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::abs` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn abs(&self) -> Self {
         let (value, derivative) = crate::math::d_abs(self.nominal);
@@ -988,6 +1100,10 @@ impl Uncertain {
     /// - [`UncertainN::log`](crate::UncertainN::log): fixed-size form, also `f32`.
     ///
     /// Read more: [Logarithm](https://en.wikipedia.org/wiki/Logarithm).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::log` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn log(&self, argument: f64) -> Self {
         let (value, derivative) = crate::math::d_log(self.nominal, argument);
@@ -1020,6 +1136,10 @@ impl Uncertain {
     /// - [`UncertainN::powi`](crate::UncertainN::powi): fixed-size form, also `f32`.
     ///
     /// Read more: [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::powi` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn powi(&self, argument: i32) -> Self {
         let (value, derivative) = crate::math::d_powi(self.nominal, argument);
@@ -1052,6 +1172,10 @@ impl Uncertain {
     /// - [`UncertainN::powf`](crate::UncertainN::powf): fixed-size form, also `f32`.
     ///
     /// Read more: [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::powf` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn powf(&self, argument: f64) -> Self {
         let (value, derivative) = crate::math::d_powf(self.nominal, argument);
@@ -1088,6 +1212,10 @@ impl Uncertain {
     /// - [`UncertainN::pow`](crate::UncertainN::pow): fixed-size form, also `f32`.
     ///
     /// Read more: [Exponentiation](https://en.wikipedia.org/wiki/Exponentiation).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::pow` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn pow(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_pow(self.nominal, rhs.nominal);
@@ -1121,6 +1249,10 @@ impl Uncertain {
     /// - [`UncertainN::atan2`](crate::UncertainN::atan2): fixed-size form, also `f32`.
     ///
     /// Read more: [Atan2](https://en.wikipedia.org/wiki/Atan2).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::atan2` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn atan2(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_atan2(self.nominal, rhs.nominal);
@@ -1154,6 +1286,10 @@ impl Uncertain {
     /// - [`UncertainN::hypot`](crate::UncertainN::hypot): fixed-size form, also `f32`.
     ///
     /// Read more: [Hypot](https://en.wikipedia.org/wiki/Hypot).
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::hypot` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn hypot(&self, rhs: &Self) -> Self {
         let (value, left, right) = crate::math::d_hypot(self.nominal, rhs.nominal);
@@ -1251,6 +1387,10 @@ impl Uncertain {
 /// - [`correlated_values`]: the reverse, inputs from a covariance matrix.
 ///
 /// Read more: [Covariance](https://en.wikipedia.org/wiki/Covariance).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#covariance` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64 {
     scaled_covariance(a, b, 1.0, 1.0)
@@ -1298,6 +1438,10 @@ fn scaled_covariance(a: &Uncertain, b: &Uncertain, sa: f64, sb: f64) -> f64 {
 /// - [`UncertainN::correlation`](crate::UncertainN::correlation): fixed-size form, also `f32`.
 ///
 /// Read more: [Pearson correlation coefficient](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#correlation` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
     let (sa, sb) = (a.std_dev(), b.std_dev());
@@ -1342,6 +1486,10 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64 {
 /// - [`covariance_batch`](crate::covariance_batch): element-wise pairs, not all pairs.
 ///
 /// Read more: [Covariance matrix](https://en.wikipedia.org/wiki/Covariance_matrix).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#covariance_matrix` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
     let mut result = vec![vec![0.0; values.len()]; values.len()];
@@ -1399,6 +1547,10 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>> {
 /// - [`UncertainN::correlated`](crate::UncertainN::correlated): fixed-size form, returns `Option`.
 ///
 /// Read more: [Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#correlated_values` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn correlated_values(
     nominals: &[f64],
     cov: &[Vec<f64>],
@@ -1684,6 +1836,10 @@ impl Neg for Uncertain {
 /// - [`UncertainN::erf`](crate::UncertainN::erf): fixed-size form, also `f32`.
 ///
 /// Read more: [Error function](https://en.wikipedia.org/wiki/Error_function).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#erf` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn erf(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_erf(value.nominal);
@@ -1714,6 +1870,10 @@ pub fn erf(value: &Uncertain) -> Uncertain {
 /// - [`UncertainN::erfc`](crate::UncertainN::erfc): fixed-size form, also `f32`.
 ///
 /// Read more: [Error function](https://en.wikipedia.org/wiki/Error_function).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#erfc` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn erfc(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_erfc(value.nominal);
@@ -1747,6 +1907,9 @@ pub fn erfc(value: &Uncertain) -> Uncertain {
 /// - [`UncertainN::gamma`](crate::UncertainN::gamma): fixed-size form, also `f32`.
 ///
 /// Read more: [Gamma function](https://en.wikipedia.org/wiki/Gamma_function).
+///
+/// # References
+/// Method: `docs/methods/uncertain.md#gamma` (kind: algorithm).
 #[must_use]
 pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);

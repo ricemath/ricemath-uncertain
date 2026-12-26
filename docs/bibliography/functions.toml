@@ -227,3 +227,187 @@ method = "docs/methods/propagate.md#UncertainN::propagate"
 ["UncertainN::propagate_many"]
 kind = "derived"
 method = "docs/methods/propagate.md#UncertainN::propagate_many"
+
+# Part 2: src/uncertain.rs and src/ratio.rs
+
+["RatioInterval::contains"]
+kind = "definition"
+method = "docs/methods/ratio.md#RatioInterval::contains"
+
+["ratio_interval"]
+kind = "derived"
+method = "docs/methods/ratio.md#ratio_interval"
+refs = [{work = "fieller1954", locator = "missing", read = "none", role = "see-also"}]
+
+["ratio_interval_of"]
+kind = "definition"
+method = "docs/methods/ratio.md#ratio_interval_of"
+
+["ratio_interval_of_n"]
+kind = "same-as"
+of = "ratio_interval_of"
+
+["Uncertain::new"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::new"
+
+["Uncertain::exact"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::exact"
+
+["Uncertain::nominal"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::nominal"
+
+["Uncertain::std_dev"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::std_dev"
+
+["Uncertain::variance"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::variance"
+
+["Uncertain::derivatives"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::derivatives"
+
+["Uncertain::exp"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::exp"
+
+["Uncertain::exp2"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::exp2"
+
+["Uncertain::exp_m1"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::exp_m1"
+
+["Uncertain::ln"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::ln"
+
+["Uncertain::ln_1p"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::ln_1p"
+
+["Uncertain::log10"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::log10"
+
+["Uncertain::log2"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::log2"
+
+["Uncertain::sqrt"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::sqrt"
+
+["Uncertain::cbrt"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::cbrt"
+
+["Uncertain::sin"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::sin"
+
+["Uncertain::cos"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::cos"
+
+["Uncertain::tan"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::tan"
+
+["Uncertain::asin"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::asin"
+
+["Uncertain::acos"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::acos"
+
+["Uncertain::atan"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::atan"
+
+["Uncertain::sinh"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::sinh"
+
+["Uncertain::cosh"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::cosh"
+
+["Uncertain::tanh"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::tanh"
+
+["Uncertain::asinh"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::asinh"
+
+["Uncertain::acosh"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::acosh"
+
+["Uncertain::atanh"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::atanh"
+
+["Uncertain::abs"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::abs"
+
+["Uncertain::log"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::log"
+
+["Uncertain::powi"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::powi"
+
+["Uncertain::powf"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::powf"
+
+["Uncertain::pow"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::pow"
+
+["Uncertain::atan2"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::atan2"
+
+["Uncertain::hypot"]
+kind = "derived"
+method = "docs/methods/uncertain.md#Uncertain::hypot"
+
+["covariance"]
+kind = "derived"
+method = "docs/methods/uncertain.md#covariance"
+
+["correlation"]
+kind = "derived"
+method = "docs/methods/uncertain.md#correlation"
+
+["covariance_matrix"]
+kind = "definition"
+method = "docs/methods/uncertain.md#covariance_matrix"
+
+["correlated_values"]
+kind = "derived"
+method = "docs/methods/uncertain.md#correlated_values"
+
+["erf"]
+kind = "derived"
+method = "docs/methods/uncertain.md#erf"
+
+["erfc"]
+kind = "derived"
+method = "docs/methods/uncertain.md#erfc"
+
+["gamma"]
+kind = "algorithm"
+method = "docs/methods/uncertain.md#gamma"
+note = "The section gives the steps of the code and the derivative Gamma * psi, but not a derivation or a source for the digamma series and its Taylor coefficients; the function stays in the gap list."

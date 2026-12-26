@@ -94,6 +94,10 @@ impl<T: Float> RatioInterval<T> {
     ///
     /// # See also
     /// - [`ratio_interval`]: makes the set.
+    ///
+    /// # References
+    /// Method: `docs/methods/ratio.md#RatioInterval::contains` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     #[must_use]
     pub fn contains(&self, r: T) -> bool {
         if r.is_nan() {
@@ -150,8 +154,8 @@ fn pair<T: Float>(x: T, y: T) -> (T, T) {
 /// - [`RatioInterval::contains`]: test one ratio.
 ///
 /// # References
-/// - Fieller, E. C. (1954), J. R. Stat. Soc. B 16(2), 175-185, doi:10.1111/j.2517-6161.1954.tb00159.x
-///   (locator: missing; read: none). Derivation in `docs/expansion/ratio-interval-rs.md`.
+/// Method: `docs/methods/ratio.md#ratio_interval` (kind: derived).
+/// - see-also: Fieller, E. C., Some Problems in Interval Estimation (1954), locator missing, not read.
 pub fn ratio_interval<T: Float>(
     a: T,
     u_a: T,
@@ -271,7 +275,8 @@ fn correlation_of<T: Float>(cov: T, u_a: T, u_b: T) -> T {
 /// - [`ratio_interval_of_n`]: fixed-size values without allocation.
 ///
 /// # References
-/// As [`ratio_interval`].
+/// Method: `docs/methods/ratio.md#ratio_interval_of` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[cfg(feature = "alloc")]
 pub fn ratio_interval_of(
     a: &crate::Uncertain,
@@ -303,7 +308,7 @@ pub fn ratio_interval_of(
 /// - [`ratio_interval_of`]: the form with allocation.
 ///
 /// # References
-/// As [`ratio_interval`].
+/// Same method and sources as [`ratio_interval_of`].
 pub fn ratio_interval_of_n<T: Float, const N: usize>(
     a: &crate::UncertainN<T, N>,
     b: &crate::UncertainN<T, N>,

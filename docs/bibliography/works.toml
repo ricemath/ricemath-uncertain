@@ -34,3 +34,15 @@ title = "JCGM 101:2008, Evaluation of measurement data - Supplement 1 to the Gui
 year = 2008
 publisher = "Joint Committee for Guides in Metrology (BIPM)"
 checked = "no"
+
+[fieller1954]
+kind = "paper"
+authors = ["Fieller, E. C."]
+title = "Some Problems in Interval Estimation"
+year = 1954
+container = "Journal of the Royal Statistical Society Series B"
+volume = "16"
+issue = "2"
+pages = "175-185"
+doi = "10.1111/j.2517-6161.1954.tb00159.x"
+checked = "publication data checked in the Crossref register; the text was not read"

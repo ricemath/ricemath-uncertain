@@ -2,48 +2,4 @@ fit_line_york	derivation of the slope iteration and its stop rule not written ye
 fit_line_bayes	the paper was not read for these equations (taken from the task text); no derivation
 fit_line_scatter_ml	derivation of the score and the information matrix not written yet
 monte_carlo	only sources that nobody read (JCGM 101, generator papers); no derivation
-RatioInterval::contains	next part
-ratio_interval	next part
-ratio_interval_of	next part
-ratio_interval_of_n	next part
-Uncertain::new	next part
-Uncertain::exact	next part
-Uncertain::nominal	next part
-Uncertain::std_dev	next part
-Uncertain::variance	next part
-Uncertain::derivatives	next part
-Uncertain::exp	next part
-Uncertain::exp2	next part
-Uncertain::exp_m1	next part
-Uncertain::ln	next part
-Uncertain::ln_1p	next part
-Uncertain::log10	next part
-Uncertain::log2	next part
-Uncertain::sqrt	next part
-Uncertain::cbrt	next part
-Uncertain::sin	next part
-Uncertain::cos	next part
-Uncertain::tan	next part
-Uncertain::asin	next part
-Uncertain::acos	next part
-Uncertain::atan	next part
-Uncertain::sinh	next part
-Uncertain::cosh	next part
-Uncertain::tanh	next part
-Uncertain::asinh	next part
-Uncertain::acosh	next part
-Uncertain::atanh	next part
-Uncertain::abs	next part
-Uncertain::log	next part
-Uncertain::powi	next part
-Uncertain::powf	next part
-Uncertain::pow	next part
-Uncertain::atan2	next part
-Uncertain::hypot	next part
-covariance	next part
-correlation	next part
-covariance_matrix	next part
-correlated_values	next part
-erf	next part
-erfc	next part
-gamma	next part
+gamma	the series and Taylor coefficients of the digamma function are not derived and no source that was read gives them; the section of the derivative is incomplete
