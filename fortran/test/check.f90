@@ -477,6 +477,7 @@ contains
     type(c_ptr) :: h(2), m
     integer(c_int32_t) :: st, agree
     type(rm_combine_result), target :: stats
+    type(rm_ratio_result) :: rr
     type(rm_format_options) :: fo
     character(kind=c_char), target :: buf(64), text(7)
     real(c_double) :: pv, pu
@@ -500,6 +501,13 @@ contains
     st = rm_uncertain_agrees_within(1.0_c_double, 0.1_c_double, 3.0_c_double, 0.1_c_double, &
       0.0_c_double, 2.0_c_double, agree)
     call expect(st == RM_OK .and. agree == 0, "agrees_within outside")
+    st = rm_uncertain_ratio_interval(1.0_c_double, 0.1_c_double, 2.0_c_double, 0.1_c_double, &
+      0.0_c_double, 2.0_c_double, rr)
+    call expect(st == RM_OK .and. rr%kind == RM_RATIO_BOUNDED .and. rr%low < 0.5_c_double &
+      .and. rr%high > 0.5_c_double, "ratio_interval bounded")
+    st = rm_uncertain_ratio_interval(1.0_c_double, 0.1_c_double, 0.0_c_double, 1.0_c_double, &
+      0.0_c_double, 2.0_c_double, rr)
+    call expect(st == RM_OK .and. rr%kind /= RM_RATIO_BOUNDED, "ratio_interval b near zero is not bounded")
     st = rm_uncertain_new(1.0_c_double, 0.1_c_double, h(1))
     st = rm_uncertain_new(3.0_c_double, 0.1_c_double, h(2))
     st = rm_uncertain_weighted_mean_of(h, 2_c_size_t, m, c_loc(stats))
