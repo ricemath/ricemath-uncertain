@@ -128,8 +128,6 @@ is
    function Slope_Bisector (B1, B2 : Real) return Real is
       Root : constant Real := Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
    begin
-      goto Skip;
-      <<Skip>> null;
       if B1 * B2 < 1.0 then
          return (B1 + B2) / (1.0 - B1 * B2 + Root);
       end if;
