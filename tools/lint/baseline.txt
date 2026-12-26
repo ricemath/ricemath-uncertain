@@ -10,4 +10,3 @@ src/lib.rs 1
 src/combine.rs 1
 src/line_scatter.rs 1
 src/line_bayes.rs 6
-src/format.rs 1
