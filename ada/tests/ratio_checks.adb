@@ -81,7 +81,7 @@ is
       Assert (R.Success, Name & ": call failed");
       Assert (R.Value.Kind = Kind_Of (T ("kind")), Name & ": kind differs");
       case R.Value.Kind is
-         when F.Bounded =>
+         when F.Bounded   =>
             declare
                Scale : constant String :=
                  Long_Float'Image
@@ -92,7 +92,7 @@ is
                Close (R.Value.Upper, T ("upper"), Scale, Name & " upper");
             end;
 
-         when F.Outside =>
+         when F.Outside   =>
             declare
                Scale : constant String :=
                  Long_Float'Image
@@ -111,14 +111,14 @@ is
                   Name & " at_least");
             end;
 
-         when F.At_Most =>
+         when F.At_Most   =>
             Close
               (R.Value.Only_At_Most,
                T ("x"),
                Long_Float'Image (abs Num (T, "x")),
                Name & " x");
 
-         when F.At_Least =>
+         when F.At_Least  =>
             Close
               (R.Value.Only_At_Least,
                T ("x"),
@@ -250,13 +250,13 @@ is
    --  called on them, then the covariance gives the correlation.
    procedure Shared_Input (T : in out Test) is
       pragma Unreferenced (T);
-      X  : constant N.Input_Result := N.New_Input (10.0, 0.5);
-      Y  : constant N.Input_Result := N.New_Input (3.0, 0.4);
-      A  : constant N.Uncertain := X.Value * 2.0;
-      B  : constant N.Uncertain := X.Value + Y.Value;
-      Ua : constant Long_Float := N.Std_Dev (A);
-      Ub : constant Long_Float := N.Std_Dev (B);
-      C  : constant Long_Float := N.Covariance (A, B) / Ua / Ub;
+      X      : constant N.Input_Result := N.New_Input (10.0, 0.5);
+      Y      : constant N.Input_Result := N.New_Input (3.0, 0.4);
+      A      : constant N.Uncertain := X.Value * 2.0;
+      B      : constant N.Uncertain := X.Value + Y.Value;
+      Ua     : constant Long_Float := N.Std_Dev (A);
+      Ub     : constant Long_Float := N.Std_Dev (B);
+      C      : constant Long_Float := N.Covariance (A, B) / Ua / Ub;
       Shared : constant F.Ratio_Result := F.Ratio_Interval_Of (A, B, 1.96);
       Want   : constant F.Ratio_Result :=
         F.Ratio_Interval_Call (N.Nominal (A), Ua, N.Nominal (B), Ub, C, 1.96);
