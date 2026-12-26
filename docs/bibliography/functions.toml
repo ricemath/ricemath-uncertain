@@ -1,0 +1,229 @@
+# One table for each public function. See docs/bibliography/README.md.
+
+["batch_kernel"]
+kind = "definition"
+method = "docs/methods/batch.md#batch_kernel"
+
+["covariance_batch"]
+kind = "same-as"
+of = "UncertainN::covariance"
+
+["variance_batch"]
+kind = "same-as"
+of = "UncertainN::variance"
+
+["weighted_mean"]
+kind = "derived"
+method = "docs/methods/combine.md#weighted_mean"
+
+["weighted_mean_correlated"]
+kind = "derived"
+method = "docs/methods/combine.md#weighted_mean_correlated"
+
+["agrees_within"]
+kind = "derived"
+method = "docs/methods/combine.md#agrees_within"
+
+["weighted_mean_scaled"]
+kind = "definition"
+method = "docs/methods/combine.md#weighted_mean_scaled"
+
+["work_len_correlated"]
+kind = "definition"
+method = "docs/methods/combine.md#work_len_correlated"
+
+["weights_of_mean"]
+kind = "definition"
+method = "docs/methods/combine.md#weights_of_mean"
+
+["weighted_mean_of"]
+kind = "definition"
+method = "docs/methods/combine.md#weighted_mean_of"
+
+["work_len_normal"]
+kind = "definition"
+method = "docs/methods/fit.md#work_len_normal"
+
+["work_len_gls"]
+kind = "definition"
+method = "docs/methods/fit.md#work_len_gls"
+
+["fit_line_weighted"]
+kind = "derived"
+method = "docs/methods/fit.md#fit_line_weighted"
+
+["fit_polynomial"]
+kind = "derived"
+method = "docs/methods/fit.md#fit_polynomial"
+
+["fit_linear_model"]
+kind = "derived"
+method = "docs/methods/fit.md#fit_linear_model"
+
+["fit_gls"]
+kind = "derived"
+method = "docs/methods/fit.md#fit_gls"
+
+["line_predict"]
+kind = "derived"
+method = "docs/methods/fit.md#line_predict"
+
+["fit_line_york"]
+kind = "algorithm"
+method = "docs/methods/fit.md#fit_line_york"
+note = "The section states the sum that is minimised, but does not yet derive the slope iteration; the function stays in the gap list."
+
+["fit_parameters"]
+kind = "definition"
+method = "docs/methods/fit.md#fit_parameters"
+
+["UncertainN::input"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::input"
+
+["UncertainN::exact"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::exact"
+
+["UncertainN::nominal"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::nominal"
+
+["UncertainN::derivatives"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::derivatives"
+
+["UncertainN::correlated"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::correlated"
+
+["UncertainN::std_dev"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::std_dev"
+
+["UncertainN::variance"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::variance"
+
+["UncertainN::covariance"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::covariance"
+
+["UncertainN::correlation"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::correlation"
+
+["UncertainN::log"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::log"
+
+["UncertainN::powi"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::powi"
+
+["UncertainN::powf"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::powf"
+
+["UncertainN::pow"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::pow"
+
+["UncertainN::atan2"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::atan2"
+
+["UncertainN::hypot"]
+kind = "derived"
+method = "docs/methods/fixed.md#UncertainN::hypot"
+
+["write_uncertain"]
+kind = "definition"
+method = "docs/methods/format.md#write_uncertain"
+
+["write_uncertain_f32"]
+kind = "same-as"
+of = "write_uncertain"
+
+["format_uncertain"]
+kind = "same-as"
+of = "write_uncertain"
+
+["format_uncertain_f32"]
+kind = "same-as"
+of = "write_uncertain_f32"
+
+["parse_uncertain"]
+kind = "definition"
+method = "docs/methods/format.md#parse_uncertain"
+
+["line_bayes_work_len"]
+kind = "definition"
+method = "docs/methods/line_bayes.md#line_bayes_work_len"
+
+["fit_line_bayes"]
+kind = "algorithm"
+method = "docs/methods/line_bayes.md#fit_line_bayes"
+refs = [
+  { work = "kelly2007", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "The source text of the code cites Kelly 2007 Eq. 1-3, 12-15, 43-49 and Steps 3(a), 4, 8-13, Eq. 53-58, 66-68, 81-97, 101-103. PROVENANCE.md says the equations were taken from the task text and not read again, so the read state here is none until someone reads the paper for this function."
+
+["fit_line_bces"]
+kind = "algorithm"
+method = "docs/methods/line_scatter.md#fit_line_bces"
+refs = [
+  { work = "akritas1996", locator = "Eq. 9-14, 22-31", read = "direct", role = "algorithm" },
+]
+note = "The slopes of the bisector and the orthogonal line are derived from the two BCES slopes in docs/expansion/line-fits-with-scatter-rs.md."
+
+["line_chi2"]
+kind = "derived"
+method = "docs/methods/line_scatter.md#line_chi2"
+refs = [
+  { work = "tremaine2002", locator = "missing", read = "none", role = "see-also" },
+]
+
+["line_ln_likelihood"]
+kind = "derived"
+method = "docs/methods/line_scatter.md#line_ln_likelihood"
+
+["fit_line_scatter"]
+kind = "algorithm"
+method = "docs/methods/line_scatter.md#fit_line_scatter"
+refs = [
+  { work = "tremaine2002", locator = "Section 2, approach (ii)", read = "direct", role = "algorithm" },
+]
+
+["line_scatter_at_chi2"]
+kind = "derived"
+method = "docs/methods/line_scatter.md#line_scatter_at_chi2"
+
+["fit_line_scatter_ml"]
+kind = "algorithm"
+method = "docs/methods/line_scatter.md#fit_line_scatter_ml"
+note = "The section names the method (Fisher scoring) but does not yet derive the score and the information matrix; the function stays in the gap list."
+
+["McResult::agrees_with"]
+kind = "definition"
+method = "docs/methods/mc.md#McResult::agrees_with"
+
+["monte_carlo"]
+kind = "algorithm"
+method = "docs/methods/mc.md#monte_carlo"
+refs = [
+  { work = "jcgm101", locator = "missing", read = "none", role = "algorithm" },
+]
+note = "The generators (xoshiro256**, splitmix64, Box-Muller) have no work in the register yet: nobody read a source for them."
+
+["Uncertain::propagate_numeric"]
+kind = "derived"
+method = "docs/methods/numeric.md#Uncertain::propagate_numeric"
+
+["UncertainN::propagate"]
+kind = "derived"
+method = "docs/methods/propagate.md#UncertainN::propagate"
+
+["UncertainN::propagate_many"]
+kind = "derived"
+method = "docs/methods/propagate.md#UncertainN::propagate_many"

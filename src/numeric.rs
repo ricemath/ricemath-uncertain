@@ -103,6 +103,10 @@ impl Uncertain {
     /// [`Self::propagate`] for exact derivatives with dual numbers.
     ///
     /// Read more: [Finite difference](https://en.wikipedia.org/wiki/Finite_difference).
+    ///
+    /// # References
+    /// Method: `docs/methods/numeric.md#Uncertain::propagate_numeric` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     pub fn propagate_numeric<const K: usize, E, F>(
         inputs: [&Self; K],
         steps: Option<[f64; K]>,

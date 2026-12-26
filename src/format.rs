@@ -637,6 +637,10 @@ fn write_impl(
 /// # See also
 ///
 /// `format_uncertain`, `parse_uncertain`.
+///
+/// # References
+/// Method: `docs/methods/format.md#write_uncertain` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn write_uncertain(
     w: &mut impl Write,
     value: f64,
@@ -670,6 +674,9 @@ pub fn write_uncertain(
 /// # See also
 ///
 /// `write_uncertain`.
+///
+/// # References
+/// Same method and sources as [`write_uncertain`].
 pub fn write_uncertain_f32(
     w: &mut impl Write,
     value: f32,
@@ -706,6 +713,9 @@ pub fn write_uncertain_f32(
 /// # See also
 ///
 /// `write_uncertain`.
+///
+/// # References
+/// Same method and sources as [`write_uncertain`].
 #[cfg(feature = "alloc")]
 pub fn format_uncertain(
     value: f64,
@@ -737,6 +747,9 @@ pub fn format_uncertain(
 /// # See also
 ///
 /// `format_uncertain`.
+///
+/// # References
+/// Same method and sources as [`write_uncertain_f32`].
 #[cfg(feature = "alloc")]
 pub fn format_uncertain_f32(
     value: f32,
@@ -1117,6 +1130,10 @@ impl Parser<'_> {
 /// # See also
 ///
 /// `write_uncertain`.
+///
+/// # References
+/// Method: `docs/methods/format.md#parse_uncertain` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn parse_uncertain(text: &str, options: &ParseOptions) -> Result<(f64, f64), ParseError> {
     let mut p = Parser {
         s: text,

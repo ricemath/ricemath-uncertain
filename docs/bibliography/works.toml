@@ -1,0 +1,36 @@
+# One table for each work. See docs/bibliography/README.md.
+
+[akritas1996]
+kind = "paper"
+authors = ["Akritas, Michael G.", "Bershady, Matthew A."]
+title = "Linear Regression for Astronomical Data with Measurement Errors and Intrinsic Scatter"
+year = 1996
+container = "The Astrophysical Journal"
+volume = "470"
+url = "https://arxiv.org/abs/astro-ph/9605002"
+checked = "arXiv e-print docs/sources/arxiv-astro-ph-9605002.pdf, 2026-12-24 (PROVENANCE.md)"
+
+[kelly2007]
+kind = "paper"
+authors = ["Kelly, Brandon C."]
+title = "Some Aspects of Measurement Error in Linear Regression of Astronomical Data"
+year = 2007
+url = "https://arxiv.org/abs/0705.2774"
+checked = "arXiv e-print docs/sources/arxiv-0705.2774.pdf, 2026-12-24 (PROVENANCE.md); the equations were taken from the task text and not read again"
+
+[tremaine2002]
+kind = "paper"
+authors = ["Tremaine, Scott", "Gebhardt, Karl", "Bender, Ralf", "Bower, Gary", "Dressler, Alan", "Faber, S. M.", "Filippenko, Alexei V.", "Green, Richard", "Grillmair, Carl", "Ho, Luis C.", "Kormendy, John", "Lauer, Tod R.", "Magorrian, John", "Pinkney, Jason", "Richstone, Douglas"]
+title = "The slope of the black-hole mass versus velocity dispersion correlation"
+year = 2002
+container = "The Astrophysical Journal"
+url = "https://arxiv.org/abs/astro-ph/0203468"
+checked = "arXiv e-print docs/sources/arxiv-astro-ph-0203468.pdf, 2026-12-24 (PROVENANCE.md)"
+
+[jcgm101]
+kind = "report"
+authors = ["JCGM"]
+title = "JCGM 101:2008, Evaluation of measurement data - Supplement 1 to the Guide to the expression of uncertainty in measurement - Propagation of distributions using a Monte Carlo method"
+year = 2008
+publisher = "Joint Committee for Guides in Metrology (BIPM)"
+checked = "no"

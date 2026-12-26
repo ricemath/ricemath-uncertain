@@ -930,6 +930,8 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **Method:** It calls your function at two points near each input, and estimates the slope by the central difference.
 
+**Sources:** method in `docs/methods/numeric.md` (kind: derived); no outside source.
+
 ## Fixed-size values
 
 `UncertainN` keeps a fixed number of inputs. It needs no memory allocation, and it works with `f32` and `f64`. Its functions return `None` in place of an error.
@@ -953,6 +955,8 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **Method:** It stores the value with derivative 1 in slot `index`.
 
+**Sources:** method in `docs/methods/fixed.md` (kind: definition); no outside source.
+
 ### UncertainN::exact
 
 **In plain words:** Makes a constant for a fixed-size calculation.
@@ -969,6 +973,8 @@ Use this when you have a formula that you cannot write with the functions above.
 **It fails when:** It does not fail.
 
 **Method:** It stores the value with all derivatives zero.
+
+**Sources:** method in `docs/methods/fixed.md` (kind: definition); no outside source.
 
 ### UncertainN::correlated
 
@@ -988,6 +994,8 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **Method:** It uses a Cholesky factorisation of the table.
 
+**Sources:** method in `docs/methods/fixed.md` (kind: derived); no outside source.
+
 ### UncertainN::propagate
 
 **In plain words:** Carries uncertainty through a formula that you write with dual numbers (numbers that carry their slope). Use it for a custom formula with exact slopes.
@@ -1006,6 +1014,8 @@ Use this when you have a formula that you cannot write with the functions above.
 
 **Method:** It runs your function once, and combines the slopes with the input slopes.
 
+**Sources:** method in `docs/methods/propagate.md` (kind: derived); no outside source.
+
 ### UncertainN::propagate_many
 
 **In plain words:** Like `propagate`, but the formula gives several results. The results keep their shared inputs.
@@ -1023,6 +1033,8 @@ Use this when you have a formula that you cannot write with the functions above.
 **It fails when:** Your function returns an error. No partial result is given.
 
 **Method:** It runs your function once, and combines the slopes for each output.
+
+**Sources:** method in `docs/methods/propagate.md` (kind: derived); no outside source.
 
 ## Batch functions
 
@@ -1123,6 +1135,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **Method:** It computes the covariance of `a[k]` and `b[k]` for each k.
 
+**Sources:** same method as `UncertainN::covariance`.
+
 ### variance_batch
 
 **In plain words:** Finds the spread of each item in a list.
@@ -1141,6 +1155,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **Method:** It is the covariance batch of the slice with itself.
 
+**Sources:** same method as `UncertainN::variance`.
+
 ### batch_kernel
 
 **In plain words:** Tells you which fast code the batch functions use on this machine. Use it for reports and checks.
@@ -1157,6 +1173,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 **It fails when:** It does not fail.
 
 **Method:** It reads the kernel that was chosen at build time.
+
+**Sources:** method in `docs/methods/batch.md` (kind: definition); no outside source.
 
 ## Monte Carlo check
 
@@ -1182,6 +1200,8 @@ Monte Carlo means that the computer tries many random inputs. It is a slow but s
 
 **Method:** It draws from a normal distribution with the covariance of the inputs, and summarises the results of your function.
 
+**Sources:** method in `docs/methods/mc.md` (kind: algorithm); algorithm: JCGM, JCGM 101:2008, Evaluation of measurement data - Supplement 1 to the Guide to the expression of uncertainty in measurement - Propagation of distributions using a Monte Carlo method (2008), locator missing, not read.
+
 ### McResult::agrees_with
 
 **In plain words:** Tells you if the quick method and the Monte Carlo method give the same spread. Use it after `monte_carlo`.
@@ -1199,6 +1219,8 @@ Monte Carlo means that the computer tries many random inputs. It is a slow but s
 **It fails when:** It returns `false` when a value is NaN or the tolerance is NaN.
 
 **Method:** It compares the two standard deviations, and the two means, within the tolerance.
+
+**Sources:** method in `docs/methods/mc.md` (kind: definition); no outside source.
 
 ## Fits of data with uncertainties
 
@@ -1225,6 +1247,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It solves the weighted normal equations about the weighted mean of x. Example: `fit_line_weighted(&x, &y, &sy, false, &mut p, &mut c)`.
 
+**Sources:** method in `docs/methods/fit.md` (kind: derived); no outside source.
+
 ### fit_line_york
 
 **In plain words:** Fits a straight line when both x and y have uncertainties, even when the two errors of a point are linked.
@@ -1246,6 +1270,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 **It fails when:** The errors of `fit_line_weighted`, a negative `sx` or a correlation of -1 or 1 or more (`InvalidUncertainty`), or no settling after 1000 steps (`NoConvergence`).
 
 **Method:** It iterates the slope until it changes by less than 1e-14 relative.
+
+**Sources:** method in `docs/methods/fit.md` (kind: algorithm); no outside source.
 
 ### fit_polynomial
 
@@ -1269,6 +1295,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It builds the normal equations and solves them with a Cholesky factorisation.
 
+**Sources:** method in `docs/methods/fit.md` (kind: derived); no outside source.
+
 ### fit_linear_model
 
 **In plain words:** Fits any model that is a sum of parameters times known basis functions, for example `1`, `x` and `sin(x)`.
@@ -1291,6 +1319,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It builds the normal equations and solves them with a Cholesky factorisation.
 
+**Sources:** method in `docs/methods/fit.md` (kind: derived); no outside source.
+
 ### fit_gls
 
 **In plain words:** Fits a linear model when the errors of the y values are linked, with a full covariance table of the data.
@@ -1312,6 +1342,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It whitens with the Cholesky factor and solves the normal equations.
 
+**Sources:** method in `docs/methods/fit.md` (kind: derived); no outside source.
+
 ### line_predict
 
 **In plain words:** Gives the value of a fitted line at one x, with its uncertainty.
@@ -1331,6 +1363,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It evaluates the quadratic form of the covariance table.
 
+**Sources:** method in `docs/methods/fit.md` (kind: derived); no outside source.
+
 ### fit_parameters
 
 **In plain words:** Turns fitted parameters and their covariance table into uncertain numbers that stay linked.
@@ -1349,6 +1383,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 
 **Method:** It builds the numbers from shared base inputs with a Cholesky factorisation.
 
+**Sources:** method in `docs/methods/fit.md` (kind: definition); no outside source.
+
 ### work_len_normal
 
 **In plain words:** Tells how much scratch memory `fit_polynomial` and `fit_linear_model` need.
@@ -1365,6 +1401,8 @@ A fit gives the best values of the parameters and a covariance table. Keep the t
 **It fails when:** It does not fail.
 
 **Method:** It multiplies `p` by `p`.
+
+**Sources:** method in `docs/methods/fit.md` (kind: definition); no outside source.
 
 ### work_len_gls
 
@@ -1391,6 +1429,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+**Sources:** method in `docs/methods/fit.md` (kind: definition); no outside source.
+
 ### fit_line_bces
 
 **In plain words:** Fits a straight line `y = a + b x` when x and y have errors, with one of four BCES estimators (y on x, x on y, bisector, orthogonal). The scatter around the line may be larger than the errors.
@@ -1409,6 +1449,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Other languages:** C has `rm_uncertain_fit_line_bces`. C# / Java / Python have FitLineBces / fitLineBces / fit_line_bces (see their pages). R has `fit_line_bces` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_bces` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_bces` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
+**Sources:** method in `docs/methods/line_scatter.md` (kind: algorithm); algorithm: Akritas, Michael G., Linear Regression for Astronomical Data with Measurement Errors and Intrinsic Scatter (1996), locator Eq. 9-14, 22-31, read directly.
+
 ### line_chi2
 
 **In plain words:** Chi squared of a given line when the points have errors in both variables and the scatter in y is known.
@@ -1423,6 +1465,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Other languages:** C has `rm_uncertain_line_chi2`. C# / Java / Python have LineChi2 / lineChi2 / line_chi2 (see their pages). R has `line_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_chi2` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_chi2` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
+**Sources:** method in `docs/methods/line_scatter.md` (kind: derived); see-also: Tremaine, Scott, The slope of the black-hole mass versus velocity dispersion correlation (2002), locator missing, not read.
+
 ### line_ln_likelihood
 
 **In plain words:** Natural logarithm of the likelihood of a line with scatter in y, for a flat distribution of the true x.
@@ -1434,6 +1478,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Result:** `-(1/2) sum (ln(2 pi V) + r^2 / V)`.
 
 **Other languages:** C has `rm_uncertain_line_ln_likelihood`. C# / Java / Python have LineLnLikelihood / lineLnLikelihood / line_ln_likelihood (see their pages). R has `line_ln_likelihood` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_ln_likelihood` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_ln_likelihood` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
+
+**Sources:** method in `docs/methods/line_scatter.md` (kind: derived); no outside source.
 
 ### line_scatter_at_chi2
 
@@ -1449,6 +1495,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 **Other languages:** C has `rm_uncertain_line_scatter_at_chi2`. C# / Java / Python have LineScatterAtChi2 / lineScatterAtChi2 / fit_line_scatter with target_chi2 (see their pages). Excel has the option `targetChi2` of `FIT_LINE_SCATTER`. R has `line_scatter_at_chi2` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.line_scatter_at_chi2` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_line_scatter_at_chi2` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
 
+**Sources:** method in `docs/methods/line_scatter.md` (kind: derived); no outside source.
+
 ### fit_line_scatter
 
 **In plain words:** Finds the scatter in y that makes the reduced chi squared of the best line equal to 1.
@@ -1462,6 +1510,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **It fails when:** Fewer than 3 points and the errors of `line_scatter_at_chi2`.
 
 **Other languages:** C has `rm_uncertain_fit_line_scatter`. C# / Java / Python have FitLineScatter / fitLineScatter / fit_line_scatter (see their pages). R has `fit_line_scatter` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_scatter` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_scatter` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
+
+**Sources:** method in `docs/methods/line_scatter.md` (kind: algorithm); algorithm: Tremaine, Scott, The slope of the black-hole mass versus velocity dispersion correlation (2002), locator Section 2, approach (ii), read directly.
 
 ### fit_line_scatter_ml
 
@@ -1478,6 +1528,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 <!-- user-page -->
 
 **Other languages:** C has `rm_uncertain_fit_line_scatter_ml`. C# / Java / Python have FitLineScatterMl / fitLineScatterMl / fit_line_scatter_ml (see their pages). R has `fit_line_scatter_ml` (see [the R page](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md)). Perl has the weighted mean functions, the fit functions and the line fits with scatter (see the page [Perl](../perl.md)). MATLAB has `ricemath.uncertain.fit_line_scatter_ml` (see [the MATLAB page](../matlab.md)). Fortran has `rm_uncertain_fit_line_scatter_ml` (see [the Fortran page](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md)). COBOL has the C function of the same name, with the `rm_uncertain_` prefix (see [the COBOL page](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)). The pyo3 package has no fit functions yet.
+
+**Sources:** method in `docs/methods/line_scatter.md` (kind: algorithm); no outside source.
 
 ### fit_line_bayes
 
@@ -1499,6 +1551,7 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+**Sources:** method in `docs/methods/line_bayes.md` (kind: algorithm); algorithm: Kelly, Brandon C., Some Aspects of Measurement Error in Linear Regression of Astronomical Data (2007), locator missing, not read.
 
 ### line_bayes_work_len
 
@@ -1515,6 +1568,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+**Sources:** method in `docs/methods/line_bayes.md` (kind: definition); no outside source.
+
 ### write_uncertain
 
 **In plain words:** Writes a value with its uncertainty as text, such as `1.234+/-0.056` or `1.234(56)`.
@@ -1528,6 +1583,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **It fails when:** The uncertainty is negative (`NegativeUncertainty`) or the writer fails (`Write`).
 
 <!-- user-page -->
+
+**Sources:** method in `docs/methods/format.md` (kind: definition); no outside source.
 
 ### write_uncertain_f32
 
@@ -1543,6 +1600,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+**Sources:** same method as `write_uncertain`.
+
 ### format_uncertain
 
 **In plain words:** Gives a value with its uncertainty as a `String`.
@@ -1556,6 +1615,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **It fails when:** The uncertainty is negative.
 
 <!-- user-page -->
+
+**Sources:** same method as `write_uncertain`.
 
 ### format_uncertain_f32
 
@@ -1571,6 +1632,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+**Sources:** same method as `write_uncertain_f32`.
+
 ### parse_uncertain
 
 **In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
@@ -1582,6 +1645,8 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 **Result:** `(value, uncertainty)`.
 
 **It fails when:** The text is empty, a number has no digit or two decimal points, an exponent has no digit, a `)` is missing, the uncertainty is negative, a character is not allowed, or text follows the end. The error holds the byte position.
+
+**Sources:** method in `docs/methods/format.md` (kind: definition); no outside source.
 
 ## Combining measurements (module `combine`)
 
@@ -1599,6 +1664,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 
 **It fails when:** n = 0 (`Empty`), different lengths (`DimensionMismatch`), a value not finite (`NonFinite`), an uncertainty not finite or not above 0 (`InvalidUncertainty`).
 
+**Sources:** method in `docs/methods/combine.md` (kind: derived); no outside source.
+
 ### weighted_mean_scaled
 
 **In plain words:** The same, with the uncertainty scaled up when the inputs scatter more than their uncertainties say.
@@ -1606,6 +1673,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 **Example:** `weighted_mean_scaled(&[10.0, 12.0], &[1.0, 2.0]).u_external` is 0.894427190999916 (the factor is never under 1).
 
 **Inputs, result, errors:** as `weighted_mean`; `u_external = u_internal * max(1, birge_ratio)`.
+
+**Sources:** method in `docs/methods/combine.md` (kind: definition); no outside source.
 
 ### weighted_mean_correlated
 
@@ -1619,6 +1688,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 
 **It fails when:** as `weighted_mean`, plus `WorkTooSmall`, and `NotPositiveDefinite` for a matrix that is not positive definite (for example full correlation).
 
+**Sources:** method in `docs/methods/combine.md` (kind: derived); no outside source.
+
 ### work_len_correlated
 
 **In plain words:** Length of the work slice of `weighted_mean_correlated`.
@@ -1626,6 +1697,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 **Example:** `work_len_correlated(3)` is 15.
 
 **Inputs:** `n`. **Result:** `n*n + 2*n`. **It fails when:** never.
+
+**Sources:** method in `docs/methods/combine.md` (kind: definition); no outside source.
 
 ### weights_of_mean
 
@@ -1636,6 +1709,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 **Inputs:** uncertainties above 0, `out` of the same length. **Result:** weights that add up to 1.
 
 **It fails when:** `Empty`, `DimensionMismatch`, `InvalidUncertainty`.
+
+**Sources:** method in `docs/methods/combine.md` (kind: definition); no outside source.
 
 ### agrees_within
 
@@ -1649,6 +1724,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 
 **It fails when:** a value not finite (`NonFinite`); an uncertainty not above 0, a correlation outside [-1, 1] or a negative `k` (`InvalidUncertainty`).
 
+**Sources:** method in `docs/methods/combine.md` (kind: derived); no outside source.
+
 ### weighted_mean_of
 
 **In plain words:** Weighted mean of values of the crate, keeping shared sources of uncertainty; the mean goes on in a propagation.
@@ -1658,6 +1735,8 @@ The plain forms take the inputs as independent. Use `weighted_mean_of` for value
 **Inputs:** values of the crate (needs `alloc`). **Result:** the mean as `Uncertain` and the statistics.
 
 **It fails when:** as `weighted_mean_correlated`; inputs that are fully correlated or exact give `NotPositiveDefinite`.
+
+**Sources:** method in `docs/methods/combine.md` (kind: definition); no outside source.
 
 ## Honest limits for a ratio (module `ratio`)
 
@@ -1675,7 +1754,6 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 
 **It fails when:** a value is not finite (`NonFinite`); a negative standard deviation (`NegativeStdDev`); a correlation outside [-1, 1] (`InvalidCorrelation`); `k` not above 0 (`InvalidFactor`); `b` is 0 with `u_b` 0 (`ZeroDenominator`).
 
-**Sources:** Fieller, E. C. (1954). Some Problems in Interval Estimation. Journal of the Royal Statistical Society Series B 16(2), 175-185. doi:10.1111/j.2517-6161.1954.tb00159.x (locator: missing; read: none). The formula is derived again in `docs/expansion/ratio-interval-rs.md`.
 
 ### ratio_interval_of
 
@@ -1687,7 +1765,6 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 
 **It fails when:** as `ratio_interval`.
 
-**Sources:** as `ratio_interval`.
 
 ## Text forms and the weighted mean in other languages
 

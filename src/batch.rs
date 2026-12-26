@@ -52,6 +52,10 @@ impl core::error::Error for BatchError {}
 /// covariance; [`variance_batch`] computes lane variances.
 ///
 /// Read more: [SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data).
+///
+/// # References
+/// Method: `docs/methods/batch.md#batch_kernel` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn batch_kernel() -> &'static str {
     #[cfg(feature = "simd")]
@@ -204,6 +208,9 @@ batch_op! { add_batch Add "+"; sub_batch Sub "-"; mul_batch Mul "*"; div_batch D
 /// self-covariance; [`batch_kernel`] identifies the selected implementation.
 ///
 /// Read more: [Covariance](https://en.wikipedia.org/wiki/Covariance).
+///
+/// # References
+/// Same method and sources as [`UncertainN::covariance`].
 pub fn covariance_batch<T: Float, const N: usize>(
     a: &[UncertainN<T, N>],
     b: &[UncertainN<T, N>],
@@ -268,6 +275,9 @@ pub fn covariance_batch<T: Float, const N: usize>(
 /// [`UncertainN::std_dev`] returns uncertainty in the original units.
 ///
 /// Read more: [Variance](https://en.wikipedia.org/wiki/Variance).
+///
+/// # References
+/// Same method and sources as [`UncertainN::variance`].
 pub fn variance_batch<T: Float, const N: usize>(
     values: &[UncertainN<T, N>],
     out: &mut [T],

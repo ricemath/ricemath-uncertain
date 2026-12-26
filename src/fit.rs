@@ -219,6 +219,10 @@ fn solve_normal(
 /// - [`fit_polynomial`]: uses it.
 /// - [`fit_linear_model`]: uses it.
 /// - [`work_len_gls`]: the length for the full covariance fit.
+///
+/// # References
+/// Method: `docs/methods/fit.md#work_len_normal` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub const fn work_len_normal(p: usize) -> usize {
     p * p
@@ -237,6 +241,10 @@ pub const fn work_len_normal(p: usize) -> usize {
 /// # See also
 /// - [`fit_gls`]: uses it.
 /// - [`work_len_normal`]: the length for the diagonal fits.
+///
+/// # References
+/// Method: `docs/methods/fit.md#work_len_gls` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub const fn work_len_gls(n: usize, p: usize) -> usize {
     n * n + n * p + n + p * p
@@ -273,6 +281,10 @@ pub const fn work_len_gls(n: usize, p: usize) -> usize {
 /// - [`fit_line_york`]: uncertainty in `x` as well.
 /// - [`fit_polynomial`]: higher degree.
 /// - [`line_predict`]: value and uncertainty at a given `x`.
+///
+/// # References
+/// Method: `docs/methods/fit.md#fit_line_weighted` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn fit_line_weighted(
     x: &[f64],
     y: &[f64],
@@ -401,6 +413,9 @@ pub(crate) fn york_check(
 /// - [`fit_line_weighted`]: the same line when `sx` is 0 for all points.
 /// - [`line_predict`]: value and uncertainty at a given `x`.
 /// - [`fit_parameters`]: the result as correlated uncertain values.
+///
+/// # References
+/// Method: `docs/methods/fit.md#fit_line_york` (kind: algorithm).
 pub fn fit_line_york(
     x: &[f64],
     y: &[f64],
@@ -537,6 +552,10 @@ pub(crate) fn york_core(
 /// - [`fit_line_weighted`]: degree 1 without work memory.
 /// - [`fit_linear_model`]: any basis functions.
 /// - [`work_len_normal`]: the work length.
+///
+/// # References
+/// Method: `docs/methods/fit.md#fit_polynomial` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn fit_polynomial(
     x: &[f64],
     y: &[f64],
@@ -616,6 +635,10 @@ pub fn fit_polynomial(
 /// - [`fit_polynomial`]: the powers of `x` as basis.
 /// - [`fit_gls`]: correlated errors in `y`.
 /// - [`fit_parameters`]: the result as correlated uncertain values.
+///
+/// # References
+/// Method: `docs/methods/fit.md#fit_linear_model` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn fit_linear_model(
     design: &[f64],
     p: usize,
@@ -693,6 +716,10 @@ pub fn fit_linear_model(
 /// - [`fit_linear_model`]: the same fit when `cov_y` is diagonal.
 /// - [`work_len_gls`]: the work length.
 /// - [`fit_parameters`]: the result as correlated uncertain values.
+///
+/// # References
+/// Method: `docs/methods/fit.md#fit_gls` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn fit_gls(
     design: &[f64],
     p: usize,
@@ -785,6 +812,10 @@ pub fn fit_gls(
 /// - [`fit_line_weighted`]: gives the inputs.
 /// - [`fit_line_york`]: gives the inputs.
 /// - [`fit_parameters`]: the same with correlated uncertain values.
+///
+/// # References
+/// Method: `docs/methods/fit.md#line_predict` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 #[must_use]
 pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
     let var = at(cov, 0) + x * (at(cov, 1) + at(cov, 2)) + x * x * at(cov, 3);
@@ -819,6 +850,10 @@ pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
 /// # See also
 /// - `correlated_values`: the function it calls.
 /// - [`line_predict`]: the no-allocation form for a line.
+///
+/// # References
+/// Method: `docs/methods/fit.md#fit_parameters` (kind: definition).
+/// - No outside source: the section gives the definition or the derivation.
 #[cfg(feature = "alloc")]
 pub fn fit_parameters(
     params: &[f64],
