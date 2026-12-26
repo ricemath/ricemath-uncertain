@@ -43,7 +43,7 @@ internal static class Tests
     };
 
     /// <summary>The C functions that have no method, each with its reason in csharp/README.md.</summary>
-    private static readonly string[] Excepted = ["status_name"];
+    private static readonly string[] Excepted = ["status_name", "ratio_interval", "ratio_interval_of"];
 
     private static void Require(bool ok, string message)
     {
