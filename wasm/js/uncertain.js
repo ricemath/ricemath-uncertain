@@ -30,6 +30,8 @@
  *   rm_wasm_free: (pointer: number, size: number) => void,
  *   rm_wasm_monte_carlo: (inputs: number, count: number, callback: number,
  *     samples: number, seed: bigint, out: number) => number,
+ *   rm_wasm_ratio_interval: (a: number, uA: number, b: number, uB: number, correlation: number,
+ *     k: number, out: number) => number,
  *   rm_wasm_fit_line_weighted: (x: number, y: number, sy: number, n: number, scale: number, out: number) => number,
  *   rm_wasm_fit_line_york: (x: number, y: number, sx: number, sy: number, rho: number, n: number,
  *     scale: number, out: number) => number,
@@ -86,6 +88,24 @@ export class FitError extends Error {
     const statusName = FIT_STATUS_NAMES[status] ?? 'null_pointer';
     super(`${statusName} (fit status ${status})`);
     this.name = 'FitError';
+    this.status = status;
+    this.statusName = statusName;
+  }
+}
+const RATIO_STATUS_NAMES = ['ok', 'non_finite', 'negative_std_dev', 'invalid_correlation', 'invalid_factor',
+  'zero_denominator', 'unknown'];
+/** The kinds of a ratio interval, in the order of the Rust enum RatioInterval. */
+export const RATIO_KIND = Object.freeze({
+  Bounded: 'Bounded', Outside: 'Outside', AtMost: 'AtMost', AtLeast: 'AtLeast', Unlimited: 'Unlimited',
+});
+const ratioKinds = [RATIO_KIND.Bounded, RATIO_KIND.Outside, RATIO_KIND.AtMost, RATIO_KIND.AtLeast, RATIO_KIND.Unlimited];
+/** Thrown by ratioInterval. `status` 1 to 5 follows the Rust RatioError order; 100 is a null pointer. */
+export class RatioError extends Error {
+  /** @param {number} status */
+  constructor(status) {
+    const statusName = status === 100 ? 'null_pointer' : (RATIO_STATUS_NAMES[status] ?? 'unknown');
+    super(`${statusName} (ratio status ${status})`);
+    this.name = 'RatioError';
     this.status = status;
     this.statusName = statusName;
   }
@@ -404,6 +424,26 @@ export async function load(source) {
         const mean = /** @type {UncertainValue} */ (new Uncertain(state, new DataView(state.memory.buffer).getUint32(outHandle, true)));
         return { mean, stats: readCombine(state, stats) };
       })));
+    },
+    /** Every ratio a / b that agrees with the data. A limit that does not exist for the kind is null.
+     * @param {number} a @param {number} uA @param {number} b @param {number} uB
+     * @param {number} correlation @param {number} k
+     * @returns {import('./uncertain.d.ts').RatioInterval} */
+    ratioInterval(a, uA, b, uB, correlation, k) {
+      return area(state, 40, (out) => {
+        const status = state.rm_wasm_ratio_interval(a, uA, b, uB, correlation, k, out);
+        if (status !== 0) throw new RatioError(status);
+        const v = new Float64Array(state.memory.buffer, out, 5).slice();
+        /** @param {number} x @returns {number | null} */
+        const limit = (x) => (Number.isNaN(x) ? null : x);
+        return { kind: ratioKinds[v[0] - 1], lower: limit(v[1]), upper: limit(v[2]), atMost: limit(v[3]), atLeast: limit(v[4]) };
+      });
+    },
+    /** Ratio interval of two values of the module; the shared inputs set the correlation.
+     * @param {PublicUncertain} a @param {PublicUncertain} b @param {number} k
+     * @returns {import('./uncertain.d.ts').RatioInterval} */
+    ratioIntervalOf(a, b, k) {
+      return this.ratioInterval(a.nominal(), a.stdDev(), b.nominal(), b.stdDev(), this.correlation(a, b), k);
     },
     /** @param {PublicUncertain} a @param {PublicUncertain} b @returns {number} */
     covariance(a, b) { return call(state, 'covariance', [handle(state, a), handle(state, b)], false); },
