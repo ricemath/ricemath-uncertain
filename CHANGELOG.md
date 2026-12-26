@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- CI: the `gate` workflow runs on pushes to `main`, `dev-*`, `release/**` and tags, and on pull requests, not on every task branch push; a newer push cancels the older run of the same ref, except for tags and release branches.
 - Python: `notebooks/first_steps.ipynb`, a first-steps notebook made by `tools/gen_notebook.py` from `notebooks/first_steps.md`; `tools/check_notebook.py` runs it against the gate's package in the gate (`--check` and the numbers of the outputs).
 - COBOL: the weighted mean, `agrees_within`, the fit functions and the line fits with scatter of the C library (18 functions and 6 helper calls), the copybook `RMFITS`, the test program `cobol/tests/fits.cob`, and a coverage test (`tests/cobol_coverage.rs`) that reads the C header; `format`, `format_f32` and `parse` are named on the page as not offered, with the reason.
 - Rust: module `ratio` with `ratio_interval`, `ratio_interval_of`, `ratio_interval_of_n` and `RatioInterval`: honest limits (the interval of Fieller) for a ratio of two measured numbers, with an oracle generator `tools/oracle/gen_ratio.py`, a note `docs/expansion/ratio-interval-rs.md` and the guide page `docs/guide/ratio-of-two-measured-numbers.md`.

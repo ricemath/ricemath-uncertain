@@ -218,12 +218,12 @@ test('workflow pin check accepts a full hash with a tag comment', () => {
   checkStep(runReleaseStep(pinStep, { '.github/workflows/example.yml':
     `steps:\n  - uses: actions/checkout@${'a'.repeat(40)} # v4\n` }), 0);
 });
-test('real workflows have full action pins and the CI runs the gate on pushes and pull requests', () => {
+test('real workflows have full action pins and the CI runs the gate on shared-branch pushes and pull requests', () => {
   const files = Object.fromEntries(['ci.yml', 'release-ci.yml'].map(name =>
     [`.github/workflows/${name}`, readFileSync(join(repository, '.github/workflows', name), 'utf8')]));
   checkStep(runReleaseStep(pinStep, files), 0);
   const ci = files['.github/workflows/ci.yml'];
-  assert.match(ci, /^on: \[push, pull_request\]$/m);
+  assert.ok(ci.includes("on:\n  push:\n    branches: [main, 'dev-*', 'release/**']\n    tags: ['**']\n  pull_request:\nconcurrency:\n  group: gate-${{ github.ref }}\n  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/release/') }}\n"));
   assert.match(ci, /permissions:\n  contents: read/);
   assert.match(ci, /runs-on: ubuntu-24\.04/);
   for (const command of ['bash .github/workflows/gate-setup.sh',
