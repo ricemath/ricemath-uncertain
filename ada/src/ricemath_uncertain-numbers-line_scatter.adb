@@ -1138,6 +1138,274 @@ is
          Kept                                      : Natural := 0;
          --  Running moments: count, means and sums of squares.
          Mk, Ma, Mb, Ms, Saa, Sab, Sbb, Sss        : Real := 0.0;
+
+         procedure Step_Limits;
+         procedure Step_Limits is
+         begin
+            for I in 0 .. N - 1 loop
+               if Limit (I) then
+                  declare
+                     T : constant Real := (D.Y (I) - Eta (I)) / Sys (I);
+                     Z : constant Real := Truncated_Below (Rng, T);
+                  begin
+                     Yv (I) := Eta (I) + Sys (I) * Z;
+                  end;
+               end if;
+            end loop;
+         end Step_Limits;
+
+         procedure Step_Xi;
+         procedure Step_Xi is
+         begin
+            for I in 0 .. N - 1 loop
+               if Sxs (I) = 0.0 then
+                  Xi (I) := Xs (I);
+               else
+                  declare
+                     K    : constant Natural := Lab (I);
+                     Sxy  : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
+                     Om   : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
+                     Px   : constant Real := 1.0 / (Sxs (I) * Sxs (I) * Om);
+                     Xhat : Real := Xs (I);
+                     S, M : Real;
+                     Z    : Real;
+                  begin
+                     if Sys (I) > 0.0 then
+                        Xhat :=
+                          Xs (I)
+                          + Sxy / (Sys (I) * Sys (I)) * (Eta (I) - Yv (I));
+                     end if;
+                     S := 1.0 / (Px + Beta * Beta / Sigma2 + 1.0 / Tau2 (K));
+                     M :=
+                       S
+                       * (Xhat
+                          * Px
+                          + Beta * (Eta (I) - Alpha) / Sigma2
+                          + Mu (K) / Tau2 (K));
+                     Z := Normal (Rng);
+                     Xi (I) := M + Scalar.Sqrt (S) * Z;
+                  end;
+               end if;
+            end loop;
+         end Step_Xi;
+
+         procedure Step_Eta;
+         procedure Step_Eta is
+         begin
+            for I in 0 .. N - 1 loop
+               if Sys (I) = 0.0 then
+                  Eta (I) := Yv (I);
+               else
+                  declare
+                     Sxy     : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
+                     Om      : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
+                     Py      : constant Real := 1.0 / (Sys (I) * Sys (I) * Om);
+                     Shift   : Real := 0.0;
+                     E, M, Z : Real;
+                  begin
+                     if Sxs (I) > 0.0 then
+                        Shift := Sxy * (Xi (I) - Xs (I)) / (Sxs (I) * Sxs (I));
+                     end if;
+                     E := 1.0 / (Py + 1.0 / Sigma2);
+                     M :=
+                       E
+                       * ((Yv (I) + Shift)
+                          * Py
+                          + (Alpha + Beta * Xi (I)) / Sigma2);
+                     Z := Normal (Rng);
+                     Eta (I) := M + Scalar.Sqrt (E) * Z;
+                  end;
+               end if;
+            end loop;
+         end Step_Eta;
+
+         procedure Step_Labels;
+         procedure Step_Labels is
+         begin
+            for I in 0 .. N - 1 loop
+               declare
+                  Best        : Real := Real'First;
+                  Tot, Cum, U : Real := 0.0;
+                  Pick        : Natural := Kk - 1;
+                  Dx          : Real;
+               begin
+                  for K in 0 .. Kk - 1 loop
+                     Dx := Xi (I) - Mu (K);
+                     Lw (K) :=
+                       Scalar.Ln (Pw (K))
+                       - 0.5 * Scalar.Ln (Tau2 (K))
+                       - 0.5 * Dx * Dx / Tau2 (K);
+                     Best := Real'Max (Best, Lw (K));
+                  end loop;
+                  for K in 0 .. Kk - 1 loop
+                     Lw (K) := Scalar.Exp (Lw (K) - Best);
+                     Tot := Tot + Lw (K);
+                  end loop;
+                  U := Uniform (Rng);
+                  for K in 0 .. Kk - 1 loop
+                     Cum := Cum + Lw (K) / Tot;
+                     if Cum >= U then
+                        Pick := K;
+                        exit;
+                     end if;
+                  end loop;
+                  Lab (I) := Pick;
+               end;
+            end loop;
+         end Step_Labels;
+
+         procedure Step_Sigma2;
+         procedure Step_Sigma2 is
+         begin
+            declare
+               Rss_Now : constant Real := Rss_Of (Xi, Eta, Alpha, Beta);
+               Draw    : constant Real := Chi2_Draw (Rng, N - 2);
+            begin
+               Sigma2 := Rss_Now / Draw;
+            end;
+         end Step_Sigma2;
+
+         procedure Step_Mixture;
+         procedure Step_Mixture is
+         begin
+            for K in 0 .. Kk - 1 loop
+               Nk (K) := 0;
+               Sumxi (K) := 0.0;
+               Ss (K) := 0.0;
+            end loop;
+            for I in 0 .. N - 1 loop
+               Nk (Lab (I)) := Nk (Lab (I)) + 1;
+               Sumxi (Lab (I)) := Sumxi (Lab (I)) + Xi (I);
+            end loop;
+            declare
+               Gsum, Sm, Mh, Z, Dg : Real := 0.0;
+            begin
+               for K in 0 .. Kk - 1 loop
+                  Pw (K) := Gamma_Int (Rng, Nk (K) + 1);
+                  Gsum := Gsum + Pw (K);
+               end loop;
+               for K in 0 .. Kk - 1 loop
+                  Pw (K) := Pw (K) / Gsum;
+               end loop;
+               for K in 0 .. Kk - 1 loop
+                  Sm := 1.0 / (1.0 / U2 + Real (Nk (K)) / Tau2 (K));
+                  Mh := Sm * (Mu0 / U2 + Sumxi (K) / Tau2 (K));
+                  Z := Normal (Rng);
+                  Mu (K) := Mh + Scalar.Sqrt (Sm) * Z;
+               end loop;
+               for I in 0 .. N - 1 loop
+                  Ss (Lab (I)) :=
+                    Ss (Lab (I))
+                    + (Xi (I) - Mu (Lab (I))) * (Xi (I) - Mu (Lab (I)));
+               end loop;
+               for K in 0 .. Kk - 1 loop
+                  Dg := Chi2_Draw (Rng, Nk (K) + 1);
+                  Tau2 (K) := (W2 + Ss (K)) / Dg;
+               end loop;
+            end;
+         end Step_Mixture;
+
+         procedure Step_Hyper;
+         procedure Step_Hyper is
+         begin
+            declare
+               Smu, Dev, Rate, Z, Dg : Real := 0.0;
+            begin
+               for M of Mu loop
+                  Smu := Smu + M;
+               end loop;
+               Z := Normal (Rng);
+               Mu0 := Smu / Kf + Scalar.Sqrt (U2 / Kf) * Z;
+               for M of Mu loop
+                  Dev := Dev + (M - Mu0) * (M - Mu0);
+               end loop;
+               Dg := Chi2_Draw (Rng, Kk + 1);
+               U2 := (W2 + Dev) / Dg;
+               Rate := 1.0 / U2;
+               for T of Tau2 loop
+                  Rate := Rate + 1.0 / T;
+               end loop;
+               Dg := Chi2_Draw (Rng, Kk + 3);
+               W2 := Dg / Rate;
+            end;
+         end Step_Hyper;
+
+         function Step_Regression return Boolean;
+         function Step_Regression return Boolean is
+         begin
+            declare
+               Sxi, Seta, Mxi, Meta, Sxx, Sxe, Z : Real := 0.0;
+            begin
+               for I in 0 .. N - 1 loop
+                  Sxi := Sxi + Xi (I);
+                  Seta := Seta + Eta (I);
+               end loop;
+               Mxi := Sxi / Nf;
+               Meta := Seta / Nf;
+               Sxx := Sum_Sq (Xi, Xi, Mxi, Mxi);
+               if Sxx <= 0.0 or else Sxx /= Sxx then
+                  return False;
+               end if;
+               Sxe := Sum_Sq (Xi, Eta, Mxi, Meta);
+               Z := Normal (Rng);
+               Beta := Sxe / Sxx + Scalar.Sqrt (Sigma2 / Sxx) * Z;
+               Z := Normal (Rng);
+               Alpha := (Meta + Scalar.Sqrt (Sigma2 / Nf) * Z) - Beta * Mxi;
+            end;
+            return True;
+         end Step_Regression;
+
+         function Is_Healthy return Boolean;
+         function Is_Healthy return Boolean is
+         begin
+            declare
+               Result : Boolean :=
+                 Finite (Alpha)
+                 and then Finite (Beta)
+                 and then Finite (Sigma2)
+                 and then Sigma2 > 0.0
+                 and then Finite (Mu0)
+                 and then Finite (U2)
+                 and then Finite (W2);
+            begin
+               for P of Pw loop
+                  Result := Result and then Finite (P);
+               end loop;
+               for T of Tau2 loop
+                  Result := Result and then Finite (T) and then T > 0.0;
+               end loop;
+               return Result;
+            end;
+         end Is_Healthy;
+
+         procedure Record_Sample (Sweep : Natural);
+         procedure Record_Sample (Sweep : Natural) is
+         begin
+            if Sweep >= Options.Burn_In
+              and then (Sweep - Options.Burn_In + 1) mod Options.Thin = 0
+            then
+               declare
+                  Da, Db, Ds, Sg : Real;
+               begin
+                  Chain (3 * Kept + 1) := Alpha;
+                  Chain (3 * Kept + 2) := Beta;
+                  Chain (3 * Kept + 3) := Sigma2;
+                  Sg := Scalar.Sqrt (Sigma2);
+                  Mk := Mk + 1.0;
+                  Da := Alpha - Ma;
+                  Db := Beta - Mb;
+                  Ds := Sg - Ms;
+                  Ma := Ma + Da / Mk;
+                  Mb := Mb + Db / Mk;
+                  Ms := Ms + Ds / Mk;
+                  Saa := Saa + Da * (Alpha - Ma);
+                  Sab := Sab + Da * (Beta - Mb);
+                  Sbb := Sbb + Db * (Beta - Mb);
+                  Sss := Sss + Ds * (Sg - Ms);
+                  Kept := Kept + 1;
+               end;
+            end if;
+         end Record_Sample;
       begin
          for I in 0 .. N - 1 loop
             Sumx := Sumx + Xs (I);
@@ -1180,234 +1448,20 @@ is
             Tau2 (K) := V0;
          end loop;
          for Sweep in 0 .. Total - 1 loop
-            --  1. Upper limits.
-            for I in 0 .. N - 1 loop
-               if Limit (I) then
-                  declare
-                     T : constant Real := (D.Y (I) - Eta (I)) / Sys (I);
-                     Z : constant Real := Truncated_Below (Rng, T);
-                  begin
-                     Yv (I) := Eta (I) + Sys (I) * Z;
-                  end;
-               end if;
-            end loop;
-            --  2. xi.
-            for I in 0 .. N - 1 loop
-               if Sxs (I) = 0.0 then
-                  Xi (I) := Xs (I);
-               else
-                  declare
-                     K    : constant Natural := Lab (I);
-                     Sxy  : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
-                     Om   : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
-                     Px   : constant Real := 1.0 / (Sxs (I) * Sxs (I) * Om);
-                     Xhat : Real := Xs (I);
-                     S, M : Real;
-                     Z    : Real;
-                  begin
-                     if Sys (I) > 0.0 then
-                        Xhat :=
-                          Xs (I)
-                          + Sxy / (Sys (I) * Sys (I)) * (Eta (I) - Yv (I));
-                     end if;
-                     S := 1.0 / (Px + Beta * Beta / Sigma2 + 1.0 / Tau2 (K));
-                     M :=
-                       S
-                       * (Xhat
-                          * Px
-                          + Beta * (Eta (I) - Alpha) / Sigma2
-                          + Mu (K) / Tau2 (K));
-                     Z := Normal (Rng);
-                     Xi (I) := M + Scalar.Sqrt (S) * Z;
-                  end;
-               end if;
-            end loop;
-            --  3. eta.
-            for I in 0 .. N - 1 loop
-               if Sys (I) = 0.0 then
-                  Eta (I) := Yv (I);
-               else
-                  declare
-                     Sxy     : constant Real := D.Rho (I) * Sxs (I) * Sys (I);
-                     Om      : constant Real := 1.0 - D.Rho (I) * D.Rho (I);
-                     Py      : constant Real := 1.0 / (Sys (I) * Sys (I) * Om);
-                     Shift   : Real := 0.0;
-                     E, M, Z : Real;
-                  begin
-                     if Sxs (I) > 0.0 then
-                        Shift := Sxy * (Xi (I) - Xs (I)) / (Sxs (I) * Sxs (I));
-                     end if;
-                     E := 1.0 / (Py + 1.0 / Sigma2);
-                     M :=
-                       E
-                       * ((Yv (I) + Shift)
-                          * Py
-                          + (Alpha + Beta * Xi (I)) / Sigma2);
-                     Z := Normal (Rng);
-                     Eta (I) := M + Scalar.Sqrt (E) * Z;
-                  end;
-               end if;
-            end loop;
-            --  4. Labels.
-            for I in 0 .. N - 1 loop
-               declare
-                  Best        : Real := Real'First;
-                  Tot, Cum, U : Real := 0.0;
-                  Pick        : Natural := Kk - 1;
-                  Dx          : Real;
-               begin
-                  for K in 0 .. Kk - 1 loop
-                     Dx := Xi (I) - Mu (K);
-                     Lw (K) :=
-                       Scalar.Ln (Pw (K))
-                       - 0.5 * Scalar.Ln (Tau2 (K))
-                       - 0.5 * Dx * Dx / Tau2 (K);
-                     Best := Real'Max (Best, Lw (K));
-                  end loop;
-                  for K in 0 .. Kk - 1 loop
-                     Lw (K) := Scalar.Exp (Lw (K) - Best);
-                     Tot := Tot + Lw (K);
-                  end loop;
-                  U := Uniform (Rng);
-                  for K in 0 .. Kk - 1 loop
-                     Cum := Cum + Lw (K) / Tot;
-                     if Cum >= U then
-                        Pick := K;
-                        exit;
-                     end if;
-                  end loop;
-                  Lab (I) := Pick;
-               end;
-            end loop;
-            --  5. alpha, beta.
-            declare
-               Sxi, Seta, Mxi, Meta, Sxx, Sxe, Z : Real := 0.0;
-            begin
-               for I in 0 .. N - 1 loop
-                  Sxi := Sxi + Xi (I);
-                  Seta := Seta + Eta (I);
-               end loop;
-               Mxi := Sxi / Nf;
-               Meta := Seta / Nf;
-               Sxx := Sum_Sq (Xi, Xi, Mxi, Mxi);
-               if Sxx <= 0.0 or else Sxx /= Sxx then
-                  return Bayes_Fail (F.Singular);
-               end if;
-               Sxe := Sum_Sq (Xi, Eta, Mxi, Meta);
-               Z := Normal (Rng);
-               Beta := Sxe / Sxx + Scalar.Sqrt (Sigma2 / Sxx) * Z;
-               Z := Normal (Rng);
-               Alpha := (Meta + Scalar.Sqrt (Sigma2 / Nf) * Z) - Beta * Mxi;
-            end;
-            --  6. sigma**2.
-            declare
-               Rss_Now : constant Real := Rss_Of (Xi, Eta, Alpha, Beta);
-               Draw    : constant Real := Chi2_Draw (Rng, N - 2);
-            begin
-               Sigma2 := Rss_Now / Draw;
-            end;
-            --  7. pi, mu, tau**2.
-            for K in 0 .. Kk - 1 loop
-               Nk (K) := 0;
-               Sumxi (K) := 0.0;
-               Ss (K) := 0.0;
-            end loop;
-            for I in 0 .. N - 1 loop
-               Nk (Lab (I)) := Nk (Lab (I)) + 1;
-               Sumxi (Lab (I)) := Sumxi (Lab (I)) + Xi (I);
-            end loop;
-            declare
-               Gsum, Sm, Mh, Z, Dg : Real := 0.0;
-            begin
-               for K in 0 .. Kk - 1 loop
-                  Pw (K) := Gamma_Int (Rng, Nk (K) + 1);
-                  Gsum := Gsum + Pw (K);
-               end loop;
-               for K in 0 .. Kk - 1 loop
-                  Pw (K) := Pw (K) / Gsum;
-               end loop;
-               for K in 0 .. Kk - 1 loop
-                  Sm := 1.0 / (1.0 / U2 + Real (Nk (K)) / Tau2 (K));
-                  Mh := Sm * (Mu0 / U2 + Sumxi (K) / Tau2 (K));
-                  Z := Normal (Rng);
-                  Mu (K) := Mh + Scalar.Sqrt (Sm) * Z;
-               end loop;
-               for I in 0 .. N - 1 loop
-                  Ss (Lab (I)) :=
-                    Ss (Lab (I))
-                    + (Xi (I) - Mu (Lab (I))) * (Xi (I) - Mu (Lab (I)));
-               end loop;
-               for K in 0 .. Kk - 1 loop
-                  Dg := Chi2_Draw (Rng, Nk (K) + 1);
-                  Tau2 (K) := (W2 + Ss (K)) / Dg;
-               end loop;
-            end;
-            --  8. mu0, u**2, w**2.
-            declare
-               Smu, Dev, Rate, Z, Dg : Real := 0.0;
-            begin
-               for M of Mu loop
-                  Smu := Smu + M;
-               end loop;
-               Z := Normal (Rng);
-               Mu0 := Smu / Kf + Scalar.Sqrt (U2 / Kf) * Z;
-               for M of Mu loop
-                  Dev := Dev + (M - Mu0) * (M - Mu0);
-               end loop;
-               Dg := Chi2_Draw (Rng, Kk + 1);
-               U2 := (W2 + Dev) / Dg;
-               Rate := 1.0 / U2;
-               for T of Tau2 loop
-                  Rate := Rate + 1.0 / T;
-               end loop;
-               Dg := Chi2_Draw (Rng, Kk + 3);
-               W2 := Dg / Rate;
-            end;
-            --  Health check of the state.
-            declare
-               Healthy : Boolean :=
-                 Finite (Alpha)
-                 and then Finite (Beta)
-                 and then Finite (Sigma2)
-                 and then Sigma2 > 0.0
-                 and then Finite (Mu0)
-                 and then Finite (U2)
-                 and then Finite (W2);
-            begin
-               for P of Pw loop
-                  Healthy := Healthy and then Finite (P);
-               end loop;
-               for T of Tau2 loop
-                  Healthy := Healthy and then Finite (T) and then T > 0.0;
-               end loop;
-               if not Healthy then
-                  return Bayes_Fail (F.Singular);
-               end if;
-            end;
-            if Sweep >= Options.Burn_In
-              and then (Sweep - Options.Burn_In + 1) mod Options.Thin = 0
-            then
-               declare
-                  Da, Db, Ds, Sg : Real;
-               begin
-                  Chain (3 * Kept + 1) := Alpha;
-                  Chain (3 * Kept + 2) := Beta;
-                  Chain (3 * Kept + 3) := Sigma2;
-                  Sg := Scalar.Sqrt (Sigma2);
-                  Mk := Mk + 1.0;
-                  Da := Alpha - Ma;
-                  Db := Beta - Mb;
-                  Ds := Sg - Ms;
-                  Ma := Ma + Da / Mk;
-                  Mb := Mb + Db / Mk;
-                  Ms := Ms + Ds / Mk;
-                  Saa := Saa + Da * (Alpha - Ma);
-                  Sab := Sab + Da * (Beta - Mb);
-                  Sbb := Sbb + Db * (Beta - Mb);
-                  Sss := Sss + Ds * (Sg - Ms);
-                  Kept := Kept + 1;
-               end;
+            Step_Limits;
+            Step_Xi;
+            Step_Eta;
+            Step_Labels;
+            if not Step_Regression then
+               return Bayes_Fail (F.Singular);
             end if;
+            Step_Sigma2;
+            Step_Mixture;
+            Step_Hyper;
+            if not Is_Healthy then
+               return Bayes_Fail (F.Singular);
+            end if;
+            Record_Sample (Sweep);
          end loop;
          declare
             Dn : constant Real := Mk - 1.0;
