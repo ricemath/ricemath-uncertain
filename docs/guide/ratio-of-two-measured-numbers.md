@@ -89,6 +89,30 @@ my $i = ratio_interval( 10, 0.5, 4, 0.8, 0, 1.96 );    # $i->{kind} eq 'Bounded'
 
 For two uncertain values with shared inputs use `ratio_interval_of`, `Uncertain.ratioIntervalOf`, `Uncertain.RatioIntervalOf` or `ratio_interval_of`.
 
+## Fortran, MATLAB, COBOL and Excel XLL
+
+These four call the C library. Read the kind first; a limit that does not exist is `NaN` in Fortran and MATLAB, a flag of `"N"` beside the limit in COBOL, and the error value #N/A in an Excel XLL cell. These languages have no fraction type, so a fraction is the division of two exact numbers.
+
+```fortran
+status = rm_uncertain_ratio_interval(10.0_c_double, 0.5_c_double, 4.0_c_double, 0.8_c_double, &
+                                     0.0_c_double, 1.96_c_double, r)  ! r%kind == RM_RATIO_BOUNDED
+```
+
+```matlab
+r = ricemath.uncertain.ratio_interval(10, 0.5, 4, 0.8, 0, 1.96);  % r.kind is 'Bounded'; r.low, r.high
+```
+
+```cobol
+CALL "rm_uncertain_ratio_interval" USING BY VALUE A U-A B U-B CORRELATION K
+    BY REFERENCE RM-UNCERTAIN-RATIO-RESULT RETURNING RM-STATUS
+```
+
+```text
+=UNCERTAIN.RATIO_INTERVAL(A1:D1, E1:F1)    (A1:D1 is a, u_a, b, u_b; E1:F1 is correlation, k)
+```
+
+For two uncertain values with shared inputs use `rm_uncertain_ratio_interval_of` in Fortran and COBOL and `ricemath.uncertain.ratio_interval_of` in MATLAB. The Excel XLL has no handles: read the correlation with `UNCERTAIN.CORRELATION`.
+
 ## Choose k
 
 The inputs are taken as normal. `k = 1.96` gives about 95 %. When a standard deviation comes from a few
