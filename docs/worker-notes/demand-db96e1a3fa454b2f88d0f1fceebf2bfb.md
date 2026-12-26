@@ -3,3 +3,4 @@ plan: R, Java, C# call C fn; Perl is pure-Perl (AGENTS 8) so port ratio.rs in Pe
 R: C glue, R fns, NAMESPACE, coverage test edited; next R test+docs, then java
 R done+committed (tests pass). next java
 Java done+committed. next C#
+C# done+committed. next Perl (port src/ratio.rs), then docs, feature+bdd, changelog
