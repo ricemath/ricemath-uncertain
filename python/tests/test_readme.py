@@ -119,6 +119,8 @@ def test_readme_shared_page_rules() -> None:
                 "covariance_matrix",
                 "correlated_values",
                 "monte_carlo",
+                "ratio_interval",
+                "ratio_interval_of",
             }
             else "Uncertain::" + name
         )

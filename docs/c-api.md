@@ -2308,7 +2308,7 @@ outside -14.1943 1.1387
 
 ### `rm_uncertain_ratio_interval_of`
 
-**In plain words:** The same interval for two values that share inputs; the correlation comes from the shared inputs.
+**In plain words:** The same interval for two values of the crate; the covariance comes from the shared inputs.
 
 **Call:**
 
