@@ -1,7 +1,14 @@
 name: gate
 # Short matrix (Linux x86_64) on every push and pull request (owner decision 2026-11-28).
 # The full platform matrix runs only at major releases; its workflow is added by a later row.
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, 'dev-*', 'release/**']
+    tags: ['**']
+  pull_request:
+concurrency:
+  group: gate-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') && !startsWith(github.ref, 'refs/heads/release/') }}
 permissions:
   contents: read
 jobs:
