@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
+    from fractions import Fraction
     from types import NotImplementedType
 
 from . import _display
@@ -102,28 +103,28 @@ class Uncertain:
         a, b = self._handle, other._handle
         return self._call(name, *((b, a) if reverse else (a, b)))
 
-    def __add__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __add__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "add")
 
-    def __radd__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __radd__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "add", reverse=True)
 
-    def __sub__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __sub__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "sub")
 
-    def __rsub__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __rsub__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "sub", reverse=True)
 
-    def __mul__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __mul__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "mul")
 
-    def __rmul__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __rmul__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "mul", reverse=True)
 
-    def __truediv__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __truediv__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "div")
 
-    def __rtruediv__(self, other: Uncertain | float) -> Uncertain | NotImplementedType:
+    def __rtruediv__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
         return self._binary(other, "div", reverse=True)
 
     def __pow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
