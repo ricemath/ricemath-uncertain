@@ -46,6 +46,9 @@ function allowed = exceptions()
     allowed.line_bayes_work_len = 'fit_line_bayes owns its work memory';
     allowed.format = 'OPEN: text output has no MATLAB function; a later row adds it';
     allowed.format_f32 = 'single precision is not in this binding';
+    later = 'OPEN: the ratio interval is not yet in MATLAB; a later task adds it';
+    allowed.ratio_interval = later;
+    allowed.ratio_interval_of = later;
     allowed.parse = 'OPEN: text input has no MATLAB function; a later row adds it';
 end
 
