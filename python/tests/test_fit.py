@@ -21,9 +21,7 @@ from pyrmathuncertain._fit import (
     line_ln_likelihood,
 )
 
-_DOC = json.loads(
-    (Path(__file__).resolve().parents[2] / "tests/fixtures/fit.json").read_text()
-)
+_DOC = json.loads((Path(__file__).resolve().parents[2] / "tests/fixtures/fit.json").read_text())
 
 
 def _f(values: list[object]) -> list[float]:
@@ -70,9 +68,7 @@ def test_invalid_input() -> None:
 
 
 _SC = json.loads(
-    (
-        Path(__file__).resolve().parents[2] / "tests/fixtures/line_scatter.json"
-    ).read_text()
+    (Path(__file__).resolve().parents[2] / "tests/fixtures/line_scatter.json").read_text()
 )
 _BY = json.loads(
     (Path(__file__).resolve().parents[2] / "tests/fixtures/line_bayes.json").read_text()
@@ -100,9 +96,7 @@ def test_scatter_reference_replay() -> None:
         chi = line_chi2(LineData(x, y, sx, sy, rho), ab, e["eps"])
         assert abs(chi - float(e["chi2"])) <= 1e-12 * abs(float(e["chi2"]))
         ll = line_ln_likelihood(LineData(x, y, sx, sy, rho), ab, e["eps"])
-        assert abs(ll - float(e["ln_likelihood"])) <= 1e-12 * abs(
-            float(e["ln_likelihood"])
-        )
+        assert abs(ll - float(e["ln_likelihood"])) <= 1e-12 * abs(float(e["ln_likelihood"]))
         ml = fit_line_scatter_ml(LineData(x, y, sx, sy, rho))
         assert _close(ml.params, [float(case["ml"]["a"]), float(case["ml"]["b"])], tol)
         fit = fit_line_scatter(LineData(x, y, sx, sy, rho))
@@ -125,9 +119,7 @@ def test_bayes_reference_replay() -> None:
     assert r.chain is not None
     for i, row in enumerate(c["chain"]):
         for j, w in enumerate(row):
-            assert abs(r.chain[3 * i + j] - w) <= _BY["tolerance_chain_rel"] * max(
-                abs(w), 1.0
-            )
+            assert abs(r.chain[3 * i + j] - w) <= _BY["tolerance_chain_rel"] * max(abs(w), 1.0)
     assert line_bayes_work_len(len(c["x"]), 3) == 4 * len(c["x"]) + 21
 
 

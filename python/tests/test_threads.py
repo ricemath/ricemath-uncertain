@@ -11,9 +11,7 @@ from replay_support import bits, case_result, load_cases
 def _sample() -> tuple[str, ...]:
     inputs = [u.Uncertain(2.0, 0.3)]
     result = u.monte_carlo(inputs, lambda v: 3.0 * v[0] + 1.0, 100, 20_261_129)
-    return tuple(
-        bits(getattr(result, field)) for field in ("mean", "std_dev", "low", "high")
-    )
+    return tuple(bits(getattr(result, field)) for field in ("mean", "std_dev", "low", "high"))
 
 
 def test_threads_equal_serial_and_isolate_callback_failure() -> None:

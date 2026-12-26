@@ -20,10 +20,7 @@ def test_diagonal_oracle_derivatives() -> None:
     for filename, case in load_cases():
         covariance = case["covariance"]
         if any(
-            value != 0
-            for i, row in enumerate(covariance)
-            for j, value in enumerate(row)
-            if i != j
+            value != 0 for i, row in enumerate(covariance) for j, value in enumerate(row) if i != j
         ):
             continue
         header, rows = fixtures[filename]
@@ -70,9 +67,7 @@ def test_derivative_identities_and_errors() -> None:
         assert error.value.status_name == "not an input"
 
 
-def _same_bits(
-    actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncertain]
-) -> None:
+def _same_bits(actual: u.Uncertain, expected: u.Uncertain, inputs: list[u.Uncertain]) -> None:
     for field in ("nominal", "std_dev", "variance"):
         assert struct.pack("!d", getattr(actual, field)) == struct.pack(
             "!d", getattr(expected, field)

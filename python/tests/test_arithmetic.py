@@ -37,9 +37,7 @@ def test_c_example() -> None:
     product, ratio, zero = x * y, x / y, x - x
     actual = [
         f"{name}: {v.nominal:.15g} {v.std_dev:.15g}"
-        for name, v in zip(
-            ("x * y", "x / y", "x - x"), (product, ratio, zero), strict=True
-        )
+        for name, v in zip(("x * y", "x / y", "x - x"), (product, ratio, zero), strict=True)
     ]
     actual.append(f"correlation: {u.correlation(product, ratio):.15g}")
     document = Path("docs/c-api.md").read_text()
@@ -49,14 +47,10 @@ def test_c_example() -> None:
     assert u.covariance(x, y) == 0.06
 
 
-@pytest.mark.parametrize(
-    "operation", [operator.add, operator.sub, operator.mul, operator.truediv]
-)
+@pytest.mark.parametrize("operation", [operator.add, operator.sub, operator.mul, operator.truediv])
 @pytest.mark.parametrize("reverse", [False, True])
 @pytest.mark.parametrize("scalar", [2.0, 3, 1])
-def test_scalar_exact_route(
-    operation: Callable, scalar: float, *, reverse: bool
-) -> None:
+def test_scalar_exact_route(operation: Callable, scalar: float, *, reverse: bool) -> None:
     """Given scalar operands, both orders have the exact route's bits and identities."""
     x = u.Uncertain(3, 0.5)
     a, b = (scalar, x) if reverse else (x, scalar)
@@ -66,9 +60,9 @@ def test_scalar_exact_route(
         else operation(x, u.Uncertain.exact(scalar))
     )
     result = operation(a, b)
-    assert struct.pack(
-        "ddd", result.nominal, result.std_dev, result.variance
-    ) == struct.pack("ddd", expected.nominal, expected.std_dev, expected.variance)
+    assert struct.pack("ddd", result.nominal, result.std_dev, result.variance) == struct.pack(
+        "ddd", expected.nominal, expected.std_dev, expected.variance
+    )
     assert (result - expected).std_dev == 0
 
 

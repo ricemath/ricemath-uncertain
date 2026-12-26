@@ -37,9 +37,7 @@ def test_every_case_equal_bits_pyo3() -> None:
     """Given the core results, when each case is replayed, then all bits are equal."""
     lines = case_lines()
     cases = support.load_cases()
-    assert len(lines) == len(cases), (
-        f"line count {len(lines)} != case count {len(cases)}"
-    )
+    assert len(lines) == len(cases), f"line count {len(lines)} != case count {len(cases)}"
     differences = []
     for line, (file, case) in zip(lines, cases, strict=True):
         assert (line["file"], line["id"]) == (file, case["id"]), f"order: {line['id']}"
@@ -50,12 +48,8 @@ def test_every_case_equal_bits_pyo3() -> None:
             ("matrix", matrix, line["matrix"]),
         ):
             if actual != wanted:
-                differences.append(
-                    f"{file}, case {case['id']}, {quantity}: {actual} != {wanted}"
-                )
-    assert not differences, "\n".join(
-        [f"{len(differences)} differences", *differences[:10]]
-    )
+                differences.append(f"{file}, case {case['id']}, {quantity}: {actual} != {wanted}")
+    assert not differences, "\n".join([f"{len(differences)} differences", *differences[:10]])
 
 
 def _exp(v: list[float]) -> float:
@@ -94,9 +88,7 @@ def test_monte_carlo_equal_bits_pyo3() -> None:
         result = native.monte_carlo(inputs, fn, line["samples"], int(line["seed"]))
         assert result.samples == line["samples"], name
         for field in ("mean", "std_dev", "low", "high"):
-            assert support.bits(getattr(result, field)) == line[field], (
-                f"{name}.{field}"
-            )
+            assert support.bits(getattr(result, field)) == line[field], f"{name}.{field}"
 
 
 def _two_input_cases() -> list[tuple[dict, dict]]:
@@ -124,9 +116,7 @@ def test_batch_against_cases() -> None:
     print(f"two-input batch cases: {len(chosen)}")
     assert chosen
     for op in support.ARITHMETIC:
-        group = [
-            (case, line) for case, line in chosen if case["expression"]["op"] == op
-        ]
+        group = [(case, line) for case, line in chosen if case["expression"]["op"] == op]
         if not group:
             continue
         columns = [array("d") for _ in range(4)]
@@ -149,9 +139,5 @@ def test_batch_against_cases() -> None:
         getattr(native, f"{op}_batch")(*columns, *out)
         for k, (case, line) in enumerate(group):
             assert out[2][k] == 0, f"{op} case {case['id']}: status"
-            assert support.bits(out[0][k]) == line["nominal"], (
-                f"{op} case {case['id']}: nominal"
-            )
-            assert support.bits(out[1][k]) == line["std_dev"], (
-                f"{op} case {case['id']}: std_dev"
-            )
+            assert support.bits(out[0][k]) == line["nominal"], f"{op} case {case['id']}: nominal"
+            assert support.bits(out[1][k]) == line["std_dev"], f"{op} case {case['id']}: std_dev"

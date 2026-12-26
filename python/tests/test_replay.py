@@ -22,9 +22,7 @@ def test_every_case_equal_bits() -> None:
     """Given the core results, when each case is replayed, then all bits are equal."""
     lines = [line for line in core_lines() if "mc" not in line]
     cases = load_cases()
-    assert len(lines) == len(cases), (
-        f"line count {len(lines)} != case count {len(cases)}"
-    )
+    assert len(lines) == len(cases), f"line count {len(lines)} != case count {len(cases)}"
     differences = []
     for line, (file, case) in zip(lines, cases, strict=True):
         assert (line["file"], line["id"]) == (file, case["id"]), f"order: {line['id']}"
@@ -35,12 +33,8 @@ def test_every_case_equal_bits() -> None:
             ("matrix", matrix, line["matrix"]),
         ):
             if actual != wanted:
-                differences.append(
-                    f"{file}, case {case['id']}, {quantity}: {actual} != {wanted}"
-                )
-    assert not differences, "\n".join(
-        [f"{len(differences)} differences", *differences[:10]]
-    )
+                differences.append(f"{file}, case {case['id']}, {quantity}: {actual} != {wanted}")
+    assert not differences, "\n".join([f"{len(differences)} differences", *differences[:10]])
 
 
 def _exp(v: list[float]) -> float:

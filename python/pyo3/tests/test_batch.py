@@ -40,9 +40,7 @@ def lanes(count: int) -> list[array]:
             seed = (6364136223846793005 * seed + 1) % (2**64)
             values.append(seed / 2**64)
         x, sx, y, sy = values
-        for column, value in zip(
-            columns, (40 * x - 20, sx, 1 + 19 * y, sy), strict=True
-        ):
+        for column, value in zip(columns, (40 * x - 20, sx, 1 + 19 * y, sy), strict=True):
             column.append(value)
     return columns
 
@@ -133,9 +131,7 @@ def test_buffer_errors() -> None:
         for index, value in replace.items():
             buffers[index] = value
         marker = [bytes(buffer) for buffer in buffers]
-        with pytest.raises(
-            BufferError, match=NAMES[min(replace) if named is None else named]
-        ):
+        with pytest.raises(BufferError, match=NAMES[min(replace) if named is None else named]):
             native.add_batch(*buffers)
         assert [bytes(buffer) for buffer in buffers] == marker
 

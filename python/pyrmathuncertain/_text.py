@@ -47,9 +47,7 @@ def _options(options: TextOptions | None) -> FormatOptions:
     return FormatOptions(o.digits, o.style, o.exponent, int(o.always_sign))
 
 
-def _text(
-    call: object, value: float, uncertainty: float, options: TextOptions | None
-) -> str:
+def _text(call: object, value: float, uncertainty: float, options: TextOptions | None) -> str:
     o, needed = _options(options), c.c_size_t()
     check(call(value, uncertainty, c.byref(o), None, 0, c.byref(needed)))  # type: ignore[operator]
     buf = (c.c_uint8 * (needed.value + 1))()
@@ -57,16 +55,12 @@ def _text(
     return bytes(buf[: needed.value]).decode("utf-8")
 
 
-def format_uncertain(
-    value: float, uncertainty: float, options: TextOptions | None = None
-) -> str:
+def format_uncertain(value: float, uncertainty: float, options: TextOptions | None = None) -> str:
     """Write value and uncertainty as text, for example 1.234+/-0.056."""
     return _text(lib.rm_uncertain_format, value, uncertainty, options)
 
 
-def parse_uncertain(
-    text: str, *, implied_last_digit: bool = False
-) -> tuple[float, float]:
+def parse_uncertain(text: str, *, implied_last_digit: bool = False) -> tuple[float, float]:
     """Read text such as 1.234(56); raise ParseError with the byte position when invalid."""
     raw = text.encode("utf-8")
     value, unc, kind, pos = c.c_double(), c.c_double(), c.c_int32(), c.c_size_t()
@@ -113,9 +107,7 @@ def weighted_mean_scaled(values: Sequence[float], u: Sequence[float]) -> Combine
     return _mean(lib.rm_uncertain_weighted_mean_scaled, values, u)
 
 
-def weighted_mean_correlated(
-    values: Sequence[float], cov: Sequence[float]
-) -> CombineResult:
+def weighted_mean_correlated(values: Sequence[float], cov: Sequence[float]) -> CombineResult:
     """Mean of values with a row-major n by n covariance table."""
     n = len(values)
     if len(cov) != n * n:
