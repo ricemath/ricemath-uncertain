@@ -2483,7 +2483,7 @@ ricemath.uncertain.free([a, b, r.value]);
 
 ## Not offered yet: text forms
 
-The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the gateway. This is not available yet.
+The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the MEX file. This is not available yet.
 
 The C function `rm_uncertain_fit_parameters` has no MATLAB function of that name. Use `correlated_values` with the `params` and `cov` of a fit result: it gives the same correlated handles. The C `fit_work_len_*`, `combine_work_len` and `line_bayes_work_len` functions give the size of the work memory. The fit functions of MATLAB own that memory, so these functions are not needed.
 
