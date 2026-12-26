@@ -13,23 +13,44 @@ pytest = import_module("pytest")
 ROOT = Path(__file__).resolve().parents[1]
 bdd.scenarios("features/ratio_interval_fortran_matlab_cobol_excel.feature")
 
-PAGES = {"Fortran": "fortran/README.md", "MATLAB": "docs/matlab.md", "COBOL": "cobol/README.md",
-         "Excel": "docs/excel-xll.md"}
+PAGES = {
+    "Fortran": "fortran/README.md",
+    "MATLAB": "docs/matlab.md",
+    "COBOL": "cobol/README.md",
+    "Excel": "docs/excel-xll.md",
+}
 SHARED = ("docs/pages/functions.md", "docs/guide/ratio-of-two-measured-numbers.md")
 # The name of each call as a user of that language writes it.
-CALLS = ("rm_uncertain_ratio_interval", "ricemath.uncertain.ratio_interval", "UNCERTAIN.RATIO_INTERVAL")
+CALLS = (
+    "rm_uncertain_ratio_interval",
+    "ricemath.uncertain.ratio_interval",
+    "UNCERTAIN.RATIO_INTERVAL",
+)
 XLL_TARGET = "x86_64-pc-windows-gnu"
 XLL_FLAGS = ["-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Icapi/include", "-Iexcel-xll/src"]
-XLL_LIBS = ["-lkernel32", "-ladvapi32", "-lntdll", "-luserenv", "-lws2_32", "-lbcrypt", "-lsynchronization"]
+XLL_LIBS = [
+    "-lkernel32",
+    "-ladvapi32",
+    "-lntdll",
+    "-luserenv",
+    "-lws2_32",
+    "-lbcrypt",
+    "-lsynchronization",
+]
 
 
 # Existing targets: the test of each language is in its own folder.
 def targets() -> None:
     """Check that the test files belong to this checkout."""
     for name in (
-        "fortran/test/check.f90", "fortran/tools/make_replay.py", "matlab/tests/test_ratio.m",
-        "cobol/tests/ratio.cob", "cobol/tools/gen_ratio.py", "excel-xll/tests/replay.c",
-        "excel-xll/tools/gen_ratio.py", "tests/fixtures/ratio.json",
+        "fortran/test/check.f90",
+        "fortran/tools/make_replay.py",
+        "matlab/tests/test_ratio.m",
+        "cobol/tests/ratio.cob",
+        "cobol/tools/gen_ratio.py",
+        "excel-xll/tests/replay.c",
+        "excel-xll/tools/gen_ratio.py",
+        "tests/fixtures/ratio.json",
     ):
         assert (ROOT / name).is_file(), name
 
@@ -37,13 +58,21 @@ def targets() -> None:
 bdd.given("the ratio interval acceptance targets")(targets)
 
 
-def run(command: list[str], env: dict[str, str] | None = None,
-        cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
+def run(
+    command: list[str], env: dict[str, str] | None = None, cwd: Path = ROOT
+) -> subprocess.CompletedProcess[str]:
     """Run one literal command in the checkout; a missing tool skips, it is not a pass."""
     if shutil.which(command[0]) is None:
         pytest.skip(f"{command[0]} is not installed")
-    done = subprocess.run(command, cwd=cwd, env=os.environ | (env or {}), capture_output=True,
-                          text=True, timeout=120, check=False)
+    done = subprocess.run(
+        command,
+        cwd=cwd,
+        env=os.environ | (env or {}),
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
     assert done.returncode == 0, " ".join(command) + "\n" + done.stdout + done.stderr
     return done
 
@@ -53,7 +82,18 @@ def capi(target: str = "") -> Path:
     lib = ROOT / "target" / target / "release" / "libricemath_uncertain_capi.a"
     if not lib.exists():
         extra = ["--target", target] if target else []
-        run(["cargo", "build", "--offline", "--locked", "--release", "-p", "ricemath-uncertain-capi", *extra])
+        run(
+            [
+                "cargo",
+                "build",
+                "--offline",
+                "--locked",
+                "--release",
+                "-p",
+                "ricemath-uncertain-capi",
+                *extra,
+            ]
+        )
     return lib
 
 
@@ -72,10 +112,26 @@ def matlab() -> subprocess.CompletedProcess[str]:
     """Replay the ratio rows in Octave through the MEX gateway."""
     lib = capi()
     (ROOT / "target" / "matlab").mkdir(parents=True, exist_ok=True)
-    run(["mkoctfile", "--mex", "-Icapi/include", "-Imatlab/src", "-Imatlab/generated", "matlab/src/mex_core.c",
-         str(lib), "-ldl", "-lpthread", "-lm", "-o", "target/matlab/ricemath_uncertain_mex.mex"])
-    code = ("addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); "
-            "[p, t] = test('matlab/tests/test_ratio.m', 'quiet'); exit(t == 0 || p < t)")
+    run(
+        [
+            "mkoctfile",
+            "--mex",
+            "-Icapi/include",
+            "-Imatlab/src",
+            "-Imatlab/generated",
+            "matlab/src/mex_core.c",
+            str(lib),
+            "-ldl",
+            "-lpthread",
+            "-lm",
+            "-o",
+            "target/matlab/ricemath_uncertain_mex.mex",
+        ]
+    )
+    code = (
+        "addpath('matlab/src', 'matlab/generated', 'target/matlab', 'matlab/tests'); "
+        "[p, t] = test('matlab/tests/test_ratio.m', 'quiet'); exit(t == 0 || p < t)"
+    )
     return run(["octave", "--no-gui", "--no-window-system", "--norc", "--quiet", "--eval", code])
 
 
@@ -85,8 +141,23 @@ def cobol() -> subprocess.CompletedProcess[str]:
     out = ROOT / "target" / "cobol"
     out.mkdir(parents=True, exist_ok=True)
     run(["python3", "-I", "cobol/tools/gen_ratio.py", str(out / "ratio_cases.txt")])
-    run(["cobc", "-x", "-free", "-static", "-I", "cobol/copybooks", "-o", str(out / "ratio-static"),
-         "cobol/tests/ratio.cob", str(lib), "-ldl", "-lpthread", "-lm"])
+    run(
+        [
+            "cobc",
+            "-x",
+            "-free",
+            "-static",
+            "-I",
+            "cobol/copybooks",
+            "-o",
+            str(out / "ratio-static"),
+            "cobol/tests/ratio.cob",
+            str(lib),
+            "-ldl",
+            "-lpthread",
+            "-lm",
+        ]
+    )
     return run([str(out / "ratio-static"), str(out / "ratio_cases.txt")])
 
 
@@ -96,17 +167,64 @@ def excel() -> subprocess.CompletedProcess[str]:
     lib = capi(XLL_TARGET)
     out = ROOT / "target" / "xll"
     out.mkdir(parents=True, exist_ok=True)
-    run([gcc, *XLL_FLAGS, "-static-libgcc", "-shared", "excel-xll/src/xll.c", str(lib), *XLL_LIBS,
-         "-o", str(out / "ricemath_uncertain.xll")])
-    run([gcc, *XLL_FLAGS, "excel-xll/tests/harness.c", "excel-xll/tests/replay.c", str(lib), *XLL_LIBS,
-         "-o", str(out / "harness.exe")])
+    run(
+        [
+            gcc,
+            *XLL_FLAGS,
+            "-static-libgcc",
+            "-shared",
+            "excel-xll/src/xll.c",
+            str(lib),
+            *XLL_LIBS,
+            "-o",
+            str(out / "ricemath_uncertain.xll"),
+        ]
+    )
+    run(
+        [
+            gcc,
+            *XLL_FLAGS,
+            "excel-xll/tests/harness.c",
+            "excel-xll/tests/replay.c",
+            str(lib),
+            *XLL_LIBS,
+            "-o",
+            str(out / "harness.exe"),
+        ]
+    )
     run(["python3", "-I", "excel-xll/tools/gen_ratio.py", str(out / "ratio_cases.txt")])
-    records = run(["cargo", "run", "--offline", "--locked", "--quiet", "-p", "ricemath-uncertain-wasm",
-                   "--example", "core_results", "--", "--xll-records"])
+    records = run(
+        [
+            "cargo",
+            "run",
+            "--offline",
+            "--locked",
+            "--quiet",
+            "-p",
+            "ricemath-uncertain-wasm",
+            "--example",
+            "core_results",
+            "--",
+            "--xll-records",
+        ]
+    )
     (out / "fixture_results.tsv").write_text(records.stdout)
-    env = {"WINEPREFIX": str(out / "wine"), "WINEDEBUG": "-all", "WINEDLLOVERRIDES": "mscoree,mshtml="}
-    return run(["wine", str(out / "harness.exe"), str(out / "ricemath_uncertain.xll"),
-                str(out / "fixture_results.tsv"), "tests/fixtures", str(out / "ratio_cases.txt")], env)
+    env = {
+        "WINEPREFIX": str(out / "wine"),
+        "WINEDEBUG": "-all",
+        "WINEDLLOVERRIDES": "mscoree,mshtml=",
+    }
+    return run(
+        [
+            "wine",
+            str(out / "harness.exe"),
+            str(out / "ricemath_uncertain.xll"),
+            str(out / "fixture_results.tsv"),
+            "tests/fixtures",
+            str(out / "ratio_cases.txt"),
+        ],
+        env,
+    )
 
 
 RUNNERS = {"Fortran": fortran, "MATLAB": matlab, "COBOL": cobol, "Excel": excel}
@@ -118,8 +236,9 @@ def run_language(language: str) -> subprocess.CompletedProcess[str]:
     return RUNNERS[language]()
 
 
-bdd.when(bdd.parsers.parse("the {language} ratio interval test runs"),
-         target_fixture="run_result")(run_language)
+bdd.when(bdd.parsers.parse("the {language} ratio interval test runs"), target_fixture="run_result")(
+    run_language
+)
 
 
 # Success of the native test proves the scenario for that language; the Excel run names its replay.
@@ -173,8 +292,10 @@ def shows_each(shared: dict[str, str]) -> None:
             assert call in text, (name, call)
         for call in ("ratio_interval(", "Uncertain.ratioInterval", "Uncertain.RatioInterval"):
             assert call in text, (name, call)
-        assert "Fortran" in text and "MATLAB" in text and "COBOL" in text and "Excel" in text, name
-        assert "ratio_interval" in text and "RATIO_INTERVAL" in text, name
+        for lang in ("Fortran", "MATLAB", "COBOL", "Excel"):
+            assert lang in text, (name, lang)
+        assert "ratio_interval" in text, name
+        assert "RATIO_INTERVAL" in text, name
 
 
 bdd.then("each shared page shows the ratio interval call of each language")(shows_each)
