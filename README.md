@@ -319,6 +319,46 @@ println!("{} +/- {}", factor.nominal(), factor.std_dev());
 
 **Method:** It stores the value with no input identity.
 
+### `Uncertain::from_fraction`
+
+**In plain words:** Makes a constant from an exact fraction such as 1/3. Use it to scale a measured value by an exact ratio.
+
+**Call:**
+
+```rust,ignore
+pub fn from_fraction(fraction: Fraction) -> Option<Uncertain>
+```
+
+**Inputs:**
+
+- `fraction`: type `Fraction`. An exact fraction.
+
+**Result:** Type `Option<Uncertain>`. A constant with uncertainty zero. The value is rounded one time, so it can differ from the fraction by one rounding.
+
+**Errors:** `None` when `Fraction::to_float` gives `None`.
+
+**Example:**
+
+```rust
+# #[cfg(feature = "alloc")]
+# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+use ricemath_uncertain::{Fraction, Uncertain};
+let length = Uncertain::new(9.0, 0.3)?; // metres
+let third = Uncertain::from_fraction(Fraction::new(1, 3).unwrap()).unwrap();
+let part = length * third;
+println!("{:.1} +/- {:.1}", part.nominal(), part.std_dev());
+# Ok(())
+# }
+# #[cfg(not(feature = "alloc"))]
+# fn main() {}
+```
+
+```text
+3.0 +/- 0.1
+```
+
+**Method:** It rounds the fraction one time and stores it with no input identity.
+
 ### `Uncertain::nominal`
 
 **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
