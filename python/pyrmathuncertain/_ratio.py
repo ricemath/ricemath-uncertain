@@ -13,6 +13,7 @@ from ._native import RatioIntervalStruct, lib
 if TYPE_CHECKING:
     from ._value import Uncertain
 
+_INPUTS = 6
 _KINDS = ("Bounded", "Outside", "AtMost", "AtLeast", "Unlimited")
 
 
@@ -36,12 +37,13 @@ def _view(out: RatioIntervalStruct) -> RatioInterval:
     return RatioInterval(_KINDS[out.kind], limit(out.low), limit(out.high))
 
 
-def ratio_interval(  # noqa: PLR0913, PLR0917 - the C call has six inputs
-    a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
-) -> RatioInterval:
-    """Interval of a / b at the factor k; raises UncertainError for invalid input."""
+def ratio_interval(*inputs: float) -> RatioInterval:
+    """Interval of a / b: call with a, u_a, b, u_b, correlation, k; raises UncertainError."""
+    if len(inputs) != _INPUTS:
+        msg = f"ratio_interval takes a, u_a, b, u_b, correlation, k ({_INPUTS} numbers)"
+        raise TypeError(msg)
     out = RatioIntervalStruct()
-    check(lib.rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, c.byref(out)))
+    check(lib.rm_uncertain_ratio_interval(*inputs, c.byref(out)))
     return _view(out)
 
 
