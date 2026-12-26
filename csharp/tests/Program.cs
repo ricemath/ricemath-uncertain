@@ -8,6 +8,7 @@ var tests = new (string Name, Action Run)[]
 {
     ("header coverage", () => Tests.HeaderCoverage(root)),
     ("replay of the oracle cases", () => Tests.Replay(root)),
+    ("ratio interval", () => Tests.Ratio(root)),
     ("fits of data with uncertainties", () => Tests.Fits(root)),
     ("text forms and weighted mean", () => Tests.TextAndMean(root)),
     ("line fits with scatter and upper limits", () => Tests.ScatterFits(root)),
@@ -43,7 +44,7 @@ internal static class Tests
     };
 
     /// <summary>The C functions that have no method, each with its reason in csharp/README.md.</summary>
-    private static readonly string[] Excepted = ["status_name", "ratio_interval", "ratio_interval_of"];
+    private static readonly string[] Excepted = ["status_name"];
 
     private static void Require(bool ok, string message)
     {

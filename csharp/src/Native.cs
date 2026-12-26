@@ -287,6 +287,14 @@ internal static unsafe partial class Native
 
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_ratio_interval(double a, double uA, double b, double uB, double correlation, double k, out RatioNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial int rm_uncertain_ratio_interval_of(nint a, nint b, double k, out RatioNative o);
+
+    [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int rm_uncertain_weighted_mean_of(nint* values, nuint n, out nint o, out CombineNative stats);
     [LibraryImport(Lib)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

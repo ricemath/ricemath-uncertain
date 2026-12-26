@@ -124,13 +124,11 @@ The C library has one function for each name here. The C# method has the same na
 
 Not called from C#: `rm_uncertain_status_name`. The exception gives the text, and a status number never reaches you.
 
-Not called from C#: `rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`. A later task adds the ratio interval to C#.
-
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 The batch functions are not in the C library, so C# has no method for them. Use a loop.
 
-Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, ratio_interval, ratio_interval_of, Uncertain::from_fraction, UncertainN::from_fraction
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, Uncertain::from_fraction, UncertainN::from_fraction
 
 The fixed-size type `UncertainN`, the numeric propagation and the check of a Monte Carlo result are not in the C library, so C# has no method for them. The text is made by `Format` and read by `Parse`; there is no call that writes into a buffer that you own.
 
