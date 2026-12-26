@@ -258,6 +258,52 @@ internal static class Tests
         Require(arith == 2048 && math >= 2400, $"too few cases replayed: {arith} {math}");
     }
 
+    private static double? Limit(System.Text.Json.JsonElement c, string key) =>
+        c.TryGetProperty(key, out var e) ? Scalar(c, key) : null;
+
+    internal static void Ratio(string root)
+    {
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "tests", "fixtures", "ratio.json")));
+        double tol = doc.RootElement.GetProperty("header").GetProperty("tolerance_rel_f64").GetDouble();
+        int rows = 0;
+        foreach (var c in doc.RootElement.GetProperty("cases").EnumerateArray())
+        {
+            string name = c.GetProperty("name").GetString()!;
+            string kind = c.GetProperty("kind").GetString()!;
+            var got = Uncertain.RatioInterval(Scalar(c, "a"), Scalar(c, "u_a"), Scalar(c, "b"), Scalar(c, "u_b"), Scalar(c, "correlation"), Scalar(c, "k"));
+            Require(got.Kind.ToString() == kind, $"{name} kind");
+            (double? low, double? high) = kind switch
+            {
+                "Bounded" => (Limit(c, "lower"), Limit(c, "upper")),
+                "Outside" => (Limit(c, "at_most"), Limit(c, "at_least")),
+                "AtMost" => ((double?)null, Limit(c, "x")),
+                "AtLeast" => (Limit(c, "x"), (double?)null),
+                _ => ((double?)null, (double?)null),
+            };
+            double scale = Math.Max(Math.Abs(low ?? 0.0), Math.Abs(high ?? 0.0));
+            foreach ((double? g, double? w) in new[] { (got.Low, low), (got.High, high) })
+            {
+                Require(g.HasValue == w.HasValue, $"{name} absent limit");
+                Require(!w.HasValue || Math.Abs(g!.Value - w.Value) <= tol * scale, $"{name} limit");
+            }
+
+            rows++;
+        }
+
+        Require(rows > 100, "too few ratio rows");
+        var unlimited = Uncertain.RatioInterval(1.0, 1.0, 1.0, 1.0, 0.0, 2.0);
+        Require(unlimited.Kind == RatioKind.Unlimited && unlimited.Low is null && unlimited.High is null, "unlimited");
+        var outside = Uncertain.RatioInterval(10.0, 0.5, 4.0, 2.5, -1.0, 2.0);
+        Require(outside.Kind == RatioKind.Outside && outside.Low.HasValue && outside.High.HasValue, "outside");
+        Require(Assert<UncertainException>(() => Uncertain.RatioInterval(1.0, -1.0, 2.0, 1.0, 0.0, 1.0)) is not null, "negative sd");
+        using var x = Uncertain.NewInput(10.0, 0.5);
+        using var y = Uncertain.NewInput(4.0, 0.8);
+        using var sum = x.Add(y);
+        var of = Uncertain.RatioIntervalOf(x, sum, 2.0);
+        var by = Uncertain.RatioInterval(x.Nominal(), x.StdDev(), sum.Nominal(), sum.StdDev(), x.Correlation(sum), 2.0);
+        Require(of.Kind == by.Kind && Close(of.Low!.Value, by.Low!.Value, 1e-12) && Close(of.High!.Value, by.High!.Value, 1e-12), "shared input");
+    }
+
     private static double[] Doubles(System.Text.Json.JsonElement c, string key) =>
         c.GetProperty(key).EnumerateArray()
             .Select(v => double.Parse(v.GetString()!, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
