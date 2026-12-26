@@ -92,7 +92,8 @@ func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk 
 				t.Fatal(err)
 			}
 			check()
-			s, err := WeightedMeanScaled(x, u)
+			s, err2 := WeightedMeanScaled(x, u)
+			err = err2
 			if err != nil {
 				t.Fatal(err)
 			}

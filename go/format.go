@@ -816,7 +816,8 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 		if err != nil {
 			return 0, 0, err
 		}
-		u, err := p.number(um, e+shift, um.a)
+		var u float64
+		u, err = p.number(um, e+shift, um.a)
 		return v, u, err
 	}
 	value, err = p.number(vm, ve, vm.a)
