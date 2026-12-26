@@ -105,6 +105,7 @@ class RatioInterval:
     kind: str
     low: float | None
     high: float | None
+    def __init__(self, kind: str, low: float | None, high: float | None) -> None: ...
 
 def ratio_interval(
     a: float, u_a: float, b: float, u_b: float, correlation: float, k: float

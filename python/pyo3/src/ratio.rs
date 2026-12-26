@@ -7,13 +7,18 @@ use ricemath_uncertain::ratio::{self, RatioError, RatioInterval as Core};
 #[pyclass(frozen, eq, get_all, module = "pyrmathuncertain")]
 #[derive(Debug, PartialEq)]
 pub(crate) struct RatioInterval {
-    kind: &'static str,
+    kind: String,
     low: Option<f64>,
     high: Option<f64>,
 }
 
 #[pymethods]
 impl RatioInterval {
+    #[new]
+    fn new(kind: String, low: Option<f64>, high: Option<f64>) -> Self {
+        Self { kind, low, high }
+    }
+
     fn __repr__(&self) -> String {
         format!(
             "RatioInterval(kind={:?}, low={:?}, high={:?})",
@@ -30,7 +35,11 @@ fn view(interval: Core<f64>) -> RatioInterval {
         Core::AtLeast(x) => ("AtLeast", Some(x), None),
         _ => ("Unlimited", None, None),
     };
-    RatioInterval { kind, low, high }
+    RatioInterval {
+        kind: kind.to_string(),
+        low,
+        high,
+    }
 }
 
 fn convert(error: RatioError) -> PyErr {
