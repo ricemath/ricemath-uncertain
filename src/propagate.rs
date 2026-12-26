@@ -38,6 +38,10 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
     /// [`Self::propagate_many`] for several outputs.
     ///
     /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
+    ///
+    /// # References
+    /// Method: `docs/methods/propagate.md#UncertainN::propagate` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     pub fn propagate<const K: usize, E>(
         inputs: [&Self; K],
         f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>,
@@ -66,6 +70,10 @@ impl<T: Float + BaseFloat, const N: usize> UncertainN<T, N> {
     /// [`Self::propagate`] for one output.
     ///
     /// Read more: [Chain rule](https://en.wikipedia.org/wiki/Chain_rule).
+    ///
+    /// # References
+    /// Method: `docs/methods/propagate.md#UncertainN::propagate_many` (kind: derived).
+    /// - No outside source: the section gives the definition or the derivation.
     pub fn propagate_many<const K: usize, const M: usize, E>(
         inputs: [&Self; K],
         f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>,

@@ -64,6 +64,10 @@ scratch_check || fail "remove the tracked scratch or build files listed above (g
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
+step "sources and methods of the public functions"
+python3 -I tests/bibliography/run.py
+python3 -I tools/bibliography.py --check
+
 step "user pages: function sections, plain words, footer, banned text"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py

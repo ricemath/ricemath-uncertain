@@ -167,6 +167,10 @@ fn slope_orthogonal(b1: f64, b2: f64) -> f64 {
 /// # See also
 /// - [`fit_line_scatter_ml`]: a likelihood fit with intrinsic scatter.
 /// - [`line_chi2`]: chi squared of a line.
+///
+/// # References
+/// Method: `docs/methods/line_scatter.md#fit_line_bces` (kind: algorithm).
+/// - algorithm: Akritas, Michael G., Linear Regression for Astronomical Data with Measurement Errors and Intrinsic Scatter (1996), locator Eq. 9-14, 22-31, read directly.
 pub fn fit_line_bces(
     x: &[f64],
     y: &[f64],
@@ -320,6 +324,10 @@ fn check_line(params: &[f64; 2], intrinsic_sd: f64) -> Result<(), FitError> {
 /// # See also
 /// - [`line_ln_likelihood`]: the likelihood of the same model.
 /// - [`line_scatter_at_chi2`]: the scatter for a given chi squared.
+///
+/// # References
+/// Method: `docs/methods/line_scatter.md#line_chi2` (kind: derived).
+/// - see-also: Tremaine, Scott, The slope of the black-hole mass versus velocity dispersion correlation (2002), locator missing, not read.
 pub fn line_chi2(
     x: &[f64],
     y: &[f64],
@@ -375,6 +383,10 @@ fn ln_like(x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, p:
 /// # See also
 /// - [`line_chi2`]: chi squared of the same model.
 /// - [`fit_line_scatter_ml`]: the maximum of this function.
+///
+/// # References
+/// Method: `docs/methods/line_scatter.md#line_ln_likelihood` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn line_ln_likelihood(
     x: &[f64],
     y: &[f64],
@@ -425,6 +437,10 @@ pub fn line_ln_likelihood(
 /// # See also
 /// - [`line_scatter_at_chi2`]: any target chi squared.
 /// - [`fit_line_scatter_ml`]: the maximum-likelihood scatter.
+///
+/// # References
+/// Method: `docs/methods/line_scatter.md#fit_line_scatter` (kind: algorithm).
+/// - algorithm: Tremaine, Scott, The slope of the black-hole mass versus velocity dispersion correlation (2002), locator Section 2, approach (ii), read directly.
 pub fn fit_line_scatter(
     x: &[f64],
     y: &[f64],
@@ -469,6 +485,10 @@ pub fn fit_line_scatter(
 /// # See also
 /// - [`fit_line_scatter_ml`]: the maximum-likelihood scatter.
 /// - [`line_chi2`]: chi squared at a given scatter.
+///
+/// # References
+/// Method: `docs/methods/line_scatter.md#line_scatter_at_chi2` (kind: derived).
+/// - No outside source: the section gives the definition or the derivation.
 pub fn line_scatter_at_chi2(
     x: &[f64],
     y: &[f64],
@@ -658,6 +678,9 @@ fn backtrack(
 /// # See also
 /// - [`line_scatter_at_chi2`]: the scatter at a given chi squared.
 /// - [`line_ln_likelihood`]: the function that is maximised.
+///
+/// # References
+/// Method: `docs/methods/line_scatter.md#fit_line_scatter_ml` (kind: algorithm).
 pub fn fit_line_scatter_ml(
     x: &[f64],
     y: &[f64],

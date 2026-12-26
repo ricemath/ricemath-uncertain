@@ -7,12 +7,13 @@
 1. Read only the code sources in `PROVENANCE.md` (today: the Python package `uncertainties`,
    BSD-3-Clause, at the tag named there). To add one: check its licence, then add a row first.
 2. Never read, run or copy code or tests of a library under GPL, LGPL, AGPL or CeCILL, or with
-   no licence. Papers and public documentation may be read.
+   no licence. Public academic papers, government publications and public documentation may be read.
 3. Allowed licences for code you read or port from: MIT, BSD, Apache-2.0, Boost, ISC, public domain.
 4. Dependencies of the library: `libm` only (owner decision 2026-11-28). Any other dependency
    needs the owner's approval. Dev-dependencies for tests are allowed (licence check with cargo deny).
    Owner exception 2026-12-02 (all ricemath crates): the library may also depend on the shared number crate (alias `num_core`): the checked copy in `vendor/generated/num-core/`, written only by the factory import step, with `[patch.crates-io]` until its first publish, then its registry version.
 5. Code and comments name no build box and no development branch.
+6. Owner decision of 2026-12-25. Use only public academic papers, government publications, and open source works whose licence fits MIT OR Apache-2.0. Do not read or use a paid standard (ISO, IEC, ASTM and others), a draft or a copy of one, or code with a licence that conflicts with MIT or Apache-2.0. Trace each formula and number to a source that was read; a number from memory is not a source. A free paper gives us the formula, not the right to copy its text, tables or figures. Write "the formula is published in ..."; never write that a paper makes a work public domain.
 
 ## 2. Fixture rule
 
@@ -54,5 +55,7 @@
 13. The Java package `java/` (`com.ricemath.uncertain`) calls the C library through the Foreign Function and Memory API (release 22, no JNI, no third-party package); Java rows edit only `java/` (the document row also `README.md`), keep the Java steps of `tools/gate.sh` green (`javac -Xlint:all -Werror`, plain-`main` tests, `javadoc -Xdoclint:all` with no warning), and write a lint exception only as `@SuppressWarnings("<name>") // reason`.
 
 14. The C# assembly `csharp/` (`RiceMath.Uncertain`, net10.0) calls the C library through source-generated P/Invoke (`LibraryImport`, no third-party package); C# rows edit only `csharp/` (the document row also `README.md` and the user pages), add at most 30 new files, keep the C# steps of `tools/gate.sh` green (`dotnet build` with warnings as errors and no package source, `dotnet format --verify-no-changes --no-restore`, console tests), and never track `obj/` or `bin/`.
+
+15. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`, or a line in `docs/missing-citations.txt` (and `docs/bibliography/first-gaps.txt` only lists the names of the first run: it only gets shorter). Run `python3 -I tools/bibliography.py --write`, then `--check`; the form is in `docs/bibliography/README.md`. A function whose only named source is a paid standard stays in the gap list with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code.
 
 In the files of tools/exact_scope.txt an exact number is a fraction of two integers, never rounded decimal text; `tools/check_exact_numbers.py` stops the gate on each other decimal literal. A task that adds a source file with new functions adds its path to tools/exact_scope.txt.
