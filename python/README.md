@@ -37,6 +37,8 @@ Read the [install guide](https://github.com/ricemath/ricemath-uncertain/blob/mai
 
 Import the package with `import pyrmathuncertain`.
 
+Try it in a notebook: [first steps](https://colab.research.google.com/github/ricemath/ricemath-uncertain/blob/main/notebooks/first_steps.ipynb) (Google Colab, opens the notebook from GitHub).
+
 ## Quick start
 
 This example calculates the area of a rectangle from a length and a width.
