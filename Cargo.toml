@@ -16,7 +16,7 @@ include = [
     "/CITATION.cff", "/Cargo.toml",
     # Extra paths: each is read by a test, a doc test or a build (docs/release-checklist-0.1.md).
     "/benches/batch.rs", "/docs/benchmarks.md", "/docs/core-spec.md", "/docs/f32.md",
-    "/docs/monte-carlo.md", "/docs/mutants/math.md", "/docs/validation/**",
+    "/docs/monte-carlo.md", "/docs/mutants/math.md", "/docs/mutants/14-math.md", "/docs/validation/**",
     "/docs/validation-report.json", "/tools/oracle/cases_arith.json",
     "/tools/oracle/cases_math.json", "/tools/check_core_snapshot.py",
     "/tools/lint/check_fn_docs.py",

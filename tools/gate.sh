@@ -129,7 +129,7 @@ ROOT_FILES = ("Cargo.toml", "Cargo.toml.orig", "Cargo.lock", ".cargo_vcs_info.js
 FOLDERS = ("src/", "tests/", "examples/")
 # Files outside FOLDERS that a test, a doc test or a build reads (Cargo.toml include).
 EXTRA = ("benches/batch.rs", "docs/benchmarks.md", "docs/core-spec.md", "docs/f32.md",
-         "docs/monte-carlo.md", "docs/mutants/math.md", "docs/validation/",
+         "docs/monte-carlo.md", "docs/mutants/math.md", "docs/mutants/14-math.md", "docs/validation/",
          "docs/validation-report.json", "tools/oracle/cases_arith.json",
          "tools/oracle/cases_math.json", "tools/check_core_snapshot.py",
          "tools/lint/check_fn_docs.py")
