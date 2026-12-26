@@ -18,6 +18,7 @@ use ricemath_uncertain::format::{
 use ricemath_uncertain::{
     Uncertain, UncertainError, correlation, covariance, covariance_matrix, monte_carlo,
 };
+use ricemath_uncertain::ratio::{self, RatioError, RatioInterval};
 use ricemath_uncertain::{line_bayes, line_scatter};
 use std::panic::catch_unwind;
 
@@ -90,6 +91,11 @@ statuses! {
     RM_UNCERTAIN_COMBINE_NOT_POSITIVE_DEFINITE = 25, c"combine_not_positive_definite", "The covariance matrix is not positive definite.";
     RM_UNCERTAIN_COMBINE_WORK_TOO_SMALL = 26, c"combine_work_too_small", "The work buffer is shorter than required.";
     RM_UNCERTAIN_INVALID_OPTION = 27, c"invalid_option", "An option code is outside its range.";
+    RM_UNCERTAIN_RATIO_NON_FINITE = 28, c"ratio_non_finite", "A ratio interval input is NaN or infinite.";
+    RM_UNCERTAIN_RATIO_NEGATIVE_STD_DEV = 29, c"ratio_negative_std_dev", "A ratio interval standard deviation is negative.";
+    RM_UNCERTAIN_RATIO_INVALID_CORRELATION = 30, c"ratio_invalid_correlation", "The ratio interval correlation is outside [-1, 1].";
+    RM_UNCERTAIN_RATIO_INVALID_FACTOR = 31, c"ratio_invalid_factor", "The ratio interval factor k is not above 0.";
+    RM_UNCERTAIN_RATIO_ZERO_DENOMINATOR = 32, c"ratio_zero_denominator", "The denominator is 0 with standard deviation 0.";
 }
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
@@ -2455,5 +2461,113 @@ mod tests {
         let version = unsafe { CStr::from_ptr(rm_uncertain_version()) };
         assert_eq!(version, CORE_VERSION);
         assert_eq!(version.to_str().unwrap(), ricemath_uncertain::VERSION);
+    }
+}
+
+/// Kind of a ratio interval: every `r` with `low <= r <= high`.
+pub const RM_UNCERTAIN_RATIO_BOUNDED: i32 = 0;
+/// Kind of a ratio interval: every `r <= low` or `r >= high` (the denominator may be 0).
+pub const RM_UNCERTAIN_RATIO_OUTSIDE: i32 = 1;
+/// Kind of a ratio interval: every `r <= high`; `low` is NaN.
+pub const RM_UNCERTAIN_RATIO_AT_MOST: i32 = 2;
+/// Kind of a ratio interval: every `r >= low`; `high` is NaN.
+pub const RM_UNCERTAIN_RATIO_AT_LEAST: i32 = 3;
+/// Kind of a ratio interval: every `r`; `low` and `high` are NaN.
+pub const RM_UNCERTAIN_RATIO_UNLIMITED: i32 = 4;
+
+/// Ratio interval: a kind and two limits. A limit that does not exist is NaN.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RmUncertainRatioInterval {
+    /// One of the `RM_UNCERTAIN_RATIO_*` kinds.
+    pub kind: i32,
+    /// The lower limit (see the kind); NaN when absent.
+    pub low: f64,
+    /// The upper limit (see the kind); NaN when absent.
+    pub high: f64,
+}
+
+fn ratio_status(error: RatioError) -> i32 {
+    match error {
+        RatioError::NonFinite => RM_UNCERTAIN_RATIO_NON_FINITE,
+        RatioError::NegativeStdDev => RM_UNCERTAIN_RATIO_NEGATIVE_STD_DEV,
+        RatioError::InvalidCorrelation => RM_UNCERTAIN_RATIO_INVALID_CORRELATION,
+        RatioError::InvalidFactor => RM_UNCERTAIN_RATIO_INVALID_FACTOR,
+        RatioError::ZeroDenominator => RM_UNCERTAIN_RATIO_ZERO_DENOMINATOR,
+        _ => RM_UNCERTAIN_UNKNOWN_ERROR,
+    }
+}
+
+fn ratio_view(interval: RatioInterval<f64>) -> RmUncertainRatioInterval {
+    let (kind, low, high) = match interval {
+        RatioInterval::Bounded { lower, upper } => (RM_UNCERTAIN_RATIO_BOUNDED, lower, upper),
+        RatioInterval::Outside { at_most, at_least } => {
+            (RM_UNCERTAIN_RATIO_OUTSIDE, at_most, at_least)
+        }
+        RatioInterval::AtMost(x) => (RM_UNCERTAIN_RATIO_AT_MOST, f64::NAN, x),
+        RatioInterval::AtLeast(x) => (RM_UNCERTAIN_RATIO_AT_LEAST, x, f64::NAN),
+        _ => (RM_UNCERTAIN_RATIO_UNLIMITED, f64::NAN, f64::NAN),
+    };
+    RmUncertainRatioInterval { kind, low, high }
+}
+
+// Writes the view of a finished core call; `out` is non-null, aligned and writable.
+unsafe fn ratio_output(
+    out: *mut RmUncertainRatioInterval,
+    operation: impl FnOnce() -> Result<RatioInterval<f64>, RatioError>,
+) -> i32 {
+    match guarded(operation) {
+        Ok(Ok(interval)) => {
+            // SAFETY: out is non-null, aligned and writable; all input borrows have ended.
+            unsafe { out.write(ratio_view(interval)) };
+            RM_UNCERTAIN_OK
+        }
+        Ok(Err(error)) => ratio_status(error),
+        Err(status) => status,
+    }
+}
+
+/// Interval of `a / b` at the factor `k` (the ratio interval of the core). The result has a
+/// kind and two limits; a limit that does not exist is NaN. Errors leave `out` unchanged;
+/// a null `out` returns status 5; invalid input returns status 28 to 32.
+/// # Safety
+/// `out` must be null or aligned and writable for one result.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_ratio_interval(
+    a: f64,
+    u_a: f64,
+    b: f64,
+    u_b: f64,
+    correlation: f64,
+    k: f64,
+    out: *mut RmUncertainRatioInterval,
+) -> i32 {
+    if out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: out is non-null and writable by the caller's contract.
+    unsafe { ratio_output(out, || ratio::ratio_interval(a, u_a, b, u_b, correlation, k)) }
+}
+
+/// The same interval for two handles; the correlation comes from their shared inputs.
+/// Errors leave `out` unchanged; null pointers return status 5.
+/// # Safety
+/// `a` and `b` must be null or live handles for the call; `out` must be null or aligned and
+/// writable for one result.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_ratio_interval_of(
+    a: *const RmUncertain,
+    b: *const RmUncertain,
+    k: f64,
+    out: *mut RmUncertainRatioInterval,
+) -> i32 {
+    if a.is_null() || b.is_null() || out.is_null() {
+        return RM_UNCERTAIN_NULL_POINTER;
+    }
+    // SAFETY: the handles are live; the output write happens after the borrows end.
+    unsafe {
+        ratio_output(out, || {
+            ratio::ratio_interval_of(&(*a).0, &(*b).0, k)
+        })
     }
 }
