@@ -20,6 +20,7 @@ int docs_check(HMODULE module);
 #include "docs.c"
 #endif
 int replay(HMODULE module, const char *path);
+int replay_ratio(HMODULE module, const char *path);
 static unsigned registrations;
 static unsigned frees;
 static unsigned failures;
@@ -225,10 +226,12 @@ int main(int argc, char **argv) {
 #define exercise_scalar(name)
 #define exercise_combine(name)
 #define exercise_agree(name)
+#define exercise_ratio(name)
 #define UDF(name, id, shape, help) exercise_##shape(name);
 #include "udf_list.h"
 #undef UDF
     check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
+    check(replay_ratio(module, argc >= 5 ? argv[4] : NULL) == 0);
     new_shapes(module); scalar_functions(module); invalid_inputs(module); check(docs_check(module) == 0); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;

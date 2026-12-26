@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <math.h>
 int replay(HMODULE module, const char *path);
 static int read_integer(FILE *file, int base, uint64_t *out) {
     char field[32]; char *end = NULL;
@@ -76,4 +77,40 @@ int replay(HMODULE module, const char *path) {
     (void)fclose(file);
     printf("XLL replay: %u replayed, %u unregistered, %u differences\n", rows, skipped, differences);
     return differences != 0 || end == 0 || rows == 0;
+}
+/* Given each ratio interval row, when UNCERTAIN.RATIO_INTERVAL runs, then the kind is equal, each limit agrees within
+   the tolerance, and a limit that does not exist is the error value #N/A. */
+int replay_ratio(HMODULE module, const char *path);
+static int ratio_row_ok(const XLOPER12 *out, const double *row, double tol) {
+    if (out->xltype != xltypeMulti || out->val.array.rows != 1 || out->val.array.columns != 3) { return 0; }
+    const XLOPER12 *cell = out->val.array.lparray;
+    if (cell[0].xltype != xltypeNum || cell[0].val.num != row[0]) { return 0; }
+    double scale = 0;
+    for (int i = 0; i < 2; ++i) { if (!isnan(row[7 + i]) && fabs(row[7 + i]) > scale) { scale = fabs(row[7 + i]); } }
+    for (int i = 0; i < 2; ++i) {
+        if (isnan(row[7 + i])) { if (cell[1 + i].xltype != xltypeErr || cell[1 + i].val.err != xlerrNA) { return 0; } }
+        else if (cell[1 + i].xltype != xltypeNum || !(fabs(cell[1 + i].val.num - row[7 + i]) <= tol * scale)) { return 0; }
+    }
+    return 1;
+}
+int replay_ratio(HMODULE module, const char *path) {
+    FILE *file = path == NULL ? NULL : fopen(path, "r");
+    union { FARPROC raw; XLOPER12 *(WINAPI *call)(XLOPER12 *, XLOPER12 *); } udf = {.raw = GetProcAddress(module, "xll_ratio_interval")};
+    if (file == NULL || udf.raw == NULL) { puts("XLL ratio replay: missing file or export"); if (file != NULL) { (void)fclose(file); } return 1; }
+    double tol = 0; unsigned rows = 0; unsigned differences = 0; double row[9];
+    if (fscanf(file, "%lf", &tol) != 1) { (void)fclose(file); return 1; }
+    while (fscanf(file, "%lf %lf %lf %lf %lf %lf %lf %lf %lf", &row[0], &row[1], &row[2], &row[3], &row[4], &row[5], &row[6], &row[7], &row[8]) == 9) {
+        XLOPER12 left[4] = {0}; XLOPER12 right[2] = {0};
+        for (int i = 0; i < 4; ++i) { left[i].xltype = xltypeNum; left[i].val.num = row[1 + i]; }
+        for (int i = 0; i < 2; ++i) { right[i].xltype = xltypeNum; right[i].val.num = row[5 + i]; }
+        XLOPER12 first = {0}; XLOPER12 second = {0};
+        first.xltype = xltypeMulti; first.val.array.lparray = left; first.val.array.rows = 1; first.val.array.columns = 4;
+        second.xltype = xltypeMulti; second.val.array.lparray = right; second.val.array.rows = 1; second.val.array.columns = 2;
+        const XLOPER12 *out = udf.call(&first, &second);
+        ++rows;
+        if (!ratio_row_ok(out, row, tol)) { if (differences < 10) { printf("XLL ratio difference at row %u\n", rows); } ++differences; }
+    }
+    (void)fclose(file);
+    printf("XLL ratio replay: %u rows, %u differences\n", rows, differences);
+    return differences != 0 || rows < 400;
 }
