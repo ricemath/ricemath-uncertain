@@ -20,10 +20,10 @@ COMMANDS = {
     "Java": (["java", "--enable-native-access=ALL-UNNAMED", f"-Dricemath.repo={ROOT}",
               f"-Dricemath.uncertain.lib={LIB}", "-cp", f"{JAVA}/main:{JAVA}/test",
               "com.ricemath.uncertain.RatioTest"], ROOT),
-    "C#": (["dotnet", "target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/"
-            "RiceMath.Uncertain.Tests.dll"], ROOT),
+    "C#": (["dotnet", CSHARP_DLL], ROOT),
     "Perl": (["prove", "-I", "perl/lib", "perl/t/18-ratio.t"], ROOT),
 }
+CSHARP_DLL = "target/csharp/bin/RiceMath.Uncertain.Tests/Release/net10.0/RiceMath.Uncertain.Tests.dll"
 PAGES = {"R": "r/README.md", "Java": "java/README.md", "C#": "csharp/README.md",
          "Perl": "docs/perl.md"}
 
