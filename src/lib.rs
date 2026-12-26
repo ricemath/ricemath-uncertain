@@ -20,6 +20,8 @@ mod mc;
 #[cfg(feature = "mc")]
 pub use mc::{McResult, monte_carlo};
 
+pub use num_core::Fraction;
+
 /// The crate version, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 

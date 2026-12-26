@@ -201,7 +201,9 @@ fn real_crates_share_one_core_type() -> R {
     if !tool_present("python3", "--version") {
         return Ok(());
     }
-    for folder in ["num-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}")) {
+    for folder in
+        ["ricemath-core", "fluid-twophase", "roots"].map(|f| format!("vendor/generated/{f}"))
+    {
         let mut check = Command::new("python3");
         check.args(["-I", "tools/check_core_snapshot.py", &folder]);
         assert!(check.current_dir(ROOT).status()?.success(), "{folder}");

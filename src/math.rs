@@ -98,6 +98,8 @@ macro_rules! float {
             fn of(value: f64) -> Self;
             /// Returns true for NaN.
             fn is_nan(self) -> bool;
+            /// Rounds an exact fraction to the type once; `None` when out of range.
+            fn from_fraction(fraction: num_core::Fraction) -> Option<Self>;
             $(#[doc = concat!("libm `", stringify!($f64), "` or `", stringify!($f32), "`.")]
             fn $name($($arg: Self),+) -> Self;)+
         }
@@ -108,6 +110,9 @@ macro_rules! float {
             }
             fn is_nan(self) -> bool {
                 f64::is_nan(self)
+            }
+            fn from_fraction(fraction: num_core::Fraction) -> Option<Self> {
+                fraction.to_float::<f64>()
             }
             $(fn $name($($arg: Self),+) -> Self {
                 libm::$f64($($arg),+)
@@ -120,6 +125,9 @@ macro_rules! float {
             }
             fn is_nan(self) -> bool {
                 f32::is_nan(self)
+            }
+            fn from_fraction(fraction: num_core::Fraction) -> Option<Self> {
+                fraction.to_float::<f32>()
             }
             $(fn $name($($arg: Self),+) -> Self {
                 libm::$f32($($arg),+)

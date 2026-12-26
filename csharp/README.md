@@ -128,7 +128,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 The batch functions are not in the C library, so C# has no method for them. Use a loop.
 
-Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, ratio_interval, ratio_interval_of
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, ratio_interval, ratio_interval_of, Uncertain::from_fraction, UncertainN::from_fraction
 
 The fixed-size type `UncertainN`, the numeric propagation and the check of a Monte Carlo result are not in the C library, so C# has no method for them. The text is made by `Format` and read by `Parse`; there is no call that writes into a buffer that you own.
 

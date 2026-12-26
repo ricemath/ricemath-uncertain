@@ -20,7 +20,7 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 | D5.16 | yes | fix R2-2: gate steps "Python: package tests under pytest (ctypes over the C library)" and "Python: pyo3 package ... tests" (python/pyo3/tests/test_replay.py) and "Python: wheel install and replay through the pyo3 module" pass; gate ends GATE GREEN |
 | D6.1, D6.3, D6.4, D6.5 | yes | `python3 -I tools/lint/check_fn_docs.py`: "all public functions have required rustdoc sections" |
 | D7.1 | yes | tests/sverif.rs reads the header line of each fixture |
-| D1.12 | yes | recheck 1: `cargo tree --offline -e normal --depth 1`: `libm v0.2.16` and `ricemath-core v0.1.0` (vendor/generated/num-core) only |
+| D1.12 | yes | recheck 1: `cargo tree --offline -e normal --depth 1`: `libm v0.2.16` and `ricemath-core v0.1.3` (vendor/generated/ricemath-core) only |
 | D2.5, D2.6, D2.7, D2.10, D2.11, D2.12, D2.13, D2.15, D3.4, D3.5, D3.6, D3.7, D3.8, D3.9, D3.11, D3.12, D3.14, D3.15, D3.17 | yes | recheck 1: tests `d2_5_...` to `d3_17_...` of tests/sverif.rs pass (`cargo test --offline --features mc --test sverif`) |
 | D2.8 | yes | recheck 3: F5 closed; `d2_8_correlation_relative_4_ulp` is not ignored and passes |
 | D2.14 | yes | recheck 3: F4 closed; `d2_14_agrees_with_checks_mean` is not ignored and passes |

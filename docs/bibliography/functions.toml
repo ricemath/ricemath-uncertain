@@ -411,3 +411,11 @@ method = "docs/methods/uncertain.md#erfc"
 kind = "algorithm"
 method = "docs/methods/uncertain.md#gamma"
 note = "The section gives the steps of the code and the derivative Gamma * psi, but not a derivation or a source for the digamma series and its Taylor coefficients; the function stays in the gap list."
+
+["UncertainN::from_fraction"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::from_fraction"
+
+["Uncertain::from_fraction"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::from_fraction"

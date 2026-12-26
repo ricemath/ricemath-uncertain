@@ -97,6 +97,10 @@ Definition: makes an independent input with nominal `nominal` and standard devia
 
 Definition: a value with the given nominal, no derivative and no input deviation. Its `std_dev` is 0, also when the nominal is NaN or infinite. No error.
 
+## Uncertain::from_fraction
+
+Definition: a value with no derivative and no input deviation, whose nominal is `Fraction::to_float` of the fraction (one rounding). `None` when `to_float` gives `None`.
+
 ## Uncertain::nominal
 
 Definition: returns the stored nominal value, with no check and no unit conversion.

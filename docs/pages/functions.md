@@ -227,6 +227,25 @@ A measured value has a best guess and a spread. These functions make such values
 
 **Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
 
+### Uncertain::from_fraction
+
+**In plain words:** Makes a constant from an exact fraction such as 1/3. Use it to scale a measured value by an exact ratio.
+
+**More detail:** The value is rounded one time to the float type, so it can differ from the fraction by one rounding. It has no uncertainty. Example: a measured length of 9 with standard deviation 0.3, times 1/3, gives 3 with standard deviation 0.1.
+
+**How it fits:** Use [exact](#uncertainexact) when you already hold a float.
+
+**Inputs:**
+- `fraction`: an exact `Fraction` (re-exported from `ricemath-core`).
+
+**Result:** `Some` constant with uncertainty zero, or `None`.
+
+**It fails when:** `Fraction::to_float` gives `None`, for example a fraction out of the `f32` range.
+
+**Method:** It rounds the fraction one time and stores it with no input identity.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
+
 ### Uncertain::nominal
 
 **In plain words:** Tells you the best guess of a value. Use it when you want the plain number.
@@ -1055,6 +1074,25 @@ Use this when you have a formula that you cannot write with the functions above.
 **It fails when:** It does not fail.
 
 **Method:** It stores the value with all derivatives zero.
+
+**Sources:** method in `docs/methods/fixed.md` (kind: definition); no outside source.
+
+### UncertainN::from_fraction
+
+**In plain words:** Makes a constant from an exact fraction such as 1/3. Use it to scale a measured value by an exact ratio.
+
+**More detail:** The value is rounded one time to the float type, so it can differ from the fraction by one rounding. It has no uncertainty. Example: a measured length of 9 with standard deviation 0.3, times 1/3, gives 3 with standard deviation 0.1.
+
+**How it fits:** Use [exact](#uncertainnexact) when you already hold a float.
+
+**Inputs:**
+- `fraction`: an exact `Fraction` (re-exported from `ricemath-core`).
+
+**Result:** `Some` constant with uncertainty zero, or `None`.
+
+**It fails when:** `Fraction::to_float` gives `None`, for example a fraction out of the `f32` range.
+
+**Method:** It rounds the fraction one time and stores it with no input identity.
 
 **Sources:** method in `docs/methods/fixed.md` (kind: definition); no outside source.
 

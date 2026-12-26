@@ -32,7 +32,7 @@ simd = []
 
 [dependencies]
 libm = "0.2"
-num_core = { package = "ricemath-core", version = "0.1.0" }
+num_core = { package = "ricemath-core", version = "0.1.3" }
 
 
 
@@ -48,7 +48,7 @@ name = "batch"
 harness = false
 
 [patch.crates-io]
-ricemath-core = { path = "vendor/generated/num-core" }
+ricemath-core = { path = "vendor/generated/ricemath-core" }
 ricemath-fluid-twophase = { path = "vendor/generated/fluid-twophase" }
 ricemath-roots = { path = "vendor/generated/roots" }
 

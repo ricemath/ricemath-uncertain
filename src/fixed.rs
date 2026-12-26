@@ -149,6 +149,38 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
         }
     }
 
+    /// Creates a value with no uncertain input from an exact fraction.
+    ///
+    /// # Usage
+    /// Use for an exact ratio such as 1/3 that multiplies a measured value. The
+    /// value is rounded one time, so it can differ from the fraction by one
+    /// rounding. Its uncertainty is zero and it occupies no input index.
+    ///
+    /// # Errors
+    /// Returns `None` when `Fraction::to_float` returns `None`, for example when
+    /// the fraction is out of the range of the type.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::{Fraction, UncertainN};
+    ///
+    /// let length = UncertainN::<f64, 1>::input(0, 9.0, 0.3).unwrap(); // metres
+    /// let third = UncertainN::<f64, 1>::from_fraction(Fraction::new(1, 3).unwrap()).unwrap();
+    /// let part = length * third;
+    /// assert!((part.nominal() - 3.0).abs() < 1e-6);
+    /// assert!((part.std_dev() - 0.1).abs() < 1e-6);
+    /// ```
+    ///
+    /// # See also
+    /// [[`Self::exact`] takes a float that you rounded yourself.
+    ///
+    /// # References
+    /// Method: `docs/methods/fixed.md#UncertainN::from_fraction` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
+    pub fn from_fraction(fraction: num_core::Fraction) -> Option<Self> {
+        T::from_fraction(fraction).map(Self::exact)
+    }
+
     /// Creates `N` correlated inputs from nominal values and a covariance matrix.
     ///
     /// # Usage

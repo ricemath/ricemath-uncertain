@@ -2,7 +2,7 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-uncertain/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md) | [Kotlin (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#kotlin) | [Fortran](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-uncertain/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#php) | [Swift (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#swift) | [Visual Basic (under construction)](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/under-construction.md#vb) | [COBOL](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)
 
-Sources and methods: 92 of 97 public functions have a complete entry (see [the bibliography](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/bibliography.md)). <!-- bibliography -->
+Sources and methods: 94 of 99 public functions have a complete entry (see [the bibliography](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/bibliography.md)). <!-- bibliography -->
 
 Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
 
@@ -318,6 +318,47 @@ println!("{} +/- {}", factor.nominal(), factor.std_dev());
 ```
 
 **Method:** It stores the value with no input identity.
+
+### `Uncertain::from_fraction`
+
+**In plain words:** Makes a constant from an exact fraction such as 1/3. Use it to scale a measured value by an exact ratio.
+
+**Call:**
+
+```rust,ignore
+pub fn from_fraction(fraction: Fraction) -> Option<Uncertain>
+```
+
+**Inputs:**
+
+- `fraction`: type `Fraction`; unit none, a pure ratio. An exact fraction. Limits: Its `Fraction::to_float` must give a number, or the result is `None`.
+
+**Result:** Type `Option<Uncertain>`. A constant with uncertainty zero. The value is rounded one time, so it can differ from the fraction by one rounding.
+
+**Errors:** `None` when `Fraction::to_float` gives `None`.
+
+**Example:**
+
+```rust
+# #[cfg(feature = "alloc")]
+# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+use ricemath_uncertain::{Fraction, Uncertain};
+let length = Uncertain::new(9.0, 0.3)?; // metres
+let one_third = Fraction::new(1, 3).unwrap();
+let third = Uncertain::from_fraction(one_third).unwrap();
+let part = length * third;
+println!("{:.1} +/- {:.1}", part.nominal(), part.std_dev());
+# Ok(())
+# }
+# #[cfg(not(feature = "alloc"))]
+# fn main() {}
+```
+
+```text
+3.0 +/- 0.1
+```
+
+**Method:** It rounds the fraction one time and stores it with no input identity.
 
 ### `Uncertain::nominal`
 

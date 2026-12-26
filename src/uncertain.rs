@@ -150,6 +150,39 @@ impl Uncertain {
         }
     }
 
+    /// Creates a value with no uncertain input from an exact fraction.
+    ///
+    /// # Usage
+    /// Use for an exact ratio such as 1/3 that multiplies a measured value. The
+    /// value is rounded one time, so it can differ from the fraction by one
+    /// rounding. Its uncertainty is zero and it occupies no input index.
+    ///
+    /// # Errors
+    /// Returns `None` when `Fraction::to_float` returns `None`, for example when
+    /// the fraction is out of the range of the type.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::{Fraction, Uncertain};
+    ///
+    /// let length = Uncertain::new(9.0, 0.3).unwrap(); // metres
+    /// let third = Uncertain::from_fraction(Fraction::new(1, 3).unwrap()).unwrap();
+    /// let part = length * third;
+    /// assert!((part.nominal() - 3.0).abs() < 1e-6);
+    /// assert!((part.std_dev() - 0.1).abs() < 1e-6);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::exact`] takes a float that you rounded yourself.
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::from_fraction` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
+    #[must_use]
+    pub fn from_fraction(fraction: num_core::Fraction) -> Option<Self> {
+        fraction.to_float::<f64>().map(Self::exact)
+    }
+
     /// Returns the nominal value.
     ///
     /// # Usage

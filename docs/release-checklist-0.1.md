@@ -58,7 +58,7 @@ The state before them: version 0.1.0 in `Cargo.toml`, `publish = false`, the `in
     `tests/fixtures_math.rs`, `tests/replay_fixed.rs`, `examples/validation_report.rs`.
   - `tools/check_core_snapshot.py`: `tests/propagate.rs`.
   - `tools/lint/check_fn_docs.py`: `tests/fn_docs_lint.rs`.
-- Not packable: `tests/propagate.rs` also reads `vendor/generated/num-core/`. That folder has its
+- Not packable: `tests/propagate.rs` also reads `vendor/generated/ricemath-core/`. That folder has its
   own `Cargo.toml`, so cargo leaves it out of the package; this test runs in the repository only.
 - Trusted publishing, after the first publish by hand:
   1. crates.io, crate settings of `ricemath-uncertain`, Trusted Publishing: add repository
