@@ -242,6 +242,27 @@ agrees_within <- function(a, u_a, b, u_b, correlation = 0, k = 1) {
   .unc_check(.Call(C_agrees_within, a, u_a, b, u_b, correlation, k), "agrees_within")
 }
 
+# The ratio interval of a / b at the factor k. Returns list(kind, low, high). kind is one of
+# "Bounded", "Outside", "AtMost", "AtLeast", "Unlimited". A limit that does not exist is NA.
+# "Outside" means every r <= low or r >= high; it is not a range.
+.ratio_result <- function(raw) {
+  names <- c("Bounded", "Outside", "AtMost", "AtLeast", "Unlimited")
+  list(
+    kind = names[[raw$kind + 1L]],
+    low = if (is.nan(raw$low)) NA_real_ else raw$low,
+    high = if (is.nan(raw$high)) NA_real_ else raw$high
+  )
+}
+
+ratio_interval <- function(a, u_a, b, u_b, correlation = 0, k = 1) {
+  .ratio_result(.unc_check(.Call(C_ratio_interval, a, u_a, b, u_b, correlation, k), "ratio_interval"))
+}
+
+# The same call for two uncertain numbers; the correlation comes from their shared inputs.
+ratio_interval_of <- function(a, b, k = 1) {
+  .ratio_result(.unc_check(.Call(C_ratio_interval_of, .as_unc(a), .as_unc(b), k), "ratio_interval_of"))
+}
+
 # Returns list(value = <uncertain>, stats = list(mean, u_internal, chi2, dof, birge_ratio, u_external)).
 weighted_mean_of <- function(values) {
   if (!is.list(values) || !all(vapply(values, is_uncertain, logical(1)))) {

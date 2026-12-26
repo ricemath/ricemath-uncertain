@@ -1,2 +1,3 @@
 start: read AGENTS.md, check which of r java csharp perl exist, read capi ratio interval header
 plan: R, Java, C# call C fn; Perl is pure-Perl (AGENTS 8) so port ratio.rs in Perl. then tests/features + bdd step module, docs, CHANGELOG
+R: C glue, R fns, NAMESPACE, coverage test edited; next R test+docs, then java
