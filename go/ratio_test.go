@@ -1,6 +1,7 @@
 package uncertain
 
 import (
+	"errors"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -99,6 +100,8 @@ func TestRatioIntervalReplay(t *testing.T) {
 			have = []float64{got.AtMost}
 		case RatioAtLeast:
 			have = []float64{got.AtLeast}
+		case RatioUnlimited:
+			have = nil
 		}
 		if len(have) != len(want) {
 			t.Fatalf("%s: %d limits, want %d", c.Name, len(have), len(want))
@@ -145,7 +148,7 @@ func TestRatioIntervalErrors(t *testing.T) {
 		ErrRatioInvalidFactor:      {1, 1, 1, 1, 0, 0},
 		ErrRatioZeroDenominator:    {1, 1, 0, 0, 0, 2},
 	} {
-		if _, err := RatioIntervalCall(args[0], args[1], args[2], args[3], args[4], args[5]); err != want {
+		if _, err := RatioIntervalCall(args[0], args[1], args[2], args[3], args[4], args[5]); !errors.Is(err, want) {
 			t.Errorf("got %v, want %v", err, want)
 		}
 		if want.Error() == "unknown ratio interval error" {

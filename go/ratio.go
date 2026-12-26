@@ -127,22 +127,10 @@ func ratioResult(kind RatioKind, lower, upper, atMost, atLeast float64) RatioInt
 // RatioIntervalCall returns the interval (Fieller) of a/b for plain numbers with standard
 // deviations, a correlation and a factor k. The inputs are taken as normal; k = 1.96 gives about 95 %.
 func RatioIntervalCall(a, ua, b, ub, correlation, k float64) (RatioInterval, error) {
+	if err := ratioCheck(a, ua, b, ub, correlation, k); err != nil {
+		return RatioInterval{}, err
+	}
 	nan := math.NaN()
-	for _, v := range [...]float64{a, ua, b, ub, correlation, k} {
-		if !isFinite(v) {
-			return RatioInterval{}, ErrRatioNonFinite
-		}
-	}
-	switch {
-	case ua < 0 || ub < 0:
-		return RatioInterval{}, ErrRatioNegativeStdDev
-	case correlation < -1 || correlation > 1:
-		return RatioInterval{}, ErrRatioInvalidCorrelation
-	case k <= 0:
-		return RatioInterval{}, ErrRatioInvalidFactor
-	case b == 0 && ub == 0:
-		return RatioInterval{}, ErrRatioZeroDenominator
-	}
 	sa := math.Max(math.Abs(a), ua)
 	if sa == 0 {
 		sa = 1
@@ -227,4 +215,23 @@ func ExactRat(r *big.Rat) (u Uncertain, ok bool) {
 		return Uncertain{}, false
 	}
 	return Exact(f), true
+}
+
+func ratioCheck(a, ua, b, ub, correlation, k float64) error {
+	for _, v := range [...]float64{a, ua, b, ub, correlation, k} {
+		if !isFinite(v) {
+			return ErrRatioNonFinite
+		}
+	}
+	switch {
+	case ua < 0 || ub < 0:
+		return ErrRatioNegativeStdDev
+	case correlation < -1 || correlation > 1:
+		return ErrRatioInvalidCorrelation
+	case k <= 0:
+		return ErrRatioInvalidFactor
+	case b == 0 && ub == 0:
+		return ErrRatioZeroDenominator
+	}
+	return nil
 }
