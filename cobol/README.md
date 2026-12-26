@@ -2853,7 +2853,7 @@ CALL "rm_uncertain_fit_line_bayes" USING
 
 ## Not offered: text forms
 
-The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse`. They read and write UTF-8 text in a byte buffer, with a length and error positions in `size_t`. A fixed COBOL field does not carry that length, and `rm_uncertain_format_f32` takes a single-precision value. Use the numbers from the weighted mean and the fits, and make the text in COBOL.
+The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse`. It does not bind `rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of` either: they give a result struct with a kind and two limits, and a limit can be NaN. They read and write UTF-8 text in a byte buffer, with a length and error positions in `size_t`. A fixed COBOL field does not carry that length, and `rm_uncertain_format_f32` takes a single-precision value. Use the numbers from the weighted mean and the fits, and make the text in COBOL.
 
 ## Errors
 
