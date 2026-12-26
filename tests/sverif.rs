@@ -1191,7 +1191,8 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     // The 10 calls of the text-format and weighted-mean C exports (format, formatF32, parse,
     // weightedMean, weightedMeanScaled, combineWorkLen, weightedMeanCorrelated, weightsOfMean,
     // agreesWithin, weightedMeanOf) are C-only for now: 32 + 10 are missing.
-    assert_eq!(missing_w.len(), 42, "docs/wasm.md misses: {missing_w:?}");
+    // The two ratio interval calls (ratioInterval, ratioIntervalOf) are C-only for now: 44 are missing.
+    assert_eq!(missing_w.len(), 44,"docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry
