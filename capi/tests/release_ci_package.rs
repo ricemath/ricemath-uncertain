@@ -13,24 +13,13 @@ fn workflow() -> String {
 
 /// Text of one job: from its `  name:` line to the next job at the same indent.
 fn job(text: &str, name: &str) -> String {
-    let head = format!("\n  {name}:\n");
-    let start = text
-        .find(&head)
-        .unwrap_or_else(|| panic!("job {name} missing"))
-        + 1;
-    let rest = &text[start..];
-    let end = rest[head.len() - 1..]
-        .find("\n  ")
-        .map(|_| {
-            rest.lines()
-                .skip(1)
-                .position(|l| l.starts_with("  ") && !l.starts_with("   ") && l.ends_with(':'))
-                .map_or(rest.len(), |n| {
-                    rest.lines().take(n + 1).map(|l| l.len() + 1).sum()
-                })
-        })
-        .unwrap_or(rest.len());
-    rest[..end].to_string()
+    let head = format!("  {name}:");
+    let mut lines = text.lines().skip_while(|l| *l != head);
+    assert!(lines.next().is_some(), "job {name} missing");
+    let body: Vec<&str> = lines
+        .take_while(|l| !(l.starts_with("  ") && !l.starts_with("   ") && l.ends_with(':')))
+        .collect();
+    body.join("\n")
 }
 
 #[test]
