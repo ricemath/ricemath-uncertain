@@ -7,6 +7,7 @@ Functions:
 - `mul`: Product `a * b`. Derivative rule: d/da = b, d/db = a.
 - `div`: Quotient `a / b`. Derivative rule: d/da = 1/b, d/db = -a/b^2.
 - `neg`: Negation `-a`. Derivative rule: d/da = -1.
+- `from_fraction`: Exact fraction as an input with no uncertainty, rounded one time. Derivative rule: none; the input has std_dev 0.
 
 Operations with an undefined real derivative return NaN for it (U4), as `docs/derivatives.md` says. Rows of its table for this group:
 (no row for this group; every finite real argument has a defined derivative)
