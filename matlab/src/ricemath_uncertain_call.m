@@ -28,7 +28,7 @@ function status = status_of(identifier)
     prefix = 'ricemath:uncertain:';
     if strncmp(identifier, prefix, numel(prefix))
         kind = identifier(numel(prefix) + 1:end);
-        for code = 1:27
+        for code = 1:32
             if strcmp(strrep(ricemath_uncertain_mex('status_name', code), ' ', '_'), kind)
                 status = code;
             end
