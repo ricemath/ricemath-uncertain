@@ -26,7 +26,9 @@ interface Case {
   at_least?: string;
   x?: string;
 }
-const fixture = JSON.parse(readFileSync(new URL("../../tests/fixtures/ratio.json", import.meta.url), "utf8")) as {
+const fixture = JSON.parse(
+  readFileSync(new URL("../../tests/fixtures/ratio.json", import.meta.url), "utf8"),
+) as {
   header: { tolerance_rel_f64: number };
   cases: Case[];
 };
@@ -40,14 +42,28 @@ const columns: Readonly<Record<string, readonly number[]>> = {
 };
 
 function wanted(c: Case): number[] {
-  const pick = c.kind === "Bounded" ? [c.lower, c.upper] : c.kind === "Outside" ? [c.at_most, c.at_least] : c.kind === "Unlimited" ? [] : [c.x];
+  const pick =
+    c.kind === "Bounded"
+      ? [c.lower, c.upper]
+      : c.kind === "Outside"
+        ? [c.at_most, c.at_least]
+        : c.kind === "Unlimited"
+          ? []
+          : [c.x];
   return pick.map(Number);
 }
 
 await test("Given each oracle row, when replayed in Excel, then the kind is equal and the limits agree", (): void => {
   const tol = fixture.header.tolerance_rel_f64;
   for (const c of fixture.cases) {
-    const out = ratio.ratioInterval(Number(c.a), Number(c.u_a), Number(c.b), Number(c.u_b), Number(c.correlation), Number(c.k));
+    const out = ratio.ratioInterval(
+      Number(c.a),
+      Number(c.u_a),
+      Number(c.b),
+      Number(c.u_b),
+      Number(c.correlation),
+      Number(c.k),
+    );
     const row = out[0] ?? [];
     assert.equal(row[0], c.kind, c.name);
     const used = columns[c.kind] ?? [];
@@ -57,9 +73,11 @@ await test("Given each oracle row, when replayed in Excel, then the kind is equa
       assert.ok(Math.abs(Number(row[column]) - (want[i] ?? Number.NaN)) <= tol * scale, c.name);
     });
     // A limit that does not exist is empty text, not a number.
-    [1, 2, 3, 4].filter((column) => !used.includes(column)).forEach((column) => {
-      assert.equal(row[column], "", `${c.name} column ${String(column)}`);
-    });
+    [1, 2, 3, 4]
+      .filter((column) => !used.includes(column))
+      .forEach((column) => {
+        assert.equal(row[column], "", `${c.name} column ${String(column)}`);
+      });
   }
 });
 
