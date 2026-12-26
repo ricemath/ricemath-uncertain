@@ -468,7 +468,8 @@ pub(crate) mod readme_examples {
     fn ex_uncertain_from_fraction() -> Result<(), ricemath_uncertain::UncertainError> {
         use ricemath_uncertain::{Fraction, Uncertain};
         let length = Uncertain::new(9.0, 0.3)?; // metres
-        let third = Uncertain::from_fraction(Fraction::new(1, 3).unwrap()).unwrap();
+        let one_third = Fraction::new(1, 3).unwrap();
+        let third = Uncertain::from_fraction(one_third).unwrap();
         let part = length * third;
         println!("{:.1} +/- {:.1}", part.nominal(), part.std_dev());
         Ok(())
