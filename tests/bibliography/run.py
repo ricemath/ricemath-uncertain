@@ -40,7 +40,9 @@ METHODS = "# M\n\n## alpha\n\nx\n\n## beta\n\ny\n"
 
 def sample(tmp: Path, **kw: str) -> None:
     """Write a small sample tree and run --write on it."""
-    given = {"src": SRC, "works": WORKS, "funcs": FUNCS, "methods": METHODS, "gaps": "", "first": ""}
+    given = {
+        "src": SRC, "works": WORKS, "funcs": FUNCS, "methods": METHODS, "gaps": "", "first": "",
+    }
     given.update(kw)
     (tmp / "src").mkdir()
     (tmp / "src" / "m.rs").write_text(given["src"])
