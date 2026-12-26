@@ -170,16 +170,16 @@ func lbRss(x, y []float64, alpha, beta float64) (sum float64) {
 
 // lbSampler is the state of one Gibbs run.
 type lbSampler struct {
-	data                         *LineBayesData
-	n, kk                        int
-	nf, kf                       float64
-	yv, xi, eta                  []float64
-	lab                          []int
-	pi, mu, tau2                 []float64
-	nk, sumXi, lw, ss            []float64
-	alpha, beta, sigma2          float64
-	mu0, u2, w2                  float64
-	rng                          mcRng
+	data                *LineBayesData
+	n, kk               int
+	nf, kf              float64
+	yv, xi, eta         []float64
+	lab                 []int
+	pi, mu, tau2        []float64
+	nk, sumXi, lw, ss   []float64
+	alpha, beta, sigma2 float64
+	mu0, u2, w2         float64
+	rng                 mcRng
 }
 
 func (s *lbSampler) limit(i int) bool { return len(s.data.UpperLimit) > 0 && s.data.UpperLimit[i] }

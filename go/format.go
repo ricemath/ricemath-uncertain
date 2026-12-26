@@ -803,7 +803,70 @@ func (p *textParser) grouped() (value, unc float64, err error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
+// concise reads the form "1.234(56)"; p.i is after the open parenthesis.
+func (p *textParser) concise(vm mant) (value, unc float64, err error) {
+	p.ws()
+	var um mant
+	um, err = p.mantissa()
+	if err != nil {
+		return 0, 0, err
+	}
+	if um.neg {
+		return 0, 0, perr(ParseNegativeUncertainty, um.signPos)
+	}
+	p.ws()
+	if !p.eat(")") {
+		return 0, 0, perr(ParseMissingCloseParen, p.i)
+	}
+	var e int64
+	e, err = p.expSuffix()
+	if err != nil {
+		return 0, 0, err
+	}
+	err = p.finish()
+	if err != nil {
+		return 0, 0, err
+	}
+	shift := -vm.frac
+	if strings.Contains(p.s[um.a:um.b], ".") {
+		shift = 0
+	}
+	var v float64
+	v, err = p.number(vm, e, vm.a)
+	if err != nil {
+		return 0, 0, err
+	}
+	var u float64
+	u, err = p.number(um, e+shift, um.a)
+	return v, u, err
+}
+
+// withSeparator reads the uncertainty after a separator, with an optional percent sign.
+func (p *textParser) withSeparator(value float64) (unc float64, err error) {
+	p.ws()
+	um, ue, err := p.unsignedUnc()
+	if err != nil {
+		return 0, err
+	}
+	u, err := p.number(um, ue, um.a)
+	if err != nil {
+		return 0, err
+	}
+	save := p.i
+	p.ws()
+	if p.eat("%") {
+		u = math.Abs(value) * u / 100
+	} else {
+		p.i = save
+	}
+	err = p.finish()
+	if err != nil {
+		return 0, err
+	}
+	return u, nil
+}
+
+func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) {
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
@@ -815,40 +878,7 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 	p.ws()
 	if !hasOwn && vm.special == nil && p.peek() == '(' {
 		p.i++
-		p.ws()
-		var um mant
-		um, err = p.mantissa()
-		if err != nil {
-			return 0, 0, err
-		}
-		if um.neg {
-			return 0, 0, perr(ParseNegativeUncertainty, um.signPos)
-		}
-		p.ws()
-		if !p.eat(")") {
-			return 0, 0, perr(ParseMissingCloseParen, p.i)
-		}
-		var e int64
-		e, err = p.expSuffix()
-		if err != nil {
-			return 0, 0, err
-		}
-		err = p.finish()
-		if err != nil {
-			return 0, 0, err
-		}
-		shift := -vm.frac
-		if strings.Contains(p.s[um.a:um.b], ".") {
-			shift = 0
-		}
-		var v float64
-		v, err = p.number(vm, e, vm.a)
-		if err != nil {
-			return 0, 0, err
-		}
-		var u float64
-		u, err = p.number(um, e+shift, um.a)
-		return v, u, err
+		return p.concise(vm)
 	}
 	value, err = p.number(vm, ve, vm.a)
 	if err != nil {
@@ -856,23 +886,7 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 	}
 	at := p.i
 	if p.sep() {
-		p.ws()
-		um, ue, err := p.unsignedUnc()
-		if err != nil {
-			return 0, 0, err
-		}
-		u, err := p.number(um, ue, um.a)
-		if err != nil {
-			return 0, 0, err
-		}
-		save := p.i
-		p.ws()
-		if p.eat("%") {
-			u = math.Abs(value) * u / 100
-		} else {
-			p.i = save
-		}
-		err = p.finish()
+		u, err := p.withSeparator(value)
 		if err != nil {
 			return 0, 0, err
 		}
