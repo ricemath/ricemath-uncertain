@@ -349,7 +349,95 @@ func writeExpSuffix(w *strings.Builder, s Style, e int) {
 	fmt.Fprintf(w, "e%c%02d", sign, e)
 }
 
-func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { //nolint:gocyclo,funlen // One function per Rust function, branch for branch.
+// formatNonFinite writes the result when the value or the uncertainty is not finite.
+func formatNonFinite(w *strings.Builder, value, u float64, o FormatOptions, bits int, sep string) error {
+	writeShortest(w, value, bits, false, o.AlwaysSign)
+	w.WriteString(sep)
+	switch {
+	case math.IsNaN(u) || math.IsInf(u, 0):
+		writeSpecial(w, u, false)
+	case u == 0:
+		w.WriteByte('0')
+	default:
+		ud, ok := decFromFloat(u)
+		if !ok {
+			return ErrFormatTooWide
+		}
+		r, ok := ud.roundSig(o.Digits.count())
+		if !ok {
+			return ErrFormatTooWide
+		}
+		writeFixed(w, r, r.e)
+	}
+	return nil
+}
+
+// formatZeroUncertainty writes a finite value with uncertainty 0.
+func formatZeroUncertainty(w *strings.Builder, value float64, vdec dec, o FormatOptions, bits int) {
+	top := vdec.topExp()
+	inRange := top >= autoLow && top <= autoHigh
+	sci := false
+	switch o.Exponent {
+	case ExponentAlways:
+		sci = !vdec.isZero()
+	case ExponentAuto, ExponentEngineering:
+		sci = !vdec.isZero() && !inRange
+	case ExponentNever:
+	}
+	writeShortest(w, value, bits, sci, o.AlwaysSign)
+	w.WriteString([...]string{"+/-0", " ± 0", "(0)", " \\pm 0", " ± 0 %"}[o.Style])
+}
+
+// formatExponent chooses the exponent of the common scale for the top exponent m.
+func formatExponent(e Exponent, m int) (hasExp bool, exp int) {
+	switch e {
+	case ExponentAlways:
+		return true, m
+	case ExponentAuto:
+		if m < autoLow || m > autoHigh {
+			return true, m
+		}
+	case ExponentEngineering:
+		return true, floorDiv(m, 3) * 3
+	case ExponentNever:
+	}
+	return false, 0
+}
+
+// formatPercentTail writes the relative uncertainty in percent.
+func formatPercentTail(w *strings.Builder, value, u float64) error {
+	rel := u / math.Abs(value) * 100
+	if !math.IsInf(rel, 0) && !math.IsNaN(rel) {
+		rd, ok := decFromFloat(rel)
+		if !ok {
+			return ErrFormatTooWide
+		}
+		rr, ok := rd.roundSig(2)
+		if !ok {
+			return ErrFormatTooWide
+		}
+		writeFixed(w, rr, rr.e)
+	} else {
+		w.WriteString("inf")
+	}
+	w.WriteString(" %")
+	return nil
+}
+
+// formatParenthesisTail writes the uncertainty digits in parentheses.
+func formatParenthesisTail(w *strings.Builder, r dec, place int) {
+	w.WriteByte('(')
+	if place < 0 && len(r.d) <= -place {
+		for i := len(r.d) - 1; i >= 0; i-- {
+			w.WriteByte('0' + r.d[i])
+		}
+	} else {
+		writeFixed(w, r, place)
+	}
+	w.WriteByte(')')
+}
+
+func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) {
 	if u < 0 {
 		return "", ErrFormatNegativeUncertainty
 	}
@@ -365,67 +453,37 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { /
 	}
 	uFinite := !math.IsNaN(u) && !math.IsInf(u, 0)
 	if !finite || !uFinite {
-		writeShortest(&w, value, bits, false, o.AlwaysSign)
-		w.WriteString(sep)
-		switch {
-		case !uFinite:
-			writeSpecial(&w, u, false)
-		case u == 0:
-			w.WriteByte('0')
-		default:
-			ud, ok := decFromFloat(u)
-			if !ok {
-				return "", ErrFormatTooWide
-			}
-			r, ok := ud.roundSig(o.Digits.count())
-			if !ok {
-				return "", ErrFormatTooWide
-			}
-			writeFixed(&w, r, r.e)
+		if err := formatNonFinite(&w, value, u, o, bits, sep); err != nil {
+			return "", err
 		}
 		return w.String(), nil
 	}
 	if u == 0 {
-		top := vdec.topExp()
-		inRange := top >= autoLow && top <= autoHigh
-		sci := false
-		switch o.Exponent {
-		case ExponentAlways:
-			sci = !vdec.isZero()
-		case ExponentAuto, ExponentEngineering:
-			sci = !vdec.isZero() && !inRange
-		case ExponentNever:
-		}
-		writeShortest(&w, value, bits, sci, o.AlwaysSign)
-		w.WriteString([...]string{"+/-0", " ± 0", "(0)", " \\pm 0", " ± 0 %"}[o.Style])
+		formatZeroUncertainty(&w, value, vdec, o, bits)
 		return w.String(), nil
 	}
+	if err := formatRounded(&w, value, u, vdec, o, sep); err != nil {
+		return "", err
+	}
+	return w.String(), nil
+}
+
+// formatRounded writes a finite value with a finite uncertainty above 0.
+func formatRounded(w *strings.Builder, value, u float64, vdec dec, o FormatOptions, sep string) error {
 	ud, ok := decFromFloat(u)
 	if !ok {
-		return "", ErrFormatTooWide
+		return ErrFormatTooWide
 	}
 	r, ok := ud.roundSig(o.Digits.count())
 	if !ok {
-		return "", ErrFormatTooWide
+		return ErrFormatTooWide
 	}
 	v, ok := vdec.roundTo(r.e)
 	if !ok {
-		return "", ErrFormatTooWide
+		return ErrFormatTooWide
 	}
 	m := max(v.topExp(), r.topExp())
-	hasExp := false
-	exp := 0
-	switch o.Exponent {
-	case ExponentAlways:
-		hasExp, exp = true, m
-	case ExponentAuto:
-		if m < autoLow || m > autoHigh {
-			hasExp, exp = true, m
-		}
-	case ExponentEngineering:
-		hasExp, exp = true, floorDiv(m, 3)*3
-	case ExponentNever:
-	}
+	hasExp, exp := formatExponent(o.Exponent, m)
 	place := r.e - exp
 	group := hasExp && (o.Style == StylePlusMinus || o.Style == StylePlusMinusSign || o.Style == StyleLatex)
 	if group {
@@ -436,52 +494,30 @@ func formatImpl(value, u float64, o FormatOptions, bits int) (string, error) { /
 	} else if o.AlwaysSign {
 		w.WriteByte('+')
 	}
-	writeFixed(&w, v, place)
+	writeFixed(w, v, place)
 	switch o.Style {
 	case StyleParenthesis:
-		w.WriteByte('(')
-		if place < 0 && len(r.d) <= -place {
-			for i := len(r.d) - 1; i >= 0; i-- {
-				w.WriteByte('0' + r.d[i])
-			}
-		} else {
-			writeFixed(&w, r, place)
-		}
-		w.WriteByte(')')
+		formatParenthesisTail(w, r, place)
 		if hasExp {
-			writeExpSuffix(&w, o.Style, exp)
+			writeExpSuffix(w, o.Style, exp)
 		}
 	case StylePercent:
 		if hasExp {
-			writeExpSuffix(&w, o.Style, exp)
+			writeExpSuffix(w, o.Style, exp)
 		}
 		w.WriteString(sep)
-		rel := u / math.Abs(value) * 100
-		if !math.IsInf(rel, 0) && !math.IsNaN(rel) {
-			rd, ok := decFromFloat(rel)
-			if !ok {
-				return "", ErrFormatTooWide
-			}
-			rr, ok := rd.roundSig(2)
-			if !ok {
-				return "", ErrFormatTooWide
-			}
-			writeFixed(&w, rr, rr.e)
-		} else {
-			w.WriteString("inf")
-		}
-		w.WriteString(" %")
+		return formatPercentTail(w, value, u)
 	case StylePlusMinus, StylePlusMinusSign, StyleLatex:
 		w.WriteString(sep)
-		writeFixed(&w, r, place)
+		writeFixed(w, r, place)
 		if group {
 			w.WriteByte(')')
 		}
 		if hasExp {
-			writeExpSuffix(&w, o.Style, exp)
+			writeExpSuffix(w, o.Style, exp)
 		}
 	}
-	return w.String(), nil
+	return nil
 }
 
 func floorDiv(a, b int) int {
@@ -773,7 +809,70 @@ func (p *textParser) grouped() (value, unc float64, err error) {
 	return v, u, err
 }
 
-func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //nolint:gocyclo,funlen // Follows the Rust parser branch for branch.
+// concise reads the form "1.234(56)"; p.i is after the open parenthesis.
+func (p *textParser) concise(vm mant) (value, unc float64, err error) {
+	p.ws()
+	var um mant
+	um, err = p.mantissa()
+	if err != nil {
+		return 0, 0, err
+	}
+	if um.neg {
+		return 0, 0, perr(ParseNegativeUncertainty, um.signPos)
+	}
+	p.ws()
+	if !p.eat(")") {
+		return 0, 0, perr(ParseMissingCloseParen, p.i)
+	}
+	var e int64
+	e, err = p.expSuffix()
+	if err != nil {
+		return 0, 0, err
+	}
+	err = p.finish()
+	if err != nil {
+		return 0, 0, err
+	}
+	shift := -vm.frac
+	if strings.Contains(p.s[um.a:um.b], ".") {
+		shift = 0
+	}
+	var v float64
+	v, err = p.number(vm, e, vm.a)
+	if err != nil {
+		return 0, 0, err
+	}
+	var u float64
+	u, err = p.number(um, e+shift, um.a)
+	return v, u, err
+}
+
+// withSeparator reads the uncertainty after a separator, with an optional percent sign.
+func (p *textParser) withSeparator(value float64) (unc float64, err error) {
+	p.ws()
+	um, ue, err := p.unsignedUnc()
+	if err != nil {
+		return 0, err
+	}
+	u, err := p.number(um, ue, um.a)
+	if err != nil {
+		return 0, err
+	}
+	save := p.i
+	p.ws()
+	if p.eat("%") {
+		u = math.Abs(value) * u / 100
+	} else {
+		p.i = save
+	}
+	err = p.finish()
+	if err != nil {
+		return 0, err
+	}
+	return u, nil
+}
+
+func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) {
 	vm, err := p.mantissa()
 	if err != nil {
 		return 0, 0, err
@@ -785,40 +884,7 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 	p.ws()
 	if !hasOwn && vm.special == nil && p.peek() == '(' {
 		p.i++
-		p.ws()
-		var um mant
-		um, err = p.mantissa()
-		if err != nil {
-			return 0, 0, err
-		}
-		if um.neg {
-			return 0, 0, perr(ParseNegativeUncertainty, um.signPos)
-		}
-		p.ws()
-		if !p.eat(")") {
-			return 0, 0, perr(ParseMissingCloseParen, p.i)
-		}
-		var e int64
-		e, err = p.expSuffix()
-		if err != nil {
-			return 0, 0, err
-		}
-		err = p.finish()
-		if err != nil {
-			return 0, 0, err
-		}
-		shift := -vm.frac
-		if strings.Contains(p.s[um.a:um.b], ".") {
-			shift = 0
-		}
-		var v float64
-		v, err = p.number(vm, e, vm.a)
-		if err != nil {
-			return 0, 0, err
-		}
-		var u float64
-		u, err = p.number(um, e+shift, um.a)
-		return v, u, err
+		return p.concise(vm)
 	}
 	value, err = p.number(vm, ve, vm.a)
 	if err != nil {
@@ -826,23 +892,7 @@ func (p *textParser) plain(o ParseOptions) (value, unc float64, err error) { //n
 	}
 	at := p.i
 	if p.sep() {
-		p.ws()
-		um, ue, err := p.unsignedUnc()
-		if err != nil {
-			return 0, 0, err
-		}
-		u, err := p.number(um, ue, um.a)
-		if err != nil {
-			return 0, 0, err
-		}
-		save := p.i
-		p.ws()
-		if p.eat("%") {
-			u = math.Abs(value) * u / 100
-		} else {
-			p.i = save
-		}
-		err = p.finish()
+		u, err := p.withSeparator(value)
 		if err != nil {
 			return 0, 0, err
 		}
