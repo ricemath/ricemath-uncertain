@@ -1,11 +1,23 @@
 # Excel XLL
 
-## Status
+## Install
 
 The native add-in supports **64-bit Excel for Windows desktop only**. It is
-not published. The XLL is never code-signed (owner decision D55, 2026-12-02).
-The Wine harness tests the C API boundary without launching Excel; installation
-and a real Excel workbook check remain owner steps.
+not published. The XLL is never code-signed. The Wine harness tests the C API
+boundary without launching Excel. You must install the add-in and check a real
+Excel workbook by hand.
+
+To build the XLL, you need mingw-w64 (`x86_64-w64-mingw32-gcc`) and the
+`x86_64-pc-windows-gnu` Rust target. From the repository root, build the C
+static library with:
+
+```sh
+nice -n 10 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-uncertain-capi
+```
+
+Link that library into `target/xll/ricemath_uncertain.xll`. Use the
+Rust-reported native static libraries and `-static-libgcc` for the XLL. There
+is no signing step or certificate placeholder.
 
 ## Which route
 
@@ -116,34 +128,12 @@ The C status enum numbers are: `OK` = 0, `INVALID_STD_DEV` = 1,
 The Excel error enum numbers are `xlerrNum` = 36 and `xlerrValue` = 15.
 See the [C API](c-api.md) for ownership and status details.
 
-## Build
-
-From the repository root, with mingw-w64 (`x86_64-w64-mingw32-gcc`), the
-`x86_64-pc-windows-gnu` Rust target, Wine and the other gate prerequisites
-installed, run:
-
-```sh
-nice -n 10 tools/gate.sh
-```
-
-The XLL steps build the C static library with:
-
-```sh
-nice -n 10 cargo build --offline --locked -j 2 --release --target x86_64-pc-windows-gnu -p ricemath-uncertain-capi
-```
-
-The gate links that library into `target/xll/ricemath_uncertain.xll` and builds
-`target/xll/harness.exe`. It uses the Rust-reported native static libraries
-and `-static-libgcc` for the XLL. There is no signing step or certificate
-placeholder. The full gate must exit zero with last line `GATE GREEN`;
-inspect `SKIPPED` messages because optional XLL tools may be absent.
-
 ## Install and unblock
 
-**Owner steps**, performed outside the gate on Windows:
+Do these steps by hand on Windows:
 
 1. Copy `ricemath_uncertain.xll` to a trusted folder that you control.
-2. The add-in is never signed (D55). For a downloaded file, right-click the
+2. The add-in is never code-signed. For a downloaded file, right-click the
    copied XLL, select **Properties**, tick **Unblock**, then select **Apply**
    and **OK** before adding it to Excel. Unblock appears when Windows has
    marked the file as downloaded; it may be absent for a local build.
@@ -172,7 +162,43 @@ alignment. The callback harness checks registration, type strings, coercion,
 release calls and lifecycle exports. Those checks do not replace an Excel
 installation test.
 
-## Lint and tests
+## Example
+
+The harness constructs dimensionless `x = [1, 0, 1, 0.1]` (nominal 1,
+standard deviation 0.1). It calls three different UDFs: covariance, error
+function and gamma. For each unary result it prints the nominal and absolute
+single-input coefficient as the standard deviation. Its exact value is
+`[1, 0]`; correlation of two exact values gives the fourth, `#NUM!`, case.
+Numbers use `%.12g` (12 significant digits, without padding zeros).
+The block below is generated from those exported UDF calls and checked by
+the harness; it is an example transcript, not an oracle fixture.
+
+<!-- expected output of the XLL harness example -->
+```text
+UNCERTAIN.COVARIANCE(x,x): 0.01
+UNCERTAIN.ERF(x): 0.84270079295 +/- 0.0415107497421
+UNCERTAIN.GAMMA(x): 1 +/- 0.0577215664902
+UNCERTAIN.CORRELATION(exact,exact): #NUM!
+```
+
+## Technical notes
+
+For maintainers.
+
+### Build and gate
+
+Install mingw-w64 (`x86_64-w64-mingw32-gcc`), the `x86_64-pc-windows-gnu` Rust
+target, Wine and the other gate prerequisites, then run from the repository root:
+
+```sh
+nice -n 10 tools/gate.sh
+```
+
+The gate links the C static library into `target/xll/ricemath_uncertain.xll` and builds
+`target/xll/harness.exe`. The full gate must exit zero with last line `GATE GREEN`;
+inspect `SKIPPED` messages because optional XLL tools may be absent.
+
+### Lint and tests
 
 The gate uses mingw-w64 GCC with `-std=c11 -O2`, includes `capi/include` and
 `excel-xll/src`, and enables:
@@ -209,22 +235,3 @@ WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtm
 The isolated Wine prefix is `target/xll/wine`. The empty DLL overrides disable
 `mscoree` and `mshtml`; `WINEDEBUG=-all` suppresses Wine diagnostics. No Excel
 installation or web server is needed for this harness.
-
-## Example
-
-The harness constructs dimensionless `x = [1, 0, 1, 0.1]` (nominal 1,
-standard deviation 0.1). It calls three different UDFs: covariance, error
-function and gamma. For each unary result it prints the nominal and absolute
-single-input coefficient as the standard deviation. Its exact value is
-`[1, 0]`; correlation of two exact values gives the fourth, `#NUM!`, case.
-Numbers use `%.12g` (12 significant digits, without padding zeros).
-The block below is generated from those exported UDF calls and checked by
-the harness; it is an example transcript, not an oracle fixture.
-
-<!-- expected output of the XLL harness example -->
-```text
-UNCERTAIN.COVARIANCE(x,x): 0.01
-UNCERTAIN.ERF(x): 0.84270079295 +/- 0.0415107497421
-UNCERTAIN.GAMMA(x): 1 +/- 0.0577215664902
-UNCERTAIN.CORRELATION(exact,exact): #NUM!
-```

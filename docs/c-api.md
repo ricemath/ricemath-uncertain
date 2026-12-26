@@ -89,7 +89,7 @@ Printed result:
 status: 1 invalid_std_dev
 ```
 
-The program `capi/examples/example.c` makes correlated inputs and prints four results and a correlation. Compile it with either command above, and replace `prog.c` with `capi/examples/example.c`. The gate compiles and runs both forms and compares their output with this block:
+The program `capi/examples/example.c` makes correlated inputs and prints four results and a correlation. Compile it with either command above, and replace `prog.c` with `capi/examples/example.c`. Both forms give this output:
 
 <!-- expected output of capi/examples/example.c -->
 ```text

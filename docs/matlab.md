@@ -14,7 +14,7 @@ In MATLAB and Octave you call the functions as `ricemath.uncertain.<name>`. The 
 
 The package is in no registry. There is no File Exchange upload and no Octave package index entry. You build it from a checkout of the repository.
 
-- **Supported:** Octave on Linux (the gate tests it). MATLAB builds with `mex`. The MATLAB build is not run in the gate.
+- **Supported:** Octave on Linux (it is tested there). MATLAB builds with `mex`.
 - **You need:** a checkout, Rust with `cargo`, and a C compiler.
 
 **Octave.** From the repository root, build the C library and the MEX file:
@@ -48,7 +48,7 @@ Then run the same `addpath` line, with the folder that holds the MEX file.
 
 - The build command is `mex` in MATLAB and `mkoctfile --mex` in Octave.
 - The Octave package route (`build_pkg`, `pkg install`) has no MATLAB equivalent. In MATLAB, use `addpath`.
-- The tests run in Octave only. The gate has no MATLAB licence.
+- The tests run in Octave only.
 - The error text of a wrong call can differ in wording. The identifier is the same in both.
 
 ## Quick start
@@ -2483,7 +2483,7 @@ ricemath.uncertain.free([a, b, r.value]);
 
 ## Not offered yet: text forms
 
-The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the gateway. A later task does that.
+The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the MEX file. This is not available yet.
 
 The C function `rm_uncertain_fit_parameters` has no MATLAB function of that name. Use `correlated_values` with the `params` and `cov` of a fit result: it gives the same correlated handles. The C `fit_work_len_*`, `combine_work_len` and `line_bayes_work_len` functions give the size of the work memory. The fit functions of MATLAB own that memory, so these functions are not needed.
 
@@ -2548,7 +2548,7 @@ These notes are for maintainers.
 
 - The MEX gateway is `matlab/src/mex_core.c`. `tools/matlab/gen_mex.py` writes `matlab/generated/`. Never edit that folder by hand. A change of the C header reruns the generator.
 - The gate runs `python3 tools/matlab/gen_mex.py --check`, `mh_style`, `mh_lint` and `mh_metric` of miss_hit on `matlab/`, the C lint of `matlab/src/mex_core.c`, and the Octave tests `matlab/tests/test_*.m` with the MEX build and the replay. A lint exception is written only as `%| pragma Justify(mh_metric, "<metric>", "<reason>");` or `% mh:ignore_style -- <reason>`, always with a reason.
-- Running `checkcode` in MATLAB is a step for the owner (decision D54).
+- Running `checkcode` in MATLAB is a check that you can run.
 - `matlab/tests/test_replay.m` replays every reference row of the Rust core through the gateway. `matlab/tests/test_docs.m` runs each example of this page and compares its output with the block that follows it.
 - Handle results have the broadcast argument shape. `clone` keeps input identities. `covariance_matrix(values)` takes a handle vector and gives a column, not a square matrix.
 - See [C API status codes](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md#status-codes) for every C error.
