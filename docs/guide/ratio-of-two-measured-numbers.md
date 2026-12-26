@@ -67,6 +67,28 @@ const i = api.ratioInterval(10, 0.5, 4, 0.8, 0, 1.96); // { kind: 'Bounded', low
 
 For two uncertain values with shared inputs use `RatioIntervalOf`, `Ratio_Interval_Of`, `api.ratioIntervalOf` or `UNCERTAIN.RATIO_INTERVAL_OF`.
 
+## R, Java, C# and Perl
+
+R, Java and C# call the C library; Perl is pure Perl with the same steps. Read the kind first; a limit that does not exist is `NA` in R, an empty `OptionalDouble` in Java, `null` in C# and `undef` in Perl. These languages have no fraction type, so a fraction is the division of two exact numbers.
+
+```r
+i <- ratio_interval(10, 0.5, 4, 0.8, 0, 1.96)  # i$kind is "Bounded"; i$low, i$high
+```
+
+```java
+RatioInterval i = Uncertain.ratioInterval(10, 0.5, 4, 0.8, 0, 1.96); // i.kind() == RatioKind.BOUNDED
+```
+
+```csharp
+RatioResult i = Uncertain.RatioInterval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96); // i.Kind == RatioKind.Bounded
+```
+
+```perl
+my $i = ratio_interval( 10, 0.5, 4, 0.8, 0, 1.96 );    # $i->{kind} eq 'Bounded'
+```
+
+For two uncertain values with shared inputs use `ratio_interval_of`, `Uncertain.ratioIntervalOf`, `Uncertain.RatioIntervalOf` or `ratio_interval_of`.
+
 ## Choose k
 
 The inputs are taken as normal. `k = 1.96` gives about 95 %. When a standard deviation comes from a few

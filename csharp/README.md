@@ -124,13 +124,11 @@ The C library has one function for each name here. The C# method has the same na
 
 Not called from C#: `rm_uncertain_status_name`. The exception gives the text, and a status number never reaches you.
 
-Not called from C#: `rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`. A later task adds the ratio interval to C#.
-
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 The batch functions are not in the C library, so C# has no method for them. Use a loop.
 
-Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, ratio_interval, ratio_interval_of, Uncertain::from_fraction, UncertainN::from_fraction
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, Uncertain::from_fraction, UncertainN::from_fraction
 
 The fixed-size type `UncertainN`, the numeric propagation and the check of a Monte Carlo result are not in the C library, so C# has no method for them. The text is made by `Format` and read by `Parse`; there is no call that writes into a buffer that you own.
 
@@ -1324,6 +1322,35 @@ var (value, uncertainty) = Uncertain.Parse(s);
 **Result:** True when `|a - b| <= k * sqrt(uA^2 + uB^2 - 2 * correlation * uA * uB)`.
 
 **Errors:** `UncertainException` for an invalid input. See the list of kinds above. `DimensionMismatch` when the lengths differ.
+
+### `RatioInterval`
+
+**In plain words:** Gives every ratio of two measured numbers that agrees with the data, and tells when the range is in two parts or has no end.
+
+**Call:** `static RatioResult RatioInterval(double a, double uA, double b, double uB, double correlation, double k)`
+
+**Result:** A `RatioResult` with `Kind` (`RatioKind.Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited`), `Low` and `High`. A limit that does not exist is `null`. For `Outside` the limits are not a range: every ratio at most `Low` or at least `High`. For an exact fraction, divide two exact numbers: C# has no fraction type here.
+
+**Errors:** `UncertainException` for an invalid input.
+
+```csharp
+RatioResult r = Uncertain.RatioInterval(10.0, 0.5, 4.0, 0.8, 0.0, 1.96);
+Console.WriteLine(r.Kind);
+```
+
+```text
+Bounded
+```
+
+### `RatioIntervalOf`
+
+**In plain words:** The same interval for two values of the crate; the covariance comes from the shared inputs.
+
+**Call:** `static RatioResult RatioIntervalOf(Uncertain a, Uncertain b, double k)`
+
+**Result:** As `RatioInterval`.
+
+**Errors:** `UncertainException` for an invalid input.
 
 ### `WeightedMeanOf`
 
