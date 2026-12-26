@@ -61,7 +61,9 @@ def test_invalid_deviation(module: object, deviation: float) -> None:
     assert "standard deviation must be nonnegative and not NaN" in str(caught.value)
 
 
-@pytest.mark.parametrize("op", [operator.add, operator.sub, operator.mul, operator.truediv])
+@pytest.mark.parametrize(
+    "op", [operator.add, operator.sub, operator.mul, operator.truediv]
+)
 def test_foreign_operand(op: object) -> None:
     """Given mixed binding types, when combined, then Python rejects them."""
     a, b = native.Uncertain(1, 0.1), ctypes.Uncertain(1, 0.1)
@@ -80,4 +82,6 @@ def test_analytic() -> None:
     assert native.Uncertain.exact(4).variance == 0
     assert math.isnan(native.correlation(x, native.Uncertain.exact(4)))
     for value in (-0.0, math.inf, -math.inf, math.nan, 1e100):
-        assert repr(native.Uncertain.exact(value)) == repr(ctypes.Uncertain.exact(value))
+        assert repr(native.Uncertain.exact(value)) == repr(
+            ctypes.Uncertain.exact(value)
+        )

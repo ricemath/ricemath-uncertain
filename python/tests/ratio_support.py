@@ -45,5 +45,7 @@ def replay(module: ModuleType) -> int:
                 assert g is None, case["name"]
             else:
                 assert g is not None
-                assert math.isclose(g, w, rel_tol=0.0, abs_tol=tol * scale), case["name"]
+                assert math.isclose(g, w, rel_tol=0.0, abs_tol=tol * scale), case[
+                    "name"
+                ]
     return len(fixture["cases"])

@@ -14,17 +14,23 @@ PACKAGE = Path(__file__).resolve().parents[1]
 
 def test_public_stubs() -> None:
     """When public API is inspected, then its stub names every parameter."""
-    tree = ast.parse((PACKAGE.parent / "pyrmathuncertain" / "_native_pyo3.pyi").read_text())
+    tree = ast.parse(
+        (PACKAGE.parent / "pyrmathuncertain" / "_native_pyo3.pyi").read_text()
+    )
     definitions = {node.name: node for node in tree.body if hasattr(node, "name")}
     public = set(vars(native)["__all__"]) - {"__version__"}
     assert public == set(definitions)
     classes = {"Uncertain", "McResult", "RatioInterval", "LengthMismatchError"}
-    errors = {name for name in public if name.endswith("Error")} - {"LengthMismatchError"}
+    errors = {name for name in public if name.endswith("Error")} - {
+        "LengthMismatchError"
+    }
     functions = public - classes - errors
     for name in functions | {"Uncertain", "McResult", "RatioInterval"}:
         node = definitions[name]
         if name in classes:
-            node = next(child for child in node.body if getattr(child, "name", "") == "__init__")
+            node = next(
+                child for child in node.body if getattr(child, "name", "") == "__init__"
+            )
         expected = [arg.arg for arg in node.args.args if arg.arg != "self"]
         assert list(inspect.signature(getattr(native, name)).parameters) == expected
     for node in definitions["Uncertain"].body:
@@ -52,7 +58,9 @@ def test_package_lock() -> None:
         "pyo3-build-config pyo3-ffi pyo3-macros pyo3-macros-backend quote syn",
         "target-lexicon unicode-ident",
     )
-    assert {p["name"] for p in lock["package"] if "source" in p} == set(" ".join(allowed).split())
+    assert {p["name"] for p in lock["package"] if "source" in p} == set(
+        " ".join(allowed).split()
+    )
     root = tomllib.loads((PACKAGE.parents[1] / "Cargo.toml").read_text())
     assert root["workspace"]["exclude"] == ["python/pyo3"]
 

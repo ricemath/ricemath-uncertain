@@ -147,6 +147,19 @@ type check.
 
 The JavaScript wrapper has `fitLineWeighted`, `fitLineYork`, `fitPolynomial`, `fitLinearModel`, `fitGls`, `linePredict` and `fitParameters`. A fit returns `{ params, cov, chi2, dof, scale }`. The plain call scales nothing; pass `{ scaleByReducedChi2: true }` to multiply `cov` by chi-squared per degree of freedom. Invalid input throws `FitError`; its `statusName` names the cause, for example `invalid_uncertainty` for a zero uncertainty. Each function has a section with an example in the [npm page](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md).
 
+## Ratio interval and exact fractions
+
+`api.ratioInterval(a, uA, b, uB, correlation, k)` gives every ratio `a / b` that agrees with the data (the interval of Fieller). Use it instead of `r +/- u` when `uB / b` is about 5 % or more; `k = 1.96` gives about 95 %. `api.ratioIntervalOf(x, y, k)` does the same for two values of the module; the correlation comes from their shared inputs.
+
+```js
+const x = api.create(10, 0.5);
+const i = api.ratioIntervalOf(x, x, 1.96); // kind 'Bounded', lower = upper = 1
+```
+
+The result is `{ kind, lower, upper, atMost, atLeast }`. Read `kind` first: `RATIO_KIND.Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited` (the strings of the Rust enum). A limit that does not exist for the kind is `null` in JavaScript, where the C library gives NaN; it is not a usable number. `Bounded` uses `lower` and `upper`. `Outside` uses `atMost` and `atLeast` (every ratio up to `atMost` or from `atLeast`), so it never looks like a bounded range. `Unlimited` has no limit. Invalid input throws `RatioError`; its `statusName` names the cause, for example `zero_denominator`.
+
+JavaScript has no standard fraction type, so a fraction is one exact number over another,.
+
 ## Line fits with intrinsic scatter and upper limits
 
 The module exports `rm_wasm_fit_line_bces`, `rm_wasm_line_chi2`, `rm_wasm_line_ln_likelihood`, `rm_wasm_fit_line_scatter`, `rm_wasm_line_scatter_at_chi2`, `rm_wasm_fit_line_scatter_ml` and `rm_wasm_fit_line_bayes` (Rust file `wasm/src/scatter.rs`). Each returns 0 or a fit status (1 to 9 as in the fit functions, 100 for a null pointer) and writes its numbers to an `out` buffer of doubles. A null `rho` or `upper` means none. `upper` holds one double per point; a value other than 0 marks an upper limit.

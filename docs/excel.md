@@ -91,6 +91,8 @@ All functions use double precision. Each function has its own section below.
 | [`UNCERTAIN.WEIGHTED_MEAN_CORRELATED`](#weighted_mean_correlated) | Returns the weighted mean of measurements that have correlated errors. |
 | [`UNCERTAIN.WEIGHTS_OF_MEAN`](#weights_of_mean) | Returns the weight of each value in the plain weighted mean. |
 | [`UNCERTAIN.AGREES_WITHIN`](#agrees_within) | Tests whether two measurements agree within k standard deviations of their difference. |
+| [`UNCERTAIN.RATIO_INTERVAL`](#ratio_interval) | Returns the interval of every ratio a / b that agrees with the data, also when b may be near 0. |
+| [`UNCERTAIN.RATIO_INTERVAL_OF`](#ratio_interval_of) | Returns the ratio interval of two uncertain values; their shared inputs set the correlation. |
 | [`UNCERTAIN.WEIGHTED_MEAN_OF`](#weighted_mean_of) | Returns the weighted mean of uncertain values and keeps their shared sources. |
 | [`UNCERTAIN.ABS`](#abs) | Returns the absolute value with first-order uncertainty propagation. |
 | [`UNCERTAIN.NEG`](#neg) | Returns the negation with first-order uncertainty propagation. |
@@ -808,6 +810,44 @@ RICEMATH_UNCERTAIN_WASM="$PWD/target/wasm32-unknown-unknown/release/ricemath_unc
 
 - **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause.
 - **Method:** The function of the best guess; the input uncertainty times the derivative. The C function has the same name with the prefix `rm_uncertain_`.
+
+### `RATIO_INTERVAL`
+
+**In plain words:** Returns the interval of every ratio a / b that agrees with the data, also when b may be near 0.
+
+- **Call:** `=UNCERTAIN.RATIO_INTERVAL(a, uA, b, uB, correlation, k)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | number | see meaning | Numerator, a finite number. | see meaning |
+| `uA` | number | see meaning | Standard uncertainty of a, 0 or more. | see meaning |
+| `b` | number | see meaning | Denominator, a finite number. It must not be 0 when uB is 0. | see meaning |
+| `uB` | number | see meaning | Standard uncertainty of b, 0 or more. | see meaning |
+| `correlation` | number | see meaning | Correlation of the errors of a and b, from -1 to 1. | see meaning |
+| `k` | number | see meaning | Number of standard deviations, above 0. Use 1.96 for about 95 percent. | see meaning |
+
+- **Result:** One row of five cells: the kind (`Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited`), lower, upper, at most, at least. Read the kind first. A limit that does not exist for the kind is empty text in Excel (the C library gives NaN); it is not a number. `Bounded` fills lower and upper. `Outside` fills at most and at least (every ratio up to at most or from at least), so it never looks like a bounded range. `Unlimited` fills no limit.
+- **Errors:** An input that the function cannot use gives `#NUM!`. The hover message names the cause, for example `zero_denominator`.
+- **Method:** The interval of Fieller; the same call as `ratio_interval` of the C library and Rust.
+- **Fractions:** Excel has no standard fraction type, so a fraction is the division of two exact numbers.
+
+### `RATIO_INTERVAL_OF`
+
+**In plain words:** Returns the ratio interval of two uncertain values; their shared inputs set the correlation.
+
+- **Call:** `=UNCERTAIN.RATIO_INTERVAL_OF(a, b, k)`
+- **Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `a` | uncertain value | see meaning | Numerator as an uncertain value. | see meaning |
+| `b` | uncertain value | see meaning | Denominator as an uncertain value in any unit. | see meaning |
+| `k` | number | see meaning | Number of standard deviations, above 0. Use 1.96 for about 95 percent. | see meaning |
+
+- **Result:** The same row as `RATIO_INTERVAL`.
+- **Errors:** An input that the function cannot use gives `#NUM!`.
+- **Method:** As `RATIO_INTERVAL`, with the correlation from the shared inputs of `a` and `b`.
 
 ### `WEIGHTED_MEAN_OF`
 

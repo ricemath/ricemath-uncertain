@@ -33,10 +33,16 @@ def test_same_signature(name: str) -> None:
     assert parameters(left) == parameters(right)
     if inspect.isclass(left):
         for member, value in vars(left).items():
-            if member.startswith("_") or isinstance(value, property) or member in CTYPES_ONLY:
+            if (
+                member.startswith("_")
+                or isinstance(value, property)
+                or member in CTYPES_ONLY
+            ):
                 continue
             assert hasattr(right, member), f"{name}.{member}"
-            assert parameters(getattr(left, member)) == parameters(getattr(right, member)), member
+            assert parameters(getattr(left, member)) == parameters(
+                getattr(right, member)
+            ), member
 
 
 @pytest.mark.parametrize("name", ERRORS)

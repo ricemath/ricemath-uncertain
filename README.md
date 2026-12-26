@@ -2729,6 +2729,7 @@ Newest first. The full list is in [CHANGELOG.md](https://github.com/ricemath/ric
 **Unreleased**
 
 - Rust: module `ratio` gives honest limits for a ratio of two measured numbers (`ratio_interval`, `ratio_interval_of`); see the guide page `docs/guide/ratio-of-two-measured-numbers.md`.
+- JavaScript (wasm) and Excel: `ratioInterval`, `ratioIntervalOf`, `RATIO_INTERVAL` and `RATIO_INTERVAL_OF` give the ratio interval; see the guide page `docs/guide/ratio-of-two-measured-numbers.md`.
 - SIMD kernels need the opt-in feature `simd`. The default scalar build forbids unsafe code.
 
 **0.1.2 (2026-12-14)**

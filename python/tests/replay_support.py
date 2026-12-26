@@ -87,7 +87,9 @@ def evaluate(
     return getattr(left, op)(right)
 
 
-def case_result(case: dict, api: ModuleType = pyrmathuncertain) -> tuple[str, str, list[str]]:
+def case_result(
+    case: dict, api: ModuleType = pyrmathuncertain
+) -> tuple[str, str, list[str]]:
     """Return (nominal bits, std_dev bits, covariance matrix bits) of a case."""
     inputs = api.correlated_values(case["nominals"], case["covariance"])
     result = evaluate(case["expression"], inputs, api)

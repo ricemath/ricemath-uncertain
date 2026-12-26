@@ -43,7 +43,9 @@ def test_from_ufloat() -> None:
 @pytest.mark.skipif(not _missing("uncertainties"), reason="uncertainties is installed")
 def test_to_ufloat_without_package() -> None:
     """Check to ufloat without package."""
-    with pytest.raises(ImportError, match="install the package uncertainties to use to_ufloat"):
+    with pytest.raises(
+        ImportError, match="install the package uncertainties to use to_ufloat"
+    ):
         interop.to_ufloat(CtypesUncertain(1.0, 0.1))
 
 

@@ -17,6 +17,7 @@ import {
   weightedMeanScaled,
   weightsOfMean,
 } from "./combine.ts";
+import { ratioInterval, ratioIntervalOf } from "./ratio.ts";
 import {
   correlatedValues,
   correlation,
@@ -153,6 +154,8 @@ export const customFunctions = {
   WEIGHTED_MEAN_CORRELATED: weightedMeanCorrelated,
   WEIGHTS_OF_MEAN: weightsOfMean,
   AGREES_WITHIN: agreesWithin,
+  RATIO_INTERVAL: ratioInterval,
+  RATIO_INTERVAL_OF: ratioIntervalOf,
   WEIGHTED_MEAN_OF: weightedMeanOf,
 } as const;
 

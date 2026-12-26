@@ -69,8 +69,12 @@ class Uncertain:
     def __truediv__(self, value: object) -> Uncertain | NotImplementedType: ...
     def __rtruediv__(self, value: object) -> Uncertain | NotImplementedType: ...
     # Vulture F841: stub parameters preserve native signatures and have no body.
-    def __pow__(self, value: object, mod: None = None) -> Uncertain | NotImplementedType: ...  # noqa: F841, RUF100
-    def __rpow__(self, value: object, mod: None = None) -> Uncertain | NotImplementedType: ...  # noqa: F841, RUF100
+    def __pow__(
+        self, value: object, mod: None = None
+    ) -> Uncertain | NotImplementedType: ...  # noqa: F841, RUF100
+    def __rpow__(
+        self, value: object, mod: None = None
+    ) -> Uncertain | NotImplementedType: ...  # noqa: F841, RUF100
     def derivative(self, input_: Uncertain) -> float: ...  # noqa: F841, RUF100
 
 def covariance(a: Uncertain, b: Uncertain) -> float: ...

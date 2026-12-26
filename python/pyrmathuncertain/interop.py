@@ -46,9 +46,9 @@ def _import(name: str, message: str) -> ModuleType:
 
 def to_ufloat(value: _HasStd) -> object:
     """Give `uncertainties.ufloat(nominal, std_dev)`; the package is imported here."""
-    return _import("uncertainties", "install the package uncertainties to use to_ufloat").ufloat(
-        value.nominal, value.std_dev
-    )
+    return _import(
+        "uncertainties", "install the package uncertainties to use to_ufloat"
+    ).ufloat(value.nominal, value.std_dev)
 
 
 def from_ufloats(objs: Sequence[Any]) -> list[Uncertain]:
@@ -69,7 +69,9 @@ def from_ufloats(objs: Sequence[Any]) -> list[Uncertain]:
 
 def to_ufloats(values: Sequence[Any]) -> list[Any]:
     """Give ufloat objects that keep the correlations of the values."""
-    module = _import("uncertainties", "install the package uncertainties to use to_ufloats")
+    module = _import(
+        "uncertainties", "install the package uncertainties to use to_ufloats"
+    )
     cov = covariance_matrix(list(values))
     return list(module.correlated_values([v.nominal for v in values], cov))
 

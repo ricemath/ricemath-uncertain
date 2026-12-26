@@ -416,6 +416,56 @@ pub unsafe extern "C" fn rm_wasm_line_predict(
     0
 }
 
+/// Status of a ratio interval call: 0 for success, 1 to 5 for the variants of `RatioError` in
+/// declaration order, 100 for a null pointer.
+const RATIO_NULL_POINTER: i32 = 100;
+
+fn ratio_status(error: ricemath_uncertain::ratio::RatioError) -> i32 {
+    use ricemath_uncertain::ratio::RatioError as E;
+    match error {
+        E::NonFinite => 1,
+        E::NegativeStdDev => 2,
+        E::InvalidCorrelation => 3,
+        E::InvalidFactor => 4,
+        E::ZeroDenominator => 5,
+        _ => 6,
+    }
+}
+
+/// Ratio interval of `a / b`. `out` holds 5 doubles: the kind (1 `Bounded`, 2 `Outside`, 3 `AtMost`,
+/// 4 `AtLeast`, 5 `Unlimited`), then `lower`, `upper`, `at_most`, `at_least`. A limit that does not exist
+/// for the kind is NaN.
+///
+/// # Safety
+/// A non-null `out` must be aligned and writable for 5 doubles.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_wasm_ratio_interval(
+    a: f64,
+    u_a: f64,
+    b: f64,
+    u_b: f64,
+    correlation: f64,
+    k: f64,
+    out: *mut f64,
+) -> i32 {
+    use ricemath_uncertain::ratio::{RatioInterval as I, ratio_interval};
+    if out.is_null() {
+        return RATIO_NULL_POINTER;
+    }
+    let n = f64::NAN;
+    let row = match ratio_interval(a, u_a, b, u_b, correlation, k) {
+        Err(e) => return ratio_status(e),
+        Ok(I::Bounded { lower, upper }) => [1.0, lower, upper, n, n],
+        Ok(I::Outside { at_most, at_least }) => [2.0, n, n, at_most, at_least],
+        Ok(I::AtMost(x)) => [3.0, n, n, x, n],
+        Ok(I::AtLeast(x)) => [4.0, n, n, n, x],
+        Ok(_) => [5.0, n, n, n, n],
+    };
+    // SAFETY: `out` is writable for 5 doubles.
+    unsafe { core::slice::from_raw_parts_mut(out, 5) }.copy_from_slice(&row);
+    0
+}
+
 #[cfg(test)]
 mod tests {
     use super::{rm_wasm_alloc, rm_wasm_free};

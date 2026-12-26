@@ -54,6 +54,26 @@ export declare class FitError extends Error {
   readonly status: number;
   readonly statusName: string;
 }
+export declare class RatioError extends Error {
+  constructor(status: number);
+  readonly status: number;
+  readonly statusName: string;
+}
+export declare const RATIO_KIND: Readonly<{
+  Bounded: 'Bounded';
+  Outside: 'Outside';
+  AtMost: 'AtMost';
+  AtLeast: 'AtLeast';
+  Unlimited: 'Unlimited';
+}>;
+/** Read kind first. A limit that does not exist for the kind is null. */
+export interface RatioInterval {
+  kind: 'Bounded' | 'Outside' | 'AtMost' | 'AtLeast' | 'Unlimited';
+  lower: number | null;
+  upper: number | null;
+  atMost: number | null;
+  atLeast: number | null;
+}
 export declare const STATUS: Readonly<{
   OK: 0;
   INVALID_STD_DEV: 1;
@@ -153,6 +173,8 @@ export interface UncertainModule {
   weightedMeanCorrelated(values: number[], covariance: number[][]): CombineResult;
   weightsOfMean(u: number[]): number[];
   agreesWithin(a: number, uA: number, b: number, uB: number, correlation: number, k: number): boolean;
+  ratioInterval(a: number, uA: number, b: number, uB: number, correlation: number, k: number): RatioInterval;
+  ratioIntervalOf(a: Uncertain, b: Uncertain, k: number): RatioInterval;
   weightedMeanOf(values: Uncertain[]): { mean: Uncertain; stats: CombineResult };
   fitLineWeighted(x: number[], y: number[], sy: number[], options?: FitOptions): FitResult;
   fitLineYork(x: number[], y: number[], sx: number[], sy: number[], options?: FitOptions & { rho?: number[] }): FitResult;

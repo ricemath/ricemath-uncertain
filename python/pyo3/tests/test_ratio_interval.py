@@ -26,7 +26,9 @@ def test_every_oracle_row_replays_in_the_compiled_form() -> None:
 def test_both_forms_give_equal_kind_and_limits_on_every_row() -> None:
     """Given each oracle row, when run in both forms, then the results are equal."""
     for case in support.load()["cases"]:
-        args = [float(case[key]) for key in ("a", "u_a", "b", "u_b", "correlation", "k")]
+        args = [
+            float(case[key]) for key in ("a", "u_a", "b", "u_b", "correlation", "k")
+        ]
         a, b = native.ratio_interval(*args), ctypes_form.ratio_interval(*args)
         assert (a.kind, a.low, a.high) == (b.kind, b.low, b.high), case["name"]
 

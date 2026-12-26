@@ -13,7 +13,11 @@ ROOT = PACKAGE.parent
 README = (PACKAGE / "README.md").read_text(encoding="utf-8")
 BLOCK = re.compile(r"^```(\w*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 BLOCKS = BLOCK.findall(README)
-EXAMPLES = [(index, code) for index, (language, code) in enumerate(BLOCKS) if language == "python"]
+EXAMPLES = [
+    (index, code)
+    for index, (language, code) in enumerate(BLOCKS)
+    if language == "python"
+]
 SECTIONS = {
     name.strip("`"): body
     for name, body in re.findall(
@@ -67,7 +71,9 @@ def test_readme_sections() -> None:
 
 def test_readme_public_functions() -> None:
     """Given the public stubs, when compared with the page, then each API has a full section."""
-    tree = ast.parse((PACKAGE / "pyrmathuncertain/__init__.pyi").read_text(encoding="utf-8"))
+    tree = ast.parse(
+        (PACKAGE / "pyrmathuncertain/__init__.pyi").read_text(encoding="utf-8")
+    )
     names = {node.name for node in tree.body if isinstance(node, ast.FunctionDef)}
     names.add("Uncertain")
     for node in tree.body:
@@ -75,7 +81,8 @@ def test_readme_public_functions() -> None:
             names.update(
                 method.name
                 for method in node.body
-                if isinstance(method, ast.FunctionDef) and not method.name.startswith("_")
+                if isinstance(method, ast.FunctionDef)
+                and not method.name.startswith("_")
             )
     assert names <= SECTIONS.keys()
     for name in names:
@@ -99,9 +106,12 @@ def test_readme_shared_page_rules() -> None:
     assert README.rstrip().endswith(checker["FOOTER"])
     shared = (ROOT / "docs/pages/functions.md").read_text()
     for name, body in SECTIONS.items():
-        if name in {"copy", "derivative", "format", "Arithmetic operators"} or name.startswith(
-            "0."
-        ):
+        if name in {
+            "copy",
+            "derivative",
+            "format",
+            "Arithmetic operators",
+        } or name.startswith("0."):
             continue
         source = (
             "Uncertain::new"
@@ -135,7 +145,9 @@ def test_readme_shared_page_rules() -> None:
 
 def test_readme_metadata() -> None:
     """Given pyproject.toml, when read, then metadata describes the package and its links."""
-    project = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    project = tomllib.loads((PACKAGE / "pyproject.toml").read_text(encoding="utf-8"))[
+        "project"
+    ]
     assert project["readme"] == "README.md"
     assert 0 < len(project["description"]) <= 120
     assert project["description"].endswith(".")
@@ -164,7 +176,9 @@ def test_readme_text() -> None:
     links = inline + reference + html
     assert links
     headings = re.findall(r"^#{1,6} (.+)$", README, re.MULTILINE)
-    anchors = {re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-") for title in headings}
+    anchors = {
+        re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-") for title in headings
+    }
     for link in links:
         assert link.startswith(("https://", "#")), link
         if link.startswith("#"):
