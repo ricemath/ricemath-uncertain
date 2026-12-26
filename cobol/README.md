@@ -1766,7 +1766,7 @@ CALL "rm_uncertain_version"
 
 ### `rm_uncertain_ratio_interval`
 
-**In plain words:** Finds honest limits for a divided by b when b has a large uncertainty. The result can have no end, so read the kind first.
+**In plain words:** Gives every ratio of two measured numbers that agrees with the data, and tells when the range is in two parts or has no end.
 
 **Call:**
 
@@ -1800,11 +1800,11 @@ CALL "rm_uncertain_ratio_interval" USING
 - `RM-UNCERTAIN-RATIO-ZERO-DENOMINATOR` (32): b and u_b are both zero. Pass a non-zero b or a positive u_b.
 - `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
 
-**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `ratio_interval`. `cobol/tests/ratio.cob` replays every row of the ratio interval oracle (`tests/fixtures/ratio.json`) with the tolerance of its header. COBOL has no fraction type: to get an exact fraction, divide two exact numbers.
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `ratio_interval`. `cobol/tests/ratio.cob` replays every row of the ratio interval oracle (the reference file `ratio.json` of the repository) with the tolerance of its header. COBOL has no fraction type: to get an exact fraction, divide two exact numbers.
 
 ### `rm_uncertain_ratio_interval_of`
 
-**In plain words:** The same interval for two uncertain values. Their shared inputs set the correlation.
+**In plain words:** The same interval for two values of the crate; the covariance comes from the shared inputs.
 
 **Call:**
 
@@ -1835,7 +1835,7 @@ CALL "rm_uncertain_ratio_interval_of" USING
 - `RM-UNCERTAIN-RATIO-ZERO-DENOMINATOR` (32): b and u_b are both zero. Pass a non-zero b or a positive u_b.
 - `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. Report it as a fault.
 
-**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `ratio_interval`. `cobol/tests/ratio.cob` replays every row of the ratio interval oracle (`tests/fixtures/ratio.json`) with the tolerance of its header. COBOL has no fraction type: to get an exact fraction, divide two exact numbers.
+**Method:** It calls the C function of the same name. It gives the same numbers as the Rust function `ratio_interval`. `cobol/tests/ratio.cob` replays every row of the ratio interval oracle (the reference file `ratio.json` of the repository) with the tolerance of its header. COBOL has no fraction type: to get an exact fraction, divide two exact numbers.
 
 ### `rm_uncertain_weighted_mean`
 

@@ -2492,7 +2492,7 @@ if strcmp(r.kind, 'Bounded')
 end
 ```
 
-Read `r.kind` first. It is the text `'Bounded'`, `'Outside'`, `'AtMost'`, `'AtLeast'` or `'Unlimited'`. For `'Outside'` the two numbers are not a range. A limit that does not exist is `NaN` (test it with `isnan`). The test `matlab/tests/test_ratio.m` replays every row of the ratio interval oracle (`tests/fixtures/ratio.json`) with the tolerance of its header. MATLAB has no fraction type: to get an exact fraction, divide two exact numbers.
+Read `r.kind` first. It is the text `'Bounded'`, `'Outside'`, `'AtMost'`, `'AtLeast'` or `'Unlimited'`. For `'Outside'` the two numbers are not a range. A limit that does not exist is `NaN` (test it with `isnan`). The test `matlab/tests/test_ratio.m` replays every row of the ratio interval oracle (the reference file `ratio.json` of the repository) with the tolerance of its header. MATLAB has no fraction type: to get an exact fraction, divide two exact numbers.
 
 ## Not offered yet: text forms
 

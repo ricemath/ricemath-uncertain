@@ -47,12 +47,7 @@ Feature: The ratio interval in Fortran, MATLAB, COBOL and the Excel XLL
       | COBOL    | rm_uncertain_ratio_interval  |
       | Excel    | UNCERTAIN.RATIO_INTERVAL     |
 
-  Scenario Outline: the shared pages cover each language
+  Scenario: the shared pages cover each language
     Given the ratio interval acceptance targets
-    When the shared page <page> is read
-    Then the page shows the ratio interval call of each language
-
-    Examples:
-      | page                                         |
-      | docs/pages/functions.md                      |
-      | docs/guide/ratio-of-two-measured-numbers.md  |
+    When the shared pages are read
+    Then each shared page shows the ratio interval call of each language
