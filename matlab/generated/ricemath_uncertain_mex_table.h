@@ -394,4 +394,6 @@ static const char *const function_names[] = {
     "fit_line_scatter_ml",
     "fit_line_bayes",
     "version",
+    "ratio_interval",
+    "ratio_interval_of",
 };

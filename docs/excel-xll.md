@@ -85,6 +85,7 @@ call on the same thread; the native return storage lasts until that next call.
 | `UNCERTAIN.STD_DEV` | `a`: affine range. Returns the standard deviation as one number, in the unit of the value. | `rm_uncertain_std_dev` |
 | `UNCERTAIN.WEIGHTED_MEAN` | `a`: range of values; `b`: range of standard deviations with the same count. Returns one row of six numbers: mean, internal deviation, chi2, degrees of freedom, Birge ratio, external deviation. | `rm_uncertain_weighted_mean` |
 | `UNCERTAIN.AGREES_WITHIN` | `a`: range of four numbers `a, u_a, b, u_b`; `b`: range of two numbers `correlation, k`. Returns 1 when the values agree within k sigma, else 0. | `rm_uncertain_agrees_within` |
+| `UNCERTAIN.RATIO_INTERVAL` | `a`: range of four numbers `a, u_a, b, u_b`; `b`: range of two numbers `correlation, k`. Returns one row of three cells: the kind (0 Bounded, 1 Outside, 2 AtMost, 3 AtLeast, 4 Unlimited), the low limit and the high limit. A limit that does not exist is the error value #N/A, not a number. | `rm_uncertain_ratio_interval` |
 | `UNCERTAIN.ASIN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_asin` |
 | `UNCERTAIN.EXP` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_exp` |
 | `UNCERTAIN.LN` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_ln` |
@@ -103,7 +104,7 @@ Rust core, with transcendental math through `libm`.
 These functions of the C library are not in the XLL. Each has a reason.
 
 - The line and model fits (`fit_line_weighted`, `fit_line_york`, `fit_line_bces`, `fit_line_scatter`, `fit_line_scatter_ml`, `fit_line_bayes`, `fit_polynomial`, `fit_linear_model`, `fit_gls`, `line_scatter_at_chi2`) and the line tools (`line_chi2`, `line_ln_likelihood`, `line_predict`): each takes four to fourteen arguments (arrays, options and work memory). Every UDF of this add-in has two range arguments, and the cell layout for the fit results is not decided.
-- The ratio interval (`ratio_interval`, `ratio_interval_of`): it takes six arguments or two pointers and gives a result struct with a kind and two limits, and a UDF has two range arguments.
+- `ratio_interval_of`: it takes two handles and `k`, and a UDF has two range arguments. For two values that share an input, read their correlation with `UNCERTAIN.CORRELATION` and give it to `UNCERTAIN.RATIO_INTERVAL`. There is no fraction type: to get an exact fraction, divide two exact numbers.
 - `weighted_mean_scaled`, `weighted_mean_correlated`, `weighted_mean_of` and `weights_of_mean`: they need a covariance matrix or a settings argument as a third argument. `WEIGHTED_MEAN` is offered.
 - `format`, `format_f32` and `parse`: they work with text in a caller buffer. Excel formats and reads numbers itself.
 - `new`, `exact`, `clone`, `free`, `nominal`, `variance`, `derivative`, `fit_parameters`: handles do not exist in a cell. An affine range holds the value.

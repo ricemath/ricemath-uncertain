@@ -1899,6 +1899,12 @@ For a ratio `a / b` the usual result `r +/- u` is misleading when `b` has a larg
 | Java | `Uncertain.ratioInterval(a, uA, b, uB, correlation, k)` | `Uncertain.ratioIntervalOf(a, b, k)` |
 | C# | `Uncertain.RatioInterval(a, uA, b, uB, correlation, k)` | `Uncertain.RatioIntervalOf(a, b, k)` |
 | Perl | `ratio_interval($a, $u_a, $b, $u_b, $correlation, $k)` | `ratio_interval_of($x, $y, $k)` |
+| C | `rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, &out)` | `rm_uncertain_ratio_interval_of(x, y, k, &out)` |
+| Python | `ratio_interval(a, u_a, b, u_b, correlation, k)` | `ratio_interval_of(x, y, k)` |
+| Fortran | `rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, out)` | `rm_uncertain_ratio_interval_of(x, y, k, out)` |
+| MATLAB | `ricemath.uncertain.ratio_interval(a, u_a, b, u_b, correlation, k)` | `ricemath.uncertain.ratio_interval_of(x, y, k)` |
+| COBOL | `CALL "rm_uncertain_ratio_interval"` (copybook `RMRATIO`) | `CALL "rm_uncertain_ratio_interval_of"` |
+| Excel XLL | `=UNCERTAIN.RATIO_INTERVAL(range a,u_a,b,u_b; range correlation,k)` | none: use `UNCERTAIN.CORRELATION` and the plain call |
 
 **Sources:** method in `docs/methods/ratio.md` (kind: definition); no outside source.
 
@@ -1909,6 +1915,10 @@ The C library has `rm_uncertain_ratio_interval` (plain numbers) and `rm_uncertai
 ## Ratio interval in R, Java, C# and Perl
 
 R, Java and C# call the C library (`rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`). Perl is pure Perl and follows the same steps as the Rust function; its oracle replay is the check. The kind is a name (`"Bounded"`, `"Outside"`, `"AtMost"`, `"AtLeast"`, `"Unlimited"`; an enum in Java and C#), and a limit that does not exist is `NA` in R, an empty `OptionalDouble` in Java, `null` in C# and `undef` in Perl. Other languages divide two exact numbers, as today; these four have no fraction type.
+
+## Ratio interval in Fortran, MATLAB, COBOL and Excel XLL
+
+These four languages call the C library (`rm_uncertain_ratio_interval` and `rm_uncertain_ratio_interval_of`) and replay every row of the ratio interval oracle with the tolerance of its header. The kind is a named constant (`RM_RATIO_BOUNDED` and the others in Fortran, `RM-UNCERTAIN-RATIO-BOUNDED` and the others in COBOL), the text `'Bounded'`, `'Outside'`, `'AtMost'`, `'AtLeast'` or `'Unlimited'` in MATLAB, and the number 0 to 4 in the first cell of the Excel XLL row. A limit that does not exist is NaN in Fortran and MATLAB, a flag of `"N"` next to the limit in COBOL (the number next to it is 0 and is not a limit), and the error value #N/A in Excel. The Excel XLL has no handles, so it has no `ratio_interval_of`: give it the correlation that `UNCERTAIN.CORRELATION` reads. Other languages divide two exact numbers, as today; these four have no fraction type.
 
 ## Text forms and the weighted mean in other languages
 
