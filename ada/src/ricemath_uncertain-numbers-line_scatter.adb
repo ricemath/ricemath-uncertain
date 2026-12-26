@@ -38,6 +38,30 @@ is
       return True;
    end All_Finite;
 
+   --  True when every uncertainty (and correlation) is acceptable.
+   function Uncertainties_Valid
+     (Sx, Sy, Rho : Real_Array; Sy_May_Be_Zero : Boolean) return Boolean;
+   function Uncertainties_Valid
+     (Sx, Sy, Rho : Real_Array; Sy_May_Be_Zero : Boolean) return Boolean is
+   begin
+      for E of Sx loop
+         if E < 0.0 then
+            return False;
+         end if;
+      end loop;
+      for E of Sy loop
+         if E < 0.0 or else (not Sy_May_Be_Zero and then E = 0.0) then
+            return False;
+         end if;
+      end loop;
+      for E of Rho loop
+         if not (Finite (E) and then E > -1.0 and then E < 1.0) then
+            return False;
+         end if;
+      end loop;
+      return True;
+   end Uncertainties_Valid;
+
    --  Checks of the Rust ls_check: lengths first, then the number of
    --  points, then finite values, then the uncertainties.
    procedure Check
@@ -73,22 +97,7 @@ is
          Err := F.Non_Finite;
       else
          Err := F.Invalid_Uncertainty;
-         for E of Sx loop
-            if E < 0.0 then
-               return;
-            end if;
-         end loop;
-         for E of Sy loop
-            if E < 0.0 or else (not Sy_May_Be_Zero and then E = 0.0) then
-               return;
-            end if;
-         end loop;
-         for E of Rho loop
-            if not (Finite (E) and then E > -1.0 and then E < 1.0) then
-               return;
-            end if;
-         end loop;
-         Ok := True;
+         Ok := Uncertainties_Valid (Sx, Sy, Rho, Sy_May_Be_Zero);
       end if;
    end Check;
 
@@ -136,6 +145,48 @@ is
       end if;
       return (Dd + G * Root) / 2.0;
    end Slope_Orthogonal;
+
+   --  The slope B and the weights W1, W2 of the chosen line.
+   procedure Select_Line
+     (Line : Bces_Line; B1, B2 : Real; B, W1, W2 : out Real);
+   procedure Select_Line
+     (Line : Bces_Line; B1, B2 : Real; B, W1, W2 : out Real) is
+   begin
+      case Line is
+         when Y_On_X     =>
+            B := B1;
+            W1 := 1.0;
+            W2 := 0.0;
+
+         when X_On_Y     =>
+            B := B2;
+            W1 := 0.0;
+            W2 := 1.0;
+
+         when Bisector   =>
+            declare
+               B3 : constant Real := Slope_Bisector (B1, B2);
+               Q  : constant Real :=
+                 (B1 + B2)
+                 * Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
+            begin
+               B := B3;
+               W1 := (1.0 + B2 * B2) * B3 / Q;
+               W2 := (1.0 + B1 * B1) * B3 / Q;
+            end;
+
+         when Orthogonal =>
+            declare
+               B4 : constant Real := Slope_Orthogonal (B1, B2);
+               Dd : constant Real := B2 - 1.0 / B1;
+               R  : constant Real := Scalar.Sqrt (4.0 + Dd * Dd);
+            begin
+               B := B4;
+               W1 := abs B4 / (B1 * B1 * R);
+               W2 := abs B4 / R;
+            end;
+      end case;
+   end Select_Line;
 
    function Fit_Line_Bces
      (X, Y, Sx, Sy, Rho : Real_Array; Line : Bces_Line) return Line_Result
@@ -191,40 +242,7 @@ is
          end if;
          A1 := M2 - B1 * M1;
          A2 := M2 - B2 * M1;
-         case Line is
-            when Y_On_X     =>
-               B := B1;
-               W1 := 1.0;
-               W2 := 0.0;
-
-            when X_On_Y     =>
-               B := B2;
-               W1 := 0.0;
-               W2 := 1.0;
-
-            when Bisector   =>
-               declare
-                  B3 : constant Real := Slope_Bisector (B1, B2);
-                  Q  : constant Real :=
-                    (B1 + B2)
-                    * Scalar.Sqrt ((1.0 + B1 * B1) * (1.0 + B2 * B2));
-               begin
-                  B := B3;
-                  W1 := (1.0 + B2 * B2) * B3 / Q;
-                  W2 := (1.0 + B1 * B1) * B3 / Q;
-               end;
-
-            when Orthogonal =>
-               declare
-                  B4 : constant Real := Slope_Orthogonal (B1, B2);
-                  Dd : constant Real := B2 - 1.0 / B1;
-                  R  : constant Real := Scalar.Sqrt (4.0 + Dd * Dd);
-               begin
-                  B := B4;
-                  W1 := abs B4 / (B1 * B1 * R);
-                  W2 := abs B4 / R;
-               end;
-         end case;
+         Select_Line (Line, B1, B2, B, W1, W2);
          A := M2 - B * M1;
          D1 := S11 / Nf;
          D2 := S12 / Nf;
