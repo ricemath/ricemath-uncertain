@@ -416,56 +416,6 @@ pub unsafe extern "C" fn rm_wasm_line_predict(
     0
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{rm_wasm_alloc, rm_wasm_free};
-
-    #[test]
-    fn libm_exports_match_bits() {
-        for x in [-1.5, 0.5, 3.0] {
-            assert_eq!(super::rm_wasm_libm_exp(x).to_bits(), libm::exp(x).to_bits());
-            assert_eq!(super::rm_wasm_libm_ln(x).to_bits(), libm::log(x).to_bits());
-            assert_eq!(super::rm_wasm_libm_sin(x).to_bits(), libm::sin(x).to_bits());
-            assert_eq!(super::rm_wasm_libm_cos(x).to_bits(), libm::cos(x).to_bits());
-        }
-    }
-
-    #[test]
-    fn allocation_is_aligned_and_holds_three_f64_values() {
-        let ptr = rm_wasm_alloc(24);
-        assert!(!ptr.is_null());
-        assert_eq!(ptr as usize % 8, 0);
-        // SAFETY: ptr owns 24 writable bytes; initialize them before forming a slice.
-        unsafe { ptr.write_bytes(0, 24) };
-        // SAFETY: ptr owns 24 initialized bytes and no other references exist.
-        let bytes = unsafe { core::slice::from_raw_parts_mut(ptr, 24) };
-        // SAFETY: every bit pattern is valid for f64; the allocation is exclusive.
-        let (prefix, values, suffix) = unsafe { bytes.align_to_mut::<f64>() };
-        assert_eq!(prefix, []);
-        assert_eq!(suffix, []);
-        assert_eq!(values.len(), 3);
-        for (index, value) in [3.0, 0.4, -2.0].into_iter().enumerate() {
-            let slot = values.get_mut(index).unwrap();
-            *slot = value;
-            assert_eq!(*slot, value);
-        }
-        // SAFETY: ptr is the live allocation returned with size 24, freed once.
-        unsafe { rm_wasm_free(ptr, 24) };
-    }
-
-    #[test]
-    fn zero_size_and_invalid_layout_return_null() {
-        assert!(rm_wasm_alloc(0).is_null());
-        assert!(rm_wasm_alloc(usize::MAX).is_null());
-    }
-
-    #[test]
-    fn freeing_null_does_nothing() {
-        // SAFETY: a null pointer is accepted for any size.
-        unsafe { rm_wasm_free(core::ptr::null_mut(), 0) };
-    }
-}
-
 /// Status of a ratio interval call: 0 for success, 1 to 5 for the variants of `RatioError` in
 /// declaration order, 100 for a null pointer.
 const RATIO_NULL_POINTER: i32 = 100;
@@ -514,4 +464,54 @@ pub unsafe extern "C" fn rm_wasm_ratio_interval(
     // SAFETY: `out` is writable for 5 doubles.
     unsafe { core::slice::from_raw_parts_mut(out, 5) }.copy_from_slice(&row);
     0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{rm_wasm_alloc, rm_wasm_free};
+
+    #[test]
+    fn libm_exports_match_bits() {
+        for x in [-1.5, 0.5, 3.0] {
+            assert_eq!(super::rm_wasm_libm_exp(x).to_bits(), libm::exp(x).to_bits());
+            assert_eq!(super::rm_wasm_libm_ln(x).to_bits(), libm::log(x).to_bits());
+            assert_eq!(super::rm_wasm_libm_sin(x).to_bits(), libm::sin(x).to_bits());
+            assert_eq!(super::rm_wasm_libm_cos(x).to_bits(), libm::cos(x).to_bits());
+        }
+    }
+
+    #[test]
+    fn allocation_is_aligned_and_holds_three_f64_values() {
+        let ptr = rm_wasm_alloc(24);
+        assert!(!ptr.is_null());
+        assert_eq!(ptr as usize % 8, 0);
+        // SAFETY: ptr owns 24 writable bytes; initialize them before forming a slice.
+        unsafe { ptr.write_bytes(0, 24) };
+        // SAFETY: ptr owns 24 initialized bytes and no other references exist.
+        let bytes = unsafe { core::slice::from_raw_parts_mut(ptr, 24) };
+        // SAFETY: every bit pattern is valid for f64; the allocation is exclusive.
+        let (prefix, values, suffix) = unsafe { bytes.align_to_mut::<f64>() };
+        assert_eq!(prefix, []);
+        assert_eq!(suffix, []);
+        assert_eq!(values.len(), 3);
+        for (index, value) in [3.0, 0.4, -2.0].into_iter().enumerate() {
+            let slot = values.get_mut(index).unwrap();
+            *slot = value;
+            assert_eq!(*slot, value);
+        }
+        // SAFETY: ptr is the live allocation returned with size 24, freed once.
+        unsafe { rm_wasm_free(ptr, 24) };
+    }
+
+    #[test]
+    fn zero_size_and_invalid_layout_return_null() {
+        assert!(rm_wasm_alloc(0).is_null());
+        assert!(rm_wasm_alloc(usize::MAX).is_null());
+    }
+
+    #[test]
+    fn freeing_null_does_nothing() {
+        // SAFETY: a null pointer is accepted for any size.
+        unsafe { rm_wasm_free(core::ptr::null_mut(), 0) };
+    }
 }
