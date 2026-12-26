@@ -36,12 +36,16 @@ def _view(out: RatioIntervalStruct) -> RatioInterval:
     return RatioInterval(_KINDS[out.kind], limit(out.low), limit(out.high))
 
 
-def ratio_interval(
-    a: float, u_a: float, b: float, u_b: float, correlation: float, k: float
-) -> RatioInterval:
-    """Interval of a / b; raises UncertainError."""
+_RATIO_ARGS = 6
+
+
+def ratio_interval(*args: float) -> RatioInterval:
+    """Return the interval of a / b from six numbers; raise UncertainError on bad input."""
+    if len(args) != _RATIO_ARGS:
+        message = f"ratio_interval takes 6 numbers, got {len(args)}"
+        raise TypeError(message)
     out = RatioIntervalStruct()
-    check(lib.rm_uncertain_ratio_interval(a, u_a, b, u_b, correlation, k, c.byref(out)))
+    check(lib.rm_uncertain_ratio_interval(*args, c.byref(out)))
     return _view(out)
 
 
