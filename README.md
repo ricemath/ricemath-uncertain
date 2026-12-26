@@ -331,7 +331,7 @@ pub fn from_fraction(fraction: Fraction) -> Option<Uncertain>
 
 **Inputs:**
 
-- `fraction`: type `Fraction`. An exact fraction.
+- `fraction`: type `Fraction`; unit none, a pure ratio. An exact fraction. Limits: Its `Fraction::to_float` must give a number, or the result is `None`.
 
 **Result:** Type `Option<Uncertain>`. A constant with uncertainty zero. The value is rounded one time, so it can differ from the fraction by one rounding.
 
@@ -344,7 +344,8 @@ pub fn from_fraction(fraction: Fraction) -> Option<Uncertain>
 # fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Fraction, Uncertain};
 let length = Uncertain::new(9.0, 0.3)?; // metres
-let third = Uncertain::from_fraction(Fraction::new(1, 3).unwrap()).unwrap();
+let one_third = Fraction::new(1, 3).unwrap();
+let third = Uncertain::from_fraction(one_third).unwrap();
 let part = length * third;
 println!("{:.1} +/- {:.1}", part.nominal(), part.std_dev());
 # Ok(())
