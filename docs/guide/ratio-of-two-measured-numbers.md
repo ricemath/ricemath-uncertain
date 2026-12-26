@@ -28,6 +28,28 @@ The limits are 1.7657 and 4.1421 g/mL: not symmetric around 2.5. With a volume u
 2.4 mL the volume may be near 0, so the result is `Outside`: every density from about 1.1387 g/mL up, or below about -14.19 g/mL. Read it as "at least 1.14 g/mL" and
 ignore the negative part. With 1 and 1 (both standard deviation 1) the result is `Unlimited`: the data tell nothing.
 
+## The same call in other languages
+
+Go, Ada, JavaScript and Excel have the same call. Read the kind first; a limit that does not exist is NaN in Go, absent in Ada, `null` in JavaScript and empty text in Excel. These languages have no standard fraction type, so a fraction is the division of two exact numbers.
+
+```go
+i, err := uncertain.RatioIntervalCall(10, 0.5, 4, 0.8, 0, 1.96) // i.Kind == uncertain.RatioBounded
+```
+
+```ada
+I := R.Ratio_Interval_Call (10.0, 0.5, 4.0, 0.8, 0.0, 1.96);  --  R is new N.Ratio
+```
+
+```js
+const i = api.ratioInterval(10, 0.5, 4, 0.8, 0, 1.96); // { kind: 'Bounded', lower, upper, atMost: null, atLeast: null }
+```
+
+```text
+=UNCERTAIN.RATIO_INTERVAL(10, 0.5, 4, 0.8, 0, 1.96)
+```
+
+For two uncertain values with shared inputs use `RatioIntervalOf`, `Ratio_Interval_Of`, `api.ratioIntervalOf` or `UNCERTAIN.RATIO_INTERVAL_OF`.
+
 ## Choose k
 
 The inputs are taken as normal. `k = 1.96` gives about 95 %. When a standard deviation comes from a few
