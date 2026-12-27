@@ -27,7 +27,8 @@ type lsCase struct {
 	}
 }
 
-func TestLineScatterReplayFixture(t *testing.T) { //nolint:gocyclo // One table walk over every group of the reference file.
+func lsReplayCases(t *testing.T) ([]lsCase, float64) {
+	t.Helper()
 	raw, err := os.ReadFile(repoPath(t, "tests/fixtures/line_scatter.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -45,8 +46,13 @@ func TestLineScatterReplayFixture(t *testing.T) { //nolint:gocyclo // One table 
 	if tol <= 0 || len(doc.Cases) != 3 {
 		t.Fatalf("fixture: tolerance %v, %d cases", tol, len(doc.Cases))
 	}
+	return doc.Cases, tol
+}
+
+func TestLineScatterReplayFixture(t *testing.T) {
+	cases, tol := lsReplayCases(t)
 	lines := map[string]BcesLine{"YOnX": BcesYOnX, "XOnY": BcesXOnY, "Bisector": BcesBisector, "Orthogonal": BcesOrthogonal}
-	for ci, c := range doc.Cases {
+	for ci, c := range cases {
 		for name, line := range lines {
 			want := c.Bces[name]
 			p, cov, st, e := FitLineBces(c.X, c.Y, c.Sx, c.Sy, c.Rho, line)

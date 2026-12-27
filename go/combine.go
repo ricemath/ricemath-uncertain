@@ -144,27 +144,35 @@ func combineCholSolve(l []float64, n int, v []float64) {
 	}
 }
 
-func combineCorrelated(values, covariance, work []float64) (CombineResult, error) {
+func combineCheckCorrelated(values, covariance, work []float64) error {
 	n := len(values)
 	if n == 0 {
-		return CombineResult{}, ErrCombineEmpty
+		return ErrCombineEmpty
 	}
 	if len(covariance) != n*n {
-		return CombineResult{}, ErrCombineDimensionMismatch
+		return ErrCombineDimensionMismatch
 	}
 	if len(work) < WorkLenCorrelated(n) {
-		return CombineResult{}, ErrCombineWorkTooSmall
+		return ErrCombineWorkTooSmall
 	}
 	for _, v := range values {
 		if !isFinite(v) {
-			return CombineResult{}, ErrCombineNonFinite
+			return ErrCombineNonFinite
 		}
 	}
 	for _, v := range covariance {
 		if !isFinite(v) {
-			return CombineResult{}, ErrCombineNonFinite
+			return ErrCombineNonFinite
 		}
 	}
+	return nil
+}
+
+func combineCorrelated(values, covariance, work []float64) (CombineResult, error) {
+	if err := combineCheckCorrelated(values, covariance, work); err != nil {
+		return CombineResult{}, err
+	}
+	n := len(values)
 	l := work[:n*n]
 	z := work[n*n : n*n+n]
 	y := work[n*n+n : n*n+2*n]

@@ -335,6 +335,32 @@ func FitLineScatter(x, y, sx, sy, rho []float64) (params, cov []float64, fit Lin
 	return LineScatterAtChi2(x, y, sx, sy, rho, float64(len(x)-2))
 }
 
+func lsResidualSumSquares(x, y []float64) (float64, error) {
+	// Ordinary least squares: residual sum of squares.
+	nf := float64(len(x))
+	var sumx, sumy float64
+	for i := range x {
+		sumx += x[i]
+		sumy += y[i]
+	}
+	xm, ym := sumx/nf, sumy/nf
+	var sxx, sxy float64
+	for i := range x {
+		sxx += float64((x[i] - xm) * (x[i] - xm))
+		sxy += float64((x[i] - xm) * (y[i] - ym))
+	}
+	if math.IsNaN(sxx) || sxx <= 0 {
+		return 0, ErrFitSingular
+	}
+	bo := sxy / sxx
+	var rss float64
+	for i := range x {
+		r := y[i] - ym - float64(bo*(x[i]-xm))
+		rss += float64(r * r)
+	}
+	return rss, nil
+}
+
 // LineScatterAtChi2 returns the smallest scatter eps >= 0 for which the York fit has chi squared
 // not above targetChi2. Rust: line_scatter::line_scatter_at_chi2.
 func LineScatterAtChi2(x, y, sx, sy, rho []float64, targetChi2 float64) (params, cov []float64, fit LineScatterFit, err error) {
@@ -354,27 +380,9 @@ func LineScatterAtChi2(x, y, sx, sy, rho []float64, targetChi2 float64) (params,
 	if chi0 <= targetChi2 {
 		return params, cov, LineScatterFit{IntrinsicSD: 0, Chi2: chi0, DoF: dof}, nil
 	}
-	// Ordinary least squares: residual sum of squares.
-	nf := float64(n)
-	var sumx, sumy float64
-	for i := range x {
-		sumx += x[i]
-		sumy += y[i]
-	}
-	xm, ym := sumx/nf, sumy/nf
-	var sxx, sxy float64
-	for i := range x {
-		sxx += float64((x[i] - xm) * (x[i] - xm))
-		sxy += float64((x[i] - xm) * (y[i] - ym))
-	}
-	if math.IsNaN(sxx) || sxx <= 0 {
-		return nil, nil, fit, ErrFitSingular
-	}
-	bo := sxy / sxx
-	var rss float64
-	for i := range x {
-		r := y[i] - ym - float64(bo*(x[i]-xm))
-		rss += float64(r * r)
+	rss, err := lsResidualSumSquares(x, y)
+	if err != nil {
+		return nil, nil, fit, err
 	}
 	lo, hi := 0.0, rss/targetChi2
 	relTol := 1e-15 // exact-ok: relative stop tolerance of the bisection
