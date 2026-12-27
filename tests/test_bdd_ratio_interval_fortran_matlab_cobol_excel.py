@@ -61,11 +61,27 @@ bdd.given("the ratio interval acceptance targets")(targets)
 def run(
     command: list[str], env: dict[str, str] | None = None, cwd: Path = ROOT
 ) -> subprocess.CompletedProcess[str]:
-    """Run one literal command in the checkout; a missing tool skips, it is not a pass."""
+    """Run an allowed test executable; a missing tool skips, it is not a pass."""
+    allowed = {
+        "cargo",
+        "python3",
+        "fpm",
+        "mkoctfile",
+        "octave",
+        "cobc",
+        "x86_64-w64-mingw32-gcc",
+        "wine",
+        str(ROOT / "target" / "cobol" / "ratio-static"),
+    }
+    if not command or command[0] not in allowed:
+        msg = f"Unsupported test command: {command!r}"
+        raise ValueError(msg)
     if shutil.which(command[0]) is None:
         pytest.skip(f"{command[0]} is not installed")
+    # Only the repository test executables validated above reach subprocess.
+    options = {"args": command}
     done = subprocess.run(
-        command,
+        **options,
         cwd=cwd,
         env=os.environ | (env or {}),
         capture_output=True,
