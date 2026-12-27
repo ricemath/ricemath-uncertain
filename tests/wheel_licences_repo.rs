@@ -59,18 +59,28 @@ fn problems(text: &str) -> Vec<String> {
     let mut found = Vec::new();
     for (job, lines) in jobs(text) {
         if job == "sdist" && lines.iter().any(|l| l.contains(STAGE)) {
-            found.push(format!("{job}: calls {STAGE}, but the source package job must not"));
+            found.push(format!(
+                "{job}: calls {STAGE}, but the source package job must not"
+            ));
         }
         let builds: Vec<usize> = (0..lines.len()).filter(|&i| is_build(&lines[i])).collect();
         for (k, &b) in builds.iter().enumerate() {
             // The staging call must sit in the same step, before the build line.
-            let step = (0..=b).rev().find(|&i| is_step_start(&lines[i])).unwrap_or(0);
+            let step = (0..=b)
+                .rev()
+                .find(|&i| is_step_start(&lines[i]))
+                .unwrap_or(0);
             if !lines[step..b].iter().any(|l| l.contains(STAGE)) {
-                found.push(format!("{job}: maturin build (job line {}) has no {STAGE} call before it in its step", b + 1));
+                found.push(format!(
+                    "{job}: maturin build (job line {}) has no {STAGE} call before it in its step",
+                    b + 1
+                ));
             }
             // The next check must come before the next build and before the next upload.
             let next_build = builds.get(k + 1).copied().unwrap_or(lines.len());
-            let upload = (b + 1..lines.len()).find(|&i| lines[i].contains("upload-artifact@")).unwrap_or(lines.len());
+            let upload = (b + 1..lines.len())
+                .find(|&i| lines[i].contains("upload-artifact@"))
+                .unwrap_or(lines.len());
             let check = (b + 1..lines.len()).find(|&i| lines[i].contains(CHECK));
             match check {
                 Some(c) if c < next_build.min(upload) => {}
