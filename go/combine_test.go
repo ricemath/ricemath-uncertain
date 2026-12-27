@@ -110,9 +110,9 @@ func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk 
 			for i := range u {
 				v[i*n+i] = u[i] * u[i]
 			}
-			d, err := WeightedMeanCorrelated(x, v, make([]float64, WorkLenCorrelated(n)))
-			if err != nil {
-				t.Fatal(err)
+			d, derr := WeightedMeanCorrelated(x, v, make([]float64, WorkLenCorrelated(n)))
+			if derr != nil {
+				t.Fatal(derr)
 			}
 			if math.Abs(d.Mean-r.Mean) > 1e-12*math.Max(1, math.Abs(r.Mean)) || math.Abs(d.UInternal-r.UInternal) > 1e-12*r.UInternal {
 				t.Errorf("%s: diagonal covariance differs from plain", name)

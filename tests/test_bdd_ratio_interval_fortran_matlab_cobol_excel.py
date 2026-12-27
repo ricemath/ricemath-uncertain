@@ -64,7 +64,7 @@ def run(
     """Run one literal command in the checkout; a missing tool skips, it is not a pass."""
     if shutil.which(command[0]) is None:
         pytest.skip(f"{command[0]} is not installed")
-    done = subprocess.run(
+    done = subprocess.run(  # noqa: S603 - literal argv list, no shell, tool checked with which
         command,
         cwd=cwd,
         env=os.environ | (env or {}),
