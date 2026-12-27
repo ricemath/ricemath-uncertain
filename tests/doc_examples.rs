@@ -964,8 +964,16 @@ fn source_of(source: &str, name: &str) -> String {
 /// Returns the first fenced block with this language that follows `from`, and the rest.
 #[cfg(feature = "alloc")]
 fn block<'a>(from: &'a str, language: &str) -> (&'a str, &'a str) {
-    let open = format!("```{language}\n");
-    let start = from.find(&open).expect("block") + open.len();
+    // The fence is either "```rust" or "```rust,ignore" (the feature-gated examples).
+    let plain = format!("```{language}\n");
+    let ignored = format!("```{language},ignore\n");
+    let (open, found) = match (from.find(&plain), from.find(&ignored)) {
+        (Some(a), Some(b)) if b < a => (ignored, b),
+        (Some(a), _) => (plain, a),
+        (None, Some(b)) => (ignored, b),
+        (None, None) => panic!("block"),
+    };
+    let start = found + open.len();
     let end = start + from[start..].find("\n```").expect("block end");
     (&from[start..end], &from[end + 4..])
 }
