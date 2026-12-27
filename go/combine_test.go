@@ -39,7 +39,87 @@ func combClose(t *testing.T, got float64, want string, tol float64, what string)
 	}
 }
 
-func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk over the reference file.
+type combCase map[string]json.RawMessage
+
+func (c combCase) str(t *testing.T, k string) string {
+	t.Helper()
+	var s string
+	if uerr := json.Unmarshal(c[k], &s); uerr != nil {
+		t.Fatal(k, uerr)
+	}
+	return s
+}
+
+func (c combCase) list(t *testing.T, k string) []string {
+	t.Helper()
+	var s []string
+	if uerr := json.Unmarshal(c[k], &s); uerr != nil {
+		t.Fatal(k, uerr)
+	}
+	return s
+}
+
+func combCheck(t *testing.T, c combCase, r CombineResult, tol float64) {
+	t.Helper()
+	name := c.str(t, "name")
+	combClose(t, r.Mean, c.str(t, "mean"), tol, name+" mean")
+	combClose(t, r.UInternal, c.str(t, "u_internal"), tol, name+" u_internal")
+	combClose(t, r.Chi2, c.str(t, "chi2"), tol, name+" chi2")
+	combClose(t, r.BirgeRatio, c.str(t, "birge_ratio"), tol, name+" birge")
+	combClose(t, r.UExternal, c.str(t, "u_external"), tol, name+" u_external")
+	var dof int
+	if derr := json.Unmarshal(c["dof"], &dof); derr != nil || dof != r.Dof {
+		t.Errorf("%s dof %d vs %d", name, r.Dof, dof)
+	}
+}
+
+func combPlainCase(t *testing.T, c combCase, tol float64) {
+	t.Helper()
+	name := c.str(t, "name")
+	x := combNums(t, c.list(t, "x"))
+	u := combNums(t, c.list(t, "u"))
+	r, err := WeightedMean(x, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	combCheck(t, c, r, tol)
+	s, err := WeightedMeanScaled(x, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	combClose(t, s.UExternal, c.str(t, "u_scaled"), tol, name+" u_scaled")
+	w, err := WeightsOfMean(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, ws := range c.list(t, "weights") {
+		combClose(t, w[i], ws, tol, name+" weight")
+	}
+	n := len(x)
+	v := make([]float64, n*n)
+	for i := range u {
+		v[i*n+i] = u[i] * u[i]
+	}
+	d, err := WeightedMeanCorrelated(x, v, make([]float64, WorkLenCorrelated(n)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if math.Abs(d.Mean-r.Mean) > 1e-12*math.Max(1, math.Abs(r.Mean)) || math.Abs(d.UInternal-r.UInternal) > 1e-12*r.UInternal {
+		t.Errorf("%s: diagonal covariance differs from plain", name)
+	}
+}
+
+func combCorrCase(t *testing.T, c combCase, tol float64) {
+	t.Helper()
+	x := combNums(t, c.list(t, "x"))
+	r, err := WeightedMeanCorrelated(x, combNums(t, c.list(t, "cov")), make([]float64, WorkLenCorrelated(len(x))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	combCheck(t, c, r, tol)
+}
+
+func TestCombineReplayFixture(t *testing.T) {
 	raw, err := os.ReadFile(repoPath(t, "tests/fixtures/combine.json"))
 	if err != nil {
 		t.Fatal(err)
@@ -49,80 +129,20 @@ func TestCombineReplayFixture(t *testing.T) { //nolint:funlen // One table walk 
 		Header struct {
 			Tol float64 `json:"tolerance_rel"`
 		}
-		Cases []map[string]json.RawMessage
+		Cases []combCase
 	}
 	if err = json.Unmarshal(raw, &generic); err != nil {
 		t.Fatal(err)
 	}
 	tol := generic.Header.Tol
-	str := func(c map[string]json.RawMessage, k string) string {
-		var s string
-		if uerr := json.Unmarshal(c[k], &s); uerr != nil {
-			t.Fatal(k, uerr)
-		}
-		return s
-	}
-	list := func(c map[string]json.RawMessage, k string) []string {
-		var s []string
-		if uerr := json.Unmarshal(c[k], &s); uerr != nil {
-			t.Fatal(k, uerr)
-		}
-		return s
-	}
 	plain, corr := 0, 0
 	for _, c := range generic.Cases {
-		name := str(c, "name")
-		x := combNums(t, list(c, "x"))
-		var r CombineResult
-		check := func() {
-			combClose(t, r.Mean, str(c, "mean"), tol, name+" mean")
-			combClose(t, r.UInternal, str(c, "u_internal"), tol, name+" u_internal")
-			combClose(t, r.Chi2, str(c, "chi2"), tol, name+" chi2")
-			combClose(t, r.BirgeRatio, str(c, "birge_ratio"), tol, name+" birge")
-			combClose(t, r.UExternal, str(c, "u_external"), tol, name+" u_external")
-			var dof int
-			if derr := json.Unmarshal(c["dof"], &dof); derr != nil || dof != r.Dof {
-				t.Errorf("%s dof %d vs %d", name, r.Dof, dof)
-			}
-		}
-		if str(c, "kind") == "plain" {
+		if c.str(t, "kind") == "plain" {
 			plain++
-			u := combNums(t, list(c, "u"))
-			if r, err = WeightedMean(x, u); err != nil {
-				t.Fatal(err)
-			}
-			check()
-			s, err2 := WeightedMeanScaled(x, u)
-			err = err2
-			if err != nil {
-				t.Fatal(err)
-			}
-			combClose(t, s.UExternal, str(c, "u_scaled"), tol, name+" u_scaled")
-			w, err3 := WeightsOfMean(u)
-			if err3 != nil {
-				t.Fatal(err3)
-			}
-			for i, ws := range list(c, "weights") {
-				combClose(t, w[i], ws, tol, name+" weight")
-			}
-			n := len(x)
-			v := make([]float64, n*n)
-			for i := range u {
-				v[i*n+i] = u[i] * u[i]
-			}
-			d, derr := WeightedMeanCorrelated(x, v, make([]float64, WorkLenCorrelated(n)))
-			if derr != nil {
-				t.Fatal(derr)
-			}
-			if math.Abs(d.Mean-r.Mean) > 1e-12*math.Max(1, math.Abs(r.Mean)) || math.Abs(d.UInternal-r.UInternal) > 1e-12*r.UInternal {
-				t.Errorf("%s: diagonal covariance differs from plain", name)
-			}
+			combPlainCase(t, c, tol)
 		} else {
 			corr++
-			if r, err = WeightedMeanCorrelated(x, combNums(t, list(c, "cov")), make([]float64, WorkLenCorrelated(len(x)))); err != nil {
-				t.Fatal(err)
-			}
-			check()
+			combCorrCase(t, c, tol)
 		}
 	}
 	if plain != 40 || corr != 20 {
