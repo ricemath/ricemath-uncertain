@@ -40,10 +40,10 @@ def self_test() -> None:
     assert bad_lines("pip install pyrmathuncertain==0.1.2\n") == [
         (1, "pip install pyrmathuncertain==0.1.2")
     ]
-    assert bad_lines("run `npm install @ricemath/uncertain@0.1.1`") != []
-    assert bad_lines("pip install pyrmathuncertain\n") == []
-    assert bad_lines("The crate is version 0.1.2.\n") == []
-    assert bad_lines("go get ricemath.com/uncertain@v0.1.2\n") == []
+    assert bad_lines("run `npm install @ricemath/uncertain@0.1.1`")
+    assert not bad_lines("pip install pyrmathuncertain\n")
+    assert not bad_lines("The crate is version 0.1.2.\n")
+    assert not bad_lines("go get ricemath.com/uncertain@v0.1.2\n")
     print("check_install_versions: self-test OK")
 
 
