@@ -475,124 +475,157 @@ func lsInvert(m *lsMat, k int) (lsMat, bool) {
 	return inv, true
 }
 
+// lsMlProblem holds the data of the maximum-likelihood line fit, with x taken from its mean xm.
+type lsMlProblem struct {
+	x, y, sx, sy, rho []float64
+	xm                float64
+}
+
+func (pr *lsMlProblem) cOf(i int) float64 { return lsCOf(pr.rho, pr.sx, pr.sy, i) }
+
+func (pr *lsMlProblem) xc(i int) float64 { return pr.x[i] - pr.xm }
+
+func (pr *lsMlProblem) vAt(q [3]float64, i int) float64 {
+	return float64(pr.sy[i]*pr.sy[i]) + float64(float64(q[1]*q[1])*float64(pr.sx[i]*pr.sx[i])) -
+		float64(float64(2*q[1])*pr.cOf(i)) + q[2]
+}
+
+func (pr *lsMlProblem) ll(q [3]float64) float64 {
+	var sum float64
+	for i := range pr.x {
+		v := pr.vAt(q, i)
+		r := pr.y[i] - q[0] - float64(q[1]*pr.xc(i))
+		sum += math.Log(float64(2*math.Pi)*v) + float64(r*r)/v
+	}
+	return -0.5 * sum
+}
+
+// info adds the information matrix entries of point i at p to m.
+func (pr *lsMlProblem) info(p [3]float64, m *lsMat, i int) (v, r, dd, u float64) {
+	v = pr.vAt(p, i)
+	r = pr.y[i] - p[0] - float64(p[1]*pr.xc(i))
+	dd = 2 * (float64(p[1]*float64(pr.sx[i]*pr.sx[i])) - pr.cOf(i))
+	u = pr.xc(i)
+	m[0][0] += 1 / v
+	m[0][1] += u / v
+	m[1][1] += float64(u*u)/v + float64(dd*dd)/float64(2*float64(v*v))
+	m[1][2] += dd / float64(2*float64(v*v))
+	m[2][2] += 0.5 / float64(v*v)
+	return v, r, dd, u
+}
+
+// infoMatrix returns the symmetric information matrix at p.
+func (pr *lsMlProblem) infoMatrix(p [3]float64) lsMat {
+	var m lsMat
+	for i := range pr.x {
+		pr.info(p, &m, i)
+	}
+	m[1][0] = m[0][1]
+	m[2][1] = m[1][2]
+	return m
+}
+
+// direction returns the Fisher scoring step at p, and whether it is small.
+func (pr *lsMlProblem) direction(p [3]float64) (step [3]float64, small bool, err error) {
+	var g [3]float64
+	var m lsMat
+	for i := range pr.x {
+		v, r, dd, u := pr.info(p, &m, i)
+		g[0] += r / v
+		g[1] += float64(u*r)/v - dd/float64(2*v) + float64(float64(r*r)*dd)/float64(2*float64(v*v))
+		g[2] += 0.5 * (float64(r*r)/float64(v*v) - 1/v)
+	}
+	m[1][0] = m[0][1]
+	m[2][1] = m[1][2]
+	inv, ok := lsInvert(&m, 3)
+	if !ok {
+		return step, false, ErrFitSingular
+	}
+	k := 3
+	if p[2] == 0 && g[2] <= 0 {
+		inv, ok = lsInvert(&m, 2)
+		if !ok {
+			return step, false, ErrFitSingular
+		}
+		k = 2
+	}
+	for i := range k {
+		for j := range k {
+			step[i] += float64(inv[i][j] * g[j])
+		}
+	}
+	small = true
+	newtonTol := 1e-9 // exact-ok: convergence tolerance of the Newton steps
+	for i := range k {
+		if !(math.Abs(step[i]) <= float64(newtonTol*math.Sqrt(math.Abs(inv[i][i])))) {
+			small = false
+		}
+	}
+	return step, small, nil
+}
+
+// lineSearch halves the step until the likelihood does not fall; moved is false when none is found.
+func (pr *lsMlProblem) lineSearch(p [3]float64, cur float64, step [3]float64) (q [3]float64, l float64, moved bool) {
+	t := 1.0
+	for range 60 {
+		q = [3]float64{p[0] + float64(t*step[0]), p[1] + float64(t*step[1]), p[2] + float64(t*step[2])}
+		if q[2] < 0 {
+			q[2] = 0
+		}
+		l = pr.ll(q)
+		if !math.IsNaN(l) && !math.IsInf(l, 0) &&
+			l >= cur-float64(float64(8*2.220446049250313e-16)*math.Max(math.Abs(cur), 1)) {
+			return q, l, true
+		}
+		t *= 0.5
+	}
+	return p, cur, false
+}
+
+// solve runs the Fisher scoring from p and returns the maximum.
+func (pr *lsMlProblem) solve(p [3]float64) ([3]float64, error) {
+	cur := pr.ll(p)
+	for range 200 {
+		step, small, err := pr.direction(p)
+		if err != nil {
+			return p, err
+		}
+		q, l, moved := pr.lineSearch(p, cur, step)
+		if moved {
+			p, cur = q, l
+		}
+		if small || !moved {
+			return p, nil
+		}
+	}
+	return p, ErrFitNoConvergence
+}
+
 // FitLineScatterMl is the maximum-likelihood line with intrinsic scatter: the maximum of
 // LineLnLikelihood over a, b and s = eps^2 >= 0. Rust: line_scatter::fit_line_scatter_ml.
-func FitLineScatterMl(x, y, sx, sy, rho []float64) (params, cov []float64, fit LineScatterMlFit, err error) { //nolint:funlen,gocyclo // Fisher scoring follows the Rust function branch for branch.
+func FitLineScatterMl(x, y, sx, sy, rho []float64) (params, cov []float64, fit LineScatterMlFit, err error) {
 	err = lsCheck(x, y, sx, sy, rho, 4, false)
 	if err != nil {
 		return nil, nil, fit, err
 	}
-	n := len(x)
-	nf := float64(n)
+	nf := float64(len(x))
 	var sumx float64
 	for i := range x {
 		sumx += x[i]
 	}
 	xm := sumx / nf
-	cOf := func(i int) float64 { return lsCOf(rho, sx, sy, i) }
+	pr := &lsMlProblem{x: x, y: y, sx: sx, sy: sy, rho: rho, xm: xm}
 	// Start: the York fit at reduced chi squared 1, with x minus its mean.
 	p0, _, start, err := LineScatterAtChi2(x, y, sx, sy, rho, nf-2)
 	if err != nil {
 		return nil, nil, fit, err
 	}
-	p := [3]float64{p0[0] + float64(p0[1]*xm), p0[1], float64(start.IntrinsicSD * start.IntrinsicSD)}
-	xc := func(i int) float64 { return x[i] - xm }
-	vAt := func(q [3]float64, i int) float64 {
-		return float64(sy[i]*sy[i]) + float64(float64(q[1]*q[1])*float64(sx[i]*sx[i])) -
-			float64(float64(2*q[1])*cOf(i)) + q[2]
-	}
-	ll := func(q [3]float64) float64 {
-		var sum float64
-		for i := range n {
-			v := vAt(q, i)
-			r := y[i] - q[0] - float64(q[1]*xc(i))
-			sum += math.Log(float64(2*math.Pi)*v) + float64(r*r)/v
-		}
-		return -0.5 * sum
-	}
-	// info adds the information matrix entries of point i to m.
-	info := func(m *lsMat, i int) (v, r, dd, u float64) {
-		v = vAt(p, i)
-		r = y[i] - p[0] - float64(p[1]*xc(i))
-		dd = 2 * (float64(p[1]*float64(sx[i]*sx[i])) - cOf(i))
-		u = xc(i)
-		m[0][0] += 1 / v
-		m[0][1] += u / v
-		m[1][1] += float64(u*u)/v + float64(dd*dd)/float64(2*float64(v*v))
-		m[1][2] += dd / float64(2*float64(v*v))
-		m[2][2] += 0.5 / float64(v*v)
-		return v, r, dd, u
-	}
-	cur := ll(p)
-	converged := false
-	newtonTol := 1e-9 // exact-ok: convergence tolerance of the Newton steps
-	for range 200 {
-		var g [3]float64
-		var m lsMat
-		for i := range n {
-			v, r, dd, u := info(&m, i)
-			g[0] += r / v
-			g[1] += float64(u*r)/v - dd/float64(2*v) + float64(float64(r*r)*dd)/float64(2*float64(v*v))
-			g[2] += 0.5 * (float64(r*r)/float64(v*v) - 1/v)
-		}
-		m[1][0] = m[0][1]
-		m[2][1] = m[1][2]
-		full, ok := lsInvert(&m, 3)
-		if !ok {
-			return nil, nil, fit, ErrFitSingular
-		}
-		inv, k := full, 3
-		if p[2] == 0 && g[2] <= 0 {
-			inv, ok = lsInvert(&m, 2)
-			if !ok {
-				return nil, nil, fit, ErrFitSingular
-			}
-			k = 2
-		}
-		var step [3]float64
-		for i := range k {
-			for j := range k {
-				step[i] += float64(inv[i][j] * g[j])
-			}
-		}
-		small := true
-		for i := range k {
-			if !(math.Abs(step[i]) <= float64(newtonTol*math.Sqrt(math.Abs(inv[i][i])))) {
-				small = false
-			}
-		}
-		t := 1.0
-		moved := false
-		for range 60 {
-			q := [3]float64{p[0] + float64(t*step[0]), p[1] + float64(t*step[1]), p[2] + float64(t*step[2])}
-			if q[2] < 0 {
-				q[2] = 0
-			}
-			l := ll(q)
-			if !math.IsNaN(l) && !math.IsInf(l, 0) &&
-				l >= cur-float64(float64(8*2.220446049250313e-16)*math.Max(math.Abs(cur), 1)) {
-				p = q
-				cur = l
-				moved = true
-				break
-			}
-			t *= 0.5
-		}
-		if small || !moved {
-			converged = true
-			break
-		}
-	}
-	if !converged {
-		return nil, nil, fit, ErrFitNoConvergence
+	p, err := pr.solve([3]float64{p0[0] + float64(p0[1]*xm), p0[1], float64(start.IntrinsicSD * start.IntrinsicSD)})
+	if err != nil {
+		return nil, nil, fit, err
 	}
 	// Information and its inverse at the final point.
-	var m lsMat
-	for i := range n {
-		info(&m, i)
-	}
-	m[1][0] = m[0][1]
-	m[2][1] = m[1][2]
+	m := pr.infoMatrix(p)
 	inv, ok := lsInvert(&m, 3)
 	if !ok {
 		return nil, nil, fit, ErrFitSingular
