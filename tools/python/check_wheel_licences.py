@@ -42,6 +42,7 @@ def check_wheel(wheel: pathlib.Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    """Check every wheel in the folder argv[1]; return 0 when all hold the licence files."""
     if len(argv) != 2:
         print("usage: check_wheel_licences.py FOLDER", file=sys.stderr)
         return 2
