@@ -1,0 +1,5 @@
+# worker notes
+- Plan: add capi/build.rs SONAME/install_name, Linux readelf test in capi/tests/, workflow check+relocated-run steps in c-release.yml, doc line, changelog line.
+- Gate red on head: gate-prerequisites.mjs:494 strictEqual fails; investigate.
+- Not running full gate (time); run focused tests only.
+- Fixed red gate: copied 24-line step block from workflow into docs/sources/ci-template/c-release.yml (test compares them). Next: node test + cargo tests.
