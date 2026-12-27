@@ -84,6 +84,6 @@ test('workflow source package jobs use the shared wrapper', () => {
       throw error;
     }
     assert.match(source, /tools\/python\/build_sdist\.sh/);
-    assert.doesNotMatch(source, /^[ \t]*(?:python(?:3)?\s+-m\s+)?maturin\s+sdist(?:\s|$)/m);
+    assert.doesNotMatch(source, /maturin\s+sdist(?:\s|$)/m);
   }
 });

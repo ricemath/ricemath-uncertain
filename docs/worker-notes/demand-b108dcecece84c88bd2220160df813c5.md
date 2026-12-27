@@ -5,3 +5,5 @@ I will restore any out-of-scope change only if the task does not need it, then r
 Ported wrapper success, failure-restoration, and workflow checks into tests/python_sdist.test.mjs.
 Added the focused Node test to tools/gate.sh and restored the out-of-scope workflow test file to base.
 Next I am running the focused Node test and checking the resulting scoped diff.
+Focused Node coverage now includes success, failure-trap restoration, and direct workflow invocation checks; all passed.
+Shell syntax checks passed for the wrapper and gate. The full gate remains for the factory because this run explicitly forbids it.
