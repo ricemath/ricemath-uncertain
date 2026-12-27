@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- SIMD: the AVX2 kernels that were not faster than the scalar kernel at 1000 lanes (`nominal_and_factors`, and the f64 `combine` and `covariance_step`) are no longer used by the batch functions; f32 `combine` and `covariance_step` keep AVX2 (1.3 to 1.8 times faster than the scalar kernel). Results stay bit for bit equal; no public function changes. See `docs/benchmarks.md`.
 - Pages: Kotlin, PHP, Swift and Visual Basic have a page "in preparation" with a link in the Languages line; the gate has a step for each, run when its `gate.sh` exists.
 - C library: the shared library names itself (SONAME `libricemath_uncertain_capi.so` on Linux, install name `@rpath/libricemath_uncertain_capi.dylib` on macOS), so a program that links with it starts on another machine; the release workflow checks the name and runs the library from a folder without the build folder.
 - README: the Rust examples no longer show the lines that hid the `alloc` feature switch (`# #[cfg(feature = "alloc")]`, `# fn main() {}`). Copy an example into your own project and it compiles with the default features; the README is the crate page only when `alloc` is on. `tests/readme_copy.rs` stops the gate when a Rust example shows a hidden line.
