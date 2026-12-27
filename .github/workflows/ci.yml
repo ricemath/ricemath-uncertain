@@ -14,20 +14,15 @@ permissions:
 jobs:
   gate:
     runs-on: ubuntu-24.04
+    # The shared gate image has every tool; this job installs none.
+    container:
+      image: ghcr.io/ricemath/ricemath-gate@sha256:a4e8213b5523a5cd964912e30b0a91e267bc463c813272a43bc2542c72945046
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # stable
         with:
-          toolchain: 1.100.1
-          components: clippy, rustfmt
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22.22.1'
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.26.11'
-          cache: false
-      - name: Provision gate prerequisites and fetch crates
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Fetch crates for the offline gate
         run: bash .github/workflows/gate-setup.sh
       - name: Missing prerequisites fail the gate
         run: node --test .github/workflows/gate-prerequisites.mjs
