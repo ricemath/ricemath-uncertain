@@ -7,3 +7,5 @@ Added the focused Node test to tools/gate.sh and restored the out-of-scope workf
 Next I am running the focused Node test and checking the resulting scoped diff.
 Focused Node coverage now includes success, failure-trap restoration, and direct workflow invocation checks; all passed.
 Shell syntax checks passed for the wrapper and gate. The full gate remains for the factory because this run explicitly forbids it.
+Final check: 144 Node tests pass, including the three sdist cases; wrapper and gate shell syntax pass.
+Stopped with the full gate deferred as required by the session budget; the factory will run it on this head.
