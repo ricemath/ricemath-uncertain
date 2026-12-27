@@ -68,6 +68,10 @@ step "sources and methods of the public functions"
 python3 -I tests/bibliography/run.py
 python3 -I tools/bibliography.py --check
 
+step "install lines: no pip or npm install line names a version"
+python3 -I tools/check_install_versions.py --self-test
+python3 -I tools/check_install_versions.py
+
 step "user pages: function sections, plain words, footer, banned text"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py

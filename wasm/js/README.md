@@ -18,7 +18,7 @@ This package is the JavaScript and TypeScript way to use the library. It has Typ
 npm install @ricemath/uncertain
 ```
 
-- Version: the npm package `@ricemath/uncertain` has release 0.1.1 (2026-12-11).
+- Package: `@ricemath/uncertain` on npm. The install command above gets the newest release.
 - Node: use Node 22 or later.
 - Browser: use a browser that runs WebAssembly.
 - Platform: the package has no native code. It runs on each platform that has Node 22 or a browser with WebAssembly.
