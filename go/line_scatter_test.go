@@ -27,7 +27,7 @@ type lsCase struct {
 	}
 }
 
-func TestLineScatterReplayFixture(t *testing.T) {
+func TestLineScatterReplayFixture(t *testing.T) { //nolint:funlen,gocyclo // One table walk over every group of the reference file.
 	raw, err := os.ReadFile(repoPath(t, "tests/fixtures/line_scatter.json"))
 	if err != nil {
 		t.Fatal(err)
