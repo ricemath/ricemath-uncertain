@@ -5,7 +5,6 @@ import shutil
 import subprocess
 from importlib import import_module
 from pathlib import Path
-from typing import TypedDict
 
 # The Python test plugin is required at runtime, outside the Rust-only gate.
 bdd = import_module("pytest_bdd")
@@ -59,12 +58,6 @@ def targets() -> None:
 bdd.given("the ratio interval acceptance targets")(targets)
 
 
-class _RunOptions(TypedDict):
-    """The validated command passed to subprocess by keyword."""
-
-    args: list[str]
-
-
 def run(
     command: list[str], env: dict[str, str] | None = None, cwd: Path = ROOT
 ) -> subprocess.CompletedProcess[str]:
@@ -86,7 +79,7 @@ def run(
     if shutil.which(command[0]) is None:
         pytest.skip(f"{command[0]} is not installed")
     # Only the repository test executables validated above reach subprocess.
-    options: _RunOptions = {"args": command}
+    options = {"args": command}
     done = subprocess.run(
         **options,
         cwd=cwd,
