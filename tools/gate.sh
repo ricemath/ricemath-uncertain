@@ -61,6 +61,9 @@ scratch_check() {
 step "scratch and build files: none tracked"
 scratch_check || fail "remove the tracked scratch or build files listed above (git rm)"
 
+step "third-party notices: NOTICE holds the licence texts of the compiled crates"
+python3 -I tools/third_party_notices.py --check || fail "NOTICE is old; run python3 -I tools/third_party_notices.py --write"
+
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
 
