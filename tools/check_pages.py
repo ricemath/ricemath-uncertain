@@ -6,7 +6,6 @@ import tempfile
 from pathlib import Path
 
 BASE = "https://github.com/ricemath/ricemath-uncertain/blob/main/"
-UC = "docs/pages/under-construction.md"
 _LANGS = (
     ("Rust", "README.md"),
     ("Go", "go/README.md"),
@@ -17,14 +16,14 @@ _LANGS = (
     ("Perl", "docs/perl.md"),
     ("Java", "java/README.md"),
     ("Ada", "docs/ada.md"),
-    ("Kotlin (under construction)", UC + "#kotlin"),
+    ("Kotlin", "kotlin/README.md"),
     ("Fortran", "fortran/README.md"),
     ("MATLAB and Octave", "docs/matlab.md"),
     ("C# and .NET", "csharp/README.md"),
     ("Excel", "docs/excel.md"),
-    ("PHP (under construction)", UC + "#php"),
-    ("Swift (under construction)", UC + "#swift"),
-    ("Visual Basic (under construction)", UC + "#vb"),
+    ("PHP", "php/README.md"),
+    ("Swift", "swift/README.md"),
+    ("Visual Basic", "vb/README.md"),
     ("COBOL", "cobol/README.md"),
 )
 LANGUAGES = "**Languages:** " + " | ".join(f"[{n}]({BASE}{p})" for n, p in _LANGS)
@@ -38,6 +37,7 @@ FOOTER = (
     "<!-- user-page -->"
 )
 MARK = "<!-- user-page -->"
+PREP = "<!-- package: in preparation -->"
 BANNED = (
     "factory-progress",
     "dev-0",
@@ -51,7 +51,8 @@ BANNED = (
     "names no overlap",
 )
 PAGES = ("README.md", "python/README.md", "wasm/js/README.md", "go/README.md", "fortran/README.md",
-         "cobol/README.md", "java/README.md", "csharp/README.md", "r/README.md")
+         "cobol/README.md", "java/README.md", "csharp/README.md", "r/README.md",
+         "kotlin/README.md", "php/README.md", "swift/README.md", "vb/README.md")
 PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULTILINE)
 
 
@@ -152,7 +153,7 @@ def check_page(
         faults.append("## Release notes missing")
     body = text.partition("\n## Technical notes")[0]
     faults += [f"banned text: {word}" for word in BANNED if word in body]
-    if name != "under-construction.md":
+    if name != "under-construction.md" and PREP not in text:
         faults += check_functions(body, functions, {} if name == "functions.md" else truth, alias)
     return faults
 
@@ -216,6 +217,10 @@ def self_test() -> None:
     assert not check_page("p.md", named, ["rafter_length"], truth, {"rafter_length": "Rafter"})
     beam = named.replace("a rafter", "a beam")
     assert check_page("p.md", beam, ["rafter_length"], truth, {"rafter_length": "Rafter"})
+    # A page in preparation has no function checks; without the line all checks apply.
+    prep = good.replace("### rafter_length", PREP + "\n\n### x")
+    assert not check_page("kotlin.md", prep, funcs, truth)
+    assert check_page("kotlin.md", prep.replace(PREP, ""), funcs, truth), "no line, no functions"
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "src").mkdir()
         (Path(tmp) / "docs/pages").mkdir(parents=True)

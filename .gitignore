@@ -31,3 +31,7 @@ go/internal/docsnip*/
 python/LICENSE-MIT
 python/LICENSE-APACHE
 python/NOTICE
+swift/.build/
+kotlin/build/
+vb/**/bin/
+vb/**/obj/
