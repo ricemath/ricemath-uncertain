@@ -714,7 +714,7 @@ step "Python: source package (no built C library), keep.rs list, free-threaded b
     python3 -I tools/gen_keep.py --check
     export CARGO_NET_OFFLINE=true
     python3 -c 'import shutil; shutil.rmtree("target/sdist-out", ignore_errors=True)'
-    (cd python && maturin sdist --out ../target/sdist-out)
+    tools/python/build_sdist.sh target/sdist-out
     python3 -I - target/sdist-out <<'SDIST_FILES'
 import sys
 import tarfile
@@ -730,7 +730,7 @@ if bad:
     sys.exit(f"source package holds built files: {bad[:5]}")
 for want in ("Cargo.toml", "src/lib.rs", "capi/Cargo.toml", "capi/src/lib.rs",
              "python/pyo3/Cargo.toml", "python/pyo3/Cargo.lock", "python/pyo3/src/lib.rs",
-             "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE"):
+             "python/pyo3/src/keep.rs", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE"):
     if want not in names:
         sys.exit(f"source package lacks {want}")
 SDIST_FILES
