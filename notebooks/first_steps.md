@@ -8,7 +8,7 @@ Run this cell once to install the package from PyPI.
 Lines that start with a percent sign are for Jupyter only.
 
 ```python
-%pip install -q pyrmathuncertain==0.1.2
+%pip install -q pyrmathuncertain
 import pyrmathuncertain as u
 ```
 
