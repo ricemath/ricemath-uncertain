@@ -19,11 +19,11 @@ VERSION = re.compile(r"\b\d+\.\d+\.\d+\b")
 
 def bad_lines(text):
     """Return (line number, line) of each install line that names a version."""
-    found = []
-    for number, line in enumerate(text.splitlines(), 1):
-        if INSTALL.search(line) and VERSION.search(line):
-            found.append((number, line))
-    return found
+    return [
+        (number, line)
+        for number, line in enumerate(text.splitlines(), 1)
+        if INSTALL.search(line) and VERSION.search(line)
+    ]
 
 
 def scanned_files(root):
