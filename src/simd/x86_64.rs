@@ -20,7 +20,6 @@ fn split_mut<T>(s: &mut [T], n: usize) -> (&mut [T], &mut [T]) {
     }
 }
 
-#[cfg_attr(not(test), allow(dead_code))] // some kernels are not dispatched; see `mod.rs`
 macro_rules! avx2_kernels {
     (
         $t:ty, $w:expr, $v:ty, $nf:ident, $cb:ident, $cs:ident,
@@ -51,6 +50,7 @@ macro_rules! avx2_kernels {
         /// # Safety
         /// The CPU must support AVX2.
         #[target_feature(enable = "avx2")]
+        #[cfg_attr(not(test), allow(dead_code))] // not every kernel is dispatched; see `mod.rs`
         pub(super) unsafe fn $nf(
             op: Op,
             a_nom: &[$t],
@@ -92,6 +92,7 @@ macro_rules! avx2_kernels {
         /// # Safety
         /// The CPU must support AVX2.
         #[target_feature(enable = "avx2")]
+        #[cfg_attr(not(test), allow(dead_code))] // not every kernel is dispatched; see `mod.rs`
         pub(super) unsafe fn $cb(lane: &Lane<'_, $t>, out_d: &mut [$t], out_s: &mut [$t]) {
             let n = lane.left.len() / $w * $w;
             let (lh, lt) = split(lane.left, n);
@@ -134,6 +135,7 @@ macro_rules! avx2_kernels {
         /// # Safety
         /// The CPU must support AVX2.
         #[target_feature(enable = "avx2")]
+        #[cfg_attr(not(test), allow(dead_code))] // not every kernel is dispatched; see `mod.rs`
         pub(super) unsafe fn $cs(da: &[$t], db: &[$t], ia: &[$t], ib: &[$t], sum: &mut [$t]) {
             let n = da.len() / $w * $w;
             let ((dah, dat), (dbh, dbt)) = (split(da, n), split(db, n));
