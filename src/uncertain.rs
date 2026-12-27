@@ -1602,11 +1602,12 @@ pub fn correlated_values(
         .map(|(i, &nominal)| {
             let mut value = Uncertain::exact(nominal);
             for (&entry, base) in row(&lower, i).iter().zip(&bases).take(i + 1) {
-                if entry != 0.0
-                    && let Some(&(id, _)) = base.derivatives.first()
-                {
-                    value.derivatives.push((id, entry));
-                    value.std_devs.push(1.0);
+                match (entry != 0.0, base.derivatives.first()) {
+                    (true, Some(&(id, _))) => {
+                        value.derivatives.push((id, entry));
+                        value.std_devs.push(1.0);
+                    }
+                    _ => {}
                 }
             }
             value
