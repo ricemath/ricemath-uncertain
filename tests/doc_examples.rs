@@ -964,8 +964,16 @@ fn source_of(source: &str, name: &str) -> String {
 /// Returns the first fenced block with this language that follows `from`, and the rest.
 #[cfg(feature = "alloc")]
 fn block<'a>(from: &'a str, language: &str) -> (&'a str, &'a str) {
-    let open = format!("```{language}\n");
-    let start = from.find(&open).expect("block") + open.len();
+    // The fence is either "```rust" or "```rust,ignore" (the feature-gated examples).
+    let plain = format!("```{language}\n");
+    let ignored = format!("```{language},ignore\n");
+    let (open, found) = match (from.find(&plain), from.find(&ignored)) {
+        (Some(a), Some(b)) if b < a => (ignored, b),
+        (Some(a), _) => (plain, a),
+        (None, Some(b)) => (ignored, b),
+        (None, None) => panic!("block"),
+    };
+    let start = found + open.len();
     let end = start + from[start..].find("\n```").expect("block end");
     (&from[start..end], &from[end + 4..])
 }
@@ -986,11 +994,22 @@ fn readme_function_examples_run_and_print_the_shown_result()
         let (_, after) = section.split_once("**Example:**").expect("Example line");
         let (code, after) = block(after, "rust");
         let (shown, _) = block(after, "text");
-        let visible = code
+        let mut lines: Vec<&str> = code
             .lines()
             .filter(|line| !line.starts_with("# "))
-            .collect::<Vec<_>>()
-            .join("\n");
+            .collect();
+        // The copied example has its own `fn main` wrapper; the source fn is its body.
+        if lines
+            .first()
+            .is_some_and(|line| line.starts_with("fn main("))
+        {
+            lines.remove(0);
+            lines.pop();
+            if lines.last() == Some(&"Ok(())") {
+                lines.pop();
+            }
+        }
+        let visible = lines.join("\n");
         assert_eq!(visible, source_of(source, name), "code of {name}");
         let printed = readme_examples::run(*example)?;
         assert_eq!(shown, printed.trim_end(), "printed result of {name}");

@@ -44,7 +44,6 @@ ricemath-uncertain = "0.1"
 Import what you need at the top of your file:
 
 ```rust
-# #[cfg(feature = "alloc")]
 use ricemath_uncertain::{Uncertain, UncertainError};
 ```
 
@@ -62,10 +61,8 @@ Other languages use the same library through other packages:
 This program gets a result. The area of a board comes from two measured sides. The repeated input shows cancellation: a value minus itself has no uncertainty.
 
 ```rust
-# #[cfg(feature = "alloc")]
 use ricemath_uncertain::Uncertain;
 
-# #[cfg(feature = "alloc")]
 fn main() -> Result<(), ricemath_uncertain::UncertainError> {
     let length = Uncertain::new(10.0, 0.5)?;
     let width = Uncertain::new(3.0, 0.2)?;
@@ -83,8 +80,6 @@ fn main() -> Result<(), ricemath_uncertain::UncertainError> {
     );
     Ok(())
 }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
 ```
 
 ```text
@@ -95,10 +90,8 @@ length - length = 0 +/- 0
 This program shows an error. A standard deviation cannot be negative.
 
 ```rust
-# #[cfg(feature = "alloc")]
 use ricemath_uncertain::Uncertain;
 
-# #[cfg(feature = "alloc")]
 fn main() -> Result<(), ricemath_uncertain::UncertainError> {
     match Uncertain::new(10.0, -0.5) {
         Ok(length) => println!("length = {}", length.nominal()),
@@ -106,8 +99,6 @@ fn main() -> Result<(), ricemath_uncertain::UncertainError> {
     }
     Ok(())
 }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
 ```
 
 ```text
@@ -262,16 +253,13 @@ pub fn new(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let length = Uncertain::new(10.0, 0.5)?;
 println!("{} +/- {}", length.nominal(), length.std_dev());
 println!("{:?}", Uncertain::new(1.0, -0.5).err());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -302,15 +290,12 @@ pub fn exact(value: f64) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let factor = Uncertain::exact(2.54);
 println!("{} +/- {}", factor.nominal(), factor.std_dev());
-# Ok(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+Ok(())
+}
 ```
 
 ```text
@@ -340,18 +325,15 @@ pub fn from_fraction(fraction: Fraction) -> Option<Uncertain>
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Fraction, Uncertain};
 let length = Uncertain::new(9.0, 0.3)?; // metres
 let one_third = Fraction::new(1, 3).unwrap();
 let third = Uncertain::from_fraction(one_third).unwrap();
 let part = length * third;
 println!("{:.1} +/- {:.1}", part.nominal(), part.std_dev());
-# Ok(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+Ok(())
+}
 ```
 
 ```text
@@ -381,15 +363,12 @@ pub fn nominal(&self) -> f64
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let length = Uncertain::new(10.0, 0.5)?;
 println!("{}", length.nominal());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -419,15 +398,12 @@ pub fn std_dev(&self) -> f64
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let length = Uncertain::new(10.0, 0.5)?;
 println!("{}", length.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -457,15 +433,12 @@ pub fn variance(&self) -> f64
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let length = Uncertain::new(10.0, 0.5)?;
 println!("{}", length.variance());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -499,8 +472,7 @@ pub fn derivatives(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let length = Uncertain::new(10.0, 0.5)?;
 let width = Uncertain::new(3.0, 0.2)?;
@@ -509,9 +481,7 @@ for (_, slope) in area.derivatives() {
     println!("{slope}");
 }
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -543,16 +513,13 @@ pub fn powi(&self, argument: i32) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(3.0, 0.1)?;
 let y = x.powi(2);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -583,16 +550,13 @@ pub fn powf(&self, argument: f64) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(4.0, 0.1)?;
 let y = x.powf(0.5);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -623,17 +587,14 @@ pub fn pow(&self, rhs: &Uncertain) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let a = Uncertain::new(2.0, 0.05)?;
 let b = Uncertain::new(3.0, 0.1)?;
 let y = a.pow(&b);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -664,16 +625,13 @@ pub fn log(&self, argument: f64) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(8.0, 0.1)?;
 let y = x.log(2.0);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -705,17 +663,14 @@ pub fn atan2(&self, rhs: &Uncertain) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let a = Uncertain::new(1.0, 0.02)?;
 let b = Uncertain::new(2.0, 0.02)?;
 let y = a.atan2(&b);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -747,17 +702,14 @@ pub fn hypot(&self, rhs: &Uncertain) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let a = Uncertain::new(3.0, 0.05)?;
 let b = Uncertain::new(4.0, 0.05)?;
 let y = a.hypot(&b);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -787,16 +739,13 @@ pub fn abs(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(-3.0, 0.01)?;
 let y = x.abs();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -826,16 +775,13 @@ pub fn exp(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(1.0, 0.01)?;
 let y = x.exp();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -865,16 +811,13 @@ pub fn exp2(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(3.0, 0.01)?;
 let y = x.exp2();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -904,16 +847,13 @@ pub fn exp_m1(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.exp_m1();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -943,16 +883,13 @@ pub fn ln(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(2.0, 0.01)?;
 let y = x.ln();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -982,16 +919,13 @@ pub fn ln_1p(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.ln_1p();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1021,16 +955,13 @@ pub fn log10(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(100.0, 0.01)?;
 let y = x.log10();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1060,16 +991,13 @@ pub fn log2(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(8.0, 0.01)?;
 let y = x.log2();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1099,16 +1027,13 @@ pub fn sqrt(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(16.0, 0.01)?;
 let y = x.sqrt();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1138,16 +1063,13 @@ pub fn cbrt(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(27.0, 0.01)?;
 let y = x.cbrt();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1177,16 +1099,13 @@ pub fn sin(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.sin();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1216,16 +1135,13 @@ pub fn cos(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.cos();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1255,16 +1171,13 @@ pub fn tan(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.tan();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1294,16 +1207,13 @@ pub fn asin(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.asin();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1333,16 +1243,13 @@ pub fn acos(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.acos();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1372,16 +1279,13 @@ pub fn atan(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(1.0, 0.01)?;
 let y = x.atan();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1411,16 +1315,13 @@ pub fn sinh(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(1.0, 0.01)?;
 let y = x.sinh();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1450,16 +1351,13 @@ pub fn cosh(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(1.0, 0.01)?;
 let y = x.cosh();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1489,16 +1387,13 @@ pub fn tanh(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.tanh();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1528,16 +1423,13 @@ pub fn asinh(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(1.0, 0.01)?;
 let y = x.asinh();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1567,16 +1459,13 @@ pub fn acosh(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(2.0, 0.01)?;
 let y = x.acosh();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1606,16 +1495,13 @@ pub fn atanh(&self) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(0.5, 0.01)?;
 let y = x.atanh();
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1645,16 +1531,13 @@ pub fn erf(value: &Uncertain) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, erf};
 let x = Uncertain::new(0.5, 0.1)?;
 let y = erf(&x);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1684,16 +1567,13 @@ pub fn erfc(value: &Uncertain) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, erfc};
 let x = Uncertain::new(0.5, 0.1)?;
 let y = erfc(&x);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1723,16 +1603,13 @@ pub fn gamma(value: &Uncertain) -> Uncertain
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, gamma};
 let x = Uncertain::new(3.0, 0.1)?;
 let y = gamma(&x);
 println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1763,17 +1640,14 @@ pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, covariance};
 let a = Uncertain::new(10.0, 0.5)?;
 let b = Uncertain::new(3.0, 0.25)?;
 let sum = &a + &b;
 println!("{}", covariance(&a, &sum));
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1804,17 +1678,14 @@ pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, correlation};
 let a = Uncertain::new(10.0, 0.5)?;
 let b = Uncertain::new(3.0, 0.25)?;
 let sum = &a + &b;
 println!("{:.4}", correlation(&a, &sum));
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1844,8 +1715,7 @@ pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>>
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, covariance_matrix};
 let a = Uncertain::new(10.0, 0.5)?;
 let b = Uncertain::new(3.0, 0.25)?;
@@ -1853,9 +1723,7 @@ let sum = &a + &b;
 let values = [a, sum];
 println!("{:?}", covariance_matrix(&values));
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1889,8 +1757,7 @@ pub fn correlated_values(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, correlated_values, covariance};
 let values = correlated_values(
     &[3.0, 2.0],
@@ -1902,9 +1769,7 @@ let [a, b] = values.as_slice() else {
 println!("{}", covariance(a, b));
 println!("{:?}", correlated_values(&[3.0], &[]).err());
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1945,8 +1810,7 @@ where
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::Uncertain;
 let x = Uncertain::new(2.0, 0.1)?;
 let y = Uncertain::propagate_numeric([&x], None, |[a]| {
@@ -1956,9 +1820,7 @@ if let Ok(y) = y {
     println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 }
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -1994,17 +1856,14 @@ pub fn input<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
 println!("{} +/- {}", x.nominal(), x.std_dev());
 println!("{}", UncertainN::<f64, 1>::input(1, 2.0, 0.1).is_none());
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2071,8 +1930,7 @@ pub fn correlated<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
 let values = UncertainN::<f64, 2>::correlated(
     [3.0, 2.0],
@@ -2083,9 +1941,7 @@ let Some([a, b]) = values else {
 };
 println!("{}", a.covariance(&b));
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2119,8 +1975,7 @@ pub fn propagate<T: Float, const N: usize, const K: usize, E>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2129,9 +1984,7 @@ if let Ok(y) = y {
     println!("{:.4} +/- {:.4}", y.nominal(), y.std_dev());
 }
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2171,8 +2024,7 @@ pub fn propagate_many<
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2183,9 +2035,7 @@ if let Ok([square, double]) = y {
     println!("{:.4} {:.4}", square.nominal(), double.nominal());
 }
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2223,8 +2073,7 @@ pub fn add_batch<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, add_batch};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2238,9 +2087,7 @@ println!("{:?}", add_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2278,8 +2125,7 @@ pub fn sub_batch<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, sub_batch};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2293,9 +2139,7 @@ println!("{:?}", sub_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2333,8 +2177,7 @@ pub fn mul_batch<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, mul_batch};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2348,9 +2191,7 @@ println!("{:?}", mul_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2388,8 +2229,7 @@ pub fn div_batch<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, div_batch};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2403,9 +2243,7 @@ println!("{:?}", div_batch(&a, &b, &mut out));
 println!("{:?}", out.map(|v| v.nominal()));
 println!("{:?}", out.map(|v| v.std_dev()));
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2443,8 +2281,7 @@ pub fn covariance_batch<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, covariance_batch};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2457,9 +2294,7 @@ let mut out = [0.0; 2];
 println!("{:?}", covariance_batch(&a, &b, &mut out));
 println!("{:?}", out);
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2494,8 +2329,7 @@ pub fn variance_batch<T: Float, const N: usize>(
 **Example:**
 
 ```rust
-# #[cfg(feature = "alloc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{UncertainError, UncertainN, variance_batch};
 let x = UncertainN::<f64, 1>::input(0, 2.0, 0.1)
     .ok_or(UncertainError::InvalidStdDev)?;
@@ -2504,9 +2338,7 @@ let mut out = [0.0; 2];
 println!("{:?}", variance_batch(&a, &mut out));
 println!("{:?}", out);
 Ok::<(), UncertainError>(())
-# }
-# #[cfg(not(feature = "alloc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2578,9 +2410,8 @@ pub fn monte_carlo(
 
 **Example:**
 
-```rust
-# #[cfg(feature = "mc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+```rust,ignore
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?;
 let mc = monte_carlo(
@@ -2595,9 +2426,7 @@ println!(
 );
 println!("{:.2} to {:.2}", mc.low, mc.high);
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "mc"))]
-# fn main() {}
+}
 ```
 
 ```text
@@ -2629,9 +2458,8 @@ pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool
 
 **Example:**
 
-```rust
-# #[cfg(feature = "mc")]
-# fn main() -> Result<(), ricemath_uncertain::UncertainError> {
+```rust,ignore
+fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?;
 let linear = 3.0 * &length;
@@ -2643,9 +2471,7 @@ let mc = monte_carlo(
 );
 println!("{}", mc.agrees_with(&linear, 0.05));
 Ok::<(), ricemath_uncertain::UncertainError>(())
-# }
-# #[cfg(not(feature = "mc"))]
-# fn main() {}
+}
 ```
 
 ```text
