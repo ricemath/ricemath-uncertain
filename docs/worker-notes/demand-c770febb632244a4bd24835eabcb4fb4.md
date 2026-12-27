@@ -3,3 +3,4 @@
 - Gate red on head: gate-prerequisites.mjs:494 strictEqual fails; investigate.
 - Not running full gate (time); run focused tests only.
 - Fixed red gate: copied 24-line step block from workflow into docs/sources/ci-template/c-release.yml (test compares them). Next: node test + cargo tests.
+- committed template sync; running cargo tests soname + c_release_workflow
