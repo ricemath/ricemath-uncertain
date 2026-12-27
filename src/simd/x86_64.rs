@@ -20,6 +20,7 @@ fn split_mut<T>(s: &mut [T], n: usize) -> (&mut [T], &mut [T]) {
     }
 }
 
+#[cfg_attr(not(test), allow(dead_code))] // some kernels are not dispatched; see `mod.rs`
 macro_rules! avx2_kernels {
     (
         $t:ty, $w:expr, $v:ty, $nf:ident, $cb:ident, $cs:ident,

@@ -74,7 +74,7 @@ pub trait Kernels: Sized {
 }
 
 macro_rules! dispatch {
-    ($(($t:ty, $nf:ident, $cb:ident, $cs:ident))+) => {$(
+    ($(($t:ty, $nf:ident, $cb:ident, $cs:ident, $x_cb:expr, $x_cs:expr))+) => {$(
         impl Kernels for $t {
             fn batch_nominal_and_factors(
                 op: Op,
@@ -94,7 +94,7 @@ macro_rules! dispatch {
 
             fn batch_combine(lane: &Lane<'_, $t>, out_d: &mut [$t], out_s: &mut [$t]) {
                 #[cfg(target_arch = "x86_64")]
-                if avx2() {
+                if $x_cb && avx2() {
                     // SAFETY: `avx2()` is true, so the CPU has AVX2 (or it is a build feature).
                     return unsafe { x86_64::$cb(lane, out_d, out_s) };
                 }
@@ -108,7 +108,7 @@ macro_rules! dispatch {
 
             fn batch_covariance_step(da: &[$t], db: &[$t], ia: &[$t], ib: &[$t], sum: &mut [$t]) {
                 #[cfg(target_arch = "x86_64")]
-                if avx2() {
+                if $x_cs && avx2() {
                     // SAFETY: `avx2()` is true, so the CPU has AVX2 (or it is a build feature).
                     return unsafe { x86_64::$cs(da, db, ia, ib, sum) };
                 }
@@ -122,9 +122,14 @@ macro_rules! dispatch {
         }
     )+};
 }
+// The last two flags say whether the AVX2 kernel of `combine` and of `covariance_step` is
+// faster than the scalar kernel at 1000 lanes (docs/benchmarks.md). The AVX2 kernel of
+// `nominal_and_factors` is never used: one operation per lane does not repay the vector
+// code. The f64 kernels did not win either. A kernel that is not used stays only as a
+// bit-exact test of the scalar kernel.
 dispatch! {
-    (f64, nominal_and_factors_f64, combine_f64, covariance_step_f64)
-    (f32, nominal_and_factors_f32, combine_f32, covariance_step_f32)
+    (f64, nominal_and_factors_f64, combine_f64, covariance_step_f64, false, false)
+    (f32, nominal_and_factors_f32, combine_f32, covariance_step_f32, true, true)
 }
 
 #[cfg(all(
