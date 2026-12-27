@@ -2410,7 +2410,7 @@ pub fn monte_carlo(
 
 **Example:**
 
-```rust
+```rust,ignore
 fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?;
@@ -2458,7 +2458,7 @@ pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool
 
 **Example:**
 
-```rust
+```rust,ignore
 fn main() -> Result<(), ricemath_uncertain::UncertainError> {
 use ricemath_uncertain::{Uncertain, monte_carlo};
 let length = Uncertain::new(2.0, 0.3)?;

@@ -986,11 +986,13 @@ fn readme_function_examples_run_and_print_the_shown_result()
         let (_, after) = section.split_once("**Example:**").expect("Example line");
         let (code, after) = block(after, "rust");
         let (shown, _) = block(after, "text");
-        let visible = code
-            .lines()
-            .filter(|line| !line.starts_with("# "))
-            .collect::<Vec<_>>()
-            .join("\n");
+        let mut lines: Vec<&str> = code.lines().filter(|line| !line.starts_with("# ")).collect();
+        // The copied example has its own `fn main` wrapper; the source fn is its body.
+        if lines.first().is_some_and(|line| line.starts_with("fn main(")) {
+            lines.remove(0);
+            lines.pop();
+        }
+        let visible = lines.join("\n");
         assert_eq!(visible, source_of(source, name), "code of {name}");
         let printed = readme_examples::run(*example)?;
         assert_eq!(shown, printed.trim_end(), "printed result of {name}");
