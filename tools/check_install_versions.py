@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Refuse a version number on a pip or npm install line of the user pages.
 
 The install command always gets the newest release, so a number on the line
