@@ -65,7 +65,7 @@ def run(
     if shutil.which(command[0]) is None:
         pytest.skip(f"{command[0]} is not installed")
     done = subprocess.run(
-        command,
+        ["/usr/bin/env", *command],
         cwd=cwd,
         env=os.environ | (env or {}),
         capture_output=True,
