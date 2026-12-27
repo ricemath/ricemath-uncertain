@@ -51,6 +51,7 @@ jobs:
           PRE: ${{ matrix.pre }}
           IMAGE_RUSTFLAGS: ${{ matrix.rustflags }}
         run: |
+          bash tools/python/stage_licences.sh
           script="$RUNNER_TEMP/wheel-in-image.sh"
           cat > "$script" <<'SH'
           set -euxo pipefail
@@ -72,6 +73,13 @@ jobs:
           docker run --rm -v "$PWD:/w" -v "$script:/wheel-in-image.sh:ro" -w /w \
             -e IMAGE_RUSTFLAGS -e LIB_CAPI_PACKAGE -e LIB_WASM_PACKAGE -e LIB_PYTHON_PACKAGE -e LIB_REPLAY_EXAMPLE \
             "$IMAGE" $PRE bash /wheel-in-image.sh
+      - name: Check the wheel licences (Linux)
+        if: matrix.image != ''
+        run: python3 -I tools/python/check_wheel_licences.py wheelhouse
+      - name: Check the wheel licences
+        if: matrix.image == ''
+        shell: bash
+        run: python -I tools/python/check_wheel_licences.py wheelhouse
       # macOS and Windows: build on the runner with the maturin module, no maturin-action.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.image == ''
@@ -89,6 +97,7 @@ jobs:
           MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment }}
           RUSTUP_TOOLCHAIN: stable
         run: |
+          bash tools/python/stage_licences.sh
           python -m pip install "maturin>=1.7,<2" pytest
           cd python
           python -m maturin build --release --locked --out ../wheelhouse
@@ -157,9 +166,13 @@ jobs:
         env:
           RUSTUP_TOOLCHAIN: stable
         run: |
+          bash tools/python/stage_licences.sh
           python -m pip install "maturin>=1.7,<2" pytest
           cargo run --release --locked --quiet -p "$LIB_WASM_PACKAGE" --example "$LIB_REPLAY_EXAMPLE" > target-core_results.jsonl
           (cd python && python -m maturin build --release --locked --no-default-features --features free-threaded -i python --out ../wheelhouse)
+      - name: Check the wheel licences
+        shell: bash
+        run: python -I tools/python/check_wheel_licences.py wheelhouse
       - name: Test the wheel with the replay and four threads
         shell: bash
         run: |
