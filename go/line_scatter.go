@@ -105,36 +105,32 @@ func lsSlopeOrthogonal(b1, b2 float64) float64 {
 	return (d + float64(g*root)) / 2
 }
 
-// FitLineBces is the BCES line fit with errors in both variables (Akritas & Bershady 1996).
-// It returns params [a, b] and cov [var a, cov ab, cov ab, var b]. Pass rho nil for no correlation.
-// Rust: line_scatter::fit_line_bces.
-func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []float64, stats BcesStats, err error) { //nolint:funlen,gocyclo // Four estimators and their checks follow the Rust function branch for branch.
-	if err := lsCheck(x, y, sx, sy, rho, 3, true); err != nil {
-		return nil, nil, stats, err
-	}
-	n := len(x)
-	nf := float64(n)
-	cOf := func(i int) float64 { return lsCOf(rho, sx, sy, i) }
+// lsBcesMoments returns the means and the bias-corrected second moments of the BCES fit.
+func lsBcesMoments(x, y, sx, sy []float64, cOf func(int) float64) (m1, m2, s11, s22, s12 float64) {
+	nf := float64(len(x))
 	var sum1, sum2 float64
 	for i := range x {
 		sum1 += x[i]
 		sum2 += y[i]
 	}
-	m1, m2 := sum1/nf, sum2/nf
-	var s11, s22, s12 float64
+	m1, m2 = sum1/nf, sum2/nf
 	for i := range x {
 		u, v := x[i]-m1, y[i]-m2
 		s11 += float64(u*u) - float64(sx[i]*sx[i])
 		s22 += float64(v*v) - float64(sy[i]*sy[i])
 		s12 += float64(u*v) - cOf(i)
 	}
+	return m1, m2, s11, s22, s12
+}
+
+// lsBcesSlopes returns the two base slopes b1 (y on x) and b2 (x on y) of the BCES fit.
+func lsBcesSlopes(line BcesLine, s11, s22, s12 float64) (b1, b2 float64, err error) {
 	need1 := line != BcesXOnY
 	need2 := line != BcesYOnX
 	if (need1 && (math.IsNaN(s11) || s11 <= 0)) || (need2 && (math.IsNaN(s22) || s22 <= 0)) ||
 		(need2 && s12 == 0) {
-		return nil, nil, stats, ErrFitSingular
+		return 0, 0, ErrFitSingular
 	}
-	var b1, b2 float64
 	if need1 {
 		b1 = s12 / s11
 	}
@@ -143,26 +139,35 @@ func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []floa
 	}
 	if math.IsNaN(b1) || math.IsInf(b1, 0) || math.IsNaN(b2) || math.IsInf(b2, 0) ||
 		(line == BcesOrthogonal && b1 == 0) {
-		return nil, nil, stats, ErrFitSingular
+		return 0, 0, ErrFitSingular
 	}
-	a1, a2 := m2-float64(b1*m1), m2-float64(b2*m1)
-	var b, w1, w2 float64
+	return b1, b2, nil
+}
+
+// lsBcesCombine returns the slope b of the chosen estimator and the weights w1, w2 of the two base slopes.
+func lsBcesCombine(line BcesLine, b1, b2 float64) (b, w1, w2 float64) {
 	switch line {
 	case BcesYOnX:
-		b, w1, w2 = b1, 1, 0
+		return b1, 1, 0
 	case BcesXOnY:
-		b, w1, w2 = b2, 0, 1
+		return b2, 0, 1
 	case BcesBisector:
 		b3 := lsSlopeBisector(b1, b2)
 		q := float64(b1+b2) * math.Sqrt(float64((1+float64(b1*b1))*(1+float64(b2*b2))))
-		b, w1, w2 = b3, float64((1+float64(b2*b2))*b3)/q, float64((1+float64(b1*b1))*b3)/q
+		return b3, float64((1+float64(b2*b2))*b3) / q, float64((1+float64(b1*b1))*b3) / q
 	case BcesOrthogonal:
 		b4 := lsSlopeOrthogonal(b1, b2)
 		d := b2 - 1/b1
 		r := math.Sqrt(4 + float64(d*d))
-		b, w1, w2 = b4, math.Abs(b4)/float64(float64(b1*b1)*r), math.Abs(b4)/r
+		return b4, math.Abs(b4) / float64(float64(b1*b1)*r), math.Abs(b4) / r
 	}
-	a := m2 - float64(b*m1)
+	return 0, 0, 0
+}
+
+// lsBcesCov returns the covariance [var a, cov ab, cov ab, var b] of the BCES fit.
+func lsBcesCov(x, y, sx, sy []float64, cOf func(int) float64, m1, m2, b1, b2, b, w1, w2 float64, s11, s12 float64) []float64 {
+	nf := float64(len(x))
+	a1, a2 := m2-float64(b1*m1), m2-float64(b2*m1)
 	d1, d2 := s11/nf, s12/nf
 	xi := func(i int) float64 {
 		u, v := x[i]-m1, y[i]-m2
@@ -193,6 +198,12 @@ func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []floa
 		vxz += float64(p * q)
 	}
 	f := 1 / float64(nf*nf)
+	return []float64{float64(vzz * f), float64(vxz * f), float64(vxz * f), float64(vxx * f)}
+}
+
+// lsBcesIntrinsic returns the intrinsic variance of the line (a, b).
+func lsBcesIntrinsic(x, y, sx, sy []float64, cOf func(int) float64, a, b float64) float64 {
+	nf := float64(len(x))
 	var rss, known float64
 	for i := range x {
 		r := y[i] - a - float64(b*x[i])
@@ -200,10 +211,27 @@ func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []floa
 		known += float64(sy[i]*sy[i]) + float64(float64(b*b)*float64(sx[i]*sx[i])) -
 			float64(float64(2*b)*cOf(i))
 	}
-	params = []float64{a, b}
-	cov = []float64{float64(vzz * f), float64(vxz * f), float64(vxz * f), float64(vxx * f)}
-	stats = BcesStats{MeanX: m1, MeanY: m2, IntrinsicVariance: rss/nf - known/nf}
-	return params, cov, stats, nil
+	return rss/nf - known/nf
+}
+
+// FitLineBces is the BCES line fit with errors in both variables (Akritas & Bershady 1996).
+// It returns params [a, b] and cov [var a, cov ab, cov ab, var b]. Pass rho nil for no correlation.
+// Rust: line_scatter::fit_line_bces.
+func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []float64, stats BcesStats, err error) {
+	if err := lsCheck(x, y, sx, sy, rho, 3, true); err != nil {
+		return nil, nil, stats, err
+	}
+	cOf := func(i int) float64 { return lsCOf(rho, sx, sy, i) }
+	m1, m2, s11, s22, s12 := lsBcesMoments(x, y, sx, sy, cOf)
+	b1, b2, err := lsBcesSlopes(line, s11, s22, s12)
+	if err != nil {
+		return nil, nil, stats, err
+	}
+	b, w1, w2 := lsBcesCombine(line, b1, b2)
+	a := m2 - float64(b*m1)
+	cov = lsBcesCov(x, y, sx, sy, cOf, m1, m2, b1, b2, b, w1, w2, s11, s12)
+	stats = BcesStats{MeanX: m1, MeanY: m2, IntrinsicVariance: lsBcesIntrinsic(x, y, sx, sy, cOf, a, b)}
+	return []float64{a, b}, cov, stats, nil
 }
 
 func lsCheckLine(params []float64, intrinsicSD float64) error {
