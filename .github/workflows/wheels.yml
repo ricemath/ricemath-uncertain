@@ -76,10 +76,6 @@ jobs:
       - name: Check the wheel licences (Linux)
         if: matrix.image != ''
         run: python3 -I tools/python/check_wheel_licences.py wheelhouse
-      - name: Check the wheel licences
-        if: matrix.image == ''
-        shell: bash
-        run: python -I tools/python/check_wheel_licences.py wheelhouse
       # macOS and Windows: build on the runner with the maturin module, no maturin-action.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: matrix.image == ''
@@ -113,6 +109,10 @@ jobs:
           mkdir -p wheel-run && cd wheel-run
           python -c 'import os, importlib; p = os.environ["LIB_PYTHON_PACKAGE"]; u = importlib.import_module(p); n = importlib.import_module(p + "._native_pyo3"); assert u.Uncertain is n.Uncertain'
           RICEMATH_UNCERTAIN_CORE="$GITHUB_WORKSPACE/target-core_results.jsonl" python -m pytest -q -p no:cacheprovider "$GITHUB_WORKSPACE/python/tests/test_replay.py"
+      - name: Check the wheel licences
+        if: matrix.image == ''
+        shell: bash
+        run: python -I tools/python/check_wheel_licences.py wheelhouse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels-${{ matrix.name }}

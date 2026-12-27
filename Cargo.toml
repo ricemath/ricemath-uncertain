@@ -22,7 +22,7 @@ include = [
     # Tests of the repository itself (they read capi/, wasm/, vendor/ or start python3 or node)
     # stay out of the package; tools/gate.sh runs them.
     "!/tests/cobol_coverage.rs", "!/tests/xll_coverage.rs", "!/tests/fn_docs_lint.rs",
-    "!/tests/sverif_repo.rs", "!/tests/propagate_repo.rs", "!/tests/bibliography/**",
+    "!/tests/sverif_repo.rs", "!/tests/propagate_repo.rs", "!/tests/wheel_licences_repo.rs", "!/tests/bibliography/**",
     "!/tests/test_bdd_*.py", "!/tests/sverif/status_probe.mjs", "!/tests/features/**",
 ]
 
