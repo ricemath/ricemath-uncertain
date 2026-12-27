@@ -59,3 +59,5 @@
 15. A new public function comes with its entry in `docs/bibliography/functions.toml` and its method section in `docs/methods/`, or a line in `docs/missing-citations.txt` (and `docs/bibliography/first-gaps.txt` only lists the names of the first run: it only gets shorter). Run `python3 -I tools/bibliography.py --write`, then `--check`; the form is in `docs/bibliography/README.md`. A function whose only named source is a paid standard stays in the gap list with the reason "only a paid standard; closed by the owner's decision of 2026-12-25", with a comment of the same words beside its code.
 
 In the files of tools/exact_scope.txt an exact number is a fraction of two integers, never rounded decimal text; `tools/check_exact_numbers.py` stops the gate on each other decimal literal. A task that adds a source file with new functions adds its path to tools/exact_scope.txt.
+
+16. The folders `kotlin/`, `php/`, `swift/` and `vb/` each hold their package, its tests, its page and its own `gate.sh`; a task of one language changes only its folder and its generator in `tools/`.
