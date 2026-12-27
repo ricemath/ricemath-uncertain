@@ -27,7 +27,7 @@ type lsCase struct {
 	}
 }
 
-func lsReplayCases(t *testing.T) ([]lsCase, float64) {
+func lsReplayCases(t *testing.T) (cases []lsCase, tolerance float64) {
 	t.Helper()
 	raw, err := os.ReadFile(repoPath(t, "tests/fixtures/line_scatter.json"))
 	if err != nil {
