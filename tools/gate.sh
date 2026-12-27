@@ -264,6 +264,21 @@ python3 -I tools/check_python_version.py --self-test
 step "cargo fmt --check"
 cargo fmt --all --check
 
+MSRV=$(python3 -I -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
+MSRV_TOOLCHAIN="$MSRV"
+case "$MSRV_TOOLCHAIN" in
+  *.*.*) ;;
+  *.*|*) MSRV_TOOLCHAIN="$MSRV_TOOLCHAIN.0" ;;
+esac
+step "minimum Rust version check ($MSRV_TOOLCHAIN)"
+if rustup run "$MSRV_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
+  RUSTUP_TOOLCHAIN="$MSRV_TOOLCHAIN" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
+elif [ "${CI:-false}" = true ]; then
+  fail "minimum Rust toolchain $MSRV_TOOLCHAIN is not installed in CI"
+else
+  printf 'not run: minimum Rust toolchain %s is not installed\n' "$MSRV_TOOLCHAIN"
+fi
+
 step "cargo clippy -D warnings"
 cargo clippy --offline $J --workspace --all-targets -- -D warnings
 
