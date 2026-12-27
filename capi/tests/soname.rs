@@ -71,8 +71,7 @@ fn program_linked_by_full_path_needs_only_the_short_name() -> Result<(), String>
     fs::create_dir_all(&dir).map_err(|e| format!("temp dir: {e}"))?;
     let src = dir.join("main.c");
     let exe = dir.join("main");
-    fs::write(&src, "int main(void) { return 0; }\n")
-        .map_err(|e| format!("write source: {e}"))?;
+    fs::write(&src, "int main(void) { return 0; }\n").map_err(|e| format!("write source: {e}"))?;
     let status = Command::new("cc")
         .arg(&src)
         .arg("-Wl,--no-as-needed")
