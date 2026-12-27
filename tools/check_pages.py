@@ -6,7 +6,6 @@ import tempfile
 from pathlib import Path
 
 BASE = "https://github.com/ricemath/ricemath-uncertain/blob/main/"
-UC = "docs/pages/under-construction.md"
 _LANGS = (
     ("Rust", "README.md"),
     ("Go", "go/README.md"),
@@ -220,7 +219,7 @@ def self_test() -> None:
     assert check_page("p.md", beam, ["rafter_length"], truth, {"rafter_length": "Rafter"})
     # A page in preparation has no function checks; without the line all checks apply.
     prep = good.replace("### rafter_length", PREP + "\n\n### x")
-    assert check_page("kotlin.md", prep, funcs, truth) == []
+    assert not check_page("kotlin.md", prep, funcs, truth)
     assert check_page("kotlin.md", prep.replace(PREP, ""), funcs, truth), "no line, no functions"
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / "src").mkdir()
