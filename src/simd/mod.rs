@@ -84,11 +84,6 @@ macro_rules! dispatch {
                 left: &mut [$t],
                 right: &mut [$t],
             ) {
-                #[cfg(target_arch = "x86_64")]
-                if avx2() {
-                    // SAFETY: `avx2()` is true, so the CPU has AVX2 (or it is a build feature).
-                    return unsafe { x86_64::$nf(op, a_nom, b_nom, nom, left, right) };
-                }
                 #[cfg(all(target_arch = "aarch64", target_feature = "neon"))]
                 if neon() {
                     // SAFETY: this target enables NEON at compile time.
