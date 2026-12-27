@@ -66,6 +66,7 @@ python3 -I tools/third_party_notices.py --check || fail "NOTICE is old; run pyth
 
 step "gate prerequisite regression tests"
 node --test .github/workflows/gate-prerequisites.mjs
+node --test tests/python_sdist.test.mjs
 
 step "sources and methods of the public functions"
 python3 -I tests/bibliography/run.py

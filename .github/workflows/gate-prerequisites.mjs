@@ -80,63 +80,6 @@ test('shared TypeScript installation is found before checking subsequent tools',
   check(run({ sharedTsc: true, missingTool: 'ruff' }), 'required tool ruff is not installed');
 });
 
-// Given copied licence files, when the sdist wrapper runs, then it restores the copies and packages each once.
-test('the source package wrapper restores copied licence files and includes each once', () => {
-  const root = mkdtempSync(join(tmpdir(), 'uncertain-sdist-'));
-  try {
-    const python = join(root, 'python');
-    const tools = join(root, 'tools/python');
-    const output = join(root, 'out');
-    const bin = join(root, 'bin');
-    mkdirSync(python);
-    mkdirSync(tools, { recursive: true });
-    mkdirSync(bin);
-    const wrapper = fileURLToPath(new URL('../../tools/python/build_sdist.sh', import.meta.url));
-    writeFileSync(join(tools, 'build_sdist.sh'), readFileSync(wrapper));
-    const licences = ['LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE'];
-    for (const name of licences) {
-      writeFileSync(join(python, name), `test ${name}\n`);
-      writeFileSync(join(root, name), `test ${name}\n`);
-    }
-    const maturin = join(bin, 'maturin');
-    writeFileSync(maturin, `#!/usr/bin/env python3
-import pathlib, sys, tarfile
-out = pathlib.Path(sys.argv[sys.argv.index('--out') + 1])
-out.mkdir(parents=True, exist_ok=True)
-with tarfile.open(out / 'test.tar.gz', 'w:gz') as archive:
-    for name in ${JSON.stringify(licences)}:
-        archive.add(pathlib.Path.cwd().parent / name, arcname='test-0/' + name)
-`);
-    chmodSync(maturin, 0o755);
-    const result = spawnSync('/bin/bash', [join(tools, 'build_sdist.sh'), output], {
-      cwd: root, env: { ...process.env, MATURIN: maturin }, encoding: 'utf8', timeout: 5000,
-    });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    for (const name of licences) assert.equal(readFileSync(join(python, name), 'utf8'), `test ${name}\n`);
-    const listed = spawnSync('tar', ['-tzf', join(output, 'test.tar.gz')], { encoding: 'utf8' });
-    assert.equal(listed.status, 0, listed.stderr);
-    for (const name of licences) assert.equal(listed.stdout.split('\n').filter(item => item === `test-0/${name}`).length, 1);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-// Given workflow files, when inspected, then source packages use the wrapper instead of maturin directly.
-test('workflow source package jobs use the shared wrapper', () => {
-  const workflows = ['wheels.yml', 'platform-wheels.yml'];
-  for (const file of workflows) {
-    const path = join(repository, '.github/workflows', file);
-    try {
-      const text = readFileSync(path, 'utf8');
-      assert.match(text, /tools\/python\/build_sdist\.sh/);
-      assert.doesNotMatch(text, /(?:python\s+-m\s+)?maturin\s+sdist/);
-    } catch (error) {
-      if (error.code === 'ENOENT' && file === 'platform-wheels.yml') continue;
-      throw error;
-    }
-  }
-});
-
 // Given POD output, when the gate checks it, then only diagnostics cause failure.
 const gateSource = readFileSync(gate, 'utf8');
 const podChecks = gateSource.slice(
