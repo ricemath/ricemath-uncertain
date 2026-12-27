@@ -272,8 +272,7 @@ if rustup run "$MSRV_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
 elif [ "${CI:-false}" = true ]; then
   fail "minimum Rust toolchain $MSRV_TOOLCHAIN is not installed in CI"
 else
-  printf 'not run: minimum Rust toolchain %s is not installed
-' "$MSRV_TOOLCHAIN"
+  printf 'not run: minimum Rust toolchain %s is not installed\n' "$MSRV_TOOLCHAIN"
 fi
 
 step "cargo clippy -D warnings"
