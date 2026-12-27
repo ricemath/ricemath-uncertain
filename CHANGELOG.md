@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- C library: the shared library names itself (SONAME `libricemath_uncertain_capi.so` on Linux, install name `@rpath/libricemath_uncertain_capi.dylib` on macOS), so a program that links with it starts on another machine; the release workflow checks the name and runs the library from a folder without the build folder.
 - README: the Rust examples no longer show the lines that hid the `alloc` feature switch (`# #[cfg(feature = "alloc")]`, `# fn main() {}`). Copy an example into your own project and it compiles with the default features; the README is the crate page only when `alloc` is on. `tests/readme_copy.rs` stops the gate when a Rust example shows a hidden line.
 - Release wheels: each wheel job of `wheels.yml` copies `LICENSE-MIT`, `LICENSE-APACHE` and `NOTICE` into `python/` (`tools/python/stage_licences.sh`) before `maturin build`, and checks each built wheel holds the three files equal to the root copies (`tools/python/check_wheel_licences.py`) before the upload; the gate does both too. `tests/wheel_licences_repo.rs` refuses a workflow that drops either call. The source package job does not stage.
 - Package: the gate and `release-ci.yml` test the unpacked crate package (no python3, node or git); `Cargo.toml` `include` leaves out the repository tests `cobol_coverage`, `xll_coverage`, `fn_docs_lint`, `sverif_repo` and `propagate_repo` (the last two are split from `sverif` and `propagate`; no test is lost).
