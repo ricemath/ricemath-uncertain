@@ -39,7 +39,7 @@ ricemath-uncertain = "0.1"
 
 - **Supported Rust versions:** Rust 1.85 or newer (edition 2024).
 - **Supported platforms:** all platforms that Rust supports, also `no_std`. For `no_std`, set `default-features = false`.
-- **Releases:** all releases are on crates.io. The list of releases is in [CHANGELOG.md](CHANGELOG.md).
+- **Releases:** all releases are on crates.io. The list of releases is in [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md).
 
 Import what you need at the top of your file:
 
