@@ -1,1 +1,0 @@
-- clippy fail on capi/tests/soname.rs (map_unwrap_or, expect_used, panic). Rewrote tests to return Result; clippy workspace clean, fmt clean, soname 3 passed. Committing.
