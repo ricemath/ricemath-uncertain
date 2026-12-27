@@ -263,8 +263,8 @@ cargo fmt --all --check
 MSRV=$(python3 -I -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
 MSRV_TOOLCHAIN="$MSRV"
 case "$MSRV_TOOLCHAIN" in
-  *.*) [ "${MSRV_TOOLCHAIN#*.}" != "" ] || MSRV_TOOLCHAIN="$MSRV_TOOLCHAIN.0" ;;
-  *) MSRV_TOOLCHAIN="$MSRV_TOOLCHAIN.0" ;;
+  *.*.*) ;;
+  *.*|*) MSRV_TOOLCHAIN="$MSRV_TOOLCHAIN.0" ;;
 esac
 step "minimum Rust version check ($MSRV_TOOLCHAIN)"
 if rustup run "$MSRV_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
