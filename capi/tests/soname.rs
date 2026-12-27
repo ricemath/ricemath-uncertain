@@ -16,7 +16,11 @@ fn built_library() -> PathBuf {
     if release.exists() {
         release
     } else {
-        assert!(debug.exists(), "build the shared library first: {}", release.display());
+        assert!(
+            debug.exists(),
+            "build the shared library first: {}",
+            release.display()
+        );
         debug
     }
 }
@@ -66,6 +70,7 @@ fn program_linked_by_full_path_needs_only_the_short_name() {
     fs::write(&src, "int main(void) { return 0; }\n").expect("write source");
     let status = Command::new("cc")
         .arg(&src)
+        .arg("-Wl,--no-as-needed")
         .arg(&lib)
         .arg("-o")
         .arg(&exe)

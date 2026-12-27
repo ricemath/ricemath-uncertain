@@ -15,6 +15,7 @@ cargo build --release -p ricemath-uncertain-capi
 ```
 
 - Output: the static library `target/release/libricemath_uncertain_capi.a` and the shared library `target/release/libricemath_uncertain_capi.so`.
+- The shared library names itself `libricemath_uncertain_capi.so` (Linux) or `@rpath/libricemath_uncertain_capi.dylib` (macOS), so a program finds it through an rpath or a standard folder, not through the build folder.
 - Platform: the steps here are for Linux. The same library is tested on macOS, Windows and Linux on ARM.
 - Language: C99 or C++11 and later.
 - Import line: `#include "ricemath_uncertain.h"`, with `-I capi/include`.
