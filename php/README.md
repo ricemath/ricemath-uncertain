@@ -2,21 +2,110 @@
 
 **Languages:** [Rust](https://github.com/ricemath/ricemath-uncertain/blob/main/README.md) | [Go](https://github.com/ricemath/ricemath-uncertain/blob/main/go/README.md) | [Python](https://github.com/ricemath/ricemath-uncertain/blob/main/python/README.md) | [JavaScript and TypeScript](https://github.com/ricemath/ricemath-uncertain/blob/main/wasm/js/README.md) | [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) | [R](https://github.com/ricemath/ricemath-uncertain/blob/main/r/README.md) | [Perl](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/perl.md) | [Java](https://github.com/ricemath/ricemath-uncertain/blob/main/java/README.md) | [Ada](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/ada.md) | [Kotlin](https://github.com/ricemath/ricemath-uncertain/blob/main/kotlin/README.md) | [Fortran](https://github.com/ricemath/ricemath-uncertain/blob/main/fortran/README.md) | [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md) | [C# and .NET](https://github.com/ricemath/ricemath-uncertain/blob/main/csharp/README.md) | [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) | [PHP](https://github.com/ricemath/ricemath-uncertain/blob/main/php/README.md) | [Swift](https://github.com/ricemath/ricemath-uncertain/blob/main/swift/README.md) | [Visual Basic](https://github.com/ricemath/ricemath-uncertain/blob/main/vb/README.md) | [COBOL](https://github.com/ricemath/ricemath-uncertain/blob/main/cobol/README.md)
 
-<!-- package: in preparation -->
+Every measurement has a small error. A tape measure may be wrong by a millimetre. A scale may be wrong by a gram. This library lets you write a formula with such numbers. It then tells you how big the error in the answer is.
 
-The PHP package is in preparation. A PHP program can call the C library of this project now with the FFI extension of PHP. Use the page [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md) now.
+Each number has a best guess and an uncertainty. The uncertainty tells you how far the true value can be from the guess. The library follows the uncertainty through each step of your formula.
 
-## Release notes
+For example, you measure a room that is 4.00 m long, with an error of 0.02 m, and 3.00 m wide, with an error of 0.01 m. You want the floor area. The library gives 12.00 square metres, and tells you the area is uncertain by about 0.07 square metres.
 
-No release yet.
+This page is for the PHP package `ricemath/uncertain` (namespace `RiceMath\Uncertain`). It calls the C library of this project with the FFI extension of PHP.
 
----
-**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+## Install
 
-Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+You need PHP 8.2 or later with the `ffi` extension. The package has no other PHP package as a dependency.
 
-<!-- user-page -->
-# x
+The package is not in a package index. These steps work from a copy of this repository:
+
+1. Build the C library: `cargo build --release -p ricemath-uncertain-capi`
+2. Copy the `php/` folder into your project.
+3. Put the C library file (`libricemath_uncertain_capi.so` on Linux, `libricemath_uncertain_capi.dylib` on macOS, `ricemath_uncertain_capi.dll` on Windows) in `php/lib/`, or set the environment variable `RICEMATH_UNCERTAIN_LIB` to the full path of the file.
+4. Add a Composer path repository to the `composer.json` of your project, and require the package:
+
+```json
+{
+  "repositories": [{ "type": "path", "url": "php" }],
+  "require": { "ricemath/uncertain": "*@dev" }
+}
+```
+
+Then run `composer update`. Composer loads the package with its own autoload file.
+
+The loader tries these places, in this order: the variable `RICEMATH_UNCERTAIN_LIB`, the folder `php/lib/`, and the search path of the system. When all fail, the exception names each place that it tried.
+
+### The setting ffi.enable
+
+The default value of `ffi.enable` is `preload`. With this value the FFI extension works only in a file that PHP preloads, and a command line program or a web request cannot call the library. Choose one of these:
+
+- For a command line program, start it with `php -d ffi.enable=1 program.php`.
+- For a web server, set `ffi.enable=preload` in `php.ini` and name a preload file with `opcache.preload`. The preload file must load the package, for example with `require '/path/to/php/src/autoload.php';`. A web server needs the opcache extension for preloading. Set `ffi.enable=1` only when you trust all PHP code that the server runs.
+
+## Example
+
+This program finds the area of the room above.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require __DIR__ . '/vendor/autoload.php';
+
+use RiceMath\Uncertain\Uncertain;
+
+$length = Uncertain::newInput(4.00, 0.02);
+$width = Uncertain::newInput(3.00, 0.01);
+$area = Uncertain::mul($length, $width);
+printf("%.2f +/- %.3f\n", Uncertain::nominal($area), Uncertain::stdDev($area));
+```
+
+The program prints:
+
+```text
+12.00 +/- 0.072
+```
+
+A `Value` owns memory of the C library. PHP frees it when the last reference to it ends. A value never changes.
+
+## How to read an error
+
+A call that fails throws `RiceMath\Uncertain\UncertainException`. It has these fields:
+
+- `kind` is the kind of error, as the enum `ErrorKind`.
+- `function` is the name of the C function that failed.
+- `status` is the number of the C library, and `statusName` is its text.
+- `errKind` and `errPos` have a value only when `parse` could not read a text. They tell the kind of the fault and the byte where it is.
+
+```php
+try {
+    Uncertain::newInput(1.0, -0.5);
+} catch (UncertainException $e) {
+    echo $e->kind->name, ' ', $e->function, ' ', $e->statusName, "\n";
+}
+```
+
+```text
+InvalidStdDev rm_uncertain_new invalid_std_dev
+```
+
+The kind `LibraryNotLoaded` means that the C library was not found. Lists of different length give `DimensionMismatch`.
+
+Some maths errors do not throw. A result can be NaN or infinite, for example for `ln` of a negative number.
+
+## How to read a result with a standard deviation
+
+A `Value` has a best guess and an uncertainty. `Uncertain::nominal($value)` gives the best guess. `Uncertain::stdDev($value)` gives the standard deviation, which is the size of the uncertainty. The standard deviation is not a guaranteed limit of the error. The true value can be farther away. When the standard deviation is NaN, a derivative of the formula is not defined at that point.
+
+The other results are classes with read-only fields, for example `McResult` (`mean`, `stdDev`, `low`, `high`, `samples`), `CombineResult` and `FitResult` (`params`, `cov`, `stats`). The field `cov` is a flat list, row by row. The C library works in `double` only, so the package has no `float` form.
+
+## Functions
+
+The C library has one function for each name here. The PHP method has the same name in lowerCamelCase, as a static method of the class `Uncertain`. Each method that takes or gives a value uses the class `Value`. Each list of numbers is a PHP array. All sizes are in the unit of the value.
+
+Not called from PHP: `rm_uncertain_free`. The class `Value` frees its handle for you.
+
+Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+
+The C library has no `bulk` or `batch` call, so the table has no line for one. Use a loop.
 
 <!-- functions:begin -->
 | Function | Inputs (units) | Result (unit) |
@@ -101,3 +190,75 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 | `Uncertain::ratioInterval` | `float $a` (any unit); `float $uA` (any unit); `float $b` (any unit); `float $uB` (any unit); `float $correlation` (no unit); `float $k` (no unit) | `RatioResult` (same unit as the input) |
 | `Uncertain::ratioIntervalOf` | `Value $a` (any unit); `Value $b` (any unit); `float $k` (no unit) | `RatioResult` (same unit as the input) |
 <!-- functions:end -->
+
+### correlatedValues
+
+**In plain words:** Makes a set of measured values that you know move together. Use it when you have a covariance table from an earlier fit or measurement.
+
+**Call:** `Uncertain::correlatedValues(array $nominals, array $cov): array`. The result is a list of `Value`. `$cov` is a table of rows.
+
+### covariance
+
+**In plain words:** Tells you how much two results move together. Use it when you add or compare results that share an input.
+
+**Call:** `Uncertain::covariance(Value $a, Value $b): float`.
+
+### correlation
+
+**In plain words:** Tells you how strongly two results move together, as a number from -1 to 1. Use it to see if two results are linked.
+
+**Call:** `Uncertain::correlation(Value $a, Value $b): float`.
+
+### covarianceMatrix
+
+**In plain words:** Gives a table of how every pair in a list of results moves together. Use it to keep the full picture of a set of results.
+
+**Call:** `Uncertain::covarianceMatrix(array $values): array`. The result is a table of rows.
+
+### erf
+
+**In plain words:** Finds the error function, which gives the chance that a normal measurement falls within a range. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `Uncertain::erf(Value $x): Value`.
+
+### erfc
+
+**In plain words:** Finds the complementary error function, which is one minus the error function. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `Uncertain::erfc(Value $x): Value`.
+
+### gamma
+
+**In plain words:** Finds the gamma function, which extends the factorial to real numbers. Use it when your formula has this step and the input is a measured value.
+
+**Call:** `Uncertain::gamma(Value $x): Value`.
+
+### monteCarlo
+
+**In plain words:** Tries many random inputs through your formula. Use it to check that the quick method is good for your formula. The feature `mc` must be on.
+
+**Call:** `Uncertain::monteCarlo(array $inputs, callable $f, int $samples, int $seed): McResult`. `$f` gets a list of numbers and gives a number.
+
+## Text forms and the weighted mean
+
+`Uncertain::format($value, $uncertainty, null)` writes text such as `0.200+/-0.010`. Pass a `FormatOptions` for other styles. `Uncertain::parse($text, 0)` gives a `ParseResult` with `value` and `uncertainty`. `Uncertain::weightedMean($values, $u)` gives a `CombineResult`. `Uncertain::ratioInterval($a, $uA, $b, $uB, $correlation, $k)` gives a `RatioResult` with a `kind` (`RatioKind::Bounded`, `Outside`, `AtMost`, `AtLeast` or `Unlimited`) and the limits `low` and `high`. A limit that does not exist is NaN.
+
+## Threads
+
+PHP runs one request in one thread. The C library is safe to use from more than one thread, and a `Value` never changes.
+
+## Release notes
+
+- Version 0.1.2: first PHP package. It has a static method for each function of the C library, the exception `UncertainException`, and a Monte Carlo method that takes a PHP function.
+
+## More
+
+The code and the tests are in [the `php` folder](https://github.com/ricemath/ricemath-uncertain/tree/main/php).
+
+---
+**[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
+
+Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
+
+<!-- user-page -->
+
