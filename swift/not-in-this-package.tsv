@@ -1,0 +1,19 @@
+# function<TAB>reason. A function in the C headers needs a call in the wrapper or a line here.
+monte_carlo	Monte Carlo mode needs a C callback; this release has no Swift form
+fit_work_len_normal	fits are not in this release of the Swift package; use the C library
+fit_work_len_gls	fits are not in this release of the Swift package; use the C library
+fit_line_weighted	fits are not in this release of the Swift package; use the C library
+fit_line_york	fits are not in this release of the Swift package; use the C library
+fit_polynomial	fits are not in this release of the Swift package; use the C library
+fit_linear_model	fits are not in this release of the Swift package; use the C library
+fit_gls	fits are not in this release of the Swift package; use the C library
+line_predict	fits are not in this release of the Swift package; use the C library
+fit_parameters	fits are not in this release of the Swift package; use the C library
+fit_line_bces	fits are not in this release of the Swift package; use the C library
+line_chi2	fits are not in this release of the Swift package; use the C library
+line_ln_likelihood	fits are not in this release of the Swift package; use the C library
+fit_line_scatter	fits are not in this release of the Swift package; use the C library
+line_scatter_at_chi2	fits are not in this release of the Swift package; use the C library
+fit_line_scatter_ml	fits are not in this release of the Swift package; use the C library
+line_bayes_work_len	fits are not in this release of the Swift package; use the C library
+fit_line_bayes	fits are not in this release of the Swift package; use the C library
