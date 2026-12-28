@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Kotlin package: generator check, compile, tests over the C library, page example.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "${BASH_SOURCE[0]%/*}/.."
 command -v kotlinc >/dev/null 2>&1 || { echo "SKIPPED: Kotlin: kotlinc is not installed, nothing was tested"; exit 0; }
 fail() { echo "kotlin/gate.sh: ERROR: $*" >&2; exit 1; }
 command -v javac >/dev/null 2>&1 || fail "javac is not installed"
