@@ -470,6 +470,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($nominals);
+        Marshal::same('rm_uncertain_correlated_values', $n * $n, Marshal::flat($cov));
         $out = $ffi->new('rm_uncertain *[' . max($n, 1) . ']');
         $status = $ffi->rm_uncertain_correlated_values(Marshal::doubles($nominals), Marshal::doubles(Marshal::flat($cov)), $n, $out);
         Marshal::check($status, 'rm_uncertain_correlated_values');
@@ -524,6 +525,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line_weighted', $n, $y, $sy);
         $params = Marshal::zeros(2);
         $cov = Marshal::zeros(4);
         $out = $ffi->new('rm_uncertain_fit_stats[1]');
@@ -537,6 +539,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);
         $cx = Marshal::doubles($x);
         $cy = Marshal::doubles($y);
         $csx = Marshal::doubles($sx);
@@ -555,6 +558,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $p = $degree + 1;
+        Marshal::same('rm_uncertain_fit_polynomial', count($x), $y, $sy);
         $workLen = Marshal::workLength($ffi->rm_uncertain_fit_work_len_normal($p, $w = $ffi->new('size_t[1]')), 'rm_uncertain_fit_work_len_normal', $w);
         $cwork = Marshal::zeros($workLen);
         $cparams = Marshal::zeros($p);
@@ -569,6 +573,8 @@ final class Uncertain
     public static function fitLinearModel(array $design, int $p, array $y, array $sy, bool $scale): FitResult
     {
         $ffi = Library::ffi();
+        Marshal::same('rm_uncertain_fit_linear_model', count($y), $sy);
+        Marshal::same('rm_uncertain_fit_linear_model', count($y) * $p, Marshal::flat($design));
         $workLen = Marshal::workLength($ffi->rm_uncertain_fit_work_len_normal($p, $w = $ffi->new('size_t[1]')), 'rm_uncertain_fit_work_len_normal', $w);
         $cwork = Marshal::zeros($workLen);
         $cparams = Marshal::zeros($p);
@@ -583,6 +589,8 @@ final class Uncertain
     public static function fitGls(array $design, int $p, array $y, array $covY, bool $scale): FitResult
     {
         $ffi = Library::ffi();
+        Marshal::same('rm_uncertain_fit_gls', count($y) * $p, Marshal::flat($design));
+        Marshal::same('rm_uncertain_fit_gls', count($y) * count($y), Marshal::flat($covY));
         $workLen = Marshal::workLength($ffi->rm_uncertain_fit_work_len_gls(count($y), $p, $w = $ffi->new('size_t[1]')), 'rm_uncertain_fit_work_len_gls', $w);
         $cwork = Marshal::zeros($workLen);
         $cparams = Marshal::zeros($p);
@@ -597,6 +605,8 @@ final class Uncertain
     public static function linePredict(array $params, array $cov, float $x): LinePrediction
     {
         $ffi = Library::ffi();
+        Marshal::same('rm_uncertain_line_predict', 2, $params);
+        Marshal::same('rm_uncertain_line_predict', 4, $cov);
         $out = Marshal::zeros(2);
         $status = $ffi->rm_uncertain_line_predict(Marshal::doubles($params), Marshal::doubles(Marshal::flat([$cov])), $x, $out, $out + 1);
         Marshal::check($status, 'rm_uncertain_line_predict');
@@ -608,6 +618,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $p = count($params);
+        Marshal::same('rm_uncertain_fit_parameters', $p * $p, $cov);
         $out = $ffi->new('rm_uncertain *[' . max($p, 1) . ']');
         $status = $ffi->rm_uncertain_fit_parameters(Marshal::doubles($params), Marshal::doubles(Marshal::flat([$cov])), $p, $out);
         Marshal::check($status, 'rm_uncertain_fit_parameters');
@@ -665,6 +676,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $cValues = Marshal::doubles($values);
+        Marshal::same('rm_uncertain_weighted_mean', count($values), $u);
         $cU = Marshal::doubles($u);
         $out = $ffi->new('rm_uncertain_combine_result[1]');
         $status = $ffi->rm_uncertain_weighted_mean($cValues, $cU, count($values), $out);
@@ -677,6 +689,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $cValues = Marshal::doubles($values);
+        Marshal::same('rm_uncertain_weighted_mean_scaled', count($values), $u);
         $cU = Marshal::doubles($u);
         $out = $ffi->new('rm_uncertain_combine_result[1]');
         $status = $ffi->rm_uncertain_weighted_mean_scaled($cValues, $cU, count($values), $out);
@@ -699,6 +712,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($values);
+        Marshal::same('rm_uncertain_weighted_mean_correlated', $n * $n, Marshal::flat($cov));
         $w = $ffi->new('size_t[1]');
         $workLen = Marshal::workLength($ffi->rm_uncertain_combine_work_len($n, $w), 'rm_uncertain_combine_work_len', $w);
         $out = $ffi->new('rm_uncertain_combine_result[1]');
@@ -743,6 +757,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);
         $cx = Marshal::doubles($x);
         $cy = Marshal::doubles($y);
         $csx = Marshal::doubles($sx);
@@ -761,6 +776,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $cX = Marshal::doubles($x);
+        Marshal::same('rm_uncertain_line_chi2', count($x), $y, $sx, $sy, $rho);
         $cY = Marshal::doubles($y);
         $cSx = Marshal::doubles($sx);
         $cSy = Marshal::doubles($sy);
@@ -777,6 +793,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $cX = Marshal::doubles($x);
+        Marshal::same('rm_uncertain_line_ln_likelihood', count($x), $y, $sx, $sy, $rho);
         $cY = Marshal::doubles($y);
         $cSx = Marshal::doubles($sx);
         $cSy = Marshal::doubles($sy);
@@ -793,6 +810,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);
         $cx = Marshal::doubles($x);
         $cy = Marshal::doubles($y);
         $csx = Marshal::doubles($sx);
@@ -811,6 +829,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);
         $cx = Marshal::doubles($x);
         $cy = Marshal::doubles($y);
         $csx = Marshal::doubles($sx);
@@ -829,6 +848,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);
         $cx = Marshal::doubles($x);
         $cy = Marshal::doubles($y);
         $csx = Marshal::doubles($sx);
@@ -857,6 +877,7 @@ final class Uncertain
     {
         $ffi = Library::ffi();
         $n = count($x);
+        Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);
         $cx = Marshal::doubles($x);
         $cy = Marshal::doubles($y);
         $csx = Marshal::doubles($sx);
@@ -864,6 +885,7 @@ final class Uncertain
         $crho = Marshal::doubles($rho);
         $params = Marshal::zeros(2);
         $cov = Marshal::zeros(4);
+        Marshal::same('rm_uncertain_fit_line_bayes', $n, $upperLimit);
         $o = $options ?? new LineBayesOptions();
         $w = $ffi->new('size_t[1]');
         $workLen = Marshal::workLength($ffi->rm_uncertain_line_bayes_work_len($n, $o->components, $w), 'rm_uncertain_line_bayes_work_len', $w);

@@ -124,4 +124,14 @@ final class Marshal
 
         return $array;
     }
+
+    /** Throw the error dimension_mismatch when a list has not the expected length. */
+    public static function same(string $function, int $expected, ?array ...$lists): void
+    {
+        foreach ($lists as $list) {
+            if ($list !== null && count($list) !== $expected) {
+                self::check(2, $function);
+            }
+        }
+    }
 }

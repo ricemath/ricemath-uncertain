@@ -127,6 +127,7 @@ def ptr_kind(ctype: str) -> str:
 def php_params(params: list[tuple[str, str]]) -> tuple[list[str], list[str], list[str], str]:
     """Return PHP parameters, setup lines, C arguments and the return type of a simple function."""
     sig, setup, args, ret = [], [], [], "void"
+    guard = [n for t, n in params if ptr_kind(t) == "array" and n not in ("params", "cov")]
     first_array = next((n for t, n in params if ptr_kind(t) == "array"), None)
     for ctype, name in params:
         kind, var = ptr_kind(ctype), "$" + camel(name)
@@ -140,6 +141,9 @@ def php_params(params: list[tuple[str, str]]) -> tuple[list[str], list[str], lis
             args.append(var + "->ptr")
         elif kind == "array":
             sig.append(("?array " if name in NULLABLE else "array ") + var)
+            if name in guard[1:]:
+                tail = ", ".join("$" + camel(g) for g in guard[1:])
+                setup.append(f"Marshal::same('{{FN}}', count(${camel(guard[0])}), {tail});")
             setup.append(f"$c{camel(name, upper=True)} = Marshal::doubles({var});")
             args.append(f"$c{camel(name, upper=True)}")
         else:
@@ -212,6 +216,7 @@ def generic_method(
     if outs[0][1] in ("params", "cov", "work", "weights") or outs[0][1].startswith("chain"):
         return None
     sig, setup, args, _ = php_params(params)
+    setup = list(dict.fromkeys(line.replace("{FN}", cname) for line in setup))
     ptype, words = return_doc(outs[0][2], outs[0][0])
     name = RENAME.get(cname.removeprefix(PREFIX), camel(cname.removeprefix(PREFIX)))
     lines = [
@@ -245,6 +250,7 @@ CALL4 = "$cx, $cy, $csx, $csy, $crho, $n"
 PRE4 = [
     "$ffi = Library::ffi();",
     "$n = count($x);",
+    "Marshal::same('rm_uncertain_fit_line', $n, $y, $sx, $sy, $rho);",
     "$cx = Marshal::doubles($x);",
     "$cy = Marshal::doubles($y);",
     "$csx = Marshal::doubles($sx);",
@@ -274,14 +280,31 @@ def line_fit(cfunc: str, tail_in: str, struct: str, extra: str = "") -> dict[str
     }
 
 
+GUARDS = {
+    "rm_uncertain_fit_polynomial": [
+        "$p = $degree + 1;", "Marshal::same('rm_uncertain_fit_polynomial', count($x), $y, $sy);",
+    ],
+    "rm_uncertain_fit_linear_model": [
+        "Marshal::same('rm_uncertain_fit_linear_model', count($y), $sy);",
+        "Marshal::same('rm_uncertain_fit_linear_model', count($y) * $p, Marshal::flat($design));",
+    ],
+    "rm_uncertain_fit_gls": [
+        "Marshal::same('rm_uncertain_fit_gls', count($y) * $p, Marshal::flat($design));",
+        "Marshal::same('rm_uncertain_fit_gls', count($y) * count($y), Marshal::flat($covY));",
+    ],
+}
+
+
 def fit_entry(cfunc: str, sig: str, call: str, work: str) -> dict[str, object]:
     """Make the entry of a fit that has a work area and a p by p covariance."""
+    guard = GUARDS[cfunc]
     return {
         "sig": sig,
         "ret": "FitResult",
         "doc": "Fit a model; the result has params, cov and the statistics.",
         "body": [
             "$ffi = Library::ffi();",
+            *guard,
             *work.splitlines(),
             "$cparams = Marshal::zeros($p);",
             "$ccov = Marshal::zeros($p * $p);",
@@ -330,6 +353,7 @@ BODIES: dict[str, dict[str, object]] = {
         "body": [
             "$ffi = Library::ffi();",
             "$n = count($nominals);",
+            "Marshal::same('rm_uncertain_correlated_values', $n * $n, Marshal::flat($cov));",
             "$out = $ffi->new('rm_uncertain *[' . max($n, 1) . ']');",
             ("$status = $ffi->rm_uncertain_correlated_values(Marshal::doubles($nominals), "
             "Marshal::doubles(Marshal::flat($cov)), $n, $out);"),
@@ -370,6 +394,7 @@ BODIES: dict[str, dict[str, object]] = {
         "body": [
             "$ffi = Library::ffi();",
             "$n = count($x);",
+            "Marshal::same('rm_uncertain_fit_line_weighted', $n, $y, $sy);",
             "$params = Marshal::zeros(2);",
             "$cov = Marshal::zeros(4);",
             "$out = $ffi->new('rm_uncertain_fit_stats[1]');",
@@ -387,7 +412,7 @@ BODIES: dict[str, dict[str, object]] = {
         "rm_uncertain_fit_polynomial", "array $x, array $y, array $sy, int $degree, bool $scale",
         "Marshal::doubles($x), Marshal::doubles($y), Marshal::doubles($sy), count($x), "
         "$degree, (int) $scale",
-        "$p = $degree + 1;\n$workLen = Marshal::workLength("
+        "$workLen = Marshal::workLength("
         "$ffi->rm_uncertain_fit_work_len_normal($p, $w = $ffi->new('size_t[1]')), "
         "'rm_uncertain_fit_work_len_normal', $w);\n$cwork = Marshal::zeros($workLen);",
     ),
@@ -414,6 +439,8 @@ BODIES: dict[str, dict[str, object]] = {
         "doc": "Give the value and the standard deviation of a fitted line at x.",
         "body": [
             "$ffi = Library::ffi();",
+            "Marshal::same('rm_uncertain_line_predict', 2, $params);",
+            "Marshal::same('rm_uncertain_line_predict', 4, $cov);",
             "$out = Marshal::zeros(2);",
             ("$status = $ffi->rm_uncertain_line_predict(Marshal::doubles($params), "
             "Marshal::doubles(Marshal::flat([$cov])), $x, $out, $out + 1);"),
@@ -427,6 +454,7 @@ BODIES: dict[str, dict[str, object]] = {
         "body": [
             "$ffi = Library::ffi();",
             "$p = count($params);",
+            "Marshal::same('rm_uncertain_fit_parameters', $p * $p, $cov);",
             "$out = $ffi->new('rm_uncertain *[' . max($p, 1) . ']');",
             ("$status = $ffi->rm_uncertain_fit_parameters(Marshal::doubles($params), "
             "Marshal::doubles(Marshal::flat([$cov])), $p, $out);"),
@@ -460,6 +488,7 @@ BODIES: dict[str, dict[str, object]] = {
         "body": [
             "$ffi = Library::ffi();",
             "$n = count($values);",
+            "Marshal::same('rm_uncertain_weighted_mean_correlated', $n * $n, Marshal::flat($cov));",
             "$w = $ffi->new('size_t[1]');",
             ("$workLen = Marshal::workLength($ffi->rm_uncertain_combine_work_len($n, $w), "
             "'rm_uncertain_combine_work_len', $w);"),
@@ -514,6 +543,7 @@ BODIES: dict[str, dict[str, object]] = {
         "doc": "Fit a line by a Bayesian sampler. Upper limits are flags, one for each point.",
         "body": [
             *PRE4,
+            "Marshal::same('rm_uncertain_fit_line_bayes', $n, $upperLimit);",
             "$o = $options ?? new LineBayesOptions();",
             "$w = $ffi->new('size_t[1]');",
             ("$workLen = Marshal::workLength($ffi->rm_uncertain_line_bayes_work_len($n, "
