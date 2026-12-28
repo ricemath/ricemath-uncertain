@@ -234,7 +234,7 @@ final readonly class RatioResult
     }
 }
 
-/** The result of a fit: parameters, covariance (row by row), statistics, maybe a chain. */
+/** A fit: parameters, covariance (row by row), statistics, maybe a chain. */
 final readonly class FitResult
 {
     /**

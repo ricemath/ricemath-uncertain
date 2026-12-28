@@ -23,7 +23,7 @@ PREFIX = "rm_uncertain_"
 SCALAR = {"double": "float", "float": "float", "int32_t": "int", "size_t": "int", "uint64_t": "int"}
 
 
-def camel(name: str, upper: bool = False) -> str:  # noqa: FBT001, FBT002
+def camel(name: str, *, upper: bool = False) -> str:
     """Turn snake_case into camelCase or PascalCase."""
     parts = name.split("_")
     head = parts[0].capitalize() if upper else parts[0]
@@ -33,7 +33,7 @@ def camel(name: str, upper: bool = False) -> str:  # noqa: FBT001, FBT002
 def strip_comments(text: str) -> str:
     """Remove C comments and preprocessor lines."""
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-    skip = ('#', 'extern "C"')
+    skip = ("#", 'extern "C"')
     lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith(skip) and ln != "}"]
     return "\n".join(lines)
 
@@ -140,8 +140,8 @@ def php_params(params: list[tuple[str, str]]) -> tuple[list[str], list[str], lis
             args.append(var + "->ptr")
         elif kind == "array":
             sig.append(("?array " if name in NULLABLE else "array ") + var)
-            setup.append(f"$c{camel(name, True)} = Marshal::doubles({var});")
-            args.append(f"$c{camel(name, True)}")
+            setup.append(f"$c{camel(name, upper=True)} = Marshal::doubles({var});")
+            args.append(f"$c{camel(name, upper=True)}")
         else:
             args.append("$out")
             ret = kind
@@ -203,7 +203,10 @@ def generic_method(
     kinds = [ptr_kind(t) for t, _ in params]
     outs = [(t, n, k) for (t, n), k in zip(params, kinds, strict=True) if is_output(t, n, k)]
     bad = any(k in ("other", "handles", "bytes") for k in kinds)
-    bad = bad or any(k == "struct" and t.startswith("const") for (t, _), k in zip(params, kinds, strict=True))
+    bad = bad or any(
+        k == "struct" and t.startswith("const")
+        for (t, _), k in zip(params, kinds, strict=True)
+    )
     if rtype != "int32_t" or bad or len(outs) != 1:
         return None
     if outs[0][1] in ("params", "cov", "work", "weights") or outs[0][1].startswith("chain"):
@@ -265,8 +268,8 @@ def line_fit(cfunc: str, tail_in: str, struct: str, extra: str = "") -> dict[str
             f"$out = $ffi->new('{struct}[1]');",
             f"$status = $ffi->{cfunc}({CALL4}{extra}, $params, $cov, $out);",
             f"Marshal::check($status, '{cfunc}');",
-            f"return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
-            f"{struct_class(stats)}::fromC($out[0]));",
+            (f"return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
+            f"{struct_class(stats)}::fromC($out[0]));"),
         ],
     }
 
@@ -285,8 +288,8 @@ def fit_entry(cfunc: str, sig: str, call: str, work: str) -> dict[str, object]:
             "$out = $ffi->new('rm_uncertain_fit_stats[1]');",
             f"$status = $ffi->{cfunc}({call}, $cparams, $ccov, $cwork, $workLen, $out);",
             f"Marshal::check($status, '{cfunc}');",
-            "return new FitResult(Marshal::read($cparams, $p), Marshal::read($ccov, $p * $p), "
-            "FitStats::fromC($out[0]));",
+            ("return new FitResult(Marshal::read($cparams, $p), Marshal::read($ccov, $p * $p), "
+            "FitStats::fromC($out[0]));"),
         ],
     }
 
@@ -328,8 +331,8 @@ BODIES: dict[str, dict[str, object]] = {
             "$ffi = Library::ffi();",
             "$n = count($nominals);",
             "$out = $ffi->new('rm_uncertain *[' . max($n, 1) . ']');",
-            "$status = $ffi->rm_uncertain_correlated_values(Marshal::doubles($nominals), "
-            "Marshal::doubles(Marshal::flat($cov)), $n, $out);",
+            ("$status = $ffi->rm_uncertain_correlated_values(Marshal::doubles($nominals), "
+            "Marshal::doubles(Marshal::flat($cov)), $n, $out);"),
             "Marshal::check($status, 'rm_uncertain_correlated_values');",
             "return Marshal::values($out, $n);",
         ],
@@ -353,9 +356,10 @@ BODIES: dict[str, dict[str, object]] = {
             "$ffi = Library::ffi();",
             "$n = count($inputs);",
             "$out = $ffi->new('rm_uncertain_mc_result[1]');",
-            "$callback = static fn ($x, $size, $user): float => (float) $f(Marshal::read($x, $size));",
-            "$status = $ffi->rm_uncertain_monte_carlo(Marshal::handles($inputs), $n, $callback, "
-            "null, $samples, $seed, $out);",
+            ("$callback = static fn ($x, $size, $user): float => "
+            "(float) $f(Marshal::read($x, $size));"),
+            ("$status = $ffi->rm_uncertain_monte_carlo(Marshal::handles($inputs), $n, $callback, "
+            "null, $samples, $seed, $out);"),
             "Marshal::check($status, 'rm_uncertain_monte_carlo');",
             "return McResult::fromC($out[0]);",
         ],
@@ -369,11 +373,11 @@ BODIES: dict[str, dict[str, object]] = {
             "$params = Marshal::zeros(2);",
             "$cov = Marshal::zeros(4);",
             "$out = $ffi->new('rm_uncertain_fit_stats[1]');",
-            "$status = $ffi->rm_uncertain_fit_line_weighted(Marshal::doubles($x), "
-            "Marshal::doubles($y), Marshal::doubles($sy), $n, (int) $scale, $params, $cov, $out);",
+            ("$status = $ffi->rm_uncertain_fit_line_weighted(Marshal::doubles($x), "
+            "Marshal::doubles($y), Marshal::doubles($sy), $n, (int) $scale, $params, $cov, $out);"),
             "Marshal::check($status, 'rm_uncertain_fit_line_weighted');",
-            "return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
-            "FitStats::fromC($out[0]));",
+            ("return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
+            "FitStats::fromC($out[0]));"),
         ],
     },
     "rm_uncertain_fit_line_york": line_fit(
@@ -411,8 +415,8 @@ BODIES: dict[str, dict[str, object]] = {
         "body": [
             "$ffi = Library::ffi();",
             "$out = Marshal::zeros(2);",
-            "$status = $ffi->rm_uncertain_line_predict(Marshal::doubles($params), "
-            "Marshal::doubles(Marshal::flat([$cov])), $x, $out, $out + 1);",
+            ("$status = $ffi->rm_uncertain_line_predict(Marshal::doubles($params), "
+            "Marshal::doubles(Marshal::flat([$cov])), $x, $out, $out + 1);"),
             "Marshal::check($status, 'rm_uncertain_line_predict');",
             "return new LinePrediction($out[0], $out[1]);",
         ],
@@ -424,8 +428,8 @@ BODIES: dict[str, dict[str, object]] = {
             "$ffi = Library::ffi();",
             "$p = count($params);",
             "$out = $ffi->new('rm_uncertain *[' . max($p, 1) . ']');",
-            "$status = $ffi->rm_uncertain_fit_parameters(Marshal::doubles($params), "
-            "Marshal::doubles(Marshal::flat([$cov])), $p, $out);",
+            ("$status = $ffi->rm_uncertain_fit_parameters(Marshal::doubles($params), "
+            "Marshal::doubles(Marshal::flat([$cov])), $p, $out);"),
             "Marshal::check($status, 'rm_uncertain_fit_parameters');",
             "return Marshal::values($out, $p);",
         ],
@@ -444,8 +448,8 @@ BODIES: dict[str, dict[str, object]] = {
             "$uncertainty = $ffi->new('double[1]');",
             "$kind = $ffi->new('int32_t[1]');",
             "$pos = $ffi->new('size_t[1]');",
-            "$status = $ffi->rm_uncertain_parse($buf, $len, $impliedLastDigit, $value, "
-            "$uncertainty, $kind, $pos);",
+            ("$status = $ffi->rm_uncertain_parse($buf, $len, $impliedLastDigit, $value, "
+            "$uncertainty, $kind, $pos);"),
             "Marshal::check($status, 'rm_uncertain_parse', (int) $kind[0], (int) $pos[0]);",
             "return new ParseResult($value[0], $uncertainty[0]);",
         ],
@@ -457,11 +461,12 @@ BODIES: dict[str, dict[str, object]] = {
             "$ffi = Library::ffi();",
             "$n = count($values);",
             "$w = $ffi->new('size_t[1]');",
-            "$workLen = Marshal::workLength($ffi->rm_uncertain_combine_work_len($n, $w), "
-            "'rm_uncertain_combine_work_len', $w);",
+            ("$workLen = Marshal::workLength($ffi->rm_uncertain_combine_work_len($n, $w), "
+            "'rm_uncertain_combine_work_len', $w);"),
             "$out = $ffi->new('rm_uncertain_combine_result[1]');",
-            "$status = $ffi->rm_uncertain_weighted_mean_correlated(Marshal::doubles($values), "
-            "Marshal::doubles(Marshal::flat($cov)), $n, Marshal::zeros($workLen), $workLen, $out);",
+            ("$status = $ffi->rm_uncertain_weighted_mean_correlated(Marshal::doubles($values), "
+            "Marshal::doubles(Marshal::flat($cov)), $n, Marshal::zeros($workLen), "
+            "$workLen, $out);"),
             "Marshal::check($status, 'rm_uncertain_weighted_mean_correlated');",
             "return CombineResult::fromC($out[0]);",
         ],
@@ -471,7 +476,8 @@ BODIES: dict[str, dict[str, object]] = {
         "body": [
             "$n = count($u);",
             "$out = Marshal::zeros($n);",
-            "$status = Library::ffi()->rm_uncertain_weights_of_mean(Marshal::doubles($u), $n, $out);",
+            ("$status = Library::ffi()->rm_uncertain_weights_of_mean(Marshal::doubles($u), $n, "
+            "$out);"),
             "Marshal::check($status, 'rm_uncertain_weights_of_mean');",
             "return Marshal::read($out, $n);",
         ],
@@ -483,8 +489,8 @@ BODIES: dict[str, dict[str, object]] = {
             "$ffi = Library::ffi();",
             "$out = $ffi->new('rm_uncertain *[1]');",
             "$stats = $ffi->new('rm_uncertain_combine_result[1]');",
-            "$status = $ffi->rm_uncertain_weighted_mean_of(Marshal::handles($values), "
-            "count($values), $out, $stats);",
+            ("$status = $ffi->rm_uncertain_weighted_mean_of(Marshal::handles($values), "
+            "count($values), $out, $stats);"),
             "Marshal::check($status, 'rm_uncertain_weighted_mean_of');",
             "return new MeanOfValues(new Value($out[0]), CombineResult::fromC($stats[0]));",
         ],
@@ -510,17 +516,20 @@ BODIES: dict[str, dict[str, object]] = {
             *PRE4,
             "$o = $options ?? new LineBayesOptions();",
             "$w = $ffi->new('size_t[1]');",
-            "$workLen = Marshal::workLength($ffi->rm_uncertain_line_bayes_work_len($n, "
-            "$o->components, $w), 'rm_uncertain_line_bayes_work_len', $w);",
+            ("$workLen = Marshal::workLength($ffi->rm_uncertain_line_bayes_work_len($n, "
+            "$o->components, $w), 'rm_uncertain_line_bayes_work_len', $w);"),
             "$limits = $upperLimit === null ? null : Marshal::bytes($upperLimit);",
             "$chainLen = $keepChain ? 3 * $o->samples : 0;",
             "$chain = $keepChain ? Marshal::zeros($chainLen) : null;",
             "$out = $ffi->new('rm_uncertain_line_bayes_fit[1]');",
-            "$status = $ffi->rm_uncertain_fit_line_bayes($cx, $cy, $csx, $csy, $crho, $limits, $n, "
-            "$o->toC(), Marshal::zeros($workLen), $workLen, $chain, $chainLen, $params, $cov, $out);",
+            ("$status = $ffi->rm_uncertain_fit_line_bayes($cx, $cy, $csx, $csy, $crho, $limits, "
+            "$n, "
+            "$o->toC(), Marshal::zeros($workLen), $workLen, $chain, $chainLen, $params, $cov, "
+            "$out);"),
             "Marshal::check($status, 'rm_uncertain_fit_line_bayes');",
-            "return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
-            "LineBayesFit::fromC($out[0]), $chain === null ? null : Marshal::read($chain, $chainLen));",
+            ("return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
+            "LineBayesFit::fromC($out[0]), "
+            "$chain === null ? null : Marshal::read($chain, $chainLen));"),
         ],
     },
 }
@@ -580,12 +589,13 @@ def struct_class_text(cname: str, fields: list[tuple[str, str]]) -> str:
             "\n    /** Give the default options. */\n    public static function defaults(): self\n"
             "    {\n        return new self();\n    }\n"
             "\n    /** Copy the options to C memory. */\n    public function toC(): CData\n    {\n"
-            f"        $c = Library::ffi()->new('{cname}[1]');\n{sets}\n\n        return $c;\n    }}\n"
+            f"        $c = Library::ffi()->new('{cname}[1]');\n{sets}\n\n"
+            "        return $c;\n    }\n"
         )
     return text + "}\n"
 
 
-FIXED = """/** The result of a fit: parameters, covariance (row by row), statistics, maybe a chain. */
+FIXED = """/** A fit: parameters, covariance (row by row), statistics, maybe a chain. */
 final readonly class FitResult
 {
     /**
