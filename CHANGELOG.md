@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Excel tests: the test "Given missing optional tools" runs only the Excel steps of `tools/gate.sh` (from `JS_TOOLS=` up to `XLL_CC=`, and the test fails when either mark is missing), so a later language step no longer makes it pass the 10 second limit. `GATE GREEN` is checked on the gate text: printed once, after the last step.
+
 - SIMD: the AVX2 kernels that were not faster than the scalar kernel at 1000 lanes (`nominal_and_factors`, and the f64 `combine` and `covariance_step`) are no longer used by the batch functions; f32 `combine` and `covariance_step` keep AVX2 (1.3 to 1.8 times faster than the scalar kernel). Results stay bit for bit equal; no public function changes. See `docs/benchmarks.md`.
 - Pages: Kotlin, PHP, Swift and Visual Basic have a page "in preparation" with a link in the Languages line; the gate has a step for each, run when its `gate.sh` exists.
 - C library: the shared library names itself (SONAME `libricemath_uncertain_capi.so` on Linux, install name `@rpath/libricemath_uncertain_capi.dylib` on macOS), so a program that links with it starts on another machine; the release workflow checks the name and runs the library from a folder without the build folder.
