@@ -1,11 +1,15 @@
 //! AVX2 kernels. Same operations, order and operand order as the scalar kernels; no FMA.
-use crate::batch::kernel::{self, Lane, Op};
+#[cfg(test)]
+use crate::batch::kernel::Op;
+use crate::batch::kernel::{self, Lane};
 use core::arch::x86_64::{
     __m256, __m256d, _CMP_EQ_OQ, _mm256_add_pd, _mm256_add_ps, _mm256_blendv_pd, _mm256_blendv_ps,
     _mm256_cmp_pd, _mm256_cmp_ps, _mm256_div_pd, _mm256_div_ps, _mm256_loadu_pd, _mm256_loadu_ps,
     _mm256_mul_pd, _mm256_mul_ps, _mm256_or_pd, _mm256_or_ps, _mm256_set1_pd, _mm256_set1_ps,
-    _mm256_storeu_pd, _mm256_storeu_ps, _mm256_sub_pd, _mm256_sub_ps, _mm256_xor_pd, _mm256_xor_ps,
+    _mm256_storeu_pd, _mm256_storeu_ps,
 };
+#[cfg(test)]
+use core::arch::x86_64::{_mm256_sub_pd, _mm256_sub_ps, _mm256_xor_pd, _mm256_xor_ps};
 
 /// Splits at the last full vector; a short slice is all tail.
 fn split<T>(s: &[T], n: usize) -> (&[T], &[T]) {
@@ -50,6 +54,7 @@ macro_rules! avx2_kernels {
         /// # Safety
         /// The CPU must support AVX2.
         #[target_feature(enable = "avx2")]
+        #[cfg(test)]
         pub(super) unsafe fn $nf(
             op: Op,
             a_nom: &[$t],

@@ -2519,7 +2519,7 @@ The batch functions work on slices of `UncertainN`. They do not allocate, and th
 cargo add ricemath-uncertain --features simd
 ```
 
-The `simd` feature compiles unsafe code only in `src/simd/`. On x86-64, it selects the x86-64-v3 AVX2 kernel at run time. On aarch64, it uses NEON. Other targets use the scalar kernel. `no_std` without the necessary target feature also uses the scalar kernel. The `libm` functions stay scalar. To force the scalar kernel, set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`. See the [measured benchmarks](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/benchmarks.md).
+The `simd` feature compiles unsafe code only in `src/simd/`. On x86-64, it selects the x86-64-v3 AVX2 kernel at run time, for the f32 `combine` and covariance steps only; the other steps use the scalar kernel because AVX2 was not faster there (`docs/benchmarks.md`). On aarch64, it uses NEON. Other targets use the scalar kernel. `no_std` without the necessary target feature also uses the scalar kernel. The `libm` functions stay scalar. To force the scalar kernel, set `RICEMATH_UNCERTAIN_BATCH_KERNEL=scalar`. See the [measured benchmarks](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/benchmarks.md).
 
 
 ## Accuracy
