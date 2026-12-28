@@ -94,7 +94,15 @@ await test("Given an Office error factory, call throws its result", (): void => 
 });
 
 const gate = readFileSync(new URL("../../tools/gate.sh", import.meta.url), "utf8");
-const tail = gate.slice(gate.lastIndexOf("  JS_TOOLS="), gate.lastIndexOf("\nfi"));
+// The Excel steps run from `  JS_TOOLS=` up to, not including, `  XLL_CC=` (the first step after them).
+function excelSteps(source: string): string {
+  const start = source.indexOf("  JS_TOOLS=");
+  const end = source.indexOf("\n  XLL_CC=", start);
+  assert.ok(start >= 0, "gate.sh has no JS_TOOLS= start mark");
+  assert.ok(end > start, "gate.sh has no XLL_CC= end mark after the start mark");
+  return source.slice(start, end + 1);
+}
+const tail = excelSteps(gate);
 const setup = 'set -euo pipefail; step() { printf "\\n== %s\\n" "$*"; }; ';
 
 await test("Given missing optional tools, Excel steps skip and finish green", (): void => {
@@ -107,7 +115,36 @@ await test("Given missing optional tools, Excel steps skip and finish green", ()
   for (const tool of ["tsc", "eslint", "prettier", "node"]) {
     assert.match(result.stdout, new RegExp(`SKIPPED: .*${tool}`));
   }
-  assert.match(result.stdout, /GATE GREEN\n$/);
+  const later = [
+    "XLL",
+    "Kotlin package tests",
+    "PHP package tests",
+    "Swift package tests",
+    "Visual Basic package tests",
+  ];
+  for (const step of later) {
+    assert.ok(!tail.includes(step), `the Excel text must not run the step: ${step}`);
+  }
+});
+
+await test("Given a slow step after the Excel steps, the Excel text still finishes at once", (): void => {
+  // The sleep goes into the XLL step, the first step after the Excel steps.
+  const slow = gate.replace(/\n  XLL_CC=[^\n]*/, (line: string): string => `${line}\n  sleep 60`);
+  assert.notEqual(slow, gate);
+  assert.equal(excelSteps(slow), tail);
+  const result = spawnSync("bash", ["-c", `${setup} command() { return 1; }; ${tail}`], {
+    encoding: "utf8",
+    env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
+    timeout: 10_000,
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
+await test("Given the gate script, GATE GREEN is printed once and after every step", (): void => {
+  const marks = gate.split("GATE GREEN").length - 1;
+  assert.equal(marks, 1);
+  const lastStep = gate.lastIndexOf('step "');
+  assert.ok(gate.indexOf("GATE GREEN") > lastStep, "GATE GREEN must follow the last step");
 });
 
 await test("Given malformed suppressions, the gate reports file and line", (): void => {
