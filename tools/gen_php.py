@@ -99,8 +99,7 @@ def parse_ratio_kinds(text: str) -> list[tuple[str, int]]:
 
 def struct_class(cname: str) -> str:
     """Give the PHP class name of a C struct."""
-    name = camel(cname.removeprefix(PREFIX), upper=True)
-    return name.replace("Line", "Line", 1)
+    return camel(cname.removeprefix(PREFIX), upper=True)
 
 
 def ptr_kind(ctype: str) -> str:
@@ -271,7 +270,7 @@ def line_fit(cfunc: str, tail_in: str, struct: str, extra: str = "") -> dict[str
     }
 
 
-def fit_entry(cfunc: str, sig: str, call: str, work: str, size: tuple[str, str]) -> dict[str, object]:
+def fit_entry(cfunc: str, sig: str, call: str, work: str) -> dict[str, object]:
     """Make the entry of a fit that has a work area and a p by p covariance."""
     return {
         "sig": sig,
@@ -288,7 +287,6 @@ def fit_entry(cfunc: str, sig: str, call: str, work: str, size: tuple[str, str])
             "return new FitResult(Marshal::read($cparams, $p), Marshal::read($ccov, $p * $p), "
             "FitStats::fromC($out[0]));",
         ],
-        "size": size,
     }
 
 
@@ -377,20 +375,9 @@ BODIES: dict[str, dict[str, object]] = {
             "FitStats::fromC($out[0]));",
         ],
     },
-    "rm_uncertain_fit_line_york": {
-        "sig": "array $x, array $y, array $sx, array $sy, ?array $rho, bool $scale",
-        "ret": "FitResult", "doc": "Fit a line when x and y have uncertainties.",
-        "body": [
-            *PRE4,
-            "$out = $ffi->new('rm_uncertain_fit_stats[1]');",
-            f"$status = $ffi->rm_uncertain_fit_line_york({CALL4.replace(', $n', ', $n')}, "
-            "(int) $scale, $params, $cov, $out);".replace("$cx, $cy, $csx, $csy, $crho, $n",
-                                                         "$cx, $cy, $csx, $csy, $crho"),
-            "Marshal::check($status, 'rm_uncertain_fit_line_york');",
-            "return new FitResult(Marshal::read($params, 2), Marshal::read($cov, 4), "
-            "FitStats::fromC($out[0]));",
-        ],
-    },
+    "rm_uncertain_fit_line_york": line_fit(
+        "rm_uncertain_fit_line_york", ", bool $scale", "rm_uncertain_fit_stats", ", (int) $scale"
+    ),
     "rm_uncertain_fit_polynomial": fit_entry(
         "rm_uncertain_fit_polynomial", "array $x, array $y, array $sy, int $degree, bool $scale",
         "Marshal::doubles($x), Marshal::doubles($y), Marshal::doubles($sy), count($x), "
@@ -398,7 +385,6 @@ BODIES: dict[str, dict[str, object]] = {
         "$p = $degree + 1;\n$workLen = Marshal::workLength("
         "$ffi->rm_uncertain_fit_work_len_normal($p, $w = $ffi->new('size_t[1]')), "
         "'rm_uncertain_fit_work_len_normal', $w);\n$cwork = Marshal::zeros($workLen);",
-        ("", ""),
     ),
     "rm_uncertain_fit_linear_model": fit_entry(
         "rm_uncertain_fit_linear_model",
@@ -408,7 +394,6 @@ BODIES: dict[str, dict[str, object]] = {
         "$workLen = Marshal::workLength("
         "$ffi->rm_uncertain_fit_work_len_normal($p, $w = $ffi->new('size_t[1]')), "
         "'rm_uncertain_fit_work_len_normal', $w);\n$cwork = Marshal::zeros($workLen);",
-        ("", ""),
     ),
     "rm_uncertain_fit_gls": fit_entry(
         "rm_uncertain_fit_gls",
@@ -418,7 +403,6 @@ BODIES: dict[str, dict[str, object]] = {
         "$workLen = Marshal::workLength("
         "$ffi->rm_uncertain_fit_work_len_gls(count($y), $p, $w = $ffi->new('size_t[1]')), "
         "'rm_uncertain_fit_work_len_gls', $w);\n$cwork = Marshal::zeros($workLen);",
-        ("", ""),
     ),
     "rm_uncertain_line_predict": {
         "sig": "array $params, array $cov, float $x", "ret": "LinePrediction",
