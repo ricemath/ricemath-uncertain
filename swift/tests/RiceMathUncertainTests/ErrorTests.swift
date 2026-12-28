@@ -30,8 +30,9 @@ final class ErrorTests: XCTestCase {
 
     func testDerivativeOfNonInputThrowsNotAnInput() throws {
         let x = try Uncertain.newInput(2, 0.1)
-        let y = try x.mul(x)
-        XCTAssertThrowsError(try x.derivative(y)) { error in
+        let w = try Uncertain.newInput(1, 0.1)
+        let y = try x.mul(w)
+        XCTAssertThrowsError(try y.derivative(try x.add(w))) { error in
             XCTAssertEqual((error as? UncertainError)?.kind, .notAnInput)
         }
     }
@@ -42,8 +43,8 @@ final class ErrorTests: XCTestCase {
     }
 
     func testFormatParseAndWeightedMean() throws {
-        XCTAssertEqual(try Uncertain.format(12.0, 0.072, digits: 2, style: 0), "12.000 +/- 0.072")
-        XCTAssertEqual(try Uncertain.format(Float(12.0), Float(0.5), digits: 1, style: 0), "12.0 +/- 0.5")
+        XCTAssertEqual(try Uncertain.format(12.0, 0.072, digits: 2, style: 0), "12.000+/-0.072")
+        XCTAssertEqual(try Uncertain.format(Float(12.0), Float(0.5), digits: 1, style: 0), "12.0+/-0.5")
         let p = try Uncertain.parse("1.5(2)")
         XCTAssertEqual(p.value, 1.5, accuracy: 1e-12)
         XCTAssertEqual(p.uncertainty, 0.2, accuracy: 1e-12)

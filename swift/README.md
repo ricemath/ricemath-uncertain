@@ -64,7 +64,7 @@ This prints `invalidStdDev rm_uncertain_new invalid_std_dev`. A status that has 
 
 ## How to read a result
 
-`nominal()` is the best guess. `stdDev()` is the standard deviation, the size of the uncertainty. `Uncertain.format(value, uncertainty)` writes both as text, for example `12.00 +/- 0.07`. The `digits` argument sets the digits of the uncertainty, and `style` sets the form: 0 gives "+/-", 1 gives the plus-minus sign, 2 gives the parenthesis form. `Uncertain.parse` reads such text. Calls that take a number have a `Double` and a `Float` form; the C library works in `Double`.
+`nominal()` is the best guess. `stdDev()` is the standard deviation, the size of the uncertainty. `Uncertain.format(value, uncertainty)` writes both as text, for example `12.000+/-0.072`. The `digits` argument sets the digits of the uncertainty, and `style` sets the form: 0 gives "+/-", 1 gives the plus-minus sign, 2 gives the parenthesis form. `Uncertain.parse` reads such text. Calls that take a number have a `Double` and a `Float` form; the C library works in `Double`.
 
 ## Functions
 

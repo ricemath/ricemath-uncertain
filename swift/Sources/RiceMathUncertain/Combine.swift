@@ -38,6 +38,7 @@ public struct RatioInterval: Sendable {
 extension Uncertain {
     /// Weighted mean that quotes `uInternal * birgeRatio`.
     public static func weightedMean(_ values: [Double], _ u: [Double]) throws -> CombineResult {
+        try checkSameLength(values, u, "rm_uncertain_weighted_mean")
         var out = rm_uncertain_combine_result()
         try check(rm_uncertain_weighted_mean(values, u, values.count, &out), "rm_uncertain_weighted_mean")
         return CombineResult(out)
@@ -45,6 +46,7 @@ extension Uncertain {
 
     /// Weighted mean that quotes `uInternal * max(1, birgeRatio)`.
     public static func weightedMeanScaled(_ values: [Double], _ u: [Double]) throws -> CombineResult {
+        try checkSameLength(values, u, "rm_uncertain_weighted_mean_scaled")
         var out = rm_uncertain_combine_result()
         try check(
             rm_uncertain_weighted_mean_scaled(values, u, values.count, &out),
@@ -61,6 +63,7 @@ extension Uncertain {
 
     /// Weighted mean of correlated values; `cov` is row by row.
     public static func weightedMeanCorrelated(_ values: [Double], _ cov: [[Double]]) throws -> CombineResult {
+        try checkSquare(cov, values.count, "rm_uncertain_weighted_mean_correlated")
         var work = [Double](repeating: 0, count: try combineWorkLen(values.count))
         var out = rm_uncertain_combine_result()
         try check(

@@ -7,7 +7,7 @@ final class ReplayTests: XCTestCase {
     private struct Failure: Error { let text: String }
 
     private func json(_ text: Substring) throws -> [String: Any] {
-        let object = try JSONSerialization.jsonObject(with: Data(text.utf8))
+        let object = try parseJSON(Data(text.utf8))
         guard let dictionary = object as? [String: Any] else { throw Failure(text: "not an object") }
         return dictionary
     }
@@ -68,8 +68,7 @@ final class ReplayTests: XCTestCase {
     }
 
     private func replay(_ cases: String, _ results: String, _ ops: inout Set<String>) throws -> Int {
-        let document = try JSONSerialization.jsonObject(
-            with: Data(readText("tools/oracle/\(cases)").utf8)) as? [String: Any]
+        let document = try parseJSON(Data(readText("tools/oracle/\(cases)").utf8)) as? [String: Any]
         guard let list = document?["cases"] as? [[String: Any]] else { throw Failure(text: "no cases") }
         let lines = try readText("tests/fixtures/\(results)").split(separator: "\n")
         let header = try json(lines[0])
