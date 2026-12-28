@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,7 +62,6 @@ class Record:
     fields: list[Param]
     doc: list[str]
     defaults: str = ""
-    constants: list[str] = field(default_factory=list)
 
 
 def kdoc(raw: str, indent: str) -> list[str]:
@@ -122,8 +121,7 @@ def parse_record(path: Path) -> Record:
     if enum is None:
         message = f"{path.name} is not a record or an enum"
         raise ValueError(message)
-    names = [n.strip() for n in enum.group(2).split(",") if n.strip()]
-    return Record(enum.group(1), [], [raw], constants=names)
+    return Record(enum.group(1), [], [raw])
 
 
 def ktype(jtype: str, *, nullable: str = "") -> str:
@@ -252,13 +250,17 @@ def render_records(records: list[Record]) -> str:
     out.extend(
         f"import com.ricemath.uncertain.{rec.name} as J{rec.name}" for rec in records if rec.fields
     )
-    out.append("")
-    out.append("/** The error type of the Java package; read `kind()` to know the cause. */")
-    out.append("typealias UncertainException = com.ricemath.uncertain.UncertainException")
-    out.append("")
-    out.append("/** The kinds of error of the library. */")
-    out.append("typealias ErrorKind = com.ricemath.uncertain.ErrorKind")
-    out.append("")
+    out.extend(
+        (
+            "",
+            "/** The error type of the Java package; read `kind()` to know the cause. */",
+            "typealias UncertainException = com.ricemath.uncertain.UncertainException",
+            "",
+            "/** The kinds of error of the library. */",
+            "typealias ErrorKind = com.ricemath.uncertain.ErrorKind",
+            "",
+        )
+    )
     out.append("/** The kind of a ratio interval. */")
     out.append("typealias RatioKind = com.ricemath.uncertain.RatioKind")
     out.append("")
@@ -304,8 +306,12 @@ def render_converters(records: list[Record]) -> str:
                 args.append(f"if ({src}.isPresent) {src}.asDouble else null")
             else:
                 args.append(src)
-        out.append(f"internal fun J{rec.name}.toKotlin(): {rec.name} =")
-        out.append(f"    {rec.name}({', '.join(args)})")
+        out.extend(
+            (
+                f"internal fun J{rec.name}.toKotlin(): {rec.name} =",
+                f"    {rec.name}({', '.join(args)})",
+            )
+        )
         out.append("")
     return "\n".join(out)
 
