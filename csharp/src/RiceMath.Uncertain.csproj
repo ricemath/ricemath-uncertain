@@ -10,18 +10,20 @@
     <RootNamespace>RiceMath.Uncertain</RootNamespace>
     <PackageId>RiceMath.Uncertain</PackageId>
     <Description>Numbers with uncertainty: follows the error of each input through your formula. The package holds the C library for each platform.</Description>
-    <Authors>RiceMath</Authors>
+    <Version>0.1.2</Version>
+    <Authors>Kevin J. Rice</Authors>
+    <PackageTags>uncertainty;error-propagation;measurement;metrology;numerics;automatic-differentiation</PackageTags>
     <PackageProjectUrl>https://ricemath.com</PackageProjectUrl>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/ricemath/ricemath-uncertain</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/pack/</PackageOutputPath>
-    <!-- The folder with <rid>/native/<file>; the gate and nuget.yml set it. -->
-    <NativeRoot Condition="'$(NativeRoot)' == ''"></NativeRoot>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)../../target/csharp/pkg/</PackageOutputPath>
+    <!-- The folder with <rid>/native/<file>; csharp/pack.sh and nuget.yml set it. -->
+    <NativeDir Condition="'$(NativeDir)' == ''"></NativeDir>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../README.md" Pack="true" PackagePath="/" />
-    <None Include="$(NativeRoot)/**/*" Condition="'$(NativeRoot)' != ''" Pack="true" PackagePath="runtimes/" Visible="false" />
+    <None Include="$(NativeDir)/**/*" Condition="'$(NativeDir)' != ''" Pack="true" PackagePath="runtimes/" Visible="false" />
   </ItemGroup>
 </Project>

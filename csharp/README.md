@@ -27,6 +27,8 @@ The package is not on NuGet yet. These steps work today, from a copy of this rep
 3. Add it to your project: `dotnet add reference csharp/src/RiceMath.Uncertain.csproj`
 4. Set the environment variable `RICEMATH_UNCERTAIN_LIB` to the full path of the C library that step 1 built (in `target/release/`).
 
+To build the package yourself, build the C library in release mode and run `bash csharp/pack.sh`. It writes `target/csharp/pkg/RiceMath.Uncertain.<version>.nupkg`, checks it, and runs the stored test cases against it.
+
 The text below about the package describes the package that NuGet will give you.
 
 The package has no other .NET package. It holds the C library `ricemath_uncertain_capi` for these platforms, in `runtimes/<rid>/native/`: linux-x64, linux-arm64, osx-x64, osx-arm64 and win-x64. You install no C library. The platform win-arm64 is not built yet, so the package has no library for it. On that platform, set `RICEMATH_UNCERTAIN_LIB` to a library that you built yourself.
