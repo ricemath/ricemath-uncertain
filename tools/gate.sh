@@ -772,22 +772,22 @@ for path in Path("matlab").rglob("*.m"):
             raise SystemExit(f"{path}: metric suppression needs a reason")
 PYLINT
 for tool in mh_style mh_lint mh_metric; do
-  if command -v "$tool" >/dev/null 2>&1; then
+  if have "$tool"; then
     # Older miss_hit releases expose --ci only on mh_metric.
     if "$tool" --help | grep -q -- '--ci'; then "$tool" --ci matlab/
     else "$tool" --brief matlab/; fi
   fi
 done
 step "MATLAB: MEX gateway C lint"
-if command -v mkoctfile >/dev/null 2>&1; then
+if have mkoctfile; then
   MATLAB_INC=(-Icapi/include -Imatlab/src -Imatlab/generated -isystem "$(mkoctfile -p OCTINCLUDEDIR)")
   MATLAB_WARN=(-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer)
-  if command -v gcc >/dev/null 2>&1; then gcc -std=c99 "${MATLAB_WARN[@]}" "${MATLAB_INC[@]}" -c matlab/src/mex_core.c -o /dev/null; fi
-  if command -v clang-tidy >/dev/null 2>&1; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 "${MATLAB_INC[@]}"; fi
-  if command -v cppcheck >/dev/null 2>&1; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
+  if have gcc; then gcc -std=c99 "${MATLAB_WARN[@]}" "${MATLAB_INC[@]}" -c matlab/src/mex_core.c -o /dev/null; fi
+  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 "${MATLAB_INC[@]}"; fi
+  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
 fi
 step "MATLAB: mkoctfile --mex build and Octave tests"
-if command -v octave >/dev/null 2>&1 && command -v mkoctfile >/dev/null 2>&1; then
+if have octave && have mkoctfile; then
   cargo build --offline --locked $J --release -p ricemath-uncertain-capi
   mkdir -p target/matlab
   CFLAGS="-std=c99 -Wall -Wextra -Werror" mkoctfile --mex -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c target/release/libricemath_uncertain_capi.a -ldl -lpthread -lm -o target/matlab/ricemath_uncertain_mex.mex
@@ -852,7 +852,7 @@ EXCEL_LINT
   XLL_CC=x86_64-w64-mingw32-gcc
   XLL_TARGET=x86_64-pc-windows-gnu
   xll_ready() {
-    if ! command -v "$XLL_CC" >/dev/null 2>&1; then printf 'SKIPPED: XLL compiler %s missing\n' "$XLL_CC"; return 1; fi
+    if ! have "$XLL_CC"; then printf 'SKIPPED: XLL compiler %s missing\n' "$XLL_CC"; return 1; fi
     if ! rustup target list --installed | grep -qx "$XLL_TARGET"; then
       printf 'SKIPPED: XLL Rust target %s missing\n' "$XLL_TARGET"; return 1
     fi
@@ -873,18 +873,18 @@ EXCEL_LINT
     $XLL_CC $XLL_FLAGS excel-xll/tests/harness.c excel-xll/tests/replay.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
   fi
   step "XLL: clang-tidy and cppcheck"
-  if command -v "$XLL_CC" >/dev/null 2>&1; then
+  if have "$XLL_CC"; then
     XLL_INCLUDE="$(dirname "$($XLL_CC -print-file-name=libkernel32.a)")/../include"
-    if command -v clang-tidy >/dev/null 2>&1; then
+    if have clang-tidy; then
       clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
     else printf 'SKIPPED: clang-tidy missing (XLL)\n'; fi
-    if command -v cppcheck >/dev/null 2>&1; then
+    if have cppcheck; then
       cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c
     else printf 'SKIPPED: cppcheck missing (XLL)\n'; fi
   else printf 'SKIPPED: XLL compiler missing (lint headers)\n'; fi
   step "XLL: UDF harness under wine"
   if xll_ready; then
-    if command -v wine >/dev/null 2>&1; then
+    if have wine; then
       cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results -- --xll-records > target/xll/fixture_results.tsv
       python3 -I excel-xll/tools/gen_ratio.py target/xll/ratio_cases.txt
       WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures target/xll/ratio_cases.txt
