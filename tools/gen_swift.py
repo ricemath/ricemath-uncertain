@@ -16,8 +16,15 @@ DECL = re.compile(
     r"^(?:int32_t|void|const char \*)\s*(rm_uncertain_\w+)\((.*?)\);\s*(?:/\*\s*(.*?)\s*\*/)?\s*$"
 )
 PLAIN = re.compile(r"^\*\*In plain words:\*\*[ \t]*(.+(?:\n(?!\n).+)*)", re.MULTILINE)
-SECTION_NAMES = ("correlated_values", "correlation", "covariance", "covariance_matrix",
-                 "erf", "erfc", "gamma")
+SECTION_NAMES = (
+    "correlated_values",
+    "correlation",
+    "covariance",
+    "covariance_matrix",
+    "erf",
+    "erfc",
+    "gamma",
+)
 # C name (without prefix) -> Swift call, for the functions written by hand.
 HAND = {
     "status_name": "UncertainError.statusName",
@@ -60,53 +67,48 @@ def parse_header(text: str) -> list[tuple[str, tuple[str, ...], str]]:
         if not match:
             continue
         params = []
-        for raw in match.group(2).split(","):
-            raw = raw.strip()
-            if raw and raw != "void":
-                params.append(re.sub(r"\s*\b\w+$", "", raw).replace("* ", "*").strip())
-        types = tuple(p.replace(" *", " *") for p in params)
-        found.append((match.group(1)[len("rm_uncertain_"):], types, match.group(3) or ""))
+        for item in match.group(2).split(","):
+            text = item.strip()
+            if text and text != "void":
+                params.append(re.sub(r"\s*\b\w+$", "", text).strip())
+        found.append((match.group(1)[len("rm_uncertain_") :], tuple(params), match.group(3) or ""))
     return found
 
 
 def norm_types(types: tuple[str, ...]) -> tuple[str, ...]:
     """Make the spelling of C pointer types uniform."""
-    return tuple(re.sub(r"\s*\*", " *", t).replace("* *", "**").replace(" **", " **") for t in types)
+    return tuple(re.sub(r"\s*\*", " *", t).replace("* *", "**") for t in types)
 
 
 def emit_one(short: str, types: tuple[str, ...]) -> str | None:
     """Return the Swift text of one simple function, or None when it is written by hand."""
     types = norm_types(types)
-    swift = camel(short)
+    swift = "copy" if short == "clone" else camel(short)
     cname = f"rm_uncertain_{short}"
-    if types == UNARY and short != "clone":
-        return _method(swift, cname, "", "handle, ", "")
-    if short == "clone":
-        return _method("copy", cname, "", "handle, ", "")
-    if types == BINARY:
-        return _method(swift, cname, "_ other: Uncertain", "handle, other.handle, ", "")
-    if types in (GET, PAIR):
+    result = None
+    if types in (UNARY, BINARY):
+        params = "_ other: Uncertain" if types == BINARY else ""
+        args = "handle, other.handle, " if types == BINARY else "handle, "
+        result = _method(swift, cname, params, args)
+    elif types in (GET, PAIR):
         pair = types == PAIR
         args = "handle, other.handle, " if pair else "handle, "
-        return _getter(swift, cname, "_ other: Uncertain" if pair else "", args)
-    if types == WITH_DOUBLE:
-        a = _method(swift, cname, "_ value: Double", "handle, value, ", "")
-        b = _method(swift, cname, "_ value: Float", "handle, Double(value), ", "")
-        return a + b
-    if types == WITH_INT:
-        return _method(swift, cname, "_ exponent: Int32", "handle, exponent, ", "")
-    if short == "new":
-        return _static_new(cname)
-    if short == "exact":
-        return _static_exact(cname)
-    return None
+        result = _getter(swift, cname, "_ other: Uncertain" if pair else "", args)
+    elif types == WITH_DOUBLE:
+        result = _method(swift, cname, "_ value: Double", "handle, value, ")
+        result += _method(swift, cname, "_ value: Float", "handle, Double(value), ")
+    elif types == WITH_INT:
+        result = _method(swift, cname, "_ exponent: Int32", "handle, exponent, ")
+    elif short in ("new", "exact"):
+        result = _static(short, cname)
+    return result
 
 
-def _method(swift: str, cname: str, params: str, args: str, extra: str) -> str:
+def _method(swift: str, cname: str, params: str, args: str) -> str:
     return (
         f"    public func {swift}({params}) throws -> Uncertain {{\n"
         f"        var out: OpaquePointer?\n"
-        f"        try check({cname}({args}&out), \"{cname}\"){extra}\n"
+        f'        try check({cname}({args}&out), "{cname}")\n'
         f"        return Uncertain(owning: out)\n"
         f"    }}\n\n"
     )
@@ -116,45 +118,42 @@ def _getter(swift: str, cname: str, params: str, args: str) -> str:
     return (
         f"    public func {swift}({params}) throws -> Double {{\n"
         f"        var out = 0.0\n"
-        f"        try check({cname}({args}&out), \"{cname}\")\n"
+        f'        try check({cname}({args}&out), "{cname}")\n'
         f"        return out\n"
         f"    }}\n\n"
     )
 
 
-def _static_new(cname: str) -> str:
+def _static(short: str, cname: str) -> str:
     body = (
         "        var out: OpaquePointer?\n"
-        "        try check({c}({a}, &out), \"{c}\")\n"
+        '        try check({c}({a}, &out), "{c}")\n'
         "        return Uncertain(owning: out)\n"
         "    }}\n\n"
     )
-    first = "    public static func newInput(_ nominal: Double, _ stdDev: Double) throws -> Uncertain {\n"
-    second = "    public static func newInput(_ nominal: Float, _ stdDev: Float) throws -> Uncertain {\n"
-    return (first + body.format(c=cname, a="nominal, stdDev")
-            + second + body.format(c=cname, a="Double(nominal), Double(stdDev)"))
-
-
-def _static_exact(cname: str) -> str:
-    body = (
-        "        var out: OpaquePointer?\n"
-        "        try check({c}({a}, &out), \"{c}\")\n"
-        "        return Uncertain(owning: out)\n"
-        "    }}\n\n"
-    )
-    first = "    public static func exact(_ value: Double) throws -> Uncertain {\n"
-    second = "    public static func exact(_ value: Float) throws -> Uncertain {\n"
-    return (first + body.format(c=cname, a="value")
-            + second + body.format(c=cname, a="Double(value)"))
+    if short == "new":
+        sig, args = (
+            "newInput(_ nominal: {t}, _ stdDev: {t})",
+            ("nominal, stdDev", "Double(nominal), Double(stdDev)"),
+        )
+    else:
+        sig, args = "exact(_ value: {t})", ("value", "Double(value)")
+    out = ""
+    for kind, arg in zip(("Double", "Float"), args, strict=True):
+        out += f"    public static func {sig.format(t=kind)} throws -> Uncertain {{\n"
+        out += body.format(c=cname, a=arg)
+    return out
 
 
 def generate_swift(funcs: list[tuple[str, tuple[str, ...], str]]) -> str:
     """Return the text of Generated.swift."""
     parts = [
-        "// DO NOT EDIT: written by tools/gen_swift.py from capi/include/ricemath_uncertain.h.\n"
-        "// Run `python3 tools/gen_swift.py` to write it again.\n\n"
-        "import CRiceMathUncertain\n\n"
-        "extension Uncertain {\n"
+        (
+            "// DO NOT EDIT: written by tools/gen_swift.py from the C header.\n"
+            "// Run `python3 tools/gen_swift.py` to write it again.\n\n"
+            "import CRiceMathUncertain\n\n"
+            "extension Uncertain {\n"
+        )
     ]
     for short, types, _ in funcs:
         text = emit_one(short, types)

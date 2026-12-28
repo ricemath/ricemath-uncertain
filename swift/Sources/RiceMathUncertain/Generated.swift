@@ -1,4 +1,4 @@
-// DO NOT EDIT: written by tools/gen_swift.py from capi/include/ricemath_uncertain.h.
+// DO NOT EDIT: written by tools/gen_swift.py from the C header.
 // Run `python3 tools/gen_swift.py` to write it again.
 
 import CRiceMathUncertain
