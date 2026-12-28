@@ -261,9 +261,13 @@ def render_records(records: list[Record]) -> str:
             "",
         )
     )
-    out.append("/** The kind of a ratio interval. */")
-    out.append("typealias RatioKind = com.ricemath.uncertain.RatioKind")
-    out.append("")
+    out.extend(
+        (
+            "/** The kind of a ratio interval. */",
+            "typealias RatioKind = com.ricemath.uncertain.RatioKind",
+            "",
+        )
+    )
     for rec in records:
         if rec.fields:
             out += render_record(rec)
