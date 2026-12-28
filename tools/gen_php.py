@@ -6,6 +6,7 @@ difference. Python standard library only.
 
 import re
 import sys
+from operator import itemgetter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,7 +88,7 @@ def parse_statuses(text: str) -> list[tuple[str, int]]:
         if int(m.group(1)) not in known and int(m.group(1)) > 10:
             found.append((m.group(2), int(m.group(1))))
             known.add(int(m.group(1)))
-    return sorted(found, key=lambda pair: pair[1])
+    return sorted(found, key=itemgetter(1))
 
 
 def parse_ratio_kinds(text: str) -> list[tuple[str, int]]:
