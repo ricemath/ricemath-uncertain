@@ -128,9 +128,11 @@ await test("Given missing optional tools, Excel steps skip and finish green", ()
 });
 
 await test("Given a slow step after the Excel steps, the Excel text still finishes at once", (): void => {
-  const slow = gate.replace("\n  XLL_CC=", "\n  sleep 60\n  XLL_CC=");
+  // The sleep goes into the XLL step, the first step after the Excel steps.
+  const slow = gate.replace(/\n  XLL_CC=[^\n]*/, (line: string): string => `${line}\n  sleep 60`);
+  assert.notEqual(slow, gate);
   assert.equal(excelSteps(slow), tail);
-  const result = spawnSync("bash", ["-c", `${setup} command() { return 1; }; ${excelSteps(slow)}`], {
+  const result = spawnSync("bash", ["-c", `${setup} command() { return 1; }; ${tail}`], {
     encoding: "utf8",
     env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
     timeout: 10_000,
