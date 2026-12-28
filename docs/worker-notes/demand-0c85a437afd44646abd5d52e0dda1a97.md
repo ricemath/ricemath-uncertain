@@ -1,2 +1,3 @@
 - Plan: edit excel/tests/dispatch.test.ts so the cut text ends at XLL_CC=, add end-mark check, move GATE GREEN check to gate.sh text check.
 - Run only excel/tests/dispatch.test.ts via node/npx tsx if available.
+- committed edit; next: run dispatch test
