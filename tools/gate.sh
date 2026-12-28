@@ -834,6 +834,8 @@ printf '\ngate: green\n'
 # Keep the legacy completion line for callers that evaluate individual steps.
 # A complete script invocation also emits the project gate's success marker.
 if [ -n "${BASH_SOURCE[0]:-}" ]; then
+  # This body is also run alone. The caller may pass step and not the have function.
+  have() { command -v "$1" >/dev/null 2>&1; }
   JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
   PATH="$JS_TOOLS/node_modules/.bin:$PATH"
   step "Excel: functions.json matches the JSDoc"
