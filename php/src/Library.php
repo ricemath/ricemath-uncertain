@@ -69,7 +69,7 @@ final class Library
         $tried = [];
         foreach ($candidates as [$label, $path]) {
             if (str_contains($path, DIRECTORY_SEPARATOR) && !is_file($path)) {
-                $tried[] = $label . ' (no such file)';
+                $tried[] = $label . ' (no such file: ' . $path . ')';
                 continue;
             }
             try {
