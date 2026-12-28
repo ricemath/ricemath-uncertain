@@ -1,0 +1,1 @@
+rm_uncertain_free	The class Value frees its handle when PHP frees the value; no call is needed.
