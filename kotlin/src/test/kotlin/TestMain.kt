@@ -7,10 +7,6 @@ import java.util.Locale
 
 private val root = File(System.getProperty("ricemath.repo", "."))
 
-private fun require(ok: Boolean, message: () -> String) {
-    if (!ok) throw AssertionError(message())
-}
-
 /** A small JSON reader: objects are maps, arrays are lists, numbers are Double. */
 private class Json(private val text: String) {
     private var pos = 0
