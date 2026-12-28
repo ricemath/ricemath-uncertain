@@ -791,6 +791,7 @@ bash cobol/tests/run.sh
 # Isolated tail checks use stdin and provide only the earlier step's setup.
 # Run MATLAB checks for script invocations, as with the completion marker below.
 if [ -n "${BASH_SOURCE[0]:-}" ]; then
+have() { command -v "$1" >/dev/null 2>&1; }
 step "MATLAB: generated files match the C header"
 python3 -I tools/matlab/gen_mex.py --check
 step "MATLAB: miss_hit mh_style, mh_lint, mh_metric --ci (matlab/)"
