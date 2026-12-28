@@ -12,7 +12,7 @@ final class Uncertain
     /** Give the text of a status number. */
     public static function statusName(int $status): string
     {
-        return \FFI::string(Library::ffi()->rm_uncertain_status_name($status));
+        return (string) Library::ffi()->rm_uncertain_status_name($status);
     }
 
     /** Independent input. */
@@ -879,7 +879,7 @@ final class Uncertain
     /** Give the version text of the C library. */
     public static function version(): string
     {
-        return \FFI::string(Library::ffi()->rm_uncertain_version());
+        return (string) Library::ffi()->rm_uncertain_version();
     }
 
     /** Call rm_uncertain_ratio_interval. */

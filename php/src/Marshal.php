@@ -67,7 +67,7 @@ final class Marshal
             return;
         }
         $ffi = Library::ffi();
-        $name = \FFI::string($ffi->rm_uncertain_status_name($status));
+        $name = (string) $ffi->rm_uncertain_status_name($status);
         throw new UncertainException(
             ErrorKind::fromStatus($status),
             $function,

@@ -33,7 +33,8 @@ def camel(name: str, upper: bool = False) -> str:  # noqa: FBT001, FBT002
 def strip_comments(text: str) -> str:
     """Remove C comments and preprocessor lines."""
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-    lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+    skip = ('#', 'extern "C"')
+    lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith(skip) and ln != "}"]
     return "\n".join(lines)
 
 
@@ -314,11 +315,11 @@ def text_entry(cfunc: str, ctype: str) -> dict[str, object]:
 BODIES: dict[str, dict[str, object]] = {
     "rm_uncertain_status_name": {
         "sig": "int $status", "ret": "string", "doc": "Give the text of a status number.",
-        "body": ["return \\FFI::string(Library::ffi()->rm_uncertain_status_name($status));"],
+        "body": ["return (string) Library::ffi()->rm_uncertain_status_name($status);"],
     },
     "rm_uncertain_version": {
         "sig": "", "ret": "string", "doc": "Give the version text of the C library.",
-        "body": ["return \\FFI::string(Library::ffi()->rm_uncertain_version());"],
+        "body": ["return (string) Library::ffi()->rm_uncertain_version();"],
     },
     "rm_uncertain_correlated_values": {
         "sig": "array $nominals, array $cov", "ret": "array",
@@ -700,7 +701,7 @@ def build() -> dict[Path, str]:
     )
     table = "| Function | Inputs (units) | Result (unit) |\n|---|---|---|\n" + "\n".join(rows)
     return {
-        SRC / "declarations.h": decl,
+        SRC / "declarations.h": "/* DO NOT EDIT. Made by tools/gen_php.py. */\n" + decl,
         SRC / "ErrorKind.php": error_kind_text(parse_statuses(raw)),
         SRC / "Results.php": struct_files(structs, parse_ratio_kinds(raw)),
         SRC / "Uncertain.php": uncertain,

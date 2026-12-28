@@ -1,3 +1,4 @@
+/* DO NOT EDIT. Made by tools/gen_php.py. */
 typedef struct rm_uncertain rm_uncertain;
 typedef double (*rm_uncertain_mc_fn)(const double *x, size_t n, void *user_data);
 typedef struct rm_uncertain_mc_result {
@@ -7,8 +8,6 @@ typedef struct rm_uncertain_mc_result {
     double high;
     size_t samples;
 } rm_uncertain_mc_result;
-
-extern "C" {
 
 const char *rm_uncertain_status_name(int32_t status); 
 int32_t rm_uncertain_new(double nominal, double std_dev, rm_uncertain **out); 
@@ -155,6 +154,4 @@ typedef struct rm_uncertain_ratio_result {
     double high;
 } rm_uncertain_ratio_result;
 int32_t rm_uncertain_ratio_interval(double a, double u_a, double b, double u_b, double correlation, double k, rm_uncertain_ratio_result *out);
-int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_result *out); 
-
-}
+int32_t rm_uncertain_ratio_interval_of(const rm_uncertain *a, const rm_uncertain *b, double k, rm_uncertain_ratio_result *out);
