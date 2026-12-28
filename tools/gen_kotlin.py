@@ -33,7 +33,6 @@ DEFAULTS = {
     "options": "TextOptions()",
 }
 NULLABLE = {"rho": "?", "upperLimit": "?"}
-ALIAS_TYPES = ("ErrorKind", "RatioKind", "UncertainException")
 
 
 @dataclass
@@ -73,9 +72,7 @@ def kdoc(raw: str, indent: str) -> list[str]:
     text = re.sub(r"\{@code ([^}]*)\}", r"`\1`", text)
     text = re.sub(r"\{@link #?([\w.]*)(?:#(\w+))?(?:\(\))?\}", _link, text)
     text = text.replace("<p>", "").replace("@throws", "@throws")
-    out = []
-    for line in text.splitlines():
-        out.append(f"{indent} * {line}".rstrip())
+    out = [f"{indent} * {line}".rstrip() for line in text.splitlines()]
     return [f"{indent}/**", *out, f"{indent} */"]
 
 
@@ -206,8 +203,7 @@ def kbody(method: Method) -> str:
 def render_method(method: Method, indent: str) -> list[str]:
     """Return the Kotlin lines of one wrapper method."""
     head = f"{indent}fun {method.name}({kparams(method)}): {kreturn(method)} ="
-    lines = [*kdoc(method.doc[0], indent), head, f"{indent}    {kbody(method)}", ""]
-    return lines
+    return [*kdoc(method.doc[0], indent), head, f"{indent}    {kbody(method)}", ""]
 
 
 def render_class(methods: list[Method]) -> str:
@@ -252,10 +248,10 @@ def render_class(methods: list[Method]) -> str:
 
 def render_records(records: list[Record]) -> str:
     """Return the text of Results.kt."""
-    out = [HEADER + PACKAGE, "import com.ricemath.uncertain.BayesOptions as JBayesOptions"]
-    for rec in records:
-        if rec.fields:
-            out.append(f"import com.ricemath.uncertain.{rec.name} as J{rec.name}")
+    out = [HEADER + PACKAGE]
+    out.extend(
+        f"import com.ricemath.uncertain.{rec.name} as J{rec.name}" for rec in records if rec.fields
+    )
     out.append("")
     out.append("/** The error type of the Java package; read `kind()` to know the cause. */")
     out.append("typealias UncertainException = com.ricemath.uncertain.UncertainException")
@@ -282,21 +278,21 @@ def render_record(rec: Record) -> list[str]:
         value = f" = {defaults[i]}" if use_defaults else ""
         names.append(f"    val {f.name}: {typ}{value},")
     text = [re.sub(r"@param (\w+)", r"@property \1", ln) for ln in kdoc(rec.doc[0], "")]
-    out = [*text, f"data class {rec.name}(", *names, ") {"]
-    if rec.name.endswith("Options"):
-        out += [f"    internal fun toJava() = J{rec.name}({', '.join(f.name for f in rec.fields)})"]
-    else:
-        out += [f"    internal fun toKotlin() = {rec.name}()"]
-    out += ["}", ""]
-    return out
+    if not rec.name.endswith("Options"):
+        return [*text, f"data class {rec.name}(", *names, ")", ""]
+    call = ", ".join(f.name for f in rec.fields)
+    return [*text, f"data class {rec.name}(", *names, ") {",
+            f"    internal fun toJava() = J{rec.name}({call})", "}", ""]
 
 
 def render_converters(records: list[Record]) -> str:
     """Return the text of Convert.kt, which turns Java results into Kotlin results."""
     out = [HEADER + PACKAGE]
-    for rec in records:
-        if rec.fields and not rec.name.endswith("Options"):
-            out.append(f"import com.ricemath.uncertain.{rec.name} as J{rec.name}")
+    out.extend(
+        f"import com.ricemath.uncertain.{rec.name} as J{rec.name}"
+        for rec in records
+        if rec.fields and not rec.name.endswith("Options")
+    )
     out.append("")
     for rec in records:
         if not rec.fields or rec.name.endswith("Options"):
@@ -314,13 +310,6 @@ def render_converters(records: list[Record]) -> str:
     return "\n".join(out)
 
 
-def fix_results(text: str, records: list[Record]) -> str:
-    """Replace the stub toKotlin members of the data classes: they live in Convert.kt."""
-    for rec in records:
-        text = text.replace(f"    internal fun toKotlin() = {rec.name}()\n", "")
-    return re.sub(r"\) \{\n\}\n", ")\n", text)
-
-
 def plain_words(page: str) -> dict[str, str]:
     """Map a function name to its In plain words paragraph of java/README.md."""
     found = {}
@@ -335,9 +324,8 @@ def plain_words(page: str) -> dict[str, str]:
 def sentence(doc: str) -> str:
     """Return the first sentence of a Javadoc comment as plain text."""
     text = " ".join(re.sub(r"^\s*\*\s?", "", ln) for ln in doc.strip().splitlines())
-    text = re.sub(r"\{@\w+ #?([^}]*)\}", r"\1", text.split("@")[0] if text.startswith("@") else text)
-    first = re.split(r"\s@\w+", text)[0].strip()
-    return first
+    text = re.sub(r"\{@\w+ #?([^}]*)\}", r"\1", text)
+    return re.split(r"\s@\w+", text)[0].strip()
 
 
 def tag_text(doc: str, tag: str) -> list[str]:
@@ -379,7 +367,7 @@ def build() -> dict[Path, str]:
     records = [parse_record(JAVA / f"{n}.java") for n in names]
     files = {
         OUT / "Uncertain.kt": render_class(methods),
-        OUT / "Results.kt": fix_results(render_records(records), records),
+        OUT / "Results.kt": render_records(records),
         OUT / "Convert.kt": render_converters(records),
     }
     page = PAGE.read_text()
