@@ -523,3 +523,211 @@ BODIES: dict[str, dict[str, object]] = {
         ],
     },
 }
+
+
+DEFAULTS = {
+    "FormatOptions": {"digits": 2, "style": 0, "exponent": 0, "always_sign": 0},
+    "LineBayesOptions": {"components": 3, "burn_in": 5000, "samples": 20000, "thin": 1, "seed": 0},
+}
+RESULT_UNITS = {
+    "nominal": "unit of the value", "stdDev": "unit of the value",
+    "variance": "unit of the value squared", "correlation": "no unit",
+    "covariance": "unit of a times unit of b", "derivative": "unit of value per unit of input",
+    "agreesWithin": "no unit",
+}
+RADIANS = {"sin", "cos", "tan", "sinh", "cosh", "tanh"}
+NO_UNIT_NAMES = {"correlation", "k", "base", "exponent", "scale", "line", "samples", "seed"}
+
+
+def struct_files(structs: dict[str, list[tuple[str, str]]], kinds: list[tuple[str, int]]) -> str:
+    """Write Results.php."""
+    out = [
+        "<?php\n\n" + BANNER + "\ndeclare(strict_types=1);\n\nnamespace RiceMath\\Uncertain;\n",
+        "use FFI\\CData;\n",
+        "/** The ratio kinds of a ratio interval. */\nenum RatioKind: int\n{",
+    ]
+    out += [f"    case {camel(n.lower(), upper=True)} = {v};" for n, v in kinds]
+    out.append("}\n")
+    for cname, fields in structs.items():
+        out.append(struct_class_text(cname, fields))
+    out.append(FIXED)
+    return "\n".join(out)
+
+
+def struct_class_text(cname: str, fields: list[tuple[str, str]]) -> str:
+    """Write the PHP class of one C struct."""
+    cls = struct_class(cname)
+    defaults = DEFAULTS.get(cls, {})
+    params, reads = [], []
+    for ftype, fname in fields:
+        pt = "RatioKind" if (cname, fname) in FIELD_CAST else SCALAR[ftype]
+        default = f" = {defaults[fname]}" if fname in defaults else ""
+        params.append(f"        public {pt} ${camel(fname)}{default},")
+        expr = f"$c->{fname}"
+        cast = FIELD_CAST.get((cname, fname))
+        reads.append(cast.format(expr) if cast else expr if ftype != "size_t" else f"(int) {expr}")
+    text = (
+        f"/** The C struct {cname}. */\nfinal readonly class {cls}\n{{\n"
+        "    public function __construct(\n" + "\n".join(params) + "\n    ) {\n    }\n\n"
+        "    /** Read the struct from C memory. */\n"
+        "    public static function fromC(CData $c): self\n    {\n"
+        f"        return new self({', '.join(reads)});\n    }}\n"
+    )
+    if defaults:
+        sets = "\n".join(f"        $c[0]->{f} = $this->{camel(f)};" for _, f in fields)
+        text += (
+            "\n    /** Give the default options. */\n    public static function defaults(): self\n"
+            "    {\n        return new self();\n    }\n"
+            "\n    /** Copy the options to C memory. */\n    public function toC(): CData\n    {\n"
+            f"        $c = Library::ffi()->new('{cname}[1]');\n{sets}\n\n        return $c;\n    }}\n"
+        )
+    return text + "}\n"
+
+
+FIXED = """/** The result of a fit: parameters, covariance (row by row), statistics, maybe a chain. */
+final readonly class FitResult
+{
+    /**
+     * @param list<float> $params
+     * @param list<float> $cov
+     * @param list<float>|null $chain
+     */
+    public function __construct(
+        public array $params,
+        public array $cov,
+        public object $stats,
+        public ?array $chain = null,
+    ) {
+    }
+}
+
+/** The value and the standard deviation of a fitted line at one point. */
+final readonly class LinePrediction
+{
+    public function __construct(public float $value, public float $stdDev)
+    {
+    }
+}
+
+/** A value and its uncertainty, read from text. */
+final readonly class ParseResult
+{
+    public function __construct(public float $value, public float $uncertainty)
+    {
+    }
+}
+
+/** A weighted mean as a Value, with the statistics of the combination. */
+final readonly class MeanOfValues
+{
+    public function __construct(public Value $value, public CombineResult $stats)
+    {
+    }
+}
+"""
+
+
+def error_kind_text(statuses: list[tuple[str, int]]) -> str:
+    """Write ErrorKind.php."""
+    cases = "\n".join(f"    case {camel(n, upper=True)} = {v};" for n, v in statuses)
+    return (
+        "<?php\n\n" + BANNER + "\ndeclare(strict_types=1);\n\nnamespace RiceMath\\Uncertain;\n\n"
+        "/** The kind of an error of the C library. */\nenum ErrorKind: int\n{\n" + cases
+        + "\n    case LibraryNotLoaded = -1;\n    case Unknown = 0;\n\n"
+        "    /** Find the kind of a status of the C library. */\n"
+        "    public static function fromStatus(int $status): self\n    {\n"
+        "        return self::tryFrom($status) ?? self::Unknown;\n    }\n}\n"
+    )
+
+
+def unit_of(php: str, sig: str) -> tuple[str, str]:
+    """Give the input and result unit words for the table."""
+    parts = []
+    for item in [s for s in sig.split(", ") if s]:
+        name = item.split("$")[-1]
+        if item.startswith("Value"):
+            unit = "radians" if php in RADIANS else "any unit"
+        elif item.startswith(("array", "?array")):
+            unit = "one unit for each list"
+        elif item.startswith("float") and name not in NO_UNIT_NAMES:
+            unit = "any unit"
+        else:
+            unit = "no unit"
+        parts.append(f"`{item}` ({unit})")
+    return "; ".join(parts) if parts else "none", RESULT_UNITS.get(php, "")
+
+
+def method_of(fn: tuple[str, str, list[tuple[str, str]]], doc: str,
+              structs: dict[str, list[tuple[str, str]]]) -> tuple[str, str, str, str] | None:
+    """Make a method from a hand-written entry or from the signature."""
+    cname = fn[0]
+    entry = BODIES.get(cname)
+    if entry is None:
+        return generic_method(fn, doc, structs)
+    name = RENAME.get(cname.removeprefix(PREFIX), camel(cname.removeprefix(PREFIX)))
+    sig = [s.strip() for s in str(entry["sig"]).split(", ") if s.strip()]
+    ret = str(entry["ret"])
+    body = [str(line) for line in entry["body"]]  # type: ignore[attr-defined]
+    return name, method_text(name, str(entry["doc"]), sig, ret, body), ", ".join(sig), f"`{ret}`"
+
+
+def build() -> dict[Path, str]:
+    """Make the text of every generated file."""
+    raw = HEADER.read_text()
+    code = strip_comments(raw)
+    comments = comments_of(raw)
+    structs = parse_structs(code)
+    decl = re.sub(r"\n{3,}", "\n\n", code).strip() + "\n"
+    methods, rows, missing = [], [], []
+    for fn in parse_functions(code):
+        if fn[0] in NOT_WRAPPED:
+            continue
+        made = method_of(fn, comments.get(fn[0], f"Call {fn[0]}.").rstrip(".") + ".", structs)
+        if made is None:
+            missing.append(fn[0])
+            continue
+        name, text, inputs, words = made
+        unit_in, unit_out = unit_of(name, inputs)
+        methods.append(text)
+        result = words + (f" ({unit_out})" if unit_out else " (same unit as the input)")
+        rows.append(f"| `Uncertain::{name}` | {unit_in} | {result} |")
+    if missing:
+        sys.exit("gen_php: no wrapper rule for " + ", ".join(missing))
+    uncertain = (
+        "<?php\n\n" + BANNER + "\ndeclare(strict_types=1);\n\nnamespace RiceMath\\Uncertain;\n\n"
+        "/** One static method for each function of the C library. */\nfinal class Uncertain\n{\n"
+        + "\n".join(methods) + "}\n"
+    )
+    table = "| Function | Inputs (units) | Result (unit) |\n|---|---|---|\n" + "\n".join(rows)
+    return {
+        SRC / "declarations.h": decl,
+        SRC / "ErrorKind.php": error_kind_text(parse_statuses(raw)),
+        SRC / "Results.php": struct_files(structs, parse_ratio_kinds(raw)),
+        SRC / "Uncertain.php": uncertain,
+        README: put_table(README.read_text(), table),
+    }
+
+
+def put_table(page: str, table: str) -> str:
+    """Put the table between the two marker comments of the page."""
+    head, _, rest = page.partition(BEGIN)
+    _, _, tail = rest.partition(END)
+    return f"{head}{BEGIN}\n{table}\n{END}{tail}"
+
+
+def main(argv: list[str]) -> int:
+    """Write the files, or with --check compare them."""
+    files = build()
+    bad = 0
+    for path, text in files.items():
+        if "--check" in argv:
+            if not path.is_file() or path.read_text() != text:
+                print(f"gen_php: {path.relative_to(ROOT)} is not up to date")
+                bad += 1
+        else:
+            path.write_text(text)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

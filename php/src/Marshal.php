@@ -86,4 +86,42 @@ final class Marshal
 
         return (int) $out[0];
     }
+
+    /** Make a C array of handles from a list of Value. */
+    public static function handles(array $values): CData
+    {
+        $array = Library::ffi()->new('rm_uncertain *[' . max(count($values), 1) . ']');
+        $i = 0;
+        foreach ($values as $value) {
+            if (!$value instanceof Value) {
+                throw new \InvalidArgumentException('Each item must be a Value.');
+            }
+            $array[$i++] = $value->ptr;
+        }
+
+        return $array;
+    }
+
+    /** Make a list of Value from a C array of new handles. */
+    public static function values(CData $array, int $n): array
+    {
+        $list = [];
+        for ($i = 0; $i < $n; $i++) {
+            $list[] = new Value($array[$i]);
+        }
+
+        return $list;
+    }
+
+    /** Make a C array of bytes, one for each flag. */
+    public static function bytes(array $flags): CData
+    {
+        $array = Library::ffi()->new('uint8_t[' . max(count($flags), 1) . ']');
+        $i = 0;
+        foreach ($flags as $flag) {
+            $array[$i++] = $flag ? 1 : 0;
+        }
+
+        return $array;
+    }
 }
