@@ -41,6 +41,9 @@ Module Tests
         If node.TryGetProperty("input", inp) AndAlso inp.ValueKind <> JsonValueKind.Null Then
             Return inputs(CInt(Num(inp))).Copy()
         End If
+        If node.TryGetProperty("constant", inp) AndAlso inp.ValueKind <> JsonValueKind.Null Then
+            Return Uncertain.Exact(Num(inp))
+        End If
         Dim op As String = node.GetProperty("op").GetString()
         Dim args As JsonElement = node.GetProperty("args")
         Using a As Uncertain = Evaluate(args(0), inputs)

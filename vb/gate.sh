@@ -31,6 +31,6 @@ open(sys.argv[2] + "/page_example.vb", "w", encoding="utf-8").write(code.group(1
 open(sys.argv[2] + "/page_output.txt", "w", encoding="utf-8").write(out.group(1))
 PY
 cmp -s target/vb/page_example.vb vb/example/Program.vb || { echo "vb/gate.sh: ERROR: the example of the page differs from vb/example/Program.vb" >&2; exit 1; }
-dotnet target/vb/bin/RiceMath.Uncertain.Vb.Example/Release/net10.0/RiceMath.Uncertain.Vb.Example.dll > target/vb/example_output.txt
+dotnet target/vb/bin/Example/Release/net10.0/RiceMath.Uncertain.Vb.Example.dll > target/vb/example_output.txt
 cmp target/vb/example_output.txt target/vb/page_output.txt || { echo "vb/gate.sh: ERROR: the output of the example differs from the page" >&2; exit 1; }
 echo "Visual Basic: tests and example passed"
