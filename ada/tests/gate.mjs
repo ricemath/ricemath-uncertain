@@ -17,6 +17,7 @@ set -euo pipefail
 optional_tool() { return 1; }
 require_tool() { command -v "$1" >/dev/null 2>&1 || { printf 'gate: ERROR: required tool %s is not installed\n' "$1" >&2; exit 1; }; }
 step() { :; }
+git() { :; }
 ${steps}
 printf 'GATE GREEN\n'
 `], { encoding: "utf8", env: { ...process.env, PATH: "/uncertain-no-tools" } });
