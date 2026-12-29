@@ -5,29 +5,25 @@ import test from "node:test";
 import { readFixture, within } from "./scalar_replay.mjs";
 
 const gate = readFileSync("tools/gate.sh", "utf8");
-const start = gate.indexOf("# Ada tools are optional.");
+const start = gate.indexOf("# Ada build files stay outside ada/.");
 const end = gate.indexOf('step "Python: ruff check', start);
 const steps = gate.slice(start, end)
   .replace(/step "Ada: missing-tool[^\n]*\nnode --test ada\/tests\/gate.mjs\n/, "");
 
-test("Given no gprbuild, when Ada steps run, then all skip and finish green", () => {
+test("Given no gprbuild, when Ada steps run, then the gate fails with the tool name", () => {
   assert.ok(start > 0 && end > start);
-  const result = spawnSync("bash", ["-c", `
+  const result = spawnSync("/bin/bash", ["-c", `
 set -euo pipefail
 optional_tool() { return 1; }
+require_tool() { command -v "$1" >/dev/null 2>&1 || { printf 'gate: ERROR: required tool %s is not installed\n' "$1" >&2; exit 1; }; }
 step() { :; }
+git() { :; }
 ${steps}
-printf 'GATE GREEN\\n'
-`], { encoding: "utf8" });
-  assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split("\n"), [
-    "SKIPPED: gprbuild",
-    "SKIPPED: gnatformat",
-    "SKIPPED: gnatcheck",
-    "SKIPPED: gnatprove",
-    "SKIPPED: AUnit",
-    "GATE GREEN",
-  ]);
+printf 'GATE GREEN\n'
+`], { encoding: "utf8", env: { ...process.env, PATH: "/uncertain-no-tools" } });
+  assert.notEqual(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /required tool gprbuild is not installed/);
+  assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED: gprbuild|SKIPPED: AUnit|GATE GREEN/);
 });
 
 test("Given Rust error text, when Ada cases are read, then each is covered", () => {
@@ -46,8 +42,7 @@ test("Given Rust error text, when Ada cases are read, then each is covered", () 
 test("Given both oracle routes and Go points, when Ada helpers run, then tolerances hold", async (t) => {
   if (spawnSync("gprbuild", ["--version"]).status !== 0 ||
       spawnSync("gprls", ["-P", "aunit", "-s"]).status !== 0) {
-    t.skip("Ada compiler or AUnit unavailable");
-    return;
+    throw new Error("required tool gprbuild or AUnit is not installed");
   }
   const { replayScalars } = await import("./scalar_replay.mjs");
   assert.ok(replayScalars() > 1000);

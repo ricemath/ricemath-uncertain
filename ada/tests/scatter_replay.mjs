@@ -22,7 +22,7 @@ function close(got, want, tol, what) {
   got.forEach((g, i) => assert.ok(rel(g, want[i], scale) <= tol, `${what}[${i}]: ${g} vs ${want[i]}`));
 }
 const adaReady = t => {
-  if (spawnSync("gprbuild", ["--version"]).status !== 0) { t.skip("Ada compiler unavailable"); return false; }
+  if (spawnSync("gprbuild", ["--version"]).status !== 0) throw new Error("required tool gprbuild is not installed");
   const b = spawnSync("nice", ["-n", "10", "gprbuild", "-P", "ada/tests/tests.gpr", "-j2"], {encoding: "utf8"});
   assert.equal(b.status, 0, b.stdout + b.stderr);
   return true;
