@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ada math replay: the generated offline Cargo probe reuses the repository lock file, including yanked dependency versions.
+
 - GitHub gate check runs with corrected tool versions in the updated shared image.
 
 - Excel tests: the test "Given missing optional tools" runs only the Excel steps of `tools/gate.sh` (from `JS_TOOLS=` up to `XLL_CC=`, and the test fails when either mark is missing), so a later language step no longer makes it pass the 10 second limit. `GATE GREEN` is checked on the gate text: printed once, after the last step.
