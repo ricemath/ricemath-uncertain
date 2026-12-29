@@ -109,7 +109,7 @@ ${tests}`);
   assert.ok(results.includes(`${[...tests.matchAll(/#\[test\]/g)].length} passed; 0 failed`), results);
   const lockPackages = path => [...readFileSync(path, "utf8").matchAll(/^name = "([^"]+)"\nversion = "([^"]+)"/gm)].map(([, name, version]) => `${name}@${version}`);
   const rootVersions = new Set(lockPackages(`${root}/Cargo.lock`));
-  for (const version of lockPackages(`${dir}/Cargo.lock")) assert.ok(rootVersions.has(version), `${version} is absent from root Cargo.lock`);
+  for (const version of lockPackages(`${dir}/Cargo.lock`)) assert.ok(rootVersions.has(version), `${version} is absent from root Cargo.lock`);
 }
 test("Given math fixtures and Rust tests, when Ada evaluates both types, then results pass", t => {
   if (spawnSync("gprbuild", ["--version"]).status !== 0) throw new Error("required tool gprbuild is not installed");
