@@ -218,7 +218,7 @@ func lsBcesIntrinsic(x, y, sx, sy []float64, cOf func(int) float64, a, b float64
 // It returns params [a, b] and cov [var a, cov ab, cov ab, var b]. Pass rho nil for no correlation.
 // Rust: line_scatter::fit_line_bces.
 func FitLineBces(x, y, sx, sy, rho []float64, line BcesLine) (params, cov []float64, stats BcesStats, err error) {
-	if err := lsCheck(x, y, sx, sy, rho, 3, true); err != nil {
+	if err = lsCheck(x, y, sx, sy, rho, 3, true); err != nil {
 		return nil, nil, stats, err
 	}
 	cOf := func(i int) float64 { return lsCOf(rho, sx, sy, i) }
