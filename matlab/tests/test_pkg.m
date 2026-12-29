@@ -43,7 +43,7 @@ function install_package(work, mex_file)
     ricemath.uncertain.free(value);
     pkg('unload', 'ricemath-uncertain');
     clear ricemath_uncertain_mex;
-    pkg('uninstall', 'ricemath-uncertain');
+    pkg('uninstall', '-local', 'ricemath-uncertain');
     assert(isempty(pkg('list', 'ricemath-uncertain')));
 end
 
