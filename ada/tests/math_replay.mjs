@@ -107,9 +107,12 @@ ${tests}`);
   copyFileSync(`${root}/Cargo.lock`, `${dir}/Cargo.lock`);
   const results = run("nice", ["-n","10","cargo","test","--offline","--manifest-path",`${dir}/Cargo.toml`,"--features","mc","-j","2"], {env:{...process.env,CARGO_TARGET_DIR:`${root}/target/ada/rust-validation`}});
   assert.ok(results.includes(`${[...tests.matchAll(/#\[test\]/g)].length} passed; 0 failed`), results);
-  const lockPackages = path => [...readFileSync(path, "utf8").matchAll(/^name = "([^"]+)"\nversion = "([^"]+)"/gm)].map(([, name, version]) => `${name}@${version}`);
-  const rootVersions = new Set(lockPackages(`${root}/Cargo.lock`));
-  for (const version of lockPackages(`${dir}/Cargo.lock`)) assert.ok(rootVersions.has(version), `${version} is absent from root Cargo.lock`);
+  const lockPackages = path => [...readFileSync(path, "utf8").matchAll(/^name = "([^"]+)"\nversion = "([^"]+)"/gm)].map(([, name, version]) => ({name, version}));
+  const rootVersions = new Set(lockPackages(`${root}/Cargo.lock`).map(({name, version}) => `${name}@${version}`));
+  for (const {name, version} of lockPackages(`${dir}/Cargo.lock`)) {
+    if (name === "ada-math-validation") continue;
+    assert.ok(rootVersions.has(`${name}@${version}`), `${name}@${version} is absent from root Cargo.lock`);
+  }
 }
 test("Given math fixtures and Rust tests, when Ada evaluates both types, then results pass", t => {
   if (spawnSync("gprbuild", ["--version"]).status !== 0) throw new Error("required tool gprbuild is not installed");
