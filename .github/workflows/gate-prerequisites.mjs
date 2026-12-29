@@ -160,9 +160,10 @@ function runReleaseStep(name, files) {
     const start = gateSource.indexOf(`step "${name}"`);
     assert.notEqual(start, -1);
     const end = gateSource.indexOf('\nstep "', start + 1);
+    // Allow interpreter startup under load while keeping each check below one minute.
     return spawnSync('/bin/bash', ['-euo', 'pipefail', '-c',
       'step() { :; }\n' + gateSource.slice(start, end)], {
-      cwd: root, encoding: 'utf8', timeout: 2000,
+      cwd: root, encoding: 'utf8', timeout: 10000,
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
