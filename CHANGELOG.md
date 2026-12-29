@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Gate: the Ada library build and AUnit tests now fail with a `gprbuild` prerequisite error when the compiler is missing; the tests cannot silently skip.
+
 - Excel tests: the test "Given missing optional tools" runs only the Excel steps of `tools/gate.sh` (from `JS_TOOLS=` up to `XLL_CC=`, and the test fails when either mark is missing), so a later language step no longer makes it pass the 10 second limit. `GATE GREEN` is checked on the gate text: printed once, after the last step.
 
 - SIMD: the AVX2 kernels that were not faster than the scalar kernel at 1000 lanes (`nominal_and_factors`, and the f64 `combine` and `covariance_step`) are no longer used by the batch functions; f32 `combine` and `covariance_step` keep AVX2 (1.3 to 1.8 times faster than the scalar kernel). Results stay bit for bit equal; no public function changes. See `docs/benchmarks.md`.

@@ -586,7 +586,7 @@ RM_ROOT="$PWD" R CMD INSTALL --no-docs --no-test-load -l "$R_LIB" r > target/r/i
 
 step "Ada: every function of the C header is in ada/src or has a reason (Node)"
 node --test ada/tests/coverage.mjs
-# Ada tools are optional. All generated files stay outside ada/.
+# Ada build files stay outside ada/.
 export ADA_BUILD_ROOT="$PWD/target/ada"
 export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
 # gnatcheck is installed outside the default PATH; put it first when the folder exists.
@@ -598,9 +598,8 @@ step "Ada: missing-tool and Rust-source regression tests"
 node --test ada/tests/gate.mjs
 ada_before=$(git status --porcelain --untracked-files=all --ignored -- ada)
 step "Ada: strict compiler checks"
-if optional_tool gprbuild; then
-  nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
-else printf 'SKIPPED: gprbuild\n'; fi
+require_tool gprbuild
+nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
 step "Ada: gnatformat --check"
 if optional_tool gprbuild && optional_tool gnatformat; then
   gnatformat --check --no-subprojects -P ada/ricemath_uncertain.gpr
@@ -623,11 +622,9 @@ if optional_tool gprbuild && optional_tool gnatprove; then
   nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --timeout=10 --checks-as-errors=on
 else printf 'SKIPPED: gnatprove\n'; fi
 step "Ada: AUnit tests"
-if optional_tool gprbuild; then
-  gprls -P aunit -s >/dev/null 2>&1 || fail "AUnit is not installed (gprls cannot find aunit.gpr); install AUnit"
-  nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
-  target/ada/bin/run_tests
-else printf 'SKIPPED: AUnit\n'; fi
+gprls -P aunit -s >/dev/null 2>&1 || fail "AUnit is not installed (gprls cannot find aunit.gpr); install AUnit"
+nice -n 10 gprbuild -P ada/tests/tests.gpr -j2
+target/ada/bin/run_tests
 [ "$ada_before" = "$(git status --porcelain --untracked-files=all --ignored -- ada)" ] || fail "Ada build changed the source tree"
 
 step "Python: ruff check and ruff format --check (python/)"
