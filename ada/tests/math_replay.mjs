@@ -108,7 +108,7 @@ ${tests}`);
   assert.ok(results.includes(`${[...tests.matchAll(/#\[test\]/g)].length} passed; 0 failed`), results);
 }
 test("Given math fixtures and Rust tests, when Ada evaluates both types, then results pass", t => {
-  if (spawnSync("gprbuild", ["--version"]).status !== 0) { t.skip("Ada compiler unavailable"); return; }
+  if (spawnSync("gprbuild", ["--version"]).status !== 0) throw new Error("required tool gprbuild is not installed");
   buildProbe();
   const points = cases.map(c => { const e = c.composed ? c.expression.args[0] : c.expression; return {op:c.function,x:c.nominals[0],y:e.args[1]?.constant??c.nominals[1],wrap:c.composed?c.expression.op:"none",off:c.covariance[0][1]/0.25}; });
   const wide = probe(points), rounded = points.map(p=>({...p,x:Math.fround(p.x),y:Math.fround(p.y)}));

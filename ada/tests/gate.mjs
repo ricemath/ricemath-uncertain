@@ -42,8 +42,7 @@ test("Given Rust error text, when Ada cases are read, then each is covered", () 
 test("Given both oracle routes and Go points, when Ada helpers run, then tolerances hold", async (t) => {
   if (spawnSync("gprbuild", ["--version"]).status !== 0 ||
       spawnSync("gprls", ["-P", "aunit", "-s"]).status !== 0) {
-    t.skip("Ada compiler or AUnit unavailable");
-    return;
+    throw new Error("required tool gprbuild or AUnit is not installed");
   }
   const { replayScalars } = await import("./scalar_replay.mjs");
   assert.ok(replayScalars() > 1000);

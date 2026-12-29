@@ -11,7 +11,7 @@ function run(cmd,args,opts={}) {
   assert.equal(r.status,0,r.stdout+r.stderr); return r.stdout;
 }
 test("Given arithmetic and math oracle rows, when Ada propagates both real types, then values and deviations pass", t => {
-  if(spawnSync("gprbuild",["--version"]).status!==0){t.skip("Ada compiler unavailable");return;}
+  if(spawnSync("gprbuild",["--version"]).status!==0){throw new Error("required tool gprbuild is not installed");}
   run("nice",["-n","10","gprbuild","-P","ada/tests/tests.gpr","-j2"]);
   const roundExpression=e=>e.constant!==undefined?{constant:Math.fround(e.constant)}:e.args?{...e,args:e.args.map(roundExpression)}:e;
   const jobs=[];
