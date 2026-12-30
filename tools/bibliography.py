@@ -15,8 +15,7 @@ KINDS = {"published", "textbook", "derived", "definition", "algorithm", "constan
 NO_REF_KINDS = {"definition", "derived"}
 READS = {"direct", "via", "none"}
 ROLES = {"formula", "algorithm", "constants", "range", "see-also"}
-README_MARK = "<!-- bibliography -->"
-BASE = "https://github.com/ricemath/ricemath-uncertain/blob/main/"
+MADE = ("docs/bibliography/works.bib", "docs/pages/bibliography.md")
 GAP_FILE = "docs/missing-citations.txt"
 FIRST_FILE = "docs/bibliography/first-gaps.txt"
 
@@ -325,21 +324,6 @@ def sources_text(works: dict, entry: dict) -> str:
     return base + ("; " + refs if refs else "; no outside source") + "."
 
 
-def readme_text(text: str, done: int, total: int) -> str:
-    """Text of the README with the count line."""
-    line = (f"Sources and methods: {done} of {total} public functions have a complete entry "
-            f"(see [the bibliography]({BASE}docs/pages/bibliography.md)). {README_MARK}")
-    lines = text.split("\n")
-    for i, old in enumerate(lines):
-        if README_MARK in old:
-            lines[i] = line
-            return "\n".join(lines)
-    for i, old in enumerate(lines):
-        if old.startswith("**Languages:**"):
-            return "\n".join([*lines[:i + 1], "", line, *lines[i + 1:]])
-    return text
-
-
 def outputs(root: Path) -> dict[str, str]:
     """Give the files that `--write` writes: path -> text."""
     works, funcs, _, _ = load(root)
@@ -361,10 +345,6 @@ def outputs(root: Path) -> dict[str, str]:
     page = root / "docs/pages/functions.md"
     if page.is_file():
         result["docs/pages/functions.md"] = functions_page(page.read_text(), works, funcs)
-    readme = root / "README.md"
-    if readme.is_file():
-        done = sum(1 for _, n, _ in items if complete(root, n, funcs))
-        result["README.md"] = readme_text(readme.read_text(), done, len(items))
     return result
 
 
@@ -376,6 +356,8 @@ def stale(root: Path) -> list[str]:
     except (OSError, KeyError, tomllib.TOMLDecodeError) as exc:
         return [f"cannot build the written files: {exc!r}"]
     for rel, text in wanted.items():
+        if rel in MADE:
+            continue
         path = root / rel
         if not path.is_file() or path.read_text() != text:
             faults.append(
@@ -383,6 +365,15 @@ def stale(root: Path) -> list[str]:
                 "Run python3 -I tools/bibliography.py --write",
             )
     return faults
+
+
+def write_made(root: Path) -> None:
+    """Write the two files that only a release has in git; no check compares them."""
+    for rel, text in outputs(root).items():
+        if rel in MADE:
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
 
 
 def main(argv: list[str]) -> int:
@@ -399,6 +390,7 @@ def main(argv: list[str]) -> int:
             path.write_text(text)
         return 0
     if args == ["--check"]:
+        write_made(root)
         faults = check(root)
         for f in faults:
             print("bibliography: " + f, file=sys.stderr)
