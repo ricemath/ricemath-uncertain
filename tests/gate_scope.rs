@@ -13,12 +13,23 @@ fn gate_scope_self_test_passes() {
         eprintln!("gate_scope: tools/gate_scope.py is not in this package; test skipped");
         return;
     }
-    let run = Command::new("python3").arg("-I").arg(&script).arg("--self-test").current_dir(root).output();
+    let run = Command::new("python3")
+        .arg("-I")
+        .arg(&script)
+        .arg("--self-test")
+        .current_dir(root)
+        .output();
     let Ok(output) = run else {
         eprintln!("gate_scope: python3 is not installed; test skipped");
         return;
     };
     let text = String::from_utf8_lossy(&output.stdout);
-    assert!(output.status.success(), "gate_scope self-test failed:\n{text}");
-    assert!(text.contains("gate_scope self-test: ok"), "unexpected output:\n{text}");
+    assert!(
+        output.status.success(),
+        "gate_scope self-test failed:\n{text}"
+    );
+    assert!(
+        text.contains("gate_scope self-test: ok"),
+        "unexpected output:\n{text}"
+    );
 }
