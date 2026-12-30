@@ -4,12 +4,12 @@ import json
 import sys
 
 
-def compare(before: bool, after: bool, free_threaded: bool) -> list[str]:
-    """Return the faults: the import must not change the lock, and a free-threaded build has none."""
+def compare(state: tuple[bool, bool], build: str) -> list[str]:
+    """Return the faults of a (before, after) pair; build is "free" or "locked"."""
     out = []
-    if before != after:
-        out.append(f"the import changed the GIL: {before} -> {after}")
-    if free_threaded and (before or after):
+    if state[0] != state[1]:
+        out.append(f"the import changed the GIL: {state[0]} -> {state[1]}")
+    if build == "free" and any(state):
         out.append("a free-threaded Python has the GIL on")
     return out
 
