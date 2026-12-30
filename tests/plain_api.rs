@@ -9,6 +9,8 @@
 //! not here: derivative: the Rust call is `derivatives`, pinned below
 //! not here: parse: `parse_uncertain` gives a text pair, pinned below
 //! not here: combine_work_len: `work_len_correlated`, pinned below
+//! not here: fit_work_len_gls: `work_len_gls`, pinned below
+//! not here: fit_work_len_normal: `work_len_normal`, pinned below
 //! not here: monte_carlo: needs the feature mc; fixed-seed bits are compared in tests/mc.rs
 #![cfg(feature = "alloc")]
 
