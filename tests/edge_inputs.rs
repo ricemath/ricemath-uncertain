@@ -536,3 +536,11 @@ fn line_scatter_functions_special_floats() {
         });
     }
 }
+// not here: batch_kernel: gives a text that names the kernel, no numbers
+// not here: contains: a method with a plain bool result, pinned bit for bit in tests/plain_api.rs
+// not here: from_fraction: exact whole-number ratio input, pinned in tests/plain_api.rs
+// not here: propagate, propagate_many: closure-based forms of the propagation calls checked above, pinned in tests/plain_api.rs
+// not here: propagate_numeric: closure-based form of the propagation calls checked above, pinned in tests/plain_api.rs
+// not here: ratio_interval_of_n: pinned in tests/plain_api.rs, edge inputs checked with ratio_interval in tests/ratio.rs
+// not here: work_len_correlated, work_len_gls, work_len_normal: whole-number sizes
+// not here: write_uncertain: gives a text, checked by tests/format.rs with the generated cases
