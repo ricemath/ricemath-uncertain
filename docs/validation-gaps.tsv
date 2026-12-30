@@ -44,3 +44,19 @@ clone	constructor, copy or reader of one value: compared bit for bit in tests/re
 exact	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
 new	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
 derivative	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+agrees_with	method of the Monte Carlo result: compared in tests/mc.rs, not by the arith and math fixtures of the report
+batch_kernel	gives a text that names the kernel
+contains	method of the ratio interval with a bool result: checked in tests/ratio.rs
+correlated	name of an argument form, not a separate function: checked in tests/combine.rs
+format_uncertain	gives a text: checked by tests/format.rs with the generated cases
+parse_uncertain	gives a number pair from a text: checked by tests/format.rs with the generated cases
+from_fraction	exact whole-number ratio input: compared bit for bit in tests/from_fraction.rs
+input	name of an argument in the C header, not a function
+propagate	closure-based propagation: checked in tests/propagate.rs
+propagate_many	closure-based propagation: checked in tests/propagate.rs
+propagate_numeric	closure-based propagation: checked in tests/numeric.rs
+ratio_interval_of_n	ratio interval with a fixed size: checked in tests/ratio.rs
+work_len_correlated	whole-number size: no float bits
+work_len_gls	whole-number size: no float bits
+work_len_normal	whole-number size: no float bits
+write_uncertain	gives a text: checked by tests/format.rs with the generated cases
