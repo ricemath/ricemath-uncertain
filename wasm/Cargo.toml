@@ -11,7 +11,7 @@ description = "WebAssembly build of ricemath-uncertain with a plain C ABI. Not p
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-libm = "0.2"
+libm = "=0.2.16"
 ricemath-uncertain = { path = ".." }
 ricemath-uncertain-capi = { path = "../capi" }
 
