@@ -107,6 +107,7 @@ The constants below are members of `STATUS`:
 | `UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error |
 | `NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix |
 | `VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted |
+| `NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input |
 
 For example, `api.create(1.0, -1.0)` throws status `STATUS.INVALID_STD_DEV`.
 Argument checks can also throw JavaScript `TypeError` or `RangeError`.
@@ -114,6 +115,24 @@ Floating-point domain errors can return NaN or infinity with a success status.
 
 Rust panics are WebAssembly traps: status 6 does not return. Load the module
 again after a trap and create new values in that instance.
+
+## Method and function list
+
+Every name of `wasm/js/uncertain.d.ts` is listed here; `tools/wasm/check-dts.mjs`
+and the test `d6_6_docs_name_every_c_and_wasm_function` diff it against the
+wrapper and the C header.
+
+- `api.version()` returns the library version string.
+- Arithmetic methods: `neg`, `add`, `sub`, `mul`, `div`, `pow`, `powf`, `powi`,
+  `atan2` and `hypot`.
+- Unary methods: `abs`, `sqrt`, `cbrt`, `exp2`, `log2`, `log10`, `acos`, `asin`,
+  `atan`, `acosh`, `asinh`, `atanh`, `sinh`, `cosh` and `tanh`, with the
+  methods named in the sections above.
+- `api.derivative(value, input)` returns the partial derivative of a result with respect
+  to an independent input.
+- Special functions are the methods `erf`, `erfc` and `gamma`.
+- Weighted mean: `weightedMean`, `weightedMeanScaled`, `weightedMeanCorrelated`,
+  `weightedMeanOf`, `weightsOfMean` and the test `agreesWithin`.
 
 ## Raw exports
 

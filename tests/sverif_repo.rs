@@ -72,26 +72,21 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     ] {
         assert!(w.contains(n), "docs/wasm.md misses {n}");
     }
-    // Finding of fix R3-1: docs/wasm.md does not name `version` (D5.7 lists it).
-    assert!(
-        !w.contains("version"),
-        "docs/wasm.md now names version: drop the gap"
-    );
+    assert!(w.contains("`api.version()`"), "docs/wasm.md misses version");
     let missing_w: Vec<String> = names
         .iter()
         .filter(|n| !matches!(n.as_str(), "new" | "free" | "status_name" | "version"))
         .map(|n| camel(n))
         .filter(|n| !w.contains(n.as_str()))
         .collect();
-    // Finding of fix R3-1: docs/wasm.md names 15 methods and defers the other 28 to wasm/js/uncertain.d.ts.
-    // The "Fits of data with uncertainties" section of docs/wasm.md names 7 of the 9 fit calls of the
-    // C header. Only fitWorkLenNormal and fitWorkLenGls (work-length helpers) are not named, so 28 + 2 are missing.
-    // Of the 8 calls for line fits with scatter and upper limits, docs/wasm.md names 6 (`lineScatterAtChi2`
-    // is the `targetChi2` option of `fitLineScatter`; `lineBayesWorkLen` is internal), so 30 + 2 are missing.
-    // The 10 calls of the text-format and weighted-mean C exports (format, formatF32, parse,
-    // weightedMean, weightedMeanScaled, combineWorkLen, weightedMeanCorrelated, weightsOfMean,
-    // agreesWithin, weightedMeanOf) are C-only for now: 32 + 10 are missing.
-    assert_eq!(missing_w.len(), 42, "docs/wasm.md misses: {missing_w:?}");
+    // Every name of wasm/js/uncertain.d.ts is in docs/wasm.md. Only C-only calls are left out:
+    // the work-length helpers (fitWorkLenNormal, fitWorkLenGls, lineBayesWorkLen, combineWorkLen),
+    // `lineScatterAtChi2` (the `targetChi2` option of `fitLineScatter`) and the text calls
+    // `format`, `formatF32` and `parse`.
+    let dts = read("wasm/js/uncertain.d.ts");
+    let missing_d: Vec<&String> = missing_w.iter().filter(|n| dts.contains(n.as_str())).collect();
+    assert!(missing_d.is_empty(), "docs/wasm.md misses d.ts names: {missing_d:?}");
+    assert_eq!(missing_w.len(), 8, "docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry
@@ -118,12 +113,7 @@ fn d5_7_status_table_agrees_in_js_header_and_docs() {
             c.contains(&format!("`RM_UNCERTAIN_{k}` | {v} |")),
             "c-api {k}"
         );
-        // Finding of fix R3-1: docs/wasm.md lists codes 0-9 only; NOT_AN_INPUT (10) is a gap.
-        assert_eq!(
-            w.contains(&format!("`{k}` | {v} |")),
-            k != "NOT_AN_INPUT",
-            "wasm {k}"
-        );
+        assert!(w.contains(&format!("`{k}` | {v} |")), "wasm {k}");
     }
     assert_eq!(n, 11);
 }
