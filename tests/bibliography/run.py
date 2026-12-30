@@ -110,14 +110,25 @@ def main() -> int:
         case("direct ref without locator fails", "needs a locator", expect_ok=False,
              funcs=FUNCS.replace('"p. 1"', '"missing"')),
     ]
-    # a written file that differs: edit the bib after --write
+    # works.bib and bibliography.md are not in git: --check writes them and does not compare them
     tmp = Path(tempfile.mkdtemp())
     try:
         sample(tmp)
         (tmp / "docs/bibliography/works.bib").write_text("changed\n")
+        (tmp / "docs/pages/bibliography.md").unlink()
         result = run(tmp, "--check")
-        ok = result.returncode != 0 and "works.bib: differs" in result.stderr
-        print(("ok   " if ok else "FAIL ") + "changed written file fails")
+        ok = (
+            result.returncode == 0
+            and "smith2000" in (tmp / "docs/bibliography/works.bib").read_text()
+            and (tmp / "docs/pages/bibliography.md").is_file()
+        )
+        print(("ok   " if ok else "FAIL ") + "check writes the two made files and passes")
+        results.append(ok)
+        # a doc comment of src/ that differs still fails
+        (tmp / "src" / "m.rs").write_text(SRC)
+        result = run(tmp, "--check")
+        ok = result.returncode != 0 and "src/m.rs: differs" in result.stderr
+        print(("ok   " if ok else "FAIL ") + "changed doc comment fails")
         results.append(ok)
     finally:
         shutil.rmtree(tmp)
