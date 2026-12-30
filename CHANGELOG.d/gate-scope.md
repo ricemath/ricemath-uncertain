@@ -1,0 +1,1 @@
+- Review gate: a review that sets SKYBUILD_REVIEW_BASE runs only the steps of the languages that the change touched (tools/gate_scope.py); a change of only perl/ leaves out 46 gate steps; a failing short gate falls back to the whole gate. The merge gate is unchanged.
