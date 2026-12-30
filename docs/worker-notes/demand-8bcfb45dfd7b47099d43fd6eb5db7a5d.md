@@ -1,0 +1,1 @@
+- Owner answer: name the 46 steps left out by a perl-only change in CHANGELOG.d/gate-scope.md; ran lint check (ok, 10 baseline exceptions) and gate_scope self-test (ok). Gate not run here.
