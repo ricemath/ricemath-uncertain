@@ -125,7 +125,10 @@ def main() -> int:
         print(("ok   " if ok else "FAIL ") + "check writes the two made files and passes")
         results.append(ok)
         # a doc comment of src/ that differs still fails
-        (tmp / "src" / "m.rs").write_text(SRC)
+        documented = "/// A.\npub fn alpha() {}\n/// B.\npub fn beta() {}\n"
+        (tmp / "src" / "m.rs").write_text(documented)
+        run(tmp, "--write")
+        (tmp / "src" / "m.rs").write_text(documented)
         result = run(tmp, "--check")
         ok = result.returncode != 0 and "src/m.rs: differs" in result.stderr
         print(("ok   " if ok else "FAIL ") + "changed doc comment fails")
