@@ -205,6 +205,7 @@ jobs:
           export RICEMATH_UNCERTAIN_LIB="$lib"
           export RICEMATH_UNCERTAIN_CORE="$PWD/target-core_results.jsonl"
           export PYTHONPATH="$PWD/python"
+          python -m pip install pytest
           python -c 'import pyrmathuncertain as u, pyrmathuncertain._ctypes as c; assert u.Uncertain is c.Uncertain'
           python -m pytest -q -p no:cacheprovider python/tests/test_replay.py
       - name: Pack with stable entry order and timestamps
