@@ -58,6 +58,9 @@ scratch_check() {
   [ "$bad" = 0 ]
 }
 
+python3 -I tools/parts.py --write
+python3 -I tools/parts.py --check
+python3 -I tools/bibliography.py --write
 step "scratch and build files: none tracked"
 scratch_check || fail "remove the tracked scratch or build files listed above (git rm)"
 
@@ -898,3 +901,10 @@ EXCEL_LINT
   if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
   printf '\nGATE GREEN\n'
 fi
+# A step of a task is a file of its own: tools/gate.d/NN-WRITER.sh, in the order of the numbers. It runs in a shell of its own.
+for part in tools/gate.d/[0-9][0-9]-*.sh; do
+    [ -f "$part" ] || continue
+    (. "./$part")
+done
+printf '\nGATE GREEN\n'
+# BY HAND: this block goes before the last line

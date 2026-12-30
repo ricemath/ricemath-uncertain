@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - MATLAB package test: uninstall the package from the local Octave list, including when tests run as root.
 
 - Ada math replay: the generated offline Cargo probe reuses the repository lock file, including yanked dependency versions.
