@@ -40,3 +40,7 @@ parse	gives a text
 status_name	gives a text
 version	gives a text
 free	C handle release: no value
+clone	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+exact	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+new	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+derivative	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs

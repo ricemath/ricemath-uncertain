@@ -392,7 +392,7 @@ cargo clippy --offline --locked $J -p ricemath-uncertain --features simd --targe
 cargo build --offline --locked $J -p ricemath-uncertain --features simd --lib --no-default-features --target aarch64-unknown-linux-gnu
 
 step "SIMD: aarch64 batch tests under qemu-user"
-CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-uncertain --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels
+CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_RUNNER="$QEMU -L /usr/aarch64-linux-gnu" cargo test --offline --locked $J -p ricemath-uncertain --features simd --target aarch64-unknown-linux-gnu --lib --test batch --test batch_kernels --test plain_api
 
 
 step "feature mc: clippy, doc, and tests in debug and release"
