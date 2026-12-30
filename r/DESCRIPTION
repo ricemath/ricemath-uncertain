@@ -1,7 +1,7 @@
 Package: ricemathuncertain
 Type: Package
 Title: Numbers with Uncertainty and Correlation Tracking
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person("Kevin J.", "Rice", role = c("aut", "cre"), email = "noreply@example.com")
 Description: Measured values with an uncertainty. A formula that uses such values
     gives the uncertainty of its answer, with correlation between shared inputs. The package
