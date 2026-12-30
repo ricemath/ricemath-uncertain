@@ -11,11 +11,13 @@
 // not here: combine_work_len: `work_len_correlated`, pinned below
 // not here: fit_work_len_gls: `work_len_gls`, pinned below
 // not here: fit_work_len_normal: `work_len_normal`, pinned below
+// not here: agrees_with: `McResult` needs the feature mc; compared in tests/mc.rs
 // not here: monte_carlo: needs the feature mc; fixed-seed bits are compared in tests/mc.rs
 #![cfg(feature = "alloc")]
 
 use core::fmt::Debug;
 use core::ops::{Add, Div, Mul, Neg, Sub};
+use ricemath_uncertain::Fraction;
 use ricemath_uncertain::combine::{
     agrees_within, weighted_mean, weighted_mean_correlated, weighted_mean_of, weighted_mean_scaled,
     weights_of_mean, work_len_correlated,
@@ -26,6 +28,7 @@ use ricemath_uncertain::fit::{
 };
 use ricemath_uncertain::format::{
     FormatOptions, ParseOptions, format_uncertain, format_uncertain_f32, parse_uncertain,
+    write_uncertain,
 };
 use ricemath_uncertain::line_bayes::{
     LineBayesData, LineBayesOptions, fit_line_bayes, line_bayes_work_len,
@@ -34,7 +37,7 @@ use ricemath_uncertain::line_scatter::{
     BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2, line_ln_likelihood,
     line_scatter_at_chi2,
 };
-use ricemath_uncertain::ratio::{ratio_interval, ratio_interval_of};
+use ricemath_uncertain::ratio::{ratio_interval, ratio_interval_of, ratio_interval_of_n};
 use ricemath_uncertain::*;
 use std::collections::BTreeMap;
 
@@ -280,6 +283,29 @@ fn format_calls() -> Vec<(&'static str, String)> {
     .to_vec()
 }
 
+fn extra_calls() -> Vec<(&'static str, String)> {
+    let x = UncertainN::<f64, 2>::input(0, 2.317, 0.0413).unwrap();
+    let y = UncertainN::<f64, 2>::input(1, 1.173, 0.0291).unwrap();
+    let n = |v: &UncertainN<f64, 2>| (v.nominal(), v.std_dev());
+    let n1 = |v: &UncertainN<f64, 1>| (v.nominal(), v.std_dev());
+    let x1 = UncertainN::<f64, 1>::input(0, 2.317, 0.0413).unwrap();
+    pins! {
+        UncertainN::propagate([&x, &y], |[a, b]| Ok::<_, ()>(a * b + a)).map(|v| n(&v));
+        UncertainN::propagate_many([&x1], |[v]| Ok::<_, ()>([v, v * v])).map(|[a, b]| (n1(&a), n1(&b), a.covariance(&b)));
+        Uncertain::propagate_numeric([&va()], Some([1e-5]), |[a]| Ok::<_, ()>(a * a + 0.37)).map(|v| u(&v)).map_err(|_| ());
+        Uncertain::propagate_numeric([&va(), &vb()], None, |[a, b]| Ok::<_, ()>(a / b)).map(|v| u(&v)).map_err(|_| ());
+        Uncertain::from_fraction(Fraction::new(1, 3).unwrap()).map(|v| u(&v));
+        UncertainN::<f64, 1>::from_fraction(Fraction::new(22, 7).unwrap()).map(|v| n1(&v));
+        ratio_interval_of_n(&x, &y, 1.96);
+        {
+            let mut s = String::new();
+            let r = write_uncertain(&mut s, 12.3456, 0.0789, &FormatOptions::default());
+            (r, s)
+        };
+    }
+    .to_vec()
+}
+
 fn calls() -> String {
     let mut out = String::new();
     let all = [
@@ -290,6 +316,7 @@ fn calls() -> String {
         scatter_calls(),
         bayes_calls(),
         format_calls(),
+        extra_calls(),
     ];
     for (call, result) in all.concat() {
         let call: Vec<&str> = call.split_whitespace().collect();
