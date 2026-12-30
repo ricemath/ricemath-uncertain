@@ -18,7 +18,7 @@ def main() -> None:
     """Read the GIL state, import the package, read it again, print both."""
     probe = getattr(sys, "_is_gil_enabled", lambda: True)
     before = bool(probe())
-    import pyrmathuncertain  # noqa: F401 - the import is what the probe measures
+    importlib.import_module("pyrmathuncertain")  # the import is what the probe measures
 
     print(json.dumps({"before": before, "after": bool(probe())}))
 

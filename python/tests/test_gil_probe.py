@@ -9,7 +9,7 @@ from pathlib import Path
 
 PROBE = Path(__file__).parent / "gil_probe.py"
 sys.path.insert(0, str(PROBE.parent))
-from gil_probe import compare
+compare = importlib.import_module("gil_probe").compare
 
 
 def test_import_keeps_the_gil_state() -> None:
