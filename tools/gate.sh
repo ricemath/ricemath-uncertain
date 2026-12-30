@@ -92,6 +92,10 @@ step "exact numbers: no rounded decimal literal in the scope files"
 python3 -I tools/check_exact_numbers.py --self-test
 python3 -I tools/check_exact_numbers.py
 
+step "repository basics: files, versions, workflows, links, words, crate file"
+python3 -I tools/check_basics.py --self-test
+python3 -I tools/check_basics.py
+
 step "release files: CITATION.cff and .zenodo.json"
 python3 -I - <<'RELEASE_FILES'
 import json
@@ -411,6 +415,20 @@ target/capi/example > target/capi/example.actual
 diff -u target/capi/example.expected target/capi/example.actual
 LD_LIBRARY_PATH=target/release target/capi/example-shared > target/capi/example-shared.actual
 diff -u target/capi/example.expected target/capi/example-shared.actual
+
+step "C library: parts list, pkg-config file and a program built with its flags"
+CAPI_TMP=$(mktemp -d)
+python3 -I tools/make_sbom.py ricemath-uncertain-capi "$CAPI_TMP/capi.cdx.json"
+test -s "$CAPI_TMP/capi.cdx.json"
+mkdir -p "$CAPI_TMP/pkg/include" "$CAPI_TMP/pkg/lib"
+cp capi/include/*.h "$CAPI_TMP/pkg/include/"
+cp target/release/libricemath_uncertain_capi.so "$CAPI_TMP/pkg/lib/"
+python3 -I tools/c_pkg_config.py "$CAPI_TMP/pkg" ricemath_uncertain_capi
+PKG_CONFIG_PATH="$CAPI_TMP/pkg/lib/pkgconfig" pkg-config --cflags --libs ricemath_uncertain_capi
+# shellcheck disable=SC2046
+cc -std=c99 -Wall -Wextra -Werror -pedantic capi/examples/example.c $(PKG_CONFIG_PATH="$CAPI_TMP/pkg/lib/pkgconfig" pkg-config --cflags --libs ricemath_uncertain_capi) -o "$CAPI_TMP/example-pc"
+LD_LIBRARY_PATH="$CAPI_TMP/pkg/lib" "$CAPI_TMP/example-pc" > "$CAPI_TMP/example-pc.actual"
+diff -u target/capi/example.expected "$CAPI_TMP/example-pc.actual"
 
 WASM=target/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm
 

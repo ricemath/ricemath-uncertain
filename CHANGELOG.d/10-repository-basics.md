@@ -1,0 +1,3 @@
+- Repository basics: `tools/check_basics.py` checks the needed files, one version for each package, full commit ids in the workflows, links of the user pages and the crate file. The gate runs it. `.gitattributes` sets `eol=lf`, the Rust channel is the exact version 1.100.1, and the Fortran and R packages have the version of the crate.
+- Release workflows: the crate file and the C archives get a parts list (`tools/make_sbom.py`, CycloneDX) and a build proof; the C archives get a pkg-config file (`tools/c_pkg_config.py`). The crate release checks that the version is compatible with the one on crates.io.
+- Python: `python/tests/gil_probe.py` shows that importing the package does not turn the GIL on.
