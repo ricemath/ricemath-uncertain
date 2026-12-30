@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+<!-- parts -->
 - Forms with uncertainty: the seven functions `fit::line_predict`, `line_scatter::line_chi2`, `line_scatter::line_ln_likelihood`, `line_scatter::line_scatter_at_chi2`, `ratio::ratio_interval`, `ratio::ratio_interval_of` and `ratio::ratio_interval_of_n` get a written reason in `docs/number-forms-reasons.tsv` (no `_u` form has a meaning for them); no function changes.
 
 - MATLAB package test: uninstall the package from the local Octave list, including when tests run as root.
