@@ -388,18 +388,10 @@ mod mc {
 // Given special floats and short slices, when a function of the modules combine, ratio, fit and
 // line_scatter runs, then it returns a value or an error and does not panic.
 #[test]
-fn module_functions_special_floats() {
+fn combine_and_ratio_special_floats() {
     use ricemath_uncertain::combine::{
         agrees_within, weighted_mean, weighted_mean_correlated, weighted_mean_of,
         weighted_mean_scaled, weights_of_mean,
-    };
-    use ricemath_uncertain::fit::{
-        fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
-        fit_polynomial, line_predict,
-    };
-    use ricemath_uncertain::line_scatter::{
-        BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2,
-        line_ln_likelihood, line_scatter_at_chi2,
     };
     use ricemath_uncertain::ratio::{ratio_interval, ratio_interval_of};
     for &e in &E {
@@ -420,6 +412,22 @@ fn module_functions_special_floats() {
         let _ = checked("ratio_interval_of", e, || {
             ratio_interval_of(&Uncertain::exact(e), &Uncertain::exact(1.0), e)
         });
+    }
+}
+
+// Given special floats and short slices, when a fit function runs, then it returns a value or an
+// error and does not panic.
+#[test]
+fn fit_functions_special_floats() {
+    use ricemath_uncertain::fit::{
+        fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
+        fit_polynomial, line_predict,
+    };
+    use ricemath_uncertain::line_scatter::{
+        BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2,
+        line_ln_likelihood, line_scatter_at_chi2,
+    };
+    for &e in &E {
         let (x, y) = ([0.5, 1.5, e, 3.5], [1.0, 2.0, 3.0, e]);
         let (sx, sy) = ([0.1, e, 0.1, 0.1], [0.2, 0.2, e, 0.2]);
         let _ = checked("fit_line_weighted", e, || {
