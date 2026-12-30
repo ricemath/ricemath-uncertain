@@ -1,0 +1,8 @@
+function	reason
+fit::line_predict	uncertain: input is a fitted parameter pair with its covariance matrix; the function already propagates that covariance and returns the standard deviation, and one number for each element without the correlations is misleading
+line_scatter::line_chi2	uncertain: list input, use Monte Carlo of the caller; sx, sy and intrinsic_sd are standard deviations, not measured values
+line_scatter::line_ln_likelihood	uncertain: list input, use Monte Carlo of the caller; sx, sy and intrinsic_sd are standard deviations, not measured values
+line_scatter::line_scatter_at_chi2	uncertain: list input, use Monte Carlo of the caller; the result is found by a root search, and the inputs include standard deviations and a chi squared target, not measured values
+ratio::ratio_interval	uncertain: the inputs are standard deviations, a correlation and a coverage factor of an interval, and the result is an interval, not a value with a standard deviation
+ratio::ratio_interval_of	uncertain: the inputs are already Uncertain values (the form with uncertainty is the input), and the result is an interval
+ratio::ratio_interval_of_n	uncertain: the inputs are already UncertainN values (the form with uncertainty is the input), and the result is an interval
