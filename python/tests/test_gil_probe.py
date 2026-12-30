@@ -1,5 +1,6 @@
 """The import of the package does not turn the GIL on."""
 
+import importlib
 import json
 import os
 import subprocess

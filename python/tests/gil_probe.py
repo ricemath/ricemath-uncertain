@@ -1,5 +1,6 @@
 """Print the state of the GIL before and after the import of the package, in a fresh process."""
 
+import importlib
 import json
 import sys
 
