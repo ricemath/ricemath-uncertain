@@ -1,0 +1,1 @@
+- docs/wasm.md names `version`, every method of wasm/js/uncertain.d.ts and the status `NOT_AN_INPUT` (10); the sverif tests D6.6 and D5.7 no longer pin these gaps. No code result changes.

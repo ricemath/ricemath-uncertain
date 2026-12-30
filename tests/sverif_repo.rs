@@ -84,8 +84,14 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     // `lineScatterAtChi2` (the `targetChi2` option of `fitLineScatter`) and the text calls
     // `format`, `formatF32` and `parse`.
     let dts = read("wasm/js/uncertain.d.ts");
-    let missing_d: Vec<&String> = missing_w.iter().filter(|n| dts.contains(n.as_str())).collect();
-    assert!(missing_d.is_empty(), "docs/wasm.md misses d.ts names: {missing_d:?}");
+    let missing_d: Vec<&String> = missing_w
+        .iter()
+        .filter(|n| dts.contains(n.as_str()))
+        .collect();
+    assert!(
+        missing_d.is_empty(),
+        "docs/wasm.md misses d.ts names: {missing_d:?}"
+    );
     assert_eq!(missing_w.len(), 8, "docs/wasm.md misses: {missing_w:?}");
 }
 
