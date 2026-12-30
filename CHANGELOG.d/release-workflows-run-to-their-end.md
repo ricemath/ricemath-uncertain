@@ -1,0 +1,1 @@
+- Release workflows: `cpan.yml` installs `cpanm` and sets PERL5LIB; `maven.yml` uses `actions/setup-java` (temurin 25) in place of the search over `JAVA_HOME*`; `c-release.yml` installs pytest. `release.yml`, `npm.yml`, `wheels.yml` and `nuget.yml` were read and had no fault of these kinds. `tests/release_workflows.rs` checks all of this.
