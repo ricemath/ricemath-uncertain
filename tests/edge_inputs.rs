@@ -426,7 +426,16 @@ fn module_functions_special_floats() {
             fit_line_weighted(&x, &y, &sy, true, &mut [0.0; 2], &mut [0.0; 4])
         });
         let _ = checked("fit_line_york", e, || {
-            fit_line_york(&x, &y, &sx, &sy, Some(&[e; 4]), false, &mut [0.0; 2], &mut [0.0; 4])
+            fit_line_york(
+                &x,
+                &y,
+                &sx,
+                &sy,
+                Some(&[e; 4]),
+                false,
+                &mut [0.0; 2],
+                &mut [0.0; 4],
+            )
         });
         let _ = checked("fit_polynomial", e, || {
             let (mut p, mut c, mut w) = ([0.0; 3], [0.0; 9], [0.0; 64]);
@@ -434,18 +443,47 @@ fn module_functions_special_floats() {
         });
         let _ = checked("fit_linear_model", e, || {
             let (mut p, mut c, mut w) = ([0.0; 2], [0.0; 4], [0.0; 64]);
-            fit_linear_model(&[1.0, 0.5, 1.0, 1.5, 1.0, e, 1.0, 3.5], 2, &y, &sy, false, &mut p, &mut c, &mut w)
+            fit_linear_model(
+                &[1.0, 0.5, 1.0, 1.5, 1.0, e, 1.0, 3.5],
+                2,
+                &y,
+                &sy,
+                false,
+                &mut p,
+                &mut c,
+                &mut w,
+            )
         });
         let _ = checked("fit_gls", e, || {
             let (mut p, mut c, mut w) = ([0.0; 2], [0.0; 4], [0.0; 128]);
-            fit_gls(&[1.0, 0.5, 1.0, 1.5, 1.0, e, 1.0, 3.5], 2, &y, &[e; 16], false, &mut p, &mut c, &mut w)
+            fit_gls(
+                &[1.0, 0.5, 1.0, 1.5, 1.0, e, 1.0, 3.5],
+                2,
+                &y,
+                &[e; 16],
+                false,
+                &mut p,
+                &mut c,
+                &mut w,
+            )
         });
         let _ = checked("line_predict", e, || line_predict(&[e, 1.0], &[e; 4], e));
         let _ = checked("fit_parameters", e, || fit_parameters(&[e, 1.0], &[e; 4]));
         let _ = checked("fit_line_bces", e, || {
-            fit_line_bces(&x, &y, &sx, &sy, None, BcesLine::Bisector, &mut [0.0; 2], &mut [0.0; 4])
+            fit_line_bces(
+                &x,
+                &y,
+                &sx,
+                &sy,
+                None,
+                BcesLine::Bisector,
+                &mut [0.0; 2],
+                &mut [0.0; 4],
+            )
         });
-        let _ = checked("line_chi2", e, || line_chi2(&x, &y, &sx, &sy, None, &[e, 1.0], e));
+        let _ = checked("line_chi2", e, || {
+            line_chi2(&x, &y, &sx, &sy, None, &[e, 1.0], e)
+        });
         let _ = checked("line_ln_likelihood", e, || {
             line_ln_likelihood(&x, &y, &sx, &sy, None, &[1.0, e], e)
         });
@@ -460,8 +498,21 @@ fn module_functions_special_floats() {
         });
         let _ = checked("fit_line_bayes", e, || {
             use ricemath_uncertain::line_bayes::{LineBayesData, LineBayesOptions, fit_line_bayes};
-            let data = LineBayesData { x: &x, y: &y, sx: &sx, sy: &sy, rho: None, upper_limit: None };
-            let options = LineBayesOptions { components: 1, burn_in: 2, samples: 4, thin: 1, seed: 7 };
+            let data = LineBayesData {
+                x: &x,
+                y: &y,
+                sx: &sx,
+                sy: &sy,
+                rho: None,
+                upper_limit: None,
+            };
+            let options = LineBayesOptions {
+                components: 1,
+                burn_in: 2,
+                samples: 4,
+                thin: 1,
+                seed: 7,
+            };
             let mut w = [0.0; 256];
             fit_line_bayes(&data, &options, &mut w, None, &mut [0.0; 2], &mut [0.0; 4])
         });

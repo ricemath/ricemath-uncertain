@@ -3,26 +3,26 @@
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
 //!
 //! Names of the C header that have no Rust call here (see `tests/api_names.rs`):
-//! not here: free: the C handle is released by the C library only
-//! not here: status_name: gives a text for a C status code
-//! not here: version: the constant `VERSION` is a text
-//! not here: derivative: the Rust call is `derivatives`, pinned below
-//! not here: parse: `parse_uncertain` gives a text pair, pinned below
-//! not here: combine_work_len: `work_len_correlated`, pinned below
-//! not here: fit_work_len_gls: `work_len_gls`, pinned below
-//! not here: fit_work_len_normal: `work_len_normal`, pinned below
-//! not here: monte_carlo: needs the feature mc; fixed-seed bits are compared in tests/mc.rs
+// not here: free: the C handle is released by the C library only
+// not here: status_name: gives a text for a C status code
+// not here: version: the constant `VERSION` is a text
+// not here: derivative: the Rust call is `derivatives`, pinned below
+// not here: parse: `parse_uncertain` gives a text pair, pinned below
+// not here: combine_work_len: `work_len_correlated`, pinned below
+// not here: fit_work_len_gls: `work_len_gls`, pinned below
+// not here: fit_work_len_normal: `work_len_normal`, pinned below
+// not here: monte_carlo: needs the feature mc; fixed-seed bits are compared in tests/mc.rs
 #![cfg(feature = "alloc")]
 
 use core::fmt::Debug;
 use core::ops::{Add, Div, Mul, Neg, Sub};
+use ricemath_uncertain::combine::{
+    agrees_within, weighted_mean, weighted_mean_correlated, weighted_mean_of, weighted_mean_scaled,
+    weights_of_mean, work_len_correlated,
+};
 use ricemath_uncertain::fit::{
     fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters, fit_polynomial,
     line_predict, work_len_gls, work_len_normal,
-};
-use ricemath_uncertain::combine::{
-    agrees_within, weighted_mean, weighted_mean_correlated, weighted_mean_of,
-    weighted_mean_scaled, weights_of_mean, work_len_correlated,
 };
 use ricemath_uncertain::format::{
     FormatOptions, ParseOptions, format_uncertain, format_uncertain_f32, parse_uncertain,
@@ -31,8 +31,8 @@ use ricemath_uncertain::line_bayes::{
     LineBayesData, LineBayesOptions, fit_line_bayes, line_bayes_work_len,
 };
 use ricemath_uncertain::line_scatter::{
-    BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2,
-    line_ln_likelihood, line_scatter_at_chi2,
+    BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2, line_ln_likelihood,
+    line_scatter_at_chi2,
 };
 use ricemath_uncertain::ratio::{ratio_interval, ratio_interval_of};
 use ricemath_uncertain::*;
@@ -135,8 +135,8 @@ fn unary_calls() -> Vec<(&'static str, String)> {
         u(&erfc(&m));
         u(&gamma(&g));
         u(&Clone::clone(&a));
-        u(&Uncertain::exact(1.0000000001));
-        u(&Uncertain::new(3.1415, 0.00271).unwrap());
+        u(&Uncertain::exact(1.000_000_000_1));
+        u(&Uncertain::new(3.1417, 0.00271).unwrap());
         (a.nominal(), a.std_dev(), a.variance());
         a.derivatives().len();
     }
@@ -145,8 +145,8 @@ fn unary_calls() -> Vec<(&'static str, String)> {
 
 fn binary_calls() -> Vec<(&'static str, String)> {
     let (a, b, c) = (va(), vb(), vc());
-    let correlated = correlated_values(&[1.37, 2.91], &[vec![0.0411, 0.0113], vec![0.0113, 0.0529]])
-        .unwrap();
+    let correlated =
+        correlated_values(&[1.37, 2.91], &[vec![0.0411, 0.0113], vec![0.0113, 0.0529]]).unwrap();
     pins! {
         u(&Add::add(&a, &b));
         u(&Sub::sub(&a, &b));
@@ -218,7 +218,7 @@ fn fit_calls() -> Vec<(&'static str, String)> {
             let (mut p, mut c, mut w) = ([0.0; 2], [0.0; 4], vec![0.0; work_len_gls(6, 2)]);
             (text(&fit_gls(&design, 2, &Y, &cov_y, false, &mut p, &mut c, &mut w)), p, c)
         };
-        line_predict(&[1.31, 1.97], &[0.0411, -0.0113, -0.0113, 0.0089], 2.718);
+        line_predict(&[1.31, 1.97], &[0.0411, -0.0113, -0.0113, 0.0089], 2.7181);
         fit_parameters(&[1.31, 1.97], &[0.0411, -0.0113, -0.0113, 0.0089])
             .map(|v| v.iter().map(u).collect::<Vec<_>>());
         work_len_normal(3);
@@ -271,9 +271,9 @@ fn bayes_calls() -> Vec<(&'static str, String)> {
 fn format_calls() -> Vec<(&'static str, String)> {
     let o = FormatOptions::default();
     pins! {
-        format_uncertain(1.2345678, 0.0234, &o);
-        format_uncertain(-98765.4321, 123.456, &o);
-        format_uncertain_f32(1.2345678, 0.0234, &o);
+        format_uncertain(1.234_567_8, 0.0234, &o);
+        format_uncertain(-98_765.432_1, 123.456, &o);
+        format_uncertain_f32(1.234_567_8, 0.0234, &o);
         parse_uncertain("1.234(56)", &ParseOptions::default());
         parse_uncertain("12.3+/-0.4", &ParseOptions::default());
     }
