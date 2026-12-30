@@ -423,10 +423,6 @@ fn fit_functions_special_floats() {
         fit_gls, fit_line_weighted, fit_line_york, fit_linear_model, fit_parameters,
         fit_polynomial, line_predict,
     };
-    use ricemath_uncertain::line_scatter::{
-        BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2,
-        line_ln_likelihood, line_scatter_at_chi2,
-    };
     for &e in &E {
         let (x, y) = ([0.5, 1.5, e, 3.5], [1.0, 2.0, 3.0, e]);
         let (sx, sy) = ([0.1, e, 0.1, 0.1], [0.2, 0.2, e, 0.2]);
@@ -477,6 +473,20 @@ fn fit_functions_special_floats() {
         });
         let _ = checked("line_predict", e, || line_predict(&[e, 1.0], &[e; 4], e));
         let _ = checked("fit_parameters", e, || fit_parameters(&[e, 1.0], &[e; 4]));
+    }
+}
+
+// Given special floats and short slices, when a line fit with scatter runs, then it returns a
+// value or an error and does not panic.
+#[test]
+fn line_scatter_functions_special_floats() {
+    use ricemath_uncertain::line_scatter::{
+        BcesLine, fit_line_bces, fit_line_scatter, fit_line_scatter_ml, line_chi2,
+        line_ln_likelihood, line_scatter_at_chi2,
+    };
+    for &e in &E {
+        let (x, y) = ([0.5, 1.5, e, 3.5], [1.0, 2.0, 3.0, e]);
+        let (sx, sy) = ([0.1, e, 0.1, 0.1], [0.2, 0.2, e, 0.2]);
         let _ = checked("fit_line_bces", e, || {
             fit_line_bces(
                 &x,
