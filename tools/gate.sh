@@ -99,6 +99,9 @@ step "user pages: function sections, plain words, footer, banned text"
 python3 -I tools/check_pages.py --self-test
 python3 -I tools/check_pages.py
 
+step "plain words: each function page has a text"
+python3 -I tools/check_plain_words.py
+
 step "exact numbers: no rounded decimal literal in the scope files"
 python3 -I tools/check_exact_numbers.py --self-test
 python3 -I tools/check_exact_numbers.py
