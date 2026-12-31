@@ -78,17 +78,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select a runner JDK supporting release 22
-        run: |
-          selected=''
-          for variable in $(compgen -A variable JAVA_HOME_ | sort -Vr); do
-            candidate="${!variable}"
-            major=$("$candidate/bin/javac" -version 2>&1 | awk '{split($2,v,"."); print v[1]}')
-            if [[ "$major" =~ ^[0-9]+$ && "$major" -ge 22 ]]; then selected="$candidate"; break; fi
-          done
-          test -n "$selected" || { echo 'ERROR: runner has no JDK 22 or later'; exit 1; }
-          echo "JAVA_HOME=$selected" >> "$GITHUB_ENV"
-          echo "$selected/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: java-native-*
@@ -136,17 +129,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Select a runner JDK supporting release 22
-        run: |
-          selected=''
-          for variable in $(compgen -A variable JAVA_HOME_ | sort -Vr); do
-            candidate="${!variable}"
-            major=$("$candidate/bin/javac" -version 2>&1 | awk '{split($2,v,"."); print v[1]}')
-            if [[ "$major" =~ ^[0-9]+$ && "$major" -ge 22 ]]; then selected="$candidate"; break; fi
-          done
-          test -n "$selected" || { echo 'ERROR: runner has no JDK 22 or later'; exit 1; }
-          echo "JAVA_HOME=$selected" >> "$GITHUB_ENV"
-          echo "$selected/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '25'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: java-jar
