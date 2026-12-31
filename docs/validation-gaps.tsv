@@ -1,0 +1,62 @@
+# function<TAB>reason: a function that the validation report (docs/validation-report.json) does not list
+fit_gls	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_linear_model	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_line_weighted	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_line_york	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_polynomial	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_parameters	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+line_predict	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_work_len_gls	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_work_len_normal	fitting function: checked against its own tests in tests/fit.rs, not by the arith and math fixtures of the report
+fit_line_bces	line fit with scatter: checked in tests/line_scatter.rs, not by the arith and math fixtures of the report
+fit_line_scatter	line fit with scatter: checked in tests/line_scatter.rs, not by the arith and math fixtures of the report
+fit_line_scatter_ml	line fit with scatter: checked in tests/line_scatter.rs, not by the arith and math fixtures of the report
+line_chi2	line fit with scatter: checked in tests/line_scatter.rs, not by the arith and math fixtures of the report
+line_ln_likelihood	line fit with scatter: checked in tests/line_scatter.rs, not by the arith and math fixtures of the report
+line_scatter_at_chi2	line fit with scatter: checked in tests/line_scatter.rs, not by the arith and math fixtures of the report
+fit_line_bayes	Bayesian line fit: checked in tests/line_bayes.rs, not by the arith and math fixtures of the report
+line_bayes_work_len	Bayesian line fit: checked in tests/line_bayes.rs, not by the arith and math fixtures of the report
+agrees_within	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+weighted_mean	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+weighted_mean_correlated	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+weighted_mean_of	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+weighted_mean_scaled	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+weights_of_mean	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+combine_work_len	combination of measurements: checked in tests/combine.rs, not by the arith and math fixtures of the report
+ratio_interval	ratio limits: checked in tests/ratio.rs, not by the arith and math fixtures of the report
+ratio_interval_of	ratio limits: checked in tests/ratio.rs, not by the arith and math fixtures of the report
+correlated_values	covariance of the inputs: checked in tests/core.rs, not by the arith and math fixtures of the report
+correlation	covariance of the inputs: checked in tests/core.rs, not by the arith and math fixtures of the report
+covariance	covariance of the inputs: checked in tests/core.rs, not by the arith and math fixtures of the report
+covariance_matrix	covariance of the inputs: checked in tests/core.rs, not by the arith and math fixtures of the report
+variance	covariance of the inputs: checked in tests/core.rs, not by the arith and math fixtures of the report
+monte_carlo	sampled: compared with a fixed seed in tests/mc.rs
+clone	exact whole numbers or a copy: compared bit for bit in tests/replay.rs
+exact	exact whole numbers or a copy: compared bit for bit in tests/replay.rs
+new	exact whole numbers or a copy: compared bit for bit in tests/replay.rs
+derivative	exact whole numbers or a copy: compared bit for bit in tests/replay.rs
+format	gives a text
+parse	gives a text
+status_name	gives a text
+version	gives a text
+free	C handle release: no value
+clone	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+exact	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+new	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+derivative	constructor, copy or reader of one value: compared bit for bit in tests/replay_arith.rs and tests/core.rs
+agrees_with	method of the Monte Carlo result: compared in tests/mc.rs, not by the arith and math fixtures of the report
+batch_kernel	gives a text that names the kernel
+contains	method of the ratio interval with a bool result: checked in tests/ratio.rs
+correlated	name of an argument form, not a separate function: checked in tests/combine.rs
+format_uncertain	gives a text: checked by tests/format.rs with the generated cases
+parse_uncertain	gives a number pair from a text: checked by tests/format.rs with the generated cases
+from_fraction	exact whole-number ratio input: compared bit for bit in tests/from_fraction.rs
+input	name of an argument in the C header, not a function
+propagate	closure-based propagation: checked in tests/propagate.rs
+propagate_many	closure-based propagation: checked in tests/propagate.rs
+propagate_numeric	closure-based propagation: checked in tests/numeric.rs
+ratio_interval_of_n	ratio interval with a fixed size: checked in tests/ratio.rs
+work_len_correlated	whole-number size: no float bits
+work_len_gls	whole-number size: no float bits
+work_len_normal	whole-number size: no float bits
+write_uncertain	gives a text: checked by tests/format.rs with the generated cases

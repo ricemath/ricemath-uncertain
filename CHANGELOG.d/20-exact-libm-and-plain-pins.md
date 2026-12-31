@@ -1,0 +1,1 @@
+- Tests: `libm` is the exact version `=0.2.16` in `Cargo.toml` and `wasm/Cargo.toml`. `tests/plain_api.rs` pins the bits of the plain calls in `tests/data/plain_api.tsv` (the gate runs it on ARM64 also), and `tests/api_names.rs` checks that each plain function is in the pins, in `tests/edge_inputs.rs` and in the validation report or `docs/validation-gaps.tsv`.
