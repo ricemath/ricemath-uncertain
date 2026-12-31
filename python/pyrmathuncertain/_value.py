@@ -61,9 +61,7 @@ class Uncertain:
                 nominal = None
             if nominal != value:
                 error = InexactIntegerError(33)
-                error.args = (
-                    f"inexact_integer: integer {value} cannot be represented exactly",
-                )
+                error.args = (f"inexact_integer: integer {value} cannot be represented exactly",)
                 raise error
             if -(1 << 63) <= value < (1 << 63):
                 return cls._call("exact_i64", value)
