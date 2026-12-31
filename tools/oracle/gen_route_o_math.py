@@ -8,46 +8,21 @@ from __future__ import annotations
 
 import argparse
 import json
-import operator
 from datetime import date, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import mpmath as mp
+from compare_math_routes import measure, tolerances
+from route_o_math_eval import evaluate
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator
 
     from mpmath.ctx_mp_python import _mpf
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "3"
-ARITHMETIC = {"add": operator.add, "sub": operator.sub,
-              "mul": operator.mul, "div": operator.truediv}
-
-
-RENAMED = {"ln": "log", "ln_1p": "log1p", "exp_m1": "expm1", "abs": "fabs",
-           "exp2": "power", "powi": "power", "powf": "power", "pow": "power",
-           "log2": "log"}
-
-
-def evaluate(node: dict, values: Sequence[_mpf]) -> _mpf:
-    """Evaluate one expression node with mpmath at the current precision."""
-    if "input" in node:
-        return values[node["input"]]
-    if "constant" in node:
-        return mp.mpf(node["constant"])
-    args = [evaluate(arg, values) for arg in node["args"]]
-    op: str = node["op"]
-    if op in ARITHMETIC:
-        return ARITHMETIC[op](*args)
-    if op == "cbrt":
-        return mp.sign(args[0]) * mp.root(abs(args[0]), 3)
-    if op == "exp2":
-        args = [2, args[0]]
-    elif op == "log2":
-        args = [args[0], 2]
-    return getattr(mp, RENAMED.get(op, op))(*args)
 
 
 def encode(value: _mpf) -> str:
@@ -134,9 +109,6 @@ def evaluated_rows(cases: list[dict]) -> Iterator[dict]:
 
 def main() -> None:
     """Write tests/fixtures/math_o.jsonl from tools/oracle/cases_math.json."""
-    # The comparator imports evaluate; load it only after this module is initialized.
-    from compare_math_routes import measure, tolerances
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", default=datetime.now().astimezone().date().isoformat())
     args = parser.parse_args()
