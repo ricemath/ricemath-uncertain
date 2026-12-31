@@ -400,8 +400,9 @@ test('native and C workflows match the pinned template with local library values
       assert.ok(actual.includes('--test replay --test soname --test text'));
       const musl = actual.slice(actual.indexOf('  musl:\n'), actual.indexOf('  emulated:\n'));
       assert.ok(musl.indexOf('cargo build --release --locked -p "$LIB_CAPI_PACKAGE"') < musl.indexOf('--test soname'));
-      text = text.replace(buildStep, '').replaceAll('--test replay --test text', '--test replay --test soname --test text');
-      actual = actual.replace(buildStep, '').replace(' --test soname', '');
+      text = text.replace(buildStep, '').replaceAll('--test replay --test text', '--test replay --test soname --test text')
+        .replace('              cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n', '');
+      actual = actual.replace(buildStep, '').replace('              cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n', '');
     }
     // One local line is allowed: the pytest install that the template lacks.
     if (name === 'c-release.yml') actual = actual.replace('          python -m pip install pytest\n', '');
