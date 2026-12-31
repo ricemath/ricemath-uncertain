@@ -1,6 +1,6 @@
 //! Tests for `tools/check_language_functions.py`: language parity, `--self-test`, `--exports`, and `tools/language_gaps.txt`.
 
-use std::error::Error;
+use core::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
