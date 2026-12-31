@@ -1086,6 +1086,13 @@ fn d4_16_cross_target_hash() {
     if !tool_present("node", "--version") {
         return;
     }
+    if !std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("wasm")
+        .is_dir()
+    {
+        println!("wasm folder absent; skipping wasm cross-target hash build");
+        return;
+    }
     assert_eq!(output_hash(), wasm_output_hash());
 }
 
