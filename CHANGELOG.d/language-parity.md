@@ -1,0 +1,1 @@
+- Language parity: `tools/check_language_functions.py` compares the C header with every language folder and with the exported symbols of the compiled C shared library, using the documented exceptions in `docs/language-coverage.md` and the shrinking gap list in `tools/language_gaps.txt`.

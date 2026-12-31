@@ -936,5 +936,9 @@ EXCEL_LINT
   if [ -f swift/gate.sh ]; then bash swift/gate.sh; else echo "Swift: no swift/gate.sh, the package is in preparation"; fi
   step "Visual Basic package tests"
   if [ -f vb/gate.sh ]; then bash vb/gate.sh; else echo "Visual Basic: no vb/gate.sh, the package is in preparation"; fi
+  step "language functions and C library exports"
+  python3 -I tools/check_language_functions.py --self-test
+  python3 -I tools/check_language_functions.py
+  python3 -I tools/check_language_functions.py --exports target/release/libricemath_uncertain_capi.so
   printf '\nGATE GREEN\n'
 fi
