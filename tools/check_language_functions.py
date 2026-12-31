@@ -8,8 +8,8 @@ This list only becomes shorter: --write takes lines away, and makes the file whe
 --exports compares the header with the names in the compiled C library.
 """
 
+import asyncio
 import re
-import subprocess
 import sys
 from collections import Counter
 from fnmatch import fnmatch
@@ -168,11 +168,21 @@ def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
     return out
 
 
+async def _nm(library: str) -> str:
+    """Return the dynamic symbol lines of a compiled shared library."""
+    pipe = asyncio.subprocess.PIPE
+    proc = await asyncio.create_subprocess_exec(
+        "nm", "--dynamic", "--defined-only", "--format=posix", library, stdout=pipe, stderr=pipe
+    )
+    out, err = await proc.communicate()
+    if proc.returncode:
+        sys.exit(err.decode())
+    return out.decode()
+
+
 def exports(root: Path, library: str) -> list[str]:
     """Compare the names in the header with the names in the compiled library."""
-    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
-    done = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603
-    there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
+    there = {x.split()[0] for x in asyncio.run(_nm(library)).splitlines() if x.startswith("rm_")}
     want = c_names(root)
     out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
     return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
