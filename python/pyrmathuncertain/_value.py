@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from fractions import Fraction
     from types import NotImplementedType
+    from typing import SupportsFloat
 
 from . import _display
 from ._errors import DimensionMismatchError, InexactIntegerError, check
@@ -52,7 +53,7 @@ class Uncertain:
         return cls._owned(handle)
 
     @classmethod
-    def exact(cls, value: int | float) -> Uncertain:
+    def exact(cls, value: SupportsFloat) -> Uncertain:
         """Create a constant; refuse integers that would be rounded."""
         if isinstance(value, int):
             try:
