@@ -3,9 +3,10 @@
 
 use core::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
+use std::io::Write;
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -172,4 +173,47 @@ fn given_list_when_requested_then_all_present_languages_are_named_without_lint()
     let output = repo.run(&["--list"]);
     assert!(output.status.success(), "{output:?}");
     assert_eq!(String::from_utf8_lossy(&output.stdout), "wasm\nphp\n");
+}
+
+#[test]
+fn given_excel_suppressions_when_gate_check_runs_then_python_validates_the_reason() {
+    let Some(repo) = Repo::new() else { return };
+    let gate = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tools/gate.sh"))
+        .expect("read gate in checkout");
+    let (_, tail) = gate
+        .split_once("python3 -I - <<'EXCEL_LINT'\n")
+        .expect("Excel suppression check opener");
+    let (script, _) = tail.split_once("\nEXCEL_LINT\n").expect("check terminator");
+    fs::create_dir(repo.0.join("excel")).expect("create Excel folder");
+    for (source, valid) in [
+        (
+            "// eslint-disable-next-line no-console -- diagnostic output\n",
+            true,
+        ),
+        ("// eslint-disable-next-line no-console\n", false),
+    ] {
+        fs::write(repo.0.join("excel/input.ts"), source).expect("write suppression input");
+        let mut child = Command::new("python3")
+            .args(["-I", "-"])
+            .current_dir(&repo.0)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("run gate suppression check");
+        child
+            .stdin
+            .take()
+            .expect("Python input")
+            .write_all(script.as_bytes())
+            .expect("write Python check");
+        let output = child.wait_with_output().expect("finish Python check");
+        assert_eq!(output.status.success(), valid, "{output:?}");
+        if !valid {
+            assert!(
+                String::from_utf8_lossy(&output.stderr)
+                    .contains("needs a named rule and -- reason")
+            );
+        }
+    }
 }

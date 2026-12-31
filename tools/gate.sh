@@ -797,9 +797,6 @@ if [ -n "${BASH_SOURCE[0]:-}" ]; then
   # Validate every suppression even when the optional lint tools are absent.
   python3 -I - <<'EXCEL_LINT'
 from pathlib import Path
-  # Validate every suppression even when the optional lint tools are absent.
-  python3 -I - <<'EXCEL_LINT'
-from pathlib import Path
 import re
 for path in sorted(Path("excel").rglob("*")):
     if path.suffix not in {".ts", ".js", ".mjs", ".cjs"}:
