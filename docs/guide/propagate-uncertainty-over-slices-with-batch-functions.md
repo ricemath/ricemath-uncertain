@@ -52,7 +52,7 @@ The kernel does not change results. This page makes no speed claim.
 
 ## Accuracy
 
-Results are bit-identical to the scalar operators; see [fixed-size specification](../f32.md).
+Results match scalar operators bit for bit, with all NaNs treated as equal; signed zero remains distinct. See [fixed-size specification](../f32.md).
 The [validation report](../validation-report.json) covers allocated `Uncertain` (`f64`), not batch functions.
 
 ## Related

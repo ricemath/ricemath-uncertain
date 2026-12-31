@@ -12,5 +12,15 @@ fn main() {
         "linux" => println!("cargo:rustc-cdylib-link-arg=-Wl,-soname,lib{name}.so"),
         _ => {}
     }
+    // Given a build, when a test runs, then it knows the target and the host triple,
+    // so that it can find the library in the folder of the target (cross builds).
+    println!(
+        "cargo:rustc-env=RICEMATH_BUILD_TARGET={}",
+        env::var("TARGET").unwrap_or_default()
+    );
+    println!(
+        "cargo:rustc-env=RICEMATH_BUILD_HOST={}",
+        env::var("HOST").unwrap_or_default()
+    );
     println!("cargo:rerun-if-changed=build.rs");
 }

@@ -465,6 +465,18 @@ test('native and C workflows match the pinned template with local library values
     let text = readFileSync(join(repository, 'docs/sources/ci-template', name), 'utf8');
     for (const [original, local] of values) text = text.replaceAll(original, local);
     let actual = readFileSync(join(repository, '.github/workflows', name), 'utf8');
+    if (name === 'release-ci.yml') {
+      // The soname test needs the built shared library; this local prerequisite is not in the template.
+      const buildStep =
+        '      - name: Build the C library\n        if: hashFiles(\'capi/tests/smoke.c\') != \'\'\n        run: cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n';
+      assert.ok(actual.indexOf('      - name: Build the C library') < actual.indexOf('      - name: Function tests of the other crates'));
+      assert.ok(actual.includes('--test replay --test soname --test text'));
+      const musl = actual.slice(actual.indexOf('  musl:\n'), actual.indexOf('  emulated:\n'));
+      assert.ok(musl.indexOf('cargo build --release --locked -p "$LIB_CAPI_PACKAGE"') < musl.indexOf('--test soname'));
+      text = text.replace(buildStep, '').replaceAll('--test replay --test text', '--test replay --test soname --test text')
+        .replace('              cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n', '');
+      actual = actual.replace(buildStep, '').replace('              cargo build --release --locked -p "$LIB_CAPI_PACKAGE"\n', '');
+    }
     // One local line is allowed: the pytest install that the template lacks.
     if (name === 'c-release.yml') actual = actual.replace('          python -m pip install pytest\n', '');
     assert.equal(actual, text);
