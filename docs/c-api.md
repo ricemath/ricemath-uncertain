@@ -3295,6 +3295,7 @@ Most functions return an `int32_t` status. `RM_UNCERTAIN_OK` (0) means success. 
 | `RM_UNCERTAIN_PANIC` | 6 | `panic` | A Rust panic was caught. Report it as a fault. |
 | `RM_UNCERTAIN_UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error. Report it. |
 | `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix. Correct it. |
+| `RM_UNCERTAIN_INEXACT_INTEGER` | 33 | `inexact_integer` | Integer cannot be represented exactly. |
 | `RM_UNCERTAIN_VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted. Restart the program. |
 | `RM_UNCERTAIN_NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input. |
 
@@ -3632,3 +3633,14 @@ Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://githu
 
 <!-- user-page -->
 
+
+## Checked whole-number constants
+
+`int32_t rm_uncertain_exact_i64(int64_t value, rm_uncertain **out)` accepts an
+integer without a caller cast. It writes a new constant handle only on success.
+The nominal equals the integer and its standard deviation is zero.
+`2^53 + 1`, its negative and `INT64_MAX` return
+`RM_UNCERTAIN_INEXACT_INTEGER` (33), named `inexact_integer`.
+`INT64_MIN` (-2^63) is exactly representable and is accepted.
+A null output returns `RM_UNCERTAIN_NULL_POINTER`; every error leaves a nonnull
+output slot unchanged. The float constructor retains its existing contract.

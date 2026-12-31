@@ -170,3 +170,25 @@ Derivation. `erfc(x) = 1 - erf(x)`, so `erfc'(x) = -erf'(x) = -(2/sqrt(pi)) e^(-
 ## gamma
 
 Incomplete. Steps of the code (`d_gamma`): the nominal is `tgamma(x)` of `libm`; the derivative is `Gamma'(x) = Gamma(x) psi(x)` with `psi = Gamma'/Gamma` (the logarithmic derivative, from the definition of `psi`). The code forms `exp(lgamma(x)) * psi(x)` and flips the sign when `Gamma(x)` is negative (`exp(lgamma)` is `|Gamma|`). `psi` (`digamma` in `src/math.rs`) is NaN at `x = 0, -1, -2, ...` and at minus infinity. For `x < -32` the reflection `psi(x) = psi(1 - x) - pi cot(pi x)` is used, with `cot` taken at `x - round(x)`. For `f64` and `|x - x0| < 0.0625`, where `x0 = 1.4616...` is the positive root of `psi`, a Taylor series about `x0` with 16 coefficients is summed (the code says the coefficients come from mpmath at 50 digits). Otherwise the recurrence `psi(x) = psi(x + 1) - 1/x` raises `x` to 16 or more, and the asymptotic series `ln x - 1/(2x) - sum B_(2k)/(2k x^(2k))` through `x^-16` is used. Not written yet: no source that was read gives the series or its coefficients, and no derivation of them is here. The function stays in the gap list.
+
+## Uncertain::exact_i64
+
+Definition: a whole-number constant is accepted only when the destination float
+represents it exactly. Its standard deviation and every derivative are zero.
+For nonzero magnitude m, let b be its binary bit length and t the count of
+trailing zero bits. Removing those zeros leaves b - t significant bits. Accept
+exactly when b - t is no greater than the destination significand precision.
+Zero is accepted separately. This follows directly by writing m as an odd
+integer times 2^t; powers of two need only one significant bit. Thus -2^63
+(`i64::MIN`) is accepted; `i64::MAX` is refused. The input is retained in
+`InexactInteger(value)` on refusal.
+
+The implementation first checks this integer condition, then assembles an f64
+from two unsigned 32-bit words with exact scaling by 2^32 and addition. For
+fixed storage the precision follows the destination epsilon (53 bits for f64,
+24 for f32); conversion to f32 happens only after its own precision check.
+`From<i32>` is infallible for the f64 forms because all 32-bit signed integers
+fit its precision. No infallible f32 conversion is provided.
+
+This is an API definition and a binary representation argument, not a formula
+attributed to an outside work. Units are unchanged; no input identity is used.

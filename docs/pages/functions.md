@@ -227,6 +227,29 @@ A measured value has a best guess and a spread. These functions make such values
 
 **Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
 
+### Uncertain::exact_i64
+
+**In plain words:** Makes a whole-number constant without rounding it.
+
+**More detail:** `Uncertain::exact_i64(value)` takes an `i64` directly and returns a
+`Result`. It accepts `2^53`, rejects `2^53 + 1` and its negative, and accepts
+`i64::MIN` because -2^63 is exact. `i64::MAX` is refused. The error is
+`UncertainError::InexactInteger(value)` and its message names the original input.
+
+**How it fits:** Use `Uncertain::from(value)` for an `i32` with no caller cast.
+The fixed-size `From<i32>` implementation is for `f64`; its checked `i64`
+constructor also supports `f32` and uses that type's precision.
+
+**Inputs:** A signed whole number in the same units as the calculation.
+
+**Result:** The same nominal whole number with standard deviation zero.
+
+**It fails when:** The destination float would round the integer.
+
+**Method:** Check the significant binary digits before converting.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
+
 ### Uncertain::from_fraction
 
 **In plain words:** Makes a constant from an exact fraction such as 1/3. Use it to scale a measured value by an exact ratio.
@@ -1074,6 +1097,29 @@ Use this when you have a formula that you cannot write with the functions above.
 **It fails when:** It does not fail.
 
 **Method:** It stores the value with all derivatives zero.
+
+**Sources:** method in `docs/methods/fixed.md` (kind: definition); no outside source.
+
+### UncertainN::exact_i64
+
+**In plain words:** Makes a whole-number constant without rounding it.
+
+**More detail:** `UncertainN::exact_i64(value)` takes an `i64` directly and returns a
+`Result`. It accepts `2^53`, rejects `2^53 + 1` and its negative, and accepts
+`i64::MIN` because -2^63 is exact. `i64::MAX` is refused. The error is
+`UncertainError::InexactInteger(value)` and its message names the original input.
+
+**How it fits:** Use `UncertainN::from(value)` for an `i32` with no caller cast.
+The fixed-size `From<i32>` implementation is for `f64`; its checked `i64`
+constructor also supports `f32` and uses that type's precision.
+
+**Inputs:** A signed whole number in the same units as the calculation.
+
+**Result:** The same nominal whole number with standard deviation zero.
+
+**It fails when:** The destination float would round the integer.
+
+**Method:** Check the significant binary digits before converting.
 
 **Sources:** method in `docs/methods/fixed.md` (kind: definition); no outside source.
 

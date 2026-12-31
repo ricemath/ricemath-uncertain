@@ -137,6 +137,7 @@ Errors retain `.status` and `.status_name`, resolved with
 | `NotSymmetricError` | 4 `not_symmetric` | Asymmetric covariance matrix |
 | `UncertainError` | 5 `null_pointer`, 6 `panic`, 7 `unknown_error`; any unmapped nonzero status | Base class and fallback native error |
 | `NotPositiveSemidefiniteError` | 8 `not_positive_semidefinite` | Indefinite covariance matrix |
+| `InexactIntegerError` | 33 `inexact_integer` | The integer cannot be represented exactly; the message names it |
 | `VarIdExhaustedError` | 9 `var_id_exhausted` | Independent input identities exhausted |
 | `NotAnInputError` | 10 `not an input` | Value does not depend on exactly one independent input |
 | `LibraryNotFoundError` | No C status (loader error) | `OSError` subclass; library could not be loaded |
@@ -254,3 +255,6 @@ correlation: -0.13506960331637
 status: 1 invalid_std_dev
 monte carlo linear agrees: True
 ```
+
+`Uncertain.exact(value)` accepts Python `int` directly and refuses silent rounding,
+including `2**53 + 1`. Exactly representable integers outside i64 are accepted.

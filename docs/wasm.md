@@ -106,6 +106,7 @@ The constants below are members of `STATUS`:
 | `PANIC` | 6 | `panic` | Reserved here: a panic traps instead |
 | `UNKNOWN_ERROR` | 7 | `unknown_error` | Unrecognized core error |
 | `NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix |
+| `INEXACT_INTEGER` | 33 | `inexact_integer` | Integer cannot be represented exactly |
 | `VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted |
 | `NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input |
 
@@ -277,3 +278,7 @@ correlation: -0.13506960331637
 status: 1 invalid_std_dev
 monte carlo x * y: 6.05612911944034 1.48435331583371
 ```
+
+`api.exact(value)` accepts `number | bigint`. A `bigint` such as
+`9007199254740993n` is refused with status 33 before conversion. Use `bigint`
+when the original integer would already have rounded as a JavaScript number.

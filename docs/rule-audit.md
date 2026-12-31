@@ -37,3 +37,22 @@ The bibliography check uses the same expanded inventory, so macro-generated
 functions and nested dynamic propagation methods require their own entries.
 The fixed-size gamma wrapper records only its delegation and propagation
 contract; the existing gamma source gap remains open.
+
+## Checked whole-number constants (LIB-NUM-04)
+
+`Uncertain::exact_i64` and `UncertainN::exact_i64` now accept whole numbers
+without caller conversion. Both refuse an inexact integer with
+`UncertainError::InexactInteger(value)`. `From<i32>` is infallible for the
+`f64` forms. Fixed `f32` uses its own precision in the checked constructor;
+it cannot provide infallible `From<i32>`. `i64::MIN` is accepted, because
+-2^63 has one significant binary digit. `i64::MAX` is refused.
+
+`tests/whole_numbers.rs` covers both integer widths, signed boundaries, and
+`2^53 + 1`. The C constructor `rm_uncertain_exact_i64` returns status 33,
+`inexact_integer`, on refusal and leaves the output untouched. Python `int`
+and JavaScript `bigint` exact constructors check before converting; integers
+outside the i64 range are accepted only when exactly representable too.
+Binding checks are in `capi/tests/whole_numbers.rs`,
+`python/tests/test_whole_numbers.py`, and `wasm/tests/whole_numbers.mjs`.
+The remaining audit work above concerns other real-parameter APIs, not these
+constant constructors. Already-rounded floats retain their existing contract.

@@ -65,3 +65,25 @@ Derivation. `f = atan2(y, x)` with `self = y`, `rhs = x`; `h = hypot(x, y)`. `df
 ## UncertainN::hypot
 
 Derivation. `f = sqrt(x^2 + y^2)`: `df/dx = x/f`, `df/dy = y/f`, undefined (NaN) for `f = 0`. The rows are combined as for `pow`.
+
+## UncertainN::exact_i64
+
+Definition: a whole-number constant is accepted only when the destination float
+represents it exactly. Its standard deviation and every derivative are zero.
+For nonzero magnitude m, let b be its binary bit length and t the count of
+trailing zero bits. Removing those zeros leaves b - t significant bits. Accept
+exactly when b - t is no greater than the destination significand precision.
+Zero is accepted separately. This follows directly by writing m as an odd
+integer times 2^t; powers of two need only one significant bit. Thus -2^63
+(`i64::MIN`) is accepted; `i64::MAX` is refused. The input is retained in
+`InexactInteger(value)` on refusal.
+
+The implementation first checks this integer condition, then assembles an f64
+from two unsigned 32-bit words with exact scaling by 2^32 and addition. For
+fixed storage the precision follows the destination epsilon (53 bits for f64,
+24 for f32); conversion to f32 happens only after its own precision check.
+`From<i32>` is infallible for the f64 forms because all 32-bit signed integers
+fit its precision. No infallible f32 conversion is provided.
+
+This is an API definition and a binary representation argument, not a formula
+attributed to an outside work. Units are unchanged; no input identity is used.

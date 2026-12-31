@@ -211,6 +211,10 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     ///
     /// # See also
     /// [`Self::exact`] accepts a float; [`Self::from_fraction`] rounds a ratio.
+    ///
+    /// # References
+    /// Method: `docs/methods/fixed.md#UncertainN::exact_i64` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
     pub fn exact_i64(value: i64) -> Result<Self, UncertainError> {
         let precision = if T::EPSILON == k(f64::EPSILON) {
             53

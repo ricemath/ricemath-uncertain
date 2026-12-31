@@ -1,0 +1,1 @@
+- Add checked integer constants in Rust and C, infallible i32 constants for f64, and exact-or-refused Python int and JavaScript bigint inputs.

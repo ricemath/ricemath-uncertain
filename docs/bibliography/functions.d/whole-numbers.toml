@@ -1,0 +1,11 @@
+["Uncertain::exact_i64"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::exact_i64"
+refs = []
+note = "Checked integer constant without rounding."
+
+["UncertainN::exact_i64"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::exact_i64"
+refs = []
+note = "Checked integer constant at the destination precision."
