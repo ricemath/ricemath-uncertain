@@ -223,7 +223,7 @@ pub const fn work_len_correlated(n: usize) -> usize {
 fn cholesky(a: &mut [f64], n: usize) -> Result<bool, CombineError> {
     for i in 0..n {
         for j in 0..=i {
-            let mut s = (*a.get(i * n + j).ok_or(CombineError::WorkTooSmall)?);
+            let mut s = *a.get(i * n + j).ok_or(CombineError::WorkTooSmall)?;
             for k in 0..j {
                 s -= (*a.get(i * n + k).ok_or(CombineError::WorkTooSmall)?)
                     * (*a.get(j * n + k).ok_or(CombineError::WorkTooSmall)?);
@@ -245,7 +245,7 @@ fn cholesky(a: &mut [f64], n: usize) -> Result<bool, CombineError> {
 /// Solves `L L^T x = v` in place for the Cholesky factor `l`.
 fn chol_solve(l: &[f64], n: usize, v: &mut [f64]) -> Result<(), CombineError> {
     for i in 0..n {
-        let mut s = (*v.get(i).ok_or(CombineError::WorkTooSmall)?);
+        let mut s = *v.get(i).ok_or(CombineError::WorkTooSmall)?;
         for k in 0..i {
             s -= (*l.get(i * n + k).ok_or(CombineError::WorkTooSmall)?)
                 * (*v.get(k).ok_or(CombineError::WorkTooSmall)?);
@@ -254,7 +254,7 @@ fn chol_solve(l: &[f64], n: usize, v: &mut [f64]) -> Result<(), CombineError> {
             s / (*l.get(i * n + i).ok_or(CombineError::WorkTooSmall)?);
     }
     for i in (0..n).rev() {
-        let mut s = (*v.get(i).ok_or(CombineError::WorkTooSmall)?);
+        let mut s = *v.get(i).ok_or(CombineError::WorkTooSmall)?;
         for k in (i + 1)..n {
             s -= (*l.get(k * n + i).ok_or(CombineError::WorkTooSmall)?)
                 * (*v.get(k).ok_or(CombineError::WorkTooSmall)?);
@@ -304,7 +304,7 @@ fn correlated_core(
     // chi2 = r' V^-1 r = |L^-1 r|^2 with r = x - mean; forward substitution in place.
     let mut chi2 = 0.0;
     for i in 0..n {
-        let mut s = (*z.get(i).ok_or(CombineError::WorkTooSmall)?);
+        let mut s = *z.get(i).ok_or(CombineError::WorkTooSmall)?;
         for k in 0..i {
             s -= (*l.get(i * n + k).ok_or(CombineError::WorkTooSmall)?)
                 * (*z.get(k).ok_or(CombineError::WorkTooSmall)?);
@@ -504,8 +504,8 @@ pub fn weighted_mean_of(
         .get(n * n + n..n * n + 2 * n)
         .ok_or(CombineError::WorkTooSmall)?;
     let sy: f64 = y.iter().sum();
-    let mut mean = (*values.get(0).ok_or(CombineError::DimensionMismatch)?).clone()
-        * ((*y.get(0).ok_or(CombineError::WorkTooSmall)?) / sy);
+    let mut mean = (*values.first().ok_or(CombineError::DimensionMismatch)?).clone()
+        * ((*y.first().ok_or(CombineError::WorkTooSmall)?) / sy);
     for (v, c) in values.iter().zip(y.iter()).skip(1) {
         mean += v.clone() * (*c / sy);
     }
