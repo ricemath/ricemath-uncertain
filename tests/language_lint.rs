@@ -23,12 +23,14 @@ impl Repo {
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         )));
-        for folder in ["tools", "wasm", "php", "bin", "home"] {
+        for folder in ["tools", "wasm", "php/src", "bin", "home"] {
             fs::create_dir_all(repo.0.join(folder)).expect("create temporary folder");
         }
         fs::copy(root.join("tools/lint.sh"), repo.0.join("tools/lint.sh"))
             .expect("tools/lint.sh must exist when tools/ exists");
-        for tool in ["git", "dirname", "mktemp", "rm", "sort", "cut", "grep", "cat", "touch"] {
+        for tool in [
+            "git", "dirname", "mktemp", "rm", "sort", "cut", "grep", "cat", "touch",
+        ] {
             let output = Command::new("/bin/sh")
                 .args(["-c", "command -v \"$1\"", "sh", tool])
                 .output()
@@ -36,23 +38,36 @@ impl Repo {
             assert!(output.status.success(), "required test utility {tool}");
             let target = String::from_utf8(output.stdout).expect("utility path");
             let system = Path::new("/usr/bin").join(tool);
-            let target = if system.exists() { system } else { PathBuf::from(target.trim()) };
+            let target = if system.exists() {
+                system
+            } else {
+                PathBuf::from(target.trim())
+            };
             symlink(target, repo.0.join("bin").join(tool)).expect("link utility");
         }
         repo.git(&["init", "-q"]);
         repo.git(&["config", "user.email", "test@example.invalid"]);
         repo.git(&["config", "user.name", "Lint test"]);
         fs::write(repo.0.join("wasm/base.js"), "// test input\n").expect("write base");
-        fs::write(repo.0.join("php/base.php"), "<?php\n").expect("write base");
+        fs::write(repo.0.join("php/src/base.php"), "<?php\n").expect("write base");
         repo.git(&["add", "."]);
-        repo.git(&["-c", "commit.gpgsign=false", "commit", "-qm", "Initial input"]);
+        repo.git(&[
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-qm",
+            "Initial input",
+        ]);
         repo.git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
         Some(repo)
     }
 
     fn command(&self, tool: &str) -> Command {
         let mut command = Command::new(tool);
-        command.current_dir(&self.0).env_clear().env("HOME", self.0.join("home"))
+        command
+            .current_dir(&self.0)
+            .env_clear()
+            .env("HOME", self.0.join("home"))
             .env("PATH", self.0.join("bin"));
         command
     }
@@ -69,7 +84,11 @@ impl Repo {
     }
 
     fn run(&self, args: &[&str]) -> Output {
-        self.command("/bin/sh").arg("tools/lint.sh").args(args).output().expect("run lint")
+        self.command("/bin/sh")
+            .arg("tools/lint.sh")
+            .args(args)
+            .output()
+            .expect("run lint")
     }
 }
 
@@ -91,25 +110,37 @@ fn given_clean_branch_when_lint_runs_then_no_language_is_named() {
 fn given_untracked_language_file_when_lint_runs_then_only_that_language_is_checked() {
     let Some(repo) = Repo::new() else { return };
     repo.linter("php", 0);
-    fs::write(repo.0.join("php/new.php"), "<?php\n").expect("untracked input");
+    fs::write(repo.0.join("php/src/new.php"), "<?php\n").expect("untracked input");
     let output = repo.run(&[]);
     assert!(output.status.success(), "{output:?}");
-    assert_eq!(String::from_utf8_lossy(&output.stdout), "lint: php is done\n");
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "lint: php is done\n"
+    );
 }
 
 #[test]
 fn given_committed_or_worktree_change_when_lint_runs_then_only_changed_language_runs() {
     let Some(repo) = Repo::new() else { return };
     repo.linter("php", 0);
-    fs::write(repo.0.join("php/base.php"), "<?php // changed\n").expect("modify input");
+    fs::write(repo.0.join("php/src/base.php"), "<?php // changed\n").expect("modify input");
     for committed in [false, true] {
         if committed {
             repo.git(&["add", "php"]);
-            repo.git(&["-c", "commit.gpgsign=false", "commit", "-qm", "Language change"]);
+            repo.git(&[
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-qm",
+                "Language change",
+            ]);
         }
         let output = repo.run(&[]);
         assert!(output.status.success(), "{output:?}");
-        assert_eq!(String::from_utf8_lossy(&output.stdout), "lint: php is done\n");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "lint: php is done\n"
+        );
     }
 }
 
