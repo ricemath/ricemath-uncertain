@@ -15,6 +15,7 @@
  * @typedef {WebAssembly.Exports & {
  *   memory: WebAssembly.Memory,
  *   rm_uncertain_free: (pointer: number) => void,
+ *   rm_uncertain_exact_i64: (value: bigint, out: number) => number,
  *   rm_uncertain_status_name: (status: number) => number,
  *   rm_uncertain_version: () => number,
  *   rm_uncertain_correlated_values: (inputs: number, matrix: number,
@@ -363,6 +364,13 @@ export async function load(source) {
         const error = new UncertainError(STATUS.INEXACT_INTEGER, 'inexact_integer');
         error.message += `: integer ${value} cannot be represented exactly`;
         throw error;
+      }
+      if (typeof value === 'bigint' && value >= -(1n << 63n) && value < (1n << 63n)) {
+        return area(state, 4, (out) => {
+          check(state, state.rm_uncertain_exact_i64(value, out));
+          return /** @type {UncertainValue} */ (new Uncertain(state,
+            new DataView(state.memory.buffer).getUint32(out, true)));
+        });
       }
       return call(state, 'exact', [nominal]);
     },
