@@ -145,10 +145,7 @@ fn gap_list_fails_when_listed_function_is_written_until_removed() -> TestResult 
         ok_clean,
         "expected check to pass after removing gap:\n{out_clean}"
     );
-    assert!(
-        gap_removed,
-        "expected the empty Go gap file to be removed"
-    );
+    assert!(gap_removed, "expected the empty Go gap file to be removed");
     Ok(())
 }
 

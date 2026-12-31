@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 type TestResult = Result<(), Box<dyn Error>>;
-const HEADER: &str = "# Functions of the C header that this language does not have yet. Write them; add no line.\n";
+const HEADER: &str =
+    "# Functions of the C header that this language does not have yet. Write them; add no line.\n";
 
 struct Tree(PathBuf);
 
@@ -62,17 +63,21 @@ fn language_files_only_shrink_and_other_languages_keep_their_bytes() -> TestResu
     };
     let root = &tree.0;
     // Given two languages missing cos, when initialized, then each gets its own sorted file.
+    fs::write(root.join("go/math.go"), "Add\n")?;
     check(root, &["--write"], true)?;
     let go = root.join("tools/language_gaps/go.txt");
     let java = root.join("tools/language_gaps/java.txt");
-    assert_eq!(fs::read_to_string(&go)?, format!("{HEADER}cos\n"));
+    assert_eq!(fs::read_to_string(&go)?, format!("{HEADER}cos\nsin\n"));
     assert_eq!(fs::read_to_string(&java)?, format!("{HEADER}cos\n"));
     let original = fs::read(&java)?;
     let modified = fs::metadata(&java)?.modified()?;
 
     // Given Go now has cos, when checked and written, then only the Go gap file disappears.
-    fs::write(root.join("go/math.go"), "Add Sin Cos\n")?;
+    fs::write(root.join("go/math.go"), "Add Cos\n")?;
     assert!(check(root, &[], false)?.contains("go: cos is there: run --write"));
+    check(root, &["--write"], true)?;
+    assert_eq!(fs::read_to_string(&go)?, format!("{HEADER}sin\n"));
+    fs::write(root.join("go/math.go"), "Add Sin Cos\n")?;
     check(root, &["--write"], true)?;
     assert!(!go.exists());
     assert_eq!(fs::read(&java)?, original);
@@ -86,7 +91,12 @@ fn language_files_only_shrink_and_other_languages_keep_their_bytes() -> TestResu
         "int32_t rm_uncertain_tan(void);\n",
     )?;
     let errors = check(root, &["--write"], false)?;
-    for error in ["go: sin is absent", "go: cos is absent", "java: sin is absent", "java: tan is absent"] {
+    for error in [
+        "go: sin is absent",
+        "go: cos is absent",
+        "java: sin is absent",
+        "java: tan is absent",
+    ] {
         assert!(errors.contains(error), "{errors}");
     }
     assert!(!go.exists());
@@ -121,7 +131,14 @@ fn wrong_names_and_legacy_gap_file_are_errors_even_with_write() -> TestResult {
 
 fn git(root: &Path, args: &[&str]) -> Result<String, Box<dyn Error>> {
     let output = Command::new("git")
-        .args(["-c", "user.name=Parity Test", "-c", "user.email=parity@example.invalid", "-c", "commit.gpgsign=false"])
+        .args([
+            "-c",
+            "user.name=Parity Test",
+            "-c",
+            "user.email=parity@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+        ])
         .args(args)
         .current_dir(root)
         .env("GIT_CONFIG_NOSYSTEM", "1")

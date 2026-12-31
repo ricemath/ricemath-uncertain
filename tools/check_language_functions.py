@@ -20,7 +20,9 @@ from typing import get_args
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = "docs/language-coverage.md"
 GAPS = "tools/language_gaps"
-GAP_HEADER = "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+GAP_HEADER = (
+    "# Functions of the C header that this language does not have yet. Write them; add no line.\n"
+)
 LANGUAGES = {  # folder: the endings of its source files
     "wasm": (".rs", ".js", ".ts", ".mjs"),
     "python": (".py", ".pyi", ".rs"),
@@ -140,18 +142,20 @@ def read_gaps(path: Path) -> set[tuple[str, str]]:
     """Read per-language lists, refusing legacy lists and unknown file names."""
     legacy = path.with_suffix(".txt")
     if legacy.exists():
-        raise ValueError(
+        message = (
             "tools/language_gaps.txt is obsolete: take the version of the base; "
             "when the base does not have the file, run git rm tools/language_gaps.txt; "
             "then run python3 -I tools/check_language_functions.py --write"
         )
+        raise ValueError(message)
     gaps = set()
     if not path.exists():
         return gaps
     for file in sorted(path.iterdir()):
         language = file.stem
         if file.name != f"{language}.txt" or language not in LANGUAGES or not file.is_file():
-            raise ValueError(f"{file.name}: unknown language gap file")
+            message = f"{file.name}: unknown language gap file"
+            raise ValueError(message)
         for name in file.read_text(encoding="utf-8").splitlines():
             if name and not name.startswith("#"):
                 gaps.add((language, name))
