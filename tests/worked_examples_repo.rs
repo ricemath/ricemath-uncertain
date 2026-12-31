@@ -34,11 +34,7 @@ fn computed_results() -> Result<Vec<(&'static str, String)>, UncertainError> {
     // Example: side of a square plate.
     let plate = Uncertain::new(16.0, 0.4)?;
     let side = plate.sqrt();
-    let square = format!(
-        "side = {:.4} m +/- {:.4} m",
-        side.nominal(),
-        side.std_dev()
-    );
+    let square = format!("side = {:.4} m +/- {:.4} m", side.nominal(), side.std_dev());
 
     Ok(vec![
         ("## Find the area of a board", board),
@@ -47,7 +43,7 @@ fn computed_results() -> Result<Vec<(&'static str, String)>, UncertainError> {
     ])
 }
 
-/// Returns the first ```text block after the heading, without its fences.
+/// Returns the first text fence block after the heading, without its fences.
 fn printed_block<'a>(page: &'a str, heading: &str) -> Option<&'a str> {
     let start = page.find(heading)? + heading.len();
     let rest = &page[start..];
@@ -62,10 +58,12 @@ fn check_page(page: &str) -> Result<usize, String> {
     let results = computed_results().map_err(|e| format!("{e:?}"))?;
     let mut checked = 0;
     for (heading, expected) in &results {
-        let printed = printed_block(page, heading)
-            .ok_or_else(|| format!("no text block after {heading}"))?;
+        let printed =
+            printed_block(page, heading).ok_or_else(|| format!("no text block after {heading}"))?;
         if printed != expected {
-            return Err(format!("{heading}: page says {printed:?}, library gives {expected:?}"));
+            return Err(format!(
+                "{heading}: page says {printed:?}, library gives {expected:?}"
+            ));
         }
         checked += 1;
     }
@@ -97,7 +95,10 @@ fn each_example_has_rust_and_python_blocks() {
     let rust = page.matches("```rust\n").count();
     let python = page.matches("```python\n").count();
     let text = page.matches("```text\n").count();
-    assert!(rust >= 3 && python >= 3 && text >= 3, "rust {rust}, python {python}, text {text}");
+    assert!(
+        rust >= 3 && python >= 3 && text >= 3,
+        "rust {rust}, python {python}, text {text}"
+    );
 }
 
 #[test]
