@@ -1,11 +1,11 @@
 //! Given/When/Then coverage for standalone language lint selection and errors.
 #![cfg(unix)]
 
+use core::sync::atomic::{AtomicUsize, Ordering};
 use std::fs;
 use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
