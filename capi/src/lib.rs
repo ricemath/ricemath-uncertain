@@ -50,6 +50,9 @@ macro_rules! statuses {
     ($($name:ident = $value:literal, $text:expr, $doc:literal $(=> $error:ident)?;)*) => {
         $(#[doc = $doc] pub const $name: i32 = $value;)*
         fn error_status(error: UncertainError) -> i32 {
+            if matches!(error, UncertainError::InexactInteger(_)) {
+                return RM_UNCERTAIN_INEXACT_INTEGER;
+            }
             match error {
                 $($(UncertainError::$error => $name,)?)*
                 _ => RM_UNCERTAIN_UNKNOWN_ERROR,
@@ -63,6 +66,7 @@ macro_rules! statuses {
     };
 }
 statuses! {
+    RM_UNCERTAIN_INEXACT_INTEGER = 33, c"inexact_integer", "Integer cannot be represented exactly.";
     RM_UNCERTAIN_OK = 0, c"ok", "The operation succeeded.";
     RM_UNCERTAIN_INVALID_STD_DEV = 1, c"invalid_std_dev", "Negative or NaN standard deviation." => InvalidStdDev;
     RM_UNCERTAIN_DIMENSION_MISMATCH = 2, c"dimension_mismatch", "Covariance dimensions differ." => DimensionMismatch;
@@ -224,6 +228,17 @@ pub unsafe extern "C" fn rm_uncertain_new(
 pub unsafe extern "C" fn rm_uncertain_exact(value: f64, out: *mut *mut RmUncertain) -> i32 {
     // SAFETY: out satisfies output's contract by the caller's contract.
     unsafe { output(out, || Ok(handle(Uncertain::exact(value)))) }
+}
+
+/// Creates a zero-uncertainty constant from an integer without rounding.
+/// Returns status 33 for an inexact integer, leaving output unchanged.
+/// Accepts `i64::MIN`, which is exactly representable.
+/// # Safety
+/// Output must be null or aligned and writable for one handle pointer.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_exact_i64(value: i64, out: *mut *mut RmUncertain) -> i32 {
+    // SAFETY: caller provides writable output; output validates null before writing.
+    unsafe { output(out, || Uncertain::exact_i64(value).map(handle)) }
 }
 
 /// Frees a handle. A null pointer does nothing.

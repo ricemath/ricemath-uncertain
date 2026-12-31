@@ -13,8 +13,8 @@ mod math;
 mod uncertain;
 #[cfg(feature = "alloc")]
 pub use uncertain::{
-    Uncertain, VarId, correlated_values, correlation, covariance,
-    covariance_matrix, erf, erfc, gamma,
+    Uncertain, VarId, correlated_values, correlation, covariance, covariance_matrix, erf, erfc,
+    gamma,
 };
 #[cfg(feature = "mc")]
 mod mc;

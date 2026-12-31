@@ -1,5 +1,5 @@
-use alloc::{vec, vec::Vec};
 use crate::UncertainError;
+use alloc::{vec, vec::Vec};
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 use core::sync::atomic::{AtomicU64, Ordering};
 

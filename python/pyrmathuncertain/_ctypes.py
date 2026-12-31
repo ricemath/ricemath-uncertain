@@ -2,6 +2,7 @@
 
 from ._errors import (
     DimensionMismatchError,
+    InexactIntegerError,
     InvalidStdDevError,
     NonFiniteCovarianceError,
     NotAnInputError,
@@ -26,6 +27,7 @@ from ._value import (
 
 __all__ = [
     "DimensionMismatchError",
+    "InexactIntegerError",
     "InvalidStdDevError",
     "McResult",
     "NonFiniteCovarianceError",

@@ -17,6 +17,10 @@ class UncertainError(Exception):
         super().__init__(f"{self.status_name}: {detail}")
 
 
+class InexactIntegerError(UncertainError):
+    """Integer cannot be represented exactly."""
+
+
 class InvalidStdDevError(UncertainError):
     """Negative or NaN standard deviation."""
 
@@ -46,6 +50,7 @@ class NotAnInputError(UncertainError):
 
 
 _MESSAGES = {
+    33: "integer cannot be represented exactly",
     1: "standard deviation must be nonnegative and not NaN",
     2: "covariance dimensions do not match nominal values",
     3: "covariance entries must be finite",
@@ -65,6 +70,7 @@ _ERRORS = dict(
     zip(
         _MESSAGES,
         (
+            InexactIntegerError,
             InvalidStdDevError,
             DimensionMismatchError,
             NonFiniteCovarianceError,

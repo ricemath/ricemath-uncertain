@@ -162,7 +162,7 @@ export interface UncertainModule {
   monteCarlo(inputs: Uncertain[], f: (x: Float64Array) => number, samples: number, seed: number | bigint): McResult;
   libm: LibmFunctions;
   create(nominal: number, stdDev: number): Uncertain;
-  exact(value: number): Uncertain;
+  exact(value: number | bigint): Uncertain;
   correlatedValues(nominals: number[], covariance: number[][]): Uncertain[];
   covariance(a: Uncertain, b: Uncertain): number;
   correlation(a: Uncertain, b: Uncertain): number;

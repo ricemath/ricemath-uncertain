@@ -8,6 +8,7 @@ use ricemath_uncertain::UncertainError as CoreError;
 pyo3::create_exception!(pyrmathuncertain, UncertainError, PyException);
 pyo3::create_exception!(pyrmathuncertain, LengthMismatchError, PyValueError);
 
+pyo3::create_exception!(pyrmathuncertain, InexactIntegerError, UncertainError);
 pyo3::create_exception!(pyrmathuncertain, NotAnInputError, UncertainError);
 
 /// Builds the batch length error; `lengths` is kept as an attribute.
@@ -26,6 +27,9 @@ macro_rules! errors {
         $(pyo3::create_exception!(pyrmathuncertain, $class, UncertainError);)+
 
         pub(crate) fn convert(error: CoreError) -> PyErr {
+            if let CoreError::InexactInteger(_) = error {
+                return InexactIntegerError::new_err(error.to_string());
+            }
             match error {
                 $(CoreError::$variant => $class::new_err(error.to_string()),)+
                 _ => UncertainError::new_err(error.to_string()),
@@ -38,6 +42,10 @@ macro_rules! errors {
             base.setattr("status", 7)?;
             base.setattr("status_name", "panic")?;
             m.add("UncertainError", base)?;
+            let inexact = m.py().get_type::<InexactIntegerError>();
+            inexact.setattr("status", 33)?;
+            inexact.setattr("status_name", "inexact_integer")?;
+            m.add("InexactIntegerError", inexact)?;
             let not_an_input = m.py().get_type::<NotAnInputError>();
             not_an_input.setattr("status", 10)?;
             not_an_input.setattr("status_name", "not an input")?;

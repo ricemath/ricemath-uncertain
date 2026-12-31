@@ -106,8 +106,22 @@ impl $class {
             .map_err(crate::errors::convert)
     }
     #[staticmethod]
-    fn exact(value: f64) -> Self {
-        Self(CoreValue::exact(value))
+    fn exact(value: &Bound<'_, PyAny>) -> PyResult<Self> {
+        if value.is_instance_of::<PyInt>() {
+            if let Ok(integer) = value.extract::<i64>() {
+                return CoreValue::exact_i64(integer).map(Self).map_err(crate::errors::convert);
+            }
+            let nominal = value.extract::<f64>().ok();
+            if let Some(nominal) = nominal {
+                if nominal.is_finite() && value.eq(nominal)? {
+                    return Ok(Self(CoreValue::exact(nominal)));
+                }
+            }
+            return Err(crate::errors::InexactIntegerError::new_err(format!(
+                "integer {} cannot be represented exactly", value.str()?
+            )));
+        }
+        Ok(Self(CoreValue::exact(value.extract::<f64>()?)))
     }
     #[getter]
     fn nominal(&self) -> f64 {

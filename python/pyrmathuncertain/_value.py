@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from types import NotImplementedType
 
 from . import _display
-from ._errors import DimensionMismatchError, check
+from ._errors import DimensionMismatchError, InexactIntegerError, check
 from ._native import CombineStats, lib
 from ._text import CombineResult, TextOptions, combine_result, format_uncertain
 
@@ -52,8 +52,20 @@ class Uncertain:
         return cls._owned(handle)
 
     @classmethod
-    def exact(cls, value: float) -> Uncertain:
-        """Create a constant with zero uncertainty."""
+    def exact(cls, value: float | int) -> Uncertain:
+        """Create a constant; refuse integers that would be rounded."""
+        if isinstance(value, int):
+            try:
+                nominal = float(value)
+            except OverflowError:
+                nominal = None
+            if nominal != value:
+                error = InexactIntegerError(33)
+                error.args = (f"inexact_integer: integer {value} cannot be represented exactly",)
+                raise error
+            if -(1 << 63) <= value < (1 << 63):
+                return cls._call("exact_i64", value)
+            return cls._call("exact", nominal)
         return cls._call("exact", value)
 
     def _read(self, name: str) -> float:

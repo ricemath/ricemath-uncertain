@@ -1,9 +1,9 @@
 //! Whole numbers enter exactly or return an error that identifies the input.
 #![cfg(test)]
 
-use ricemath_uncertain::UncertainN;
 #[cfg(feature = "alloc")]
 use ricemath_uncertain::Uncertain;
+use ricemath_uncertain::UncertainN;
 
 #[test]
 fn i64_exact_or_refused() {
@@ -16,7 +16,11 @@ fn i64_exact_or_refused() {
             assert!(error.to_string().contains(&value.to_string()));
         }
     }
-    for (value, expected) in [(1_i64 << 53, 2_f64.powi(53)), (i64::MIN, -2_f64.powi(63)), (0, 0.0)] {
+    for (value, expected) in [
+        (1_i64 << 53, 2_f64.powi(53)),
+        (i64::MIN, -2_f64.powi(63)),
+        (0, 0.0),
+    ] {
         let fixed = UncertainN::<f64, 0>::exact_i64(value).unwrap();
         assert_eq!(fixed.nominal(), expected);
         assert_eq!(fixed.std_dev(), 0.0);

@@ -9,7 +9,8 @@ from ._library_error import LibraryNotFoundError
 try:
     from ._native_pyo3 import (  # pyright: ignore[reportMissingModuleSource]
         DimensionMismatchError,
-        InvalidStdDevError,
+        InexactIntegerError,
+    InvalidStdDevError,
         McResult,
         NonFiniteCovarianceError,
         NotAnInputError,
@@ -36,7 +37,8 @@ except ModuleNotFoundError as error:
         raise
     from ._ctypes import (
         DimensionMismatchError,
-        InvalidStdDevError,
+        InexactIntegerError,
+    InvalidStdDevError,
         McResult,
         NonFiniteCovarianceError,
         NotAnInputError,
@@ -61,6 +63,7 @@ except ModuleNotFoundError as error:
 
 __all__ = [
     "DimensionMismatchError",
+    "InexactIntegerError",
     "InvalidStdDevError",
     "LibraryNotFoundError",
     "McResult",

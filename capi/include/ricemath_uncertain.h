@@ -49,6 +49,11 @@ extern "C" {
 
 const char *rm_uncertain_status_name(int32_t status); /* Status text, or "unknown". */
 int32_t rm_uncertain_new(double nominal, double std_dev, rm_uncertain **out); /* Independent input. */
+/* BEGIN generated integer constructor: tools/gen_header_i64.py */
+#define RM_UNCERTAIN_INEXACT_INTEGER 33
+/* Exact integer or status 33; failure leaves out unchanged. */
+int32_t rm_uncertain_exact_i64(int64_t value, rm_uncertain **out);
+/* END generated integer constructor */
 int32_t rm_uncertain_exact(double value, rm_uncertain **out); /* Value with zero uncertainty. */
 void rm_uncertain_free(rm_uncertain *x); /* Frees one owned handle; null does nothing. */
 int32_t rm_uncertain_clone(const rm_uncertain *x, rm_uncertain **out); /* Clone retaining correlations. */

@@ -42,8 +42,6 @@ impl fmt::Display for UncertainError {
 #[cfg(feature = "std")]
 impl core::error::Error for UncertainError {}
 
-
-
 /// Element `i`, or zero when out of range (callers keep `i < N`).
 fn at1<T: Float, const N: usize>(a: &[T; N], i: usize) -> T {
     a.get(i).copied().unwrap_or_else(|| k(0.0))
@@ -214,7 +212,11 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
     /// # See also
     /// [`Self::exact`] accepts a float; [`Self::from_fraction`] rounds a ratio.
     pub fn exact_i64(value: i64) -> Result<Self, UncertainError> {
-        let precision = if T::EPSILON == k(f64::EPSILON) { 53 } else { 24 };
+        let precision = if T::EPSILON == k(f64::EPSILON) {
+            53
+        } else {
+            24
+        };
         math::exact_integer(value, precision)
             .map(|nominal| Self::exact(k(nominal)))
             .ok_or(UncertainError::InexactInteger(value))

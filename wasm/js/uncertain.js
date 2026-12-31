@@ -66,7 +66,7 @@
 const stateKey = Symbol('module');
 const handleKey = Symbol('handle');
 export const STATUS = Object.freeze({
-  OK: 0, INVALID_STD_DEV: 1, DIMENSION_MISMATCH: 2, NON_FINITE_COVARIANCE: 3,
+  INEXACT_INTEGER: 33, OK: 0, INVALID_STD_DEV: 1, DIMENSION_MISMATCH: 2, NON_FINITE_COVARIANCE: 3,
   NOT_SYMMETRIC: 4, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7,
   NOT_POSITIVE_SEMIDEFINITE: 8, VAR_ID_EXHAUSTED: 9, NOT_AN_INPUT: 10,
 });
@@ -355,8 +355,15 @@ export async function load(source) {
     },
     /** @param {number} nominal @param {number} stdDev @returns {UncertainValue} */
     create(nominal, stdDev) { return call(state, 'new', [nominal, stdDev]); },
-    /** @param {number} value @returns {UncertainValue} */
-    exact(value) { return call(state, 'exact', [value]); },
+    /** Refuses bigint inputs that would be rounded.
+     * @param {number | bigint} value @returns {UncertainValue} */
+    exact(value) {
+      const nominal = Number(value);
+      if (typeof value === 'bigint' && (!Number.isFinite(nominal) || BigInt(nominal) !== value)) {
+        throw new UncertainError(STATUS.INEXACT_INTEGER, `inexact_integer: ${value}`);
+      }
+      return call(state, 'exact', [nominal]);
+    },
     /** @param {number[]} nominals @param {number[][]} covariance @returns {UncertainValue[]} */
     correlatedValues(nominals, covariance) {
       const n = nominals.length;
