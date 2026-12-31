@@ -1,4 +1,4 @@
-//! Tests for `tools/check_language_functions.py`: language parity, `--self-test`, `--exports`, and `tools/language_gaps.txt`.
+//! Tests for `tools/check_language_functions.py`: language parity, `--self-test`, `--exports`, and `tools/language_gaps/go.txt`.
 
 use core::error::Error;
 use std::fs;
@@ -113,16 +113,16 @@ fn gap_list_fails_when_listed_function_is_written_until_removed() -> TestResult 
     )?;
     let temp_script = root.join("tools/check_language_functions.py");
 
-    // Initial --write records cos: go in tools/language_gaps.txt.
+    // Initial --write records cos in tools/language_gaps/go.txt.
     let (ok_write, out_write) = run_script(&temp_script, &["--write"])?;
     assert!(ok_write, "--write failed:\n{out_write}");
-    let gaps_text = fs::read_to_string(root.join("tools/language_gaps.txt"))?;
+    let gaps_text = fs::read_to_string(root.join("tools/language_gaps/go.txt"))?;
     assert!(
-        gaps_text.contains("cos: go"),
-        "expected 'cos: go' in language_gaps.txt, got:\n{gaps_text}"
+        gaps_text.contains("cos"),
+        "expected 'cos' in go.txt, got:\n{gaps_text}"
     );
 
-    // Now write cos in Go while leaving cos: go in tools/language_gaps.txt.
+    // Now write cos in Go while leaving cos in tools/language_gaps/go.txt.
     fs::write(
         root.join("go/math.go"),
         "package u\nfunc Add() {}\nfunc Sin() {}\nfunc Cos() {}\n",
@@ -139,15 +139,15 @@ fn gap_list_fails_when_listed_function_is_written_until_removed() -> TestResult 
 
     // Removing the stale line via --write makes the check pass and shrinks the file.
     let (ok_clean, out_clean) = run_script(&temp_script, &["--write"])?;
-    let updated_gaps = fs::read_to_string(root.join("tools/language_gaps.txt"))?;
+    let gap_removed = !root.join("tools/language_gaps/go.txt").exists();
     fs::remove_dir_all(&root)?;
     assert!(
         ok_clean,
         "expected check to pass after removing gap:\n{out_clean}"
     );
     assert!(
-        !updated_gaps.contains("cos"),
-        "expected cos to be removed from gaps:\n{updated_gaps}"
+        gap_removed,
+        "expected the empty Go gap file to be removed"
     );
     Ok(())
 }
