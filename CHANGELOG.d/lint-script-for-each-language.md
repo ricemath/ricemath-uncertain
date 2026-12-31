@@ -1,1 +1,2 @@
 - Add one standalone language lint script with branch selection, mandatory tools, and isolated regression tests; share standalone checks with the gate.
+- Skip repository-only lint tests in unpacked crates identified by Cargo.toml.orig; packaged oracle fixtures alone do not make tools/ a complete tooling directory.

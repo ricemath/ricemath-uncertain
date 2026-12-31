@@ -14,8 +14,11 @@ struct Repo(PathBuf);
 impl Repo {
     fn new() -> Option<Self> {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        if !root.join("tools").is_dir() {
-            eprintln!("SKIP: tools/ is absent from the unpacked crate");
+        // Cargo keeps tools/oracle fixtures in the archive, but not repository
+        // tooling. Cargo.toml.orig identifies that unpacked package even though
+        // its partial tools/ directory exists. A checkout must still have lint.sh.
+        if !root.join("tools").is_dir() || root.join("Cargo.toml.orig").is_file() {
+            eprintln!("SKIP: repository tooling is absent from the unpacked crate");
             return None;
         }
         let repo = Self(std::env::temp_dir().join(format!(
