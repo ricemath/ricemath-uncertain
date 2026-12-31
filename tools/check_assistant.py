@@ -76,7 +76,8 @@ def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
     as_dict = getattr(value, "_asdict", None)
     if callable(as_dict):
-        return {k: simple(v) for k, v in as_dict().items()}
+        fields = typing.cast(dict[str, object], as_dict())
+        return {k: simple(v) for k, v in fields.items()}
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         return {k: simple(v) for k, v in dataclasses.asdict(value).items()}
     if isinstance(value, list | tuple):
