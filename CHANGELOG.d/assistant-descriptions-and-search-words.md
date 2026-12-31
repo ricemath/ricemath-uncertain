@@ -1,1 +1,2 @@
 - Add docs/assistant/functions.json (a description of each plain public function of the Python package for assistants) and docs/assistant/questions.tsv (questions that the word search must answer), the check tools/check_assistant.py, and the copy python/pyrmathuncertain/assistant.json in the wheel.
+- Keep the assistant checker on the Python package path and verify its description file in the installed wheel from outside the checkout root.
