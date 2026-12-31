@@ -56,6 +56,8 @@ Other languages use the same library through other packages:
 - C, MATLAB and Octave, Excel: in this repository, in no package registry. Build from a checkout. See [C](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/c-api.md), [MATLAB and Octave](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/matlab.md), [Excel](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel.md) and [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md).
 
 
+Worked examples from daily work: [docs/pages/examples.md](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/examples.md).
+
 ## Quick start
 
 This program gets a result. The area of a board comes from two measured sides. The repeated input shows cancellation: a value minus itself has no uncertainty.

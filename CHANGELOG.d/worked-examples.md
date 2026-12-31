@@ -1,0 +1,1 @@
+- Add worked examples page (docs/pages/examples.md) with Rust and Python code and checked printed results.
