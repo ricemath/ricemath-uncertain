@@ -9,6 +9,7 @@ fn integer_boundaries_and_null_output() {
         let mut out = null_mut();
         // SAFETY: out is a writable pointer slot; no input handle is used.
         assert_eq!(
+            // SAFETY: pointer slots are writable; any handle is live and uniquely owned.
             unsafe { rm_uncertain_exact_i64(value, &raw mut out) },
             RM_UNCERTAIN_INEXACT_INTEGER
         );
@@ -16,6 +17,7 @@ fn integer_boundaries_and_null_output() {
     }
     // SAFETY: a null output is explicitly accepted and rejected with status 5.
     assert_eq!(
+        // SAFETY: pointer slots are writable; any handle is live and uniquely owned.
         unsafe { rm_uncertain_exact_i64(0, null_mut()) },
         RM_UNCERTAIN_NULL_POINTER
     );
@@ -27,12 +29,14 @@ fn integer_boundaries_and_null_output() {
         let mut out = null_mut();
         // SAFETY: out is a writable pointer slot.
         assert_eq!(
+            // SAFETY: pointer slots are writable; any handle is live and uniquely owned.
             unsafe { rm_uncertain_exact_i64(value, &raw mut out) },
             RM_UNCERTAIN_OK
         );
         let original = out;
         // SAFETY: out is writable and its previous handle remains owned as original.
         assert_eq!(
+            // SAFETY: pointer slots are writable; any handle is live and uniquely owned.
             unsafe { rm_uncertain_exact_i64((1_i64 << 53) + 1, &raw mut out) },
             RM_UNCERTAIN_INEXACT_INTEGER
         );
@@ -41,11 +45,13 @@ fn integer_boundaries_and_null_output() {
         let mut std_dev = -1.0;
         // SAFETY: out is live; nominal is writable.
         assert_eq!(
+            // SAFETY: pointer slots are writable; any handle is live and uniquely owned.
             unsafe { rm_uncertain_nominal(out, &raw mut nominal) },
             RM_UNCERTAIN_OK
         );
         // SAFETY: out is live; std_dev is writable.
         assert_eq!(
+            // SAFETY: pointer slots are writable; any handle is live and uniquely owned.
             unsafe { rm_uncertain_std_dev(out, &raw mut std_dev) },
             RM_UNCERTAIN_OK
         );

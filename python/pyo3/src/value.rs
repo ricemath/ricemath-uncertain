@@ -107,7 +107,7 @@ impl $class {
     }
     #[staticmethod]
     fn exact(value: &Bound<'_, PyAny>) -> PyResult<Self> {
-        if value.is_instance_of::<PyInt>() {
+        if value.is_instance_of::<pyo3::types::PyInt>() {
             if let Ok(integer) = value.extract::<i64>() {
                 return CoreValue::exact_i64(integer).map(Self).map_err(crate::errors::convert);
             }

@@ -2425,6 +2425,7 @@ mod tests {
     fn guarded_errors_and_panics_preserve_output() {
         let mut out = 123.0;
         for (error, status) in [
+            (UncertainError::InexactInteger(9_007_199_254_740_993), 33),
             (UncertainError::InvalidStdDev, 1),
             (UncertainError::DimensionMismatch, 2),
             (UncertainError::NonFiniteCovariance, 3),
