@@ -1,0 +1,35 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+clone: ada excel excel-xll perl
+combine_work_len: ada excel excel-xll go matlab perl wasm
+div: ada
+fit_gls: excel-xll
+fit_line_bayes: excel-xll
+fit_line_bces: excel-xll
+fit_line_scatter: excel-xll
+fit_line_scatter_ml: excel-xll
+fit_line_weighted: excel-xll
+fit_line_york: excel-xll
+fit_linear_model: excel-xll
+fit_parameters: excel-xll matlab
+fit_polynomial: excel-xll
+fit_work_len_gls: ada excel excel-xll go matlab perl wasm
+fit_work_len_normal: ada excel excel-xll go matlab perl wasm
+format: ada excel excel-xll matlab perl
+format_f32: ada excel excel-xll go matlab perl r wasm
+free: excel
+line_bayes_work_len: excel excel-xll matlab perl
+line_chi2: excel-xll
+line_ln_likelihood: excel-xll
+line_predict: excel-xll
+line_scatter_at_chi2: excel excel-xll
+monte_carlo: excel excel-xll
+mul: ada
+neg: ada
+parse: ada excel-xll go matlab perl r wasm
+ratio_interval_of: excel-xll
+sub: ada
+version: excel-xll
+weighted_mean_correlated: excel-xll
+weighted_mean_of: excel-xll
+weighted_mean_scaled: excel-xll
+weights_of_mean: excel-xll

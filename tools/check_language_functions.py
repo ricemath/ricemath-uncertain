@@ -120,4 +120,84 @@ def exceptions(root: Path) -> list[Row]:
 
 def absent(all_names: list[str], have: dict[str, set[str]]) -> set[tuple[str, str]]:
     """Return each language with each function that it does not have."""
-    return {(x, n) for x, n in have.items() for n in all_names if not spellings(n) & there}
+    return {(x, n) for x, there in have.items() for n in all_names if not spellings(n) & there}
+
+
+def check(lost: set[tuple[str, str]], rows: list[Row], gaps: set[tuple[str, str]]) -> list[str]:
+    """Return the functions with no reason and no gap line, and the lines that are wrong."""
+    out = [f"{x}: {f}: this is no reason: {why}" for x, f, why in rows if BAD_REASON.search(why)]
+    excused = {(x, n) for x, n in lost if any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    out += [f"{x}: {n} is absent" for x, n in sorted(lost - excused - gaps)]
+    out += [f"{x}: {n} is there: run --write" for x, n in sorted(gaps - (lost - excused))]
+    unused = [r for r in rows if not any(x == r[0] and fnmatch(n, r[1]) for x, n in lost)]
+    return out + [f"{r[0]}: {r[1]}: the exception is not necessary" for r in unused]
+
+
+def read_gaps(path: Path) -> set[tuple[str, str]]:
+    """Return the list of functions that are not written yet."""
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    lines = [x.split(":", 1) for x in text.splitlines() if ":" in x and not x.startswith("#")]
+    return {(x, name) for name, where in lines for x in where.split()}
+
+
+def write_gaps(path: Path, lost: set[tuple[str, str]], rows: list[Row]) -> None:
+    """Write the gap list; a list that exists only becomes shorter."""
+    now = {(x, n) for x, n in lost if not any(x == r[0] and fnmatch(n, r[1]) for r in rows)}
+    if path.is_file():
+        now &= read_gaps(path)
+    lines = [
+        f"{n}: {' '.join(sorted(x for x, m in now if m == n))}" for n in sorted({n for _, n in now})
+    ]
+    head = (
+        "# Functions of the C header that a language does not have yet. Write them; add no line.\n"
+    )
+    path.write_text(head + "".join(line + "\n" for line in lines), encoding="utf-8")
+
+
+def self_test(all_names: list[str], have: dict[str, set[str]]) -> list[str]:
+    """Take one function away from each language; the check must name it."""
+    out = []
+    for language, there in have.items():
+        name = next((n for n in all_names if spellings(n) & there), None)
+        if name is None:
+            out.append(f"self-test: {language}: no function was found")
+            continue
+        lost = absent(all_names, {language: there - spellings(name)})
+        if f"{language}: {name} is absent" not in check(lost, [], set()):
+            out.append(f"self-test: {language}: the absent function {name} was not found")
+    return out
+
+
+def exports(root: Path, library: str) -> list[str]:
+    """Compare the names in the header with the names in the compiled library."""
+    command = ["nm", "--dynamic", "--defined-only", "--format=posix", library]
+    done = subprocess.run(command, capture_output=True, text=True, check=True)  # noqa: S603
+    there = {x.split()[0] for x in done.stdout.splitlines() if x.startswith("rm_")}
+    want = c_names(root)
+    out = [f"{n} is in the header and not in the library" for n in sorted(want - there)]
+    return out + [f"{n} is in the library and not in the header" for n in sorted(there - want)]
+
+
+def main() -> None:
+    """Run the check that the arguments name."""
+    all_names, rows, gap_file = functions(ROOT), exceptions(ROOT), ROOT / GAPS
+    if not all_names:
+        sys.exit("no function in capi/include/")
+    have = {x: names(ROOT, x) for x in LANGUAGES if (ROOT / x).is_dir()}
+    mode = sys.argv[1] if sys.argv[1:] else ""
+    if mode == "--exports":
+        errors = exports(ROOT, sys.argv[2])
+    elif mode == "--self-test":
+        errors = self_test(all_names, have)
+    else:
+        lost = absent(all_names, have)
+        if mode == "--write":
+            write_gaps(gap_file, lost, rows)
+        errors = check(lost, rows, read_gaps(gap_file))
+    if errors:
+        sys.exit("\n".join(errors))
+    print(f"languages: good, {len(all_names)} functions, {len(have)} languages")
+
+
+if __name__ == "__main__":
+    main()
