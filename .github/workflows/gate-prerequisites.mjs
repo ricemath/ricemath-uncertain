@@ -82,10 +82,16 @@ test('shared TypeScript installation is found before checking subsequent tools',
 
 // Given POD output, when the gate checks it, then only diagnostics cause failure.
 const gateSource = readFileSync(gate, 'utf8');
-const podChecks = gateSource.slice(
-  gateSource.indexOf("for f in $(find perl -type f -name '*.pm' | sort); do"),
-  gateSource.indexOf('step "Perl: perlcritic'),
-);
+const lintSource = readFileSync(new URL('../../tools/lint.sh', import.meta.url), 'utf8');
+const podStart = lintSource.indexOf("    for f in $(files perl '*.pm'); do");
+const podEnd = lintSource.indexOf('    perlcritic --profile', podStart);
+assert.ok(podStart > 0 && podEnd > podStart, 'standalone lint contains POD validation');
+const podChecks = `files() { printf '%s\\n' perl/Error.pm; }
+check_pod() {
+${lintSource.slice(podStart, podEnd)}
+}
+check_pod
+`;
 
 function runPodChecks(output, status = 0) {
   const root = mkdtempSync(join(tmpdir(), 'uncertain-pod-'));
