@@ -1,0 +1,2 @@
+- The soname test looks for the shared library in the target folder with and without the target triple folder; on musl or a cross target without it, it prints one line and ends.
+- CI (release-ci.yml) builds the C library before the capi tests in the native and musl jobs, and runs the soname test there.
