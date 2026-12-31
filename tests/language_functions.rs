@@ -22,7 +22,11 @@ fn script_if_available() -> Option<PathBuf> {
     Some(tool)
 }
 
-fn make_temp_tree(label: &str, tool: &Path, files: &[(&str, &str)]) -> Result<PathBuf, Box<dyn Error>> {
+fn make_temp_tree(
+    label: &str,
+    tool: &Path,
+    files: &[(&str, &str)],
+) -> Result<PathBuf, Box<dyn Error>> {
     let root = std::env::temp_dir().join(format!("rm_lang_fn_{label}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(root.join("tools"))?;
@@ -82,10 +86,7 @@ fn self_test_and_repo_language_check_pass_and_name_lost_function() -> TestResult
     )?;
     let temp_script = root.join("tools/check_language_functions.py");
     let (ok_self_small, out_self_small) = run_script(&temp_script, &["--self-test"])?;
-    assert!(
-        ok_self_small,
-        "temp --self-test failed:\n{out_self_small}"
-    );
+    assert!(ok_self_small, "temp --self-test failed:\n{out_self_small}");
     let (ok_lost, out_lost) = run_script(&temp_script, &[])?;
     fs::remove_dir_all(&root)?;
     assert!(!ok_lost, "expected failure when cos is absent");
@@ -127,7 +128,10 @@ fn gap_list_fails_when_listed_function_is_written_until_removed() -> TestResult 
         "package u\nfunc Add() {}\nfunc Sin() {}\nfunc Cos() {}\n",
     )?;
     let (ok_stale, out_stale) = run_script(&temp_script, &[])?;
-    assert!(!ok_stale, "expected check to fail when listed gap is written");
+    assert!(
+        !ok_stale,
+        "expected check to fail when listed gap is written"
+    );
     assert!(
         out_stale.contains("go: cos is there: run --write"),
         "expected stale gap error, got:\n{out_stale}"
@@ -137,7 +141,10 @@ fn gap_list_fails_when_listed_function_is_written_until_removed() -> TestResult 
     let (ok_clean, out_clean) = run_script(&temp_script, &["--write"])?;
     let updated_gaps = fs::read_to_string(root.join("tools/language_gaps.txt"))?;
     fs::remove_dir_all(&root)?;
-    assert!(ok_clean, "expected check to pass after removing gap:\n{out_clean}");
+    assert!(
+        ok_clean,
+        "expected check to pass after removing gap:\n{out_clean}"
+    );
     assert!(
         !updated_gaps.contains("cos"),
         "expected cos to be removed from gaps:\n{updated_gaps}"
@@ -176,7 +183,10 @@ fn exports_check_matches_header_against_compiled_c_library() -> TestResult {
     let temp_script = root.join("tools/check_language_functions.py");
     let (ok_diff, out_diff) = run_script(&temp_script, &["--exports", lib_arg])?;
     fs::remove_dir_all(&root)?;
-    assert!(!ok_diff, "expected --exports failure when header omits hypot");
+    assert!(
+        !ok_diff,
+        "expected --exports failure when header omits hypot"
+    );
     assert!(
         out_diff.contains("rm_uncertain_hypot is in the library and not in the header"),
         "unexpected --exports mismatch message:\n{out_diff}"
