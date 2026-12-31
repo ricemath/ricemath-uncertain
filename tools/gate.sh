@@ -37,7 +37,7 @@ require_tools rustup rustc cargo grep python3 gcc g++ clang-tidy cppcheck node t
   cc c++ go gofmt gofumpt goimports staticcheck golangci-lint maturin \
   aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname basename \
   perl podchecker perlcritic perltidy prove cobc java javac javadoc jar dotnet \
-  bash sh sed cat cp mv mktemp tar make nice env git pkg-config cut touch tee tail gzip ls \
+  bash sh sed cat cp mv mktemp tar make nice env git pkg-config cut touch tee tail gzip ls rm ld as ar \
   gfortran fpm R Rscript gprbuild gprls gnatprove gnatcheck gnatformat \
   octave mkoctfile mh_style mh_lint mh_metric eslint prettier \
   x86_64-w64-mingw32-gcc wine kotlinc php swift swiftc readlink \
@@ -276,8 +276,9 @@ try:
     os.mkdir(bindir)
     for tool in ("cargo", "rustc", "cc", "gcc", "ld", "as", "ar"):
         real = shutil.which(tool)
-        if real:
-            os.symlink(real, os.path.join(bindir, tool))
+        if not real:
+            raise SystemExit(f"MISSING TOOL: {tool}")
+        os.symlink(real, os.path.join(bindir, tool))
     for tool in ("python3", "node", "git"):
         path = os.path.join(bindir, tool)
         with open(path, "w") as handle:

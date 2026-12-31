@@ -16,7 +16,7 @@ const tools = [
   'head', 'mkdir', 'dirname', 'basename', 'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove',
   'cobc', 'java', 'javac', 'javadoc', 'jar', 'dotnet', 'bash', 'sh', 'sed', 'cat', 'cp', 'mv',
   'mktemp', 'tar', 'make', 'nice', 'env', 'git', 'pkg-config', 'cut', 'touch', 'tee', 'tail',
-  'gzip', 'ls', 'gfortran', 'fpm', 'R', 'Rscript', 'gprbuild', 'gprls', 'gnatprove', 'gnatcheck',
+  'gzip', 'ls', 'rm', 'ld', 'as', 'ar', 'gfortran', 'fpm', 'R', 'Rscript', 'gprbuild', 'gprls', 'gnatprove', 'gnatcheck',
   'gnatformat', 'octave', 'mkoctfile', 'mh_style', 'mh_lint', 'mh_metric', 'eslint', 'prettier',
   'x86_64-w64-mingw32-gcc', 'wine', 'kotlinc', 'php', 'swift', 'swiftc', 'readlink',
 ];
