@@ -665,7 +665,7 @@ step "Python: pyo3 package (python/pyo3): fmt, clippy, build, wheel, tests"
     (cd python && maturin build --offline --locked --release -i python3 -o ../target/pyo3/wheels)
     python3 -I tools/python/check_wheel_licences.py target/pyo3/wheels
     python3 -I -m zipfile -e target/pyo3/wheels/*.whl target/pyo3/site
-      PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests
+      PYTHONPATH="$PWD/target/pyo3/site:$PWD/python" PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_LIB="$PWD/target/release/libricemath_uncertain_capi.so" RICEMATH_UNCERTAIN_CORE="$PWD/target/python/core_results.jsonl" python3 -m pytest -q -p no:cacheprovider python/pyo3/tests python/tests/test_whole_numbers.py
   )
 
 step "Python: wheel install and replay through the pyo3 module"
