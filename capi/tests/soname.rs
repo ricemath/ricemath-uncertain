@@ -47,7 +47,9 @@ fn library_or_skip() -> Result<Option<PathBuf>, String> {
         .iter()
         .map(|p| p.display().to_string())
         .collect();
-    Err(format!("build the shared library first, looked in: {names:?}"))
+    Err(format!(
+        "build the shared library first, looked in: {names:?}"
+    ))
 }
 
 /// Entries of the NEEDED list (`readelf -d`).
