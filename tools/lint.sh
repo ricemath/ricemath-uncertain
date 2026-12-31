@@ -13,7 +13,7 @@ export PATH LC_ALL=C.UTF-8
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 OUT=$(mktemp -d) || exit 1
 trap 'rm -rf "$OUT"' EXIT
-COBOL_FORM=-fixed
+COBOL_FORM=-free
 LANGUAGES="capi wasm go ada r java csharp fortran cobol perl matlab excel excel-xll kotlin php swift vb"
 
 # The files with a change: commits that only this branch and its own task branch have, and the working tree.
@@ -131,6 +131,7 @@ lint_matlab() {
         if "$tool" --help | grep -q -- '--ci'; then "$tool" --ci matlab/ || return 1
         else "$tool" --brief matlab/ || return 1; fi
     done
+    command -v mkoctfile >/dev/null 2>&1 || return 1
     MATLAB_INC="-Icapi/include -Imatlab/src -Imatlab/generated -isystem $(mkoctfile -p OCTINCLUDEDIR)"
     MATLAB_WARN="-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer"
     gcc -std=c99 $MATLAB_WARN $MATLAB_INC -c matlab/src/mex_core.c -o /dev/null || return 1
@@ -147,6 +148,7 @@ lint_excel() {
 
 lint_excel_xll() {
     XLL_CC=x86_64-w64-mingw32-gcc
+    command -v "$XLL_CC" >/dev/null 2>&1 || return 1
     XLL_INCLUDE="$(dirname "$("$XLL_CC" -print-file-name=libkernel32.a)")/../include"
     clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE" || return 1
     cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c
