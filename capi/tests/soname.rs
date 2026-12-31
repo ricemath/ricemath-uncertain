@@ -7,23 +7,47 @@ use std::{env, fs};
 
 const SHORT: &str = "libricemath_uncertain_capi.so";
 
-fn built_library() -> PathBuf {
+/// The folders where the shared library may be: the target folder, with and without the
+/// folder of the target triple, then the release folder (Alpine and emulated builds differ).
+fn library_candidates() -> Vec<PathBuf> {
     let target = env::var("CARGO_TARGET_DIR").map_or_else(
         |_| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../target"),
         PathBuf::from,
     );
-    let release = target.join("release").join(SHORT);
-    let debug = target.join("debug").join(SHORT);
-    if release.exists() {
-        release
-    } else {
-        assert!(
-            debug.exists(),
-            "build the shared library first: {}",
-            release.display()
-        );
-        debug
+    let triple = env!("RICEMATH_BUILD_TARGET");
+    vec![
+        target.join("release").join(SHORT),
+        target.join(triple).join("release").join(SHORT),
+        target.join("debug").join(SHORT),
+        target.join(triple).join("debug").join(SHORT),
+    ]
+}
+
+fn built_library() -> Option<PathBuf> {
+    library_candidates().into_iter().find(|p| p.exists())
+}
+
+/// Given no shared library, when the test runs on musl or on a system that is not the build
+/// machine, then the test prints one line and ends; otherwise a missing library is an error.
+fn library_or_skip() -> Result<Option<PathBuf>, String> {
+    if let Some(lib) = built_library() {
+        return Ok(Some(lib));
     }
+    let triple = env!("RICEMATH_BUILD_TARGET");
+    let host = env!("RICEMATH_BUILD_HOST");
+    let musl = cfg!(target_env = "musl");
+    let emulated = !triple.is_empty() && triple != host;
+    if musl || emulated {
+        println!(
+            "soname test skipped: no shared library on this system (target {triple}, musl {musl})"
+        );
+        return Ok(None);
+    }
+    let names: Vec<String> = library_candidates()
+        .iter()
+        .map(|p| p.display().to_string())
+        .collect();
+    Err(format!("build the shared library first, looked in: {names:?}"))
 }
 
 /// Entries of the NEEDED list (`readelf -d`).
@@ -47,7 +71,9 @@ fn needed(path: &PathBuf) -> Result<Vec<String>, String> {
 
 #[test]
 fn soname_is_the_short_name() -> Result<(), String> {
-    let lib = built_library();
+    let Some(lib) = library_or_skip()? else {
+        return Ok(());
+    };
     let out = Command::new("readelf")
         .arg("-d")
         .arg(&lib)
@@ -66,7 +92,9 @@ fn soname_is_the_short_name() -> Result<(), String> {
 
 #[test]
 fn program_linked_by_full_path_needs_only_the_short_name() -> Result<(), String> {
-    let lib = built_library();
+    let Some(lib) = library_or_skip()? else {
+        return Ok(());
+    };
     let dir = env::temp_dir().join(format!("soname-test-{}", std::process::id()));
     fs::create_dir_all(&dir).map_err(|e| format!("temp dir: {e}"))?;
     let src = dir.join("main.c");
