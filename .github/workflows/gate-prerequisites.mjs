@@ -9,7 +9,17 @@ import { test } from 'node:test';
 
 const gate = fileURLToPath(new URL('../../tools/gate.sh', import.meta.url));
 const targets = ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
-const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy', 'cppcheck', 'node', 'tsc', 'ruff', 'cc', 'c++', 'go', 'gofmt', 'gofumpt', 'goimports', 'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort', 'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname', 'basename', 'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove', 'cobc', 'java', 'javac', 'javadoc', 'jar', 'dotnet', 'bash', 'sh', 'sed', 'cat', 'cp', 'mv', 'mktemp', 'tar', 'make', 'nice', 'env', 'git', 'pkg-config', 'cut', 'touch', 'tee', 'tail', 'gzip', 'ls', 'gfortran', 'fpm', 'R', 'Rscript', 'gprbuild', 'gprls', 'gnatprove', 'gnatcheck', 'gnatformat', 'octave', 'mkoctfile', 'mh_style', 'mh_lint', 'mh_metric', 'eslint', 'prettier', 'x86_64-w64-mingw32-gcc', 'wine', 'kotlinc', 'php', 'swift', 'swiftc', 'readlink'];
+const tools = [
+  'rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy', 'cppcheck', 'node',
+  'tsc', 'ruff', 'cc', 'c++', 'go', 'gofmt', 'gofumpt', 'goimports', 'staticcheck',
+  'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort', 'cmp', 'awk', 'diff',
+  'head', 'mkdir', 'dirname', 'basename', 'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove',
+  'cobc', 'java', 'javac', 'javadoc', 'jar', 'dotnet', 'bash', 'sh', 'sed', 'cat', 'cp', 'mv',
+  'mktemp', 'tar', 'make', 'nice', 'env', 'git', 'pkg-config', 'cut', 'touch', 'tee', 'tail',
+  'gzip', 'ls', 'gfortran', 'fpm', 'R', 'Rscript', 'gprbuild', 'gprls', 'gnatprove', 'gnatcheck',
+  'gnatformat', 'octave', 'mkoctfile', 'mh_style', 'mh_lint', 'mh_metric', 'eslint', 'prettier',
+  'x86_64-w64-mingw32-gcc', 'wine', 'kotlinc', 'php', 'swift', 'swiftc', 'readlink',
+];
 const grep = '/usr/bin/grep';
 
 function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false, sharedGnatcheck = false, missingTools = [] }) {
@@ -77,8 +87,9 @@ test('shared TypeScript installation is found before checking subsequent tools',
 });
 
 test('all missing programs are named in one failed startup', () => {
-  const result = run({ missingTools: ['ruff', 'maturin', 'gnatprove'] });
+  const result = run({ missingTools: ['ruff', 'maturin', 'gnatprove', 'qemu-aarch64'] });
   for (const tool of ['ruff', 'maturin', 'gnatprove']) check(result, `MISSING TOOL: ${tool}`);
+  check(result, 'MISSING TOOL: qemu-aarch64-static or qemu-aarch64');
 });
 test('dedicated gnatcheck installation is found during startup', () => {
   const result = run({ sharedGnatcheck: true, missingTool: 'ruff' });

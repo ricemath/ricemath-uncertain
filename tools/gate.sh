@@ -3,16 +3,23 @@
 # Offline on purpose: nothing here may reach the network.
 set -euo pipefail
 export PATH="$HOME/.local/opt/gnatcheck/gate-bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH:$HOME/.local/go/bin:$HOME/go/bin:$HOME/.local/share/ricemath-js-tools/node_modules/.bin:$HOME/perl5/bin:$HOME/.local/rlang/bin"
+export PATH="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}/node_modules/.bin:$PATH"
 export PERL5LIB="$HOME/perl5/lib/perl5${PERL5LIB:+:$PERL5LIB}"
 
 fail() { printf 'gate: ERROR: %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 missing_tool() { printf 'MISSING TOOL: %s\n' "$*" >&2; exit 1; }
 require_tools() {
-  local tool missing=0
+  local tool candidate found missing=0
+  local -a alternatives
   for tool in "$@"; do
-    if ! have "$tool"; then
-      printf 'MISSING TOOL: %s\n' "$tool" >&2
+    IFS='|' read -r -a alternatives <<< "$tool"
+    found=0
+    for candidate in "${alternatives[@]}"; do
+      if have "$candidate"; then found=1; break; fi
+    done
+    if [ "$found" = 0 ]; then
+      printf 'MISSING TOOL: %s\n' "${tool//|/ or }" >&2
       missing=1
     fi
   done
@@ -33,7 +40,8 @@ require_tools rustup rustc cargo grep python3 gcc g++ clang-tidy cppcheck node t
   bash sh sed cat cp mv mktemp tar make nice env git pkg-config cut touch tee tail gzip ls \
   gfortran fpm R Rscript gprbuild gprls gnatprove gnatcheck gnatformat \
   octave mkoctfile mh_style mh_lint mh_metric eslint prettier \
-  x86_64-w64-mingw32-gcc wine kotlinc php swift swiftc readlink || exit 1
+  x86_64-w64-mingw32-gcc wine kotlinc php swift swiftc readlink \
+  'qemu-aarch64-static|qemu-aarch64' || exit 1
 for target in thumbv7em-none-eabihf aarch64-unknown-linux-gnu wasm32-unknown-unknown x86_64-pc-windows-gnu; do
   require_target "$target"
 done
@@ -45,7 +53,7 @@ python3 -c 'import pytest' || missing_tool "Python module pytest"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || missing_tool "Perl module Test2::V0"
 python3 -c 'import pip, venv' || missing_tool "Python modules pip/venv"
 perl -MPerl::Tidy -e1 >/dev/null 2>&1 || missing_tool "Perl module Perl::Tidy"
-Rscript -e 'for (p in c("testthat", "codetools")) if (!requireNamespace(p, quietly = TRUE)) {cat(p, "\\n"); quit(status = 1)}' || missing_tool "R packages testthat/codetools"
+Rscript -e 'for (p in c("testthat", "codetools")) if (!requireNamespace(p, quietly = TRUE)) {cat(p, "\n"); quit(status = 1)}' || missing_tool "R packages testthat/codetools"
 JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
 for package in @types/node typescript-eslint; do
   [ -d "$JS_TOOLS/node_modules/$package" ] || missing_tool "Node package $package"
@@ -56,6 +64,14 @@ cobc_major=$(cobc --version | sed -n '1s/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p')
 [ "${cobc_major:-0}" -ge 3 ] || fail "required cobc is GnuCOBOL 3 or later"
 cargo fmt --version >/dev/null || missing_tool "Rust component rustfmt"
 cargo clippy --version >/dev/null || missing_tool "Rust component clippy"
+gate_root=$(cd "$(dirname "$0")/.." && pwd)
+MSRV=$(python3 -I -c 'import tomllib; print(tomllib.load(open(__import__("sys").argv[1], "rb"))["package"]["rust-version"])' "$gate_root/Cargo.toml")
+MSRV_TOOLCHAIN="$MSRV"
+case "$MSRV_TOOLCHAIN" in
+  *.*.*) ;;
+  *.*|*) MSRV_TOOLCHAIN="$MSRV_TOOLCHAIN.0" ;;
+esac
+rustup run "$MSRV_TOOLCHAIN" rustc --version >/dev/null 2>&1 || missing_tool "Rust toolchain $MSRV_TOOLCHAIN"
 printf '%s; %s\n' "$(rustc --version)" "$(cargo clippy --version)"
 cd "$(dirname "$0")/.."
 # A review names the base commit of the change: the steps of the languages that the change does not
@@ -317,18 +333,8 @@ python3 -I tools/check_python_version.py --self-test
 step "cargo fmt --check"
 cargo fmt --all --check
 
-MSRV=$(python3 -I -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["rust-version"])')
-MSRV_TOOLCHAIN="$MSRV"
-case "$MSRV_TOOLCHAIN" in
-  *.*.*) ;;
-  *.*|*) MSRV_TOOLCHAIN="$MSRV_TOOLCHAIN.0" ;;
-esac
 step "minimum Rust version check ($MSRV_TOOLCHAIN)"
-if rustup run "$MSRV_TOOLCHAIN" rustc --version >/dev/null 2>&1; then
-  RUSTUP_TOOLCHAIN="$MSRV_TOOLCHAIN" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
-else
-  missing_tool "Rust toolchain $MSRV_TOOLCHAIN"
-fi
+RUSTUP_TOOLCHAIN="$MSRV_TOOLCHAIN" CARGO_TARGET_DIR=target/msrv cargo check --offline --locked --release --workspace --lib
 
 step "cargo clippy -D warnings"
 cargo clippy --offline $J --workspace --all-targets -- -D warnings
