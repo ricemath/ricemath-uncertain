@@ -1,0 +1,395 @@
+{
+ "library": "pyrmathuncertain",
+ "groups": [
+  {
+   "id": "relations",
+   "title": "How two uncertain values vary together"
+  },
+  {
+   "id": "ratios",
+   "title": "Interval of a quotient of two uncertain values"
+  },
+  {
+   "id": "sampling",
+   "title": "Monte Carlo check of an uncertainty"
+  }
+ ],
+ "functions": [
+  {
+   "function": "correlation",
+   "summary": "Correlation coefficient of two uncertain values: how strongly their errors move together",
+   "other_names": [
+    "correlation coefficient",
+    "CORREL",
+    "Pearson r",
+    "linear correlation"
+   ],
+   "group": "relations",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "any",
+     "meaning": "first uncertain value"
+    },
+    {
+     "name": "b",
+     "unit": "any",
+     "meaning": "second uncertain value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "r",
+     "unit": "1",
+     "meaning": "correlation from -1 to 1; NaN when a deviation is zero"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": {
+      "nominal": 1.0,
+      "std_dev": 0.1
+     },
+     "b": {
+      "nominal": 2.0,
+      "std_dev": 0.2
+     }
+    },
+    "result": 0.0
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "covariance",
+   "summary": "Covariance of two uncertain values: the part of their errors that they share",
+   "other_names": [
+    "COVAR",
+    "COVARIANCE.S",
+    "shared error",
+    "joint variance"
+   ],
+   "group": "relations",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "first uncertain value"
+    },
+    {
+     "name": "b",
+     "unit": "unit of b",
+     "meaning": "second uncertain value"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "cov",
+     "unit": "unit of a times unit of b",
+     "meaning": "covariance; 0 when no input is shared"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": {
+      "nominal": 1.0,
+      "std_dev": 0.1
+     },
+     "b": {
+      "nominal": 2.0,
+      "std_dev": 0.2
+     }
+    },
+    "result": 0.0
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "covariance_matrix",
+   "summary": "Table of covariances between all pairs of a list of uncertain values",
+   "other_names": [
+    "covariance table",
+    "variance-covariance matrix",
+    "error matrix",
+    "COVAR matrix"
+   ],
+   "group": "relations",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "values",
+     "unit": "any",
+     "meaning": "list of uncertain values"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "matrix",
+     "unit": "unit of row value times unit of column value",
+     "meaning": "square symmetric table, rows in input order"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "values": [
+      {
+       "nominal": 1.0,
+       "std_dev": 0.1
+      },
+      {
+       "nominal": 2.0,
+       "std_dev": 0.2
+      }
+     ]
+    },
+    "result": [
+     [
+      0.010000000000000002,
+      0.0
+     ],
+     [
+      0.0,
+      0.04000000000000001
+     ]
+    ]
+   },
+   "source": "definition"
+  },
+  {
+   "function": "monte_carlo",
+   "summary": "Mean, spread and 95 percent range of a formula found by random sampling of its uncertain inputs",
+   "other_names": [
+    "simulation",
+    "random sampling",
+    "MCS",
+    "propagation of distributions",
+    "what-if sampling"
+   ],
+   "group": "sampling",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "inputs",
+     "unit": "any",
+     "meaning": "list of uncertain values that are sampled"
+    },
+    {
+     "name": "f",
+     "unit": "1",
+     "meaning": "function that gets one draw of the inputs and returns a number"
+    },
+    {
+     "name": "samples",
+     "unit": "1",
+     "meaning": "number of random draws"
+    },
+    {
+     "name": "seed",
+     "unit": "1",
+     "meaning": "start number; the same seed gives the same result"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "mean",
+     "unit": "unit of f",
+     "meaning": "mean of the results"
+    },
+    {
+     "name": "std_dev",
+     "unit": "unit of f",
+     "meaning": "standard deviation of the results"
+    },
+    {
+     "name": "low",
+     "unit": "unit of f",
+     "meaning": "lower end of the central 95 percent range"
+    },
+    {
+     "name": "high",
+     "unit": "unit of f",
+     "meaning": "upper end of the central 95 percent range"
+    },
+    {
+     "name": "samples",
+     "unit": "1",
+     "meaning": "number of draws"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "inputs": [
+      {
+       "nominal": 1.0,
+       "std_dev": 0.1
+      },
+      {
+       "nominal": 2.0,
+       "std_dev": 0.2
+      }
+     ],
+     "f": "sum",
+     "samples": 1000,
+     "seed": 1
+    },
+    "result": {
+     "mean": 2.9976627932823527,
+     "std_dev": 0.22525388846176025,
+     "low": 2.5720258139533194,
+     "high": 3.425417952535618,
+     "samples": 1000
+    }
+   },
+   "source": "jcgm101"
+  },
+  {
+   "function": "ratio_interval",
+   "summary": "Range of the true quotient a / b when both numbers are uncertain, also if b may be near zero",
+   "other_names": [
+    "Fieller interval",
+    "confidence interval of a ratio",
+    "quotient interval",
+    "ratio of means"
+   ],
+   "group": "ratios",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "numerator value"
+    },
+    {
+     "name": "u_a",
+     "unit": "unit of a",
+     "meaning": "standard uncertainty of the numerator"
+    },
+    {
+     "name": "b",
+     "unit": "unit of b",
+     "meaning": "denominator value"
+    },
+    {
+     "name": "u_b",
+     "unit": "unit of b",
+     "meaning": "standard uncertainty of the denominator"
+    },
+    {
+     "name": "correlation",
+     "unit": "1",
+     "meaning": "correlation of a and b, from -1 to 1"
+    },
+    {
+     "name": "k",
+     "unit": "1",
+     "meaning": "coverage factor, above 0"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "kind",
+     "unit": "1",
+     "meaning": "Bounded, Outside, AtMost, AtLeast or Unlimited"
+    },
+    {
+     "name": "low",
+     "unit": "unit of a over unit of b",
+     "meaning": "lower limit, null when there is none"
+    },
+    {
+     "name": "high",
+     "unit": "unit of a over unit of b",
+     "meaning": "upper limit, null when there is none"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": 10.0,
+     "u_a": 0.5,
+     "b": 2.0,
+     "u_b": 0.1,
+     "correlation": 0.0,
+     "k": 2.0
+    },
+    "result": {
+     "kind": "Bounded",
+     "low": 4.338043637390613,
+     "high": 5.762966463619488
+    }
+   },
+   "source": "derivation"
+  },
+  {
+   "function": "ratio_interval_of",
+   "summary": "Range of the true quotient of two uncertain values, with their shared errors taken into account",
+   "other_names": [
+    "Fieller interval of values",
+    "quotient interval",
+    "ratio of uncertain values",
+    "interval of a division"
+   ],
+   "group": "ratios",
+   "whole_task": true,
+   "inputs": [
+    {
+     "name": "a",
+     "unit": "unit of a",
+     "meaning": "uncertain numerator"
+    },
+    {
+     "name": "b",
+     "unit": "unit of b",
+     "meaning": "uncertain denominator"
+    },
+    {
+     "name": "k",
+     "unit": "1",
+     "meaning": "coverage factor, above 0"
+    }
+   ],
+   "outputs": [
+    {
+     "name": "kind",
+     "unit": "1",
+     "meaning": "Bounded, Outside, AtMost, AtLeast or Unlimited"
+    },
+    {
+     "name": "low",
+     "unit": "unit of a over unit of b",
+     "meaning": "lower limit, null when there is none"
+    },
+    {
+     "name": "high",
+     "unit": "unit of a over unit of b",
+     "meaning": "upper limit, null when there is none"
+    }
+   ],
+   "forms": [],
+   "example": {
+    "arguments": {
+     "a": {
+      "nominal": 10.0,
+      "std_dev": 0.5
+     },
+     "b": {
+      "nominal": 2.0,
+      "std_dev": 0.1
+     },
+     "k": 2.0
+    },
+    "result": {
+     "kind": "Bounded",
+     "low": 4.338043637390613,
+     "high": 5.762966463619488
+    }
+   },
+   "source": "definition"
+  }
+ ]
+}

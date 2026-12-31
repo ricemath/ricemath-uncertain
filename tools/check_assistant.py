@@ -4,6 +4,7 @@ Usage: PYTHONPATH=python check_assistant.py PACKAGE [--write | --self-test]
 PACKAGE is the Python package. --write puts the results of the examples and the copy into it.
 """
 
+import collections.abc
 import copy
 import dataclasses
 import importlib
@@ -95,7 +96,7 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
-    names = vars(importlib.import_module(function.__module__.split(".")[0]))
+    names = vars(collections.abc) | vars(importlib.import_module(function.__module__.split(".")[0]))
     kinds = typing.get_type_hints(function, localns=names)
     arguments = entry["example"]["arguments"]
     return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
