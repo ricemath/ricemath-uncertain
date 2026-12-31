@@ -5,6 +5,7 @@ PACKAGE is the Python package. --write puts the results of the examples and the 
 """
 
 import copy
+import dataclasses
 import importlib
 import inspect
 import json
@@ -41,6 +42,7 @@ COMMON = frozenset(
 )
 SUMMARY, FIRST, WORD_START, PHRASE = 100, 3, 4, 20.0
 OTHER_NAMES, QUESTION_COUNT = range(2, 9), range(20, 51)
+CALLABLES = {"sum": sum, "product": math.prod}  # a name in an example stands for a callback
 Entry = dict[str, typing.Any]
 Function = Callable[..., object]
 
@@ -62,6 +64,8 @@ def build(kind: object, value: object) -> object:
     """Make the argument: an object of names is a record of the package."""
     if isinstance(value, dict) and isinstance(kind, type):
         return kind(**value)
+    if isinstance(value, str) and typing.get_origin(kind) is Callable:
+        return CALLABLES[value]
     if isinstance(value, list) and typing.get_args(kind):
         return [build(typing.get_args(kind)[0], x) for x in value]
     return value
@@ -71,6 +75,8 @@ def simple(value: object) -> object:
     """Return a result as JSON data: a record is an object of names."""
     if hasattr(value, "_asdict"):
         return {k: simple(v) for k, v in value._asdict().items()}
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {k: simple(v) for k, v in dataclasses.asdict(value).items()}
     if isinstance(value, list | tuple):
         return [simple(x) for x in value]
     return value if isinstance(value, bool | int | float | str | None) else str(value)
@@ -89,7 +95,8 @@ def same(a: object, b: object) -> bool:
 
 def run(function: Function, entry: Entry) -> object:
     """Call the function with the arguments of the example."""
-    kinds = typing.get_type_hints(function)
+    names = vars(importlib.import_module(function.__module__.split(".")[0]))
+    kinds = typing.get_type_hints(function, localns=names)
     arguments = entry["example"]["arguments"]
     return simple(function(**{k: build(kinds.get(k), v) for k, v in arguments.items()}))
 
