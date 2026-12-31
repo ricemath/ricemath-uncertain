@@ -1,5 +1,48 @@
 //! Fixed-size values for `no_std` without `alloc`: `f32` and `f64`, no allocation.
 use crate::math::{self, Float, k};
+use core::fmt;
+
+/// An invalid uncertainty or covariance specification.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum UncertainError {
+    /// A standard deviation was negative or NaN.
+    InvalidStdDev,
+    /// The integer cannot be represented exactly in the destination float.
+    InexactInteger(i64),
+    /// The covariance matrix dimensions do not match the nominal values.
+    DimensionMismatch,
+    /// A covariance matrix entry is not finite.
+    NonFiniteCovariance,
+    /// The covariance matrix is not symmetric within the documented tolerance.
+    NotSymmetric,
+    /// The covariance matrix is not positive semidefinite within tolerance.
+    NotPositiveSemidefinite,
+    /// All independent input identities have been used.
+    VarIdExhausted,
+}
+
+impl fmt::Display for UncertainError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Self::InexactInteger(value) = self {
+            return write!(f, "integer {value} cannot be represented exactly");
+        }
+        f.write_str(match self {
+            Self::InexactInteger(_) => "integer cannot be represented exactly",
+            Self::InvalidStdDev => "standard deviation must be nonnegative and not NaN",
+            Self::DimensionMismatch => "covariance dimensions do not match nominal values",
+            Self::NonFiniteCovariance => "covariance entries must be finite",
+            Self::NotSymmetric => "covariance matrix is not symmetric",
+            Self::NotPositiveSemidefinite => "covariance matrix is not positive semidefinite",
+            Self::VarIdExhausted => "independent input identities exhausted",
+        })
+    }
+}
+
+#[cfg(feature = "std")]
+impl core::error::Error for UncertainError {}
+
+
 
 /// Element `i`, or zero when out of range (callers keep `i < N`).
 fn at1<T: Float, const N: usize>(a: &[T; N], i: usize) -> T {
@@ -147,6 +190,34 @@ impl<T: Float, const N: usize> UncertainN<T, N> {
             derivatives: [k(0.0); N],
             std_devs: [k(0.0); N],
         }
+    }
+
+    /// Creates a constant from an integer without rounding.
+    ///
+    /// # Usage
+    /// Accepts exactly representable integers, including `i64::MIN` (-2^63).
+    /// The precision is that of `T`: `f32` checks 24 bits and `f64` checks 53.
+    /// For infallible `i32` input use `UncertainN::<f64, N>::from(value)`.
+    ///
+    /// # Errors
+    /// Returns [`UncertainError::InexactInteger`] carrying the original input
+    /// when the integer would be rounded. No input index is occupied.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let value = UncertainN::<f64, 0>::exact_i64(1_i64 << 53).unwrap();
+    /// assert_eq!(value.std_dev(), 0.0);
+    /// assert!(UncertainN::<f64, 0>::exact_i64((1_i64 << 53) + 1).is_err());
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::exact`] accepts a float; [`Self::from_fraction`] rounds a ratio.
+    pub fn exact_i64(value: i64) -> Result<Self, UncertainError> {
+        let precision = if T::EPSILON == k(f64::EPSILON) { 53 } else { 24 };
+        math::exact_integer(value, precision)
+            .map(|nominal| Self::exact(k(nominal)))
+            .ok_or(UncertainError::InexactInteger(value))
     }
 
     /// Creates a value with no uncertain input from an exact fraction.
@@ -759,5 +830,11 @@ impl<T: Float, const N: usize> Neg for UncertainN<T, N> {
     type Output = Self;
     fn neg(self) -> Self {
         self.combine(&Self::exact(k(0.0)), -self.nominal, k(-1.0), k(0.0))
+    }
+}
+
+impl<const N: usize> From<i32> for UncertainN<f64, N> {
+    fn from(value: i32) -> Self {
+        Self::exact(f64::from(value))
     }
 }

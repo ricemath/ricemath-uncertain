@@ -1,5 +1,5 @@
 use alloc::{vec, vec::Vec};
-use core::fmt;
+use crate::UncertainError;
 use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 use core::sync::atomic::{AtomicU64, Ordering};
 
@@ -8,40 +8,6 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 /// Identity of an independent input. Cloning a value preserves its identities.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct VarId(u64);
-
-/// An invalid uncertainty or covariance specification.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum UncertainError {
-    /// A standard deviation was negative or NaN.
-    InvalidStdDev,
-    /// The covariance matrix dimensions do not match the nominal values.
-    DimensionMismatch,
-    /// A covariance matrix entry is not finite.
-    NonFiniteCovariance,
-    /// The covariance matrix is not symmetric within the documented tolerance.
-    NotSymmetric,
-    /// The covariance matrix is not positive semidefinite within tolerance.
-    NotPositiveSemidefinite,
-    /// All independent input identities have been used.
-    VarIdExhausted,
-}
-
-impl fmt::Display for UncertainError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::InvalidStdDev => "standard deviation must be nonnegative and not NaN",
-            Self::DimensionMismatch => "covariance dimensions do not match nominal values",
-            Self::NonFiniteCovariance => "covariance entries must be finite",
-            Self::NotSymmetric => "covariance matrix is not symmetric",
-            Self::NotPositiveSemidefinite => "covariance matrix is not positive semidefinite",
-            Self::VarIdExhausted => "independent input identities exhausted",
-        })
-    }
-}
-
-#[cfg(feature = "std")]
-impl core::error::Error for UncertainError {}
 
 /// A nominal value and first derivatives with respect to independent inputs.
 ///
@@ -148,6 +114,31 @@ impl Uncertain {
             derivatives: Vec::new(),
             std_devs: Vec::new(),
         }
+    }
+
+    /// Creates a constant from an `i64` without rounding.
+    ///
+    /// # Usage
+    /// Accepts exactly representable integers, including `i64::MIN` (-2^63).
+    /// Use `Uncertain::from(value)` for infallible `i32` input. Uncertainty is zero.
+    ///
+    /// # Errors
+    /// Returns [`UncertainError::InexactInteger`] carrying the original input
+    /// if an `f64` would round it, including positive and negative `2^53 + 1`.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::Uncertain;
+    /// assert!(Uncertain::exact_i64((1_i64 << 53) + 1).is_err());
+    /// assert_eq!(Uncertain::exact_i64(1_i64 << 53).unwrap().std_dev(), 0.0);
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::exact`] accepts a float; [`Self::from_fraction`] rounds a ratio.
+    pub fn exact_i64(value: i64) -> Result<Self, UncertainError> {
+        crate::math::exact_integer(value, 53)
+            .map(Self::exact)
+            .ok_or(UncertainError::InexactInteger(value))
     }
 
     /// Creates a value with no uncertain input from an exact fraction.
@@ -2020,5 +2011,11 @@ mod mutants_core_tests {
         // Scale is one: the asymmetry and zero-pivot residual equal tolerance.
         assert!(cholesky(&[vec![0.0, 0.0], vec![1e-12, 1.0]]).is_ok());
         assert!(cholesky(&[vec![0.0, 1e-12], vec![1e-12, 1.0]]).is_ok());
+    }
+}
+
+impl From<i32> for Uncertain {
+    fn from(value: i32) -> Self {
+        Self::exact(f64::from(value))
     }
 }

@@ -13,7 +13,7 @@ mod math;
 mod uncertain;
 #[cfg(feature = "alloc")]
 pub use uncertain::{
-    Uncertain, UncertainError, VarId, correlated_values, correlation, covariance,
+    Uncertain, VarId, correlated_values, correlation, covariance,
     covariance_matrix, erf, erfc, gamma,
 };
 #[cfg(feature = "mc")]
@@ -27,7 +27,7 @@ pub use num_core::Fraction;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 mod fixed;
-pub use fixed::UncertainN;
+pub use fixed::{UncertainError, UncertainN};
 
 #[cfg(feature = "alloc")]
 mod numeric;

@@ -722,3 +722,15 @@ mod mutants_math {
         }
     }
 }
+
+/// Checks significant binary digits before assembling an exact float from two words.
+pub(crate) fn exact_integer(value: i64, precision: u32) -> Option<f64> {
+    let magnitude = value.unsigned_abs();
+    if magnitude != 0 && 64 - magnitude.leading_zeros() - magnitude.trailing_zeros() > precision {
+        return None;
+    }
+    let high = u32::try_from(magnitude >> 32).ok()?;
+    let low = u32::try_from(magnitude & u64::from(u32::MAX)).ok()?;
+    let nominal = f64::from(high) * (f64::from(u32::MAX) + 1.0) + f64::from(low);
+    Some(if value < 0 { -nominal } else { nominal })
+}
