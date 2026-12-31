@@ -1,0 +1,1 @@
+- Recheck 10 of sverif: report grade B; new finding F8 (route O generator import cycle) and the limits for D6.2 and D7.2 route X are in docs/sverif/followups.md.
