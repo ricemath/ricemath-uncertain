@@ -72,7 +72,7 @@ fn language_files_only_shrink_and_other_languages_keep_their_bytes() -> TestResu
     let original = fs::read(&java)?;
     let modified = fs::metadata(&java)?.modified()?;
 
-    // Given Go now has cos, when checked and written, then only the Go gap file disappears.
+    // Given Go finishes cos then sin, when checked and written, then its list shrinks and disappears.
     fs::write(root.join("go/math.go"), "Add Cos\n")?;
     assert!(check(root, &[], false)?.contains("go: cos is there: run --write"));
     check(root, &["--write"], true)?;
