@@ -24,6 +24,15 @@ propagation methods and fitting APIs already represent many measured inputs.
 `docs/number-forms-reasons.tsv` records several cases where independent scalar
 uncertainties would lose required covariance information.
 
+The remaining measured-parameter work must cover each real parameter, including
+exact scalar parameters on uncertain receivers, and record a specific reason
+where an uncertain result has no meaning. The remaining integer work must accept
+32-bit and 64-bit inputs without a caller cast, preserve count/index/order types,
+and reject a 64-bit input that cannot be represented exactly. Tests must cover
+both integer widths, the exactly representable value `2^53`, and rejection of
+`2^53 + 1`. These API changes exceed this completed inventory and specification
+part and remain for continuation.
+
 The bibliography check uses the same expanded inventory, so macro-generated
 functions and nested dynamic propagation methods require their own entries.
 The fixed-size gamma wrapper records only its delegation and propagation

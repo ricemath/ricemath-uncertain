@@ -1,3 +1,3 @@
 function	f64	f32	uncertain	ratio	integer
 fit_line_bayes	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
-line_bayes_work_len	no: no f64 input	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	yes: integer parameter; real parameters retain declared types
+line_bayes_work_len	no: no f64 input	no: no f32 input	no: no real input; uncertainty does not apply	no: no Fraction input	yes: integer parameter; real parameters retain declared types

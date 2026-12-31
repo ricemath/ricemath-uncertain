@@ -118,7 +118,10 @@ def forms(entry: dict) -> list[str]:
     uncertain = "Uncertain" in inputs or (
         (fixed or dynamic) and bool(re.search(r"\bself\b|\bSelf\b", inputs))
     )
-    measured_pair = "nominal:" in inputs and "std_dev:" in inputs
+    measured_pair = ("nominal:" in inputs and "std_dev:" in inputs) or (
+        "value:" in inputs and "uncertainty:" in inputs
+    )
+    real = generic or dynamic or bool(re.search(r"\bf(?:32|64)\b", inputs))
     integer = re.search(r"\b(?:i32|i64|u32|u64|usize)\b", inputs.split("(", 1)[-1])
     return [
         "yes: declared input or f64 instantiation"
@@ -132,7 +135,11 @@ def forms(entry: dict) -> list[str]:
         else (
             "yes: uncertain input or receiver; other parameters retain declared types"
             if uncertain
-            else "no: no uncertain input; measured-parameter audit remains open"
+            else (
+                "no: no uncertain input; measured-parameter audit remains open"
+                if real
+                else "no: no real input; uncertainty does not apply"
+            )
         ),
         "yes: Fraction input" if "Fraction" in inputs else "no: no Fraction input",
         "yes: integer parameter; real parameters retain declared types"
