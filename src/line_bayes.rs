@@ -492,7 +492,7 @@ fn initialize<'a>(
     let n = data.x.len();
     let kk = options.components;
     let nf = count(n);
-    let (x, sx, sy) = (data.x, data.sx, data.sy);
+    let (x, sy) = (data.x, data.sy);
     let (yv, rest) = work.split_at_mut(n);
     let (xi, rest) = rest.split_at_mut(n);
     let (eta, rest) = rest.split_at_mut(n);
