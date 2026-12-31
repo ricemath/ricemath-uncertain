@@ -12,7 +12,7 @@ In MATLAB and Octave you call the functions as `ricemath.uncertain.<name>`. The 
 
 ## Install
 
-The package is in no registry. There is no File Exchange upload and no Octave package index entry. You build it from a checkout of the repository.
+Build the MATLAB and Octave functions from a checkout of this repository.
 
 - **Supported:** Octave on Linux (it is tested there). MATLAB builds with `mex`.
 - **You need:** a checkout, Rust with `cargo`, and a C compiler.

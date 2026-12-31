@@ -91,7 +91,7 @@ step "sources and methods of the public functions"
 python3 -I tests/bibliography/run.py
 python3 -I tools/bibliography.py --check
 
-step "install lines: no pip or npm install line names a version"
+step "install lines and registry availability wording"
 python3 -I tools/check_install_versions.py --self-test
 python3 -I tools/check_install_versions.py
 
