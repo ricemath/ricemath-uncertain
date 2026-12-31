@@ -95,7 +95,10 @@ def main() -> int:
             where = f"{path.relative_to(ROOT)}:{number}"
             print(f"{where}: install line names a version: {line.strip()}")
     if failures:
-        print(f"check_install_versions: {failures} install or registry wording issue(s)", file=sys.stderr)
+        print(
+            f"check_install_versions: {failures} install or registry wording issue(s)",
+            file=sys.stderr,
+        )
         return 1
     print("check_install_versions: install lines and registry wording are valid")
     return 0
