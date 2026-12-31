@@ -52,7 +52,7 @@ class Uncertain:
         return cls._owned(handle)
 
     @classmethod
-    def exact(cls, value: float) -> Uncertain:
+    def exact(cls, value: int | float) -> Uncertain:
         """Create a constant; refuse integers that would be rounded."""
         if isinstance(value, int):
             try:
