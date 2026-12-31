@@ -1,7 +1,7 @@
 KEY_TAIL: SVERIF-FIX-R5-1-ROUTE-O-IMPORT-CYCLE
 TITLE: Break the import cycle between gen_route_o_math.py and compare_math_routes.py
-STATUS: open
-TEXT: Finding F8 of docs/sverif/report.md (D7.2, grade B). The route O generator cannot run: gen_route_o_math.py and compare_math_routes.py import each other at module level.
+STATUS: repaired
+TEXT: Finding F8 of docs/sverif/report.md (D7.2): the unchanged evaluator now lives in route_o_math_eval.py, imported by both modules without a cycle. `cargo test --offline --test sverif_repo d7_2_route_o_modules_import_independently` passes; both imports failed before the repair. Scratch copies of gen_route_o_math.py and gen_route_o.py run under target/ with `--date 2026-11-29` and exit 0; `cmp` confirms math_o.jsonl and arith_o.jsonl are identical to the committed fixtures. `cargo test --offline --test sverif` passes (36 tests, none ignored).
 CRITERIA:
 1. Given tools/oracle/, when `python3 tools/oracle/gen_route_o_math.py --date 2026-11-29` runs into a temp tree under target/, then it exits 0 (D7.2).
 2. Given that run and gen_route_o.py with the same date, when `cmp` runs against tests/fixtures/math_o.jsonl and arith_o.jsonl, then the files are identical (D7.2).
