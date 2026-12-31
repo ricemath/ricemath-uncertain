@@ -1,6 +1,6 @@
 # Language Function Coverage
 
-Every language package of `ricemath-uncertain` follows the public C header `capi/include/ricemath_uncertain.h`. When a function of the C header has another name or operator in a language, or cannot exist in that language because of how the language manages memory, types, or worksheet cells, the table below gives the reason. Functions that are not yet implemented in a language are tracked in `tools/language_gaps.txt` and checked in the gate by `tools/check_language_functions.py`.
+Every language package of `ricemath-uncertain` follows the public C header `capi/include/ricemath_uncertain.h`. When a function of the C header has another name or operator in a language, or cannot exist in that language because of how the language manages memory, types, or worksheet cells, the table below gives the reason. Functions that are not yet implemented in a language are tracked in `tools/language_gaps/LANGUAGE.txt` and checked in the gate by `tools/check_language_functions.py`.
 
 | language | function | reason |
 | --- | --- | --- |
@@ -32,3 +32,5 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | perl | `*_work_len*` | pure Perl allocates its own arrays; callers pass no C work buffer |
 | r | `format_f32` | R numeric vectors are 64-bit double precision only, with no 32-bit float type |
 | wasm | `*_work_len*` | the JavaScript wrapper allocates work memory inside WebAssembly; callers pass no C work buffer |
+
+tools/language_gaps/LANGUAGE.txt: change only the file of your language, with `python3 -I tools/check_language_functions.py --write`. After a merge conflict in tools/language_gaps.txt or in this folder: take the version of the base (when the base does not have the file, `git rm` it), then run the same command. Never join both sides: this brings back lines of finished functions.
