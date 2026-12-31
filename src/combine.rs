@@ -12,10 +12,6 @@
 //!
 //! The plain forms take the inputs as independent. For values of the crate that share sources of
 //! uncertainty use `weighted_mean_of` (with the `alloc` feature).
-#![expect(
-    clippy::indexing_slicing,
-    reason = "every slice length is checked once at the top of each function"
-)]
 
 #[cfg(feature = "alloc")]
 use alloc::vec::Vec;
@@ -224,42 +220,49 @@ pub const fn work_len_correlated(n: usize) -> usize {
 }
 
 /// Cholesky factor in place (lower triangle of the `n` by `n` row-major `a`).
-fn cholesky(a: &mut [f64], n: usize) -> bool {
+fn cholesky(a: &mut [f64], n: usize) -> Result<bool, CombineError> {
     for i in 0..n {
         for j in 0..=i {
-            let mut s = a[i * n + j];
+            let mut s = (*a.get(i * n + j).ok_or(CombineError::WorkTooSmall)?);
             for k in 0..j {
-                s -= a[i * n + k] * a[j * n + k];
+                s -= (*a.get(i * n + k).ok_or(CombineError::WorkTooSmall)?)
+                    * (*a.get(j * n + k).ok_or(CombineError::WorkTooSmall)?);
             }
             if i == j {
                 if !(s > 0.0 && s.is_finite()) {
-                    return false;
+                    return Ok(false);
                 }
-                a[i * n + i] = sqrt(s);
+                (*a.get_mut(i * n + i).ok_or(CombineError::WorkTooSmall)?) = sqrt(s);
             } else {
-                a[i * n + j] = s / a[j * n + j];
+                (*a.get_mut(i * n + j).ok_or(CombineError::WorkTooSmall)?) =
+                    s / (*a.get(j * n + j).ok_or(CombineError::WorkTooSmall)?);
             }
         }
     }
-    true
+    Ok(true)
 }
 
 /// Solves `L L^T x = v` in place for the Cholesky factor `l`.
-fn chol_solve(l: &[f64], n: usize, v: &mut [f64]) {
+fn chol_solve(l: &[f64], n: usize, v: &mut [f64]) -> Result<(), CombineError> {
     for i in 0..n {
-        let mut s = v[i];
+        let mut s = (*v.get(i).ok_or(CombineError::WorkTooSmall)?);
         for k in 0..i {
-            s -= l[i * n + k] * v[k];
+            s -= (*l.get(i * n + k).ok_or(CombineError::WorkTooSmall)?)
+                * (*v.get(k).ok_or(CombineError::WorkTooSmall)?);
         }
-        v[i] = s / l[i * n + i];
+        (*v.get_mut(i).ok_or(CombineError::WorkTooSmall)?) =
+            s / (*l.get(i * n + i).ok_or(CombineError::WorkTooSmall)?);
     }
     for i in (0..n).rev() {
-        let mut s = v[i];
+        let mut s = (*v.get(i).ok_or(CombineError::WorkTooSmall)?);
         for k in (i + 1)..n {
-            s -= l[k * n + i] * v[k];
+            s -= (*l.get(k * n + i).ok_or(CombineError::WorkTooSmall)?)
+                * (*v.get(k).ok_or(CombineError::WorkTooSmall)?);
         }
-        v[i] = s / l[i * n + i];
+        (*v.get_mut(i).ok_or(CombineError::WorkTooSmall)?) =
+            s / (*l.get(i * n + i).ok_or(CombineError::WorkTooSmall)?);
     }
+    Ok(())
 }
 
 /// Work layout: the factor `L` in `work[..n*n]`, scratch in the next `n`, `y = V^-1 1` after it.
@@ -283,15 +286,15 @@ fn correlated_core(
     }
     let (l, rest) = work.split_at_mut(n * n);
     l.copy_from_slice(covariance);
-    if !cholesky(l, n) {
+    if !cholesky(l, n)? {
         return Err(CombineError::NotPositiveDefinite);
     }
     let (z, y) = rest.split_at_mut(n);
-    let y = &mut y[..n];
+    let y = y.get_mut(..n).ok_or(CombineError::WorkTooSmall)?;
     y.fill(1.0);
-    chol_solve(l, n, y);
+    chol_solve(l, n, y)?;
     z.copy_from_slice(values);
-    chol_solve(l, n, z);
+    chol_solve(l, n, z)?;
     let sy: f64 = y.iter().sum();
     let sz: f64 = z.iter().sum();
     let mean = sz / sy;
@@ -301,12 +304,15 @@ fn correlated_core(
     // chi2 = r' V^-1 r = |L^-1 r|^2 with r = x - mean; forward substitution in place.
     let mut chi2 = 0.0;
     for i in 0..n {
-        let mut s = z[i];
+        let mut s = (*z.get(i).ok_or(CombineError::WorkTooSmall)?);
         for k in 0..i {
-            s -= l[i * n + k] * z[k];
+            s -= (*l.get(i * n + k).ok_or(CombineError::WorkTooSmall)?)
+                * (*z.get(k).ok_or(CombineError::WorkTooSmall)?);
         }
-        z[i] = s / l[i * n + i];
-        chi2 += z[i] * z[i];
+        (*z.get_mut(i).ok_or(CombineError::WorkTooSmall)?) =
+            s / (*l.get(i * n + i).ok_or(CombineError::WorkTooSmall)?);
+        chi2 += (*z.get(i).ok_or(CombineError::WorkTooSmall)?)
+            * (*z.get(i).ok_or(CombineError::WorkTooSmall)?);
     }
     let dof = n - 1;
     let u = 1.0 / sqrt(sy);
@@ -494,9 +500,12 @@ pub fn weighted_mean_of(
     let mut work = alloc::vec![0.0; work_len_correlated(n)];
     let res = correlated_core(&x, &flat, &mut work)?;
     // Weights of the mean: c = V^-1 1 / (1' V^-1 1); `y` is still in the work slice.
-    let y = &work[n * n + n..n * n + 2 * n];
+    let y = work
+        .get(n * n + n..n * n + 2 * n)
+        .ok_or(CombineError::WorkTooSmall)?;
     let sy: f64 = y.iter().sum();
-    let mut mean = values[0].clone() * (y[0] / sy);
+    let mut mean = (*values.get(0).ok_or(CombineError::DimensionMismatch)?).clone()
+        * ((*y.get(0).ok_or(CombineError::WorkTooSmall)?) / sy);
     for (v, c) in values.iter().zip(y.iter()).skip(1) {
         mean += v.clone() * (*c / sy);
     }
