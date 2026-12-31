@@ -61,12 +61,14 @@ def declarations(root: Path) -> list[dict]:
                 end += 1
                 signature += " " + lines[end].strip()
             signature = signature.split("{", 1)[0].strip()
-            entries.append({
-                "function": qualified,
-                "source": path.relative_to(root).as_posix(),
-                "signature": signature,
-                "contract": contract(lines, index),
-            })
+            entries.append(
+                {
+                    "function": qualified,
+                    "source": path.relative_to(root).as_posix(),
+                    "signature": signature,
+                    "contract": contract(lines, index),
+                }
+            )
         entries.extend(macro_entries(path, root, "\n".join(lines)))
     names = [entry["function"] for entry in entries]
     if len(set(names)) != len(names):
@@ -79,15 +81,19 @@ def macro_entries(path: Path, root: Path, text: str) -> list[dict]:
     """Expand the unary and batch API macro invocations."""
     entries = []
     for invocation in re.finditer(r"\bunary!\((.*?)\);", text, re.DOTALL):
-        entries.extend({
+        entries.extend(
+            {
                 "function": f"UncertainN::{name}",
                 "source": path.relative_to(root).as_posix(),
                 "signature": f"pub fn {name}(self) -> Self",
                 "contract": "First-order propagation; undefined real derivatives yield NaN. "
                 "T is f32 or f64. See docs/derivatives.md for the domain and derivative.",
-        } for name in re.findall(r"(\w+)\s*=>", invocation[1]))
+            }
+            for name in re.findall(r"(\w+)\s*=>", invocation[1])
+        )
     for invocation in re.finditer(r"\bbatch_op!\s*\{(.*?)\}", text, re.DOTALL):
-        entries.extend({
+        entries.extend(
+            {
                 "function": name,
                 "source": path.relative_to(root).as_posix(),
                 "signature": f"pub fn {name}<T: Float, const N: usize>"
@@ -95,7 +101,9 @@ def macro_entries(path: Path, root: Path, text: str) -> list[dict]:
                 "out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
                 "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, "
                 "including empty slices; LengthMismatch precedes any write.",
-        } for name in re.findall(r'(\w+)\s+\w+\s+"', invocation[1]))
+            }
+            for name in re.findall(r'(\w+)\s+\w+\s+"', invocation[1])
+        )
     return entries
 
 
@@ -107,17 +115,28 @@ def forms(entry: dict) -> list[str]:
     fixed = "UncertainN" in inputs or name.startswith("UncertainN::")
     generic = "T" in inputs.split("(", 1)[-1] or fixed
     dynamic = "Uncertain" in inputs.replace("UncertainN", "") or name.startswith("Uncertain::")
-    uncertain = "Uncertain" in inputs or bool(re.search(r"\bself\b|\bSelf\b", inputs))
+    uncertain = "Uncertain" in inputs or (
+        (fixed or dynamic) and bool(re.search(r"\bself\b|\bSelf\b", inputs))
+    )
+    measured_pair = "nominal:" in inputs and "std_dev:" in inputs
     integer = re.search(r"\b(?:i32|i64|u32|u64|usize)\b", inputs.split("(", 1)[-1])
     return [
-        "yes: declared input or f64 instantiation" if "f64" in inputs or generic or dynamic
+        "yes: declared input or f64 instantiation"
+        if "f64" in inputs or generic or dynamic
         else "no: no f64 input",
-        "yes: declared input or f32 instantiation" if "f32" in inputs or generic
+        "yes: declared input or f32 instantiation"
+        if "f32" in inputs or generic
         else "no: no f32 input",
-        "yes: uncertain input or receiver; other parameters retain declared types" if uncertain
-        else "no: no uncertain input; measured-parameter audit remains open",
+        "yes: nominal and standard-deviation pair"
+        if measured_pair
+        else (
+            "yes: uncertain input or receiver; other parameters retain declared types"
+            if uncertain
+            else "no: no uncertain input; measured-parameter audit remains open"
+        ),
         "yes: Fraction input" if "Fraction" in inputs else "no: no Fraction input",
-        "yes: integer parameter; real parameters retain declared types" if integer
+        "yes: integer parameter; real parameters retain declared types"
+        if integer
         else "no: no integer input; checked real-parameter conversion remains open",
     ]
 
@@ -127,10 +146,13 @@ def render(root: Path) -> dict[str, str]:
     entries = declarations(root)
     modules = sorted({Path(entry["source"]).stem for entry in entries})
     tables = {
-        f"docs/number-forms/{module}.tsv": HEADER + "".join(
+        f"docs/number-forms/{module}.tsv": HEADER
+        + "".join(
             "\t".join([entry["function"], *forms(entry)]) + "\n"
-            for entry in entries if Path(entry["source"]).stem == module
-        ) for module in modules
+            for entry in entries
+            if Path(entry["source"]).stem == module
+        )
+        for module in modules
     }
     spec = {
         "schema": "rust-api-contracts-v1",
@@ -143,9 +165,8 @@ def render(root: Path) -> dict[str, str]:
     return {
         SPEC: json.dumps(spec, indent=2, ensure_ascii=False) + "\n",
         **tables,
-        "docs/number-forms.tsv": HEADER + "".join(
-            text.removeprefix(HEADER) for text in tables.values()
-        ),
+        "docs/number-forms.tsv": HEADER
+        + "".join(text.removeprefix(HEADER) for text in tables.values()),
     }
 
 
@@ -191,10 +212,13 @@ def self_test() -> None:
         )
         entries = {entry["function"]: entry for entry in declarations(root)}
         assert set(entries) == {
-            "UncertainN::input", "UncertainN::sin", "UncertainN::cos",
-            "Uncertain::propagate", "add_batch",
+            "UncertainN::input",
+            "UncertainN::sin",
+            "UncertainN::cos",
+            "Uncertain::propagate",
+            "add_batch",
         }
-        assert forms(entries["UncertainN::input"])[2].startswith("no:")
+        assert forms(entries["UncertainN::input"])[2] == "yes: nominal and standard-deviation pair"
         assert forms(entries["UncertainN::sin"])[2].startswith("yes:")
         write(root)
         assert not faults(root)
@@ -232,6 +256,10 @@ def main() -> int:
         return 2
     if sys.argv[1] == "--write":
         write(ROOT)
+    # Like the bibliography outputs, the ignored join is absent in a fresh clone.
+    joined = ROOT / "docs/number-forms.tsv"
+    if not joined.is_file():
+        joined.write_text(render(ROOT)["docs/number-forms.tsv"])
     errors = faults(ROOT)
     for error in errors:
         print(error, file=sys.stderr)
