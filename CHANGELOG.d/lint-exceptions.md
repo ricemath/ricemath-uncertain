@@ -1,0 +1,1 @@
+- Split Bayesian line sampling into private sequential steps, removing length, complexity, and range-loop lint exceptions while preserving numerical evaluation and random-draw order.

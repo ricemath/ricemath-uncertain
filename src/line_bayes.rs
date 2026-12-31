@@ -235,6 +235,333 @@ fn validate(
     Ok(())
 }
 
+// The work slices are split after validation, and each step preserves the draw order.
+struct Sampler<'a> {
+    yv: &'a mut [f64],
+    xi: &'a mut [f64],
+    eta: &'a mut [f64],
+    lab: &'a mut [f64],
+    pi: &'a mut [f64],
+    mu: &'a mut [f64],
+    tau2: &'a mut [f64],
+    nk: &'a mut [f64],
+    sum_xi: &'a mut [f64],
+    lw: &'a mut [f64],
+    ss: &'a mut [f64],
+    alpha: f64,
+    beta: f64,
+    sigma2: f64,
+    mu0: f64,
+    u2: f64,
+    w2: f64,
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "labels and component counts are stored as nonnegative integer-valued f64 entries in the caller-provided work slice"
+)]
+fn work_index(value: f64) -> usize {
+    value as usize
+}
+
+impl Sampler<'_> {
+    fn draw_limits(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) {
+        let Self { yv, eta, .. } = self;
+        let n = data.x.len();
+        let sy = data.sy;
+        let limit = |i: usize| data.upper_limit.is_some_and(|u| u[i]);
+        for i in 0..n {
+            if limit(i) {
+                let t = (data.y[i] - eta[i]) / sy[i];
+                let z = truncated_below(rng, t);
+                yv[i] = eta[i] + sy[i] * z;
+            }
+        }
+    }
+
+    fn draw_xi(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) {
+        let Self {
+            yv,
+            xi,
+            eta,
+            lab,
+            mu,
+            tau2,
+            ..
+        } = self;
+        let n = data.x.len();
+        let x = data.x;
+        let sx = data.sx;
+        let sy = data.sy;
+        let rho = |i: usize| data.rho.map_or(0.0, |r| r[i]);
+        for i in 0..n {
+            if sx[i] == 0.0 {
+                xi[i] = x[i];
+                continue;
+            }
+            let k = work_index(lab[i]);
+            let sxy = rho(i) * sx[i] * sy[i];
+            let om = 1.0 - rho(i) * rho(i);
+            let px = 1.0 / (sx[i] * sx[i] * om);
+            let xhat_xy = if sy[i] > 0.0 {
+                x[i] + sxy / (sy[i] * sy[i]) * (eta[i] - yv[i])
+            } else {
+                x[i]
+            };
+            let s = 1.0 / (px + self.beta * self.beta / self.sigma2 + 1.0 / tau2[k]);
+            let m = s
+                * (xhat_xy * px
+                    + self.beta * (eta[i] - self.alpha) / self.sigma2
+                    + mu[k] / tau2[k]);
+            xi[i] = m + sqrt(s) * rng.normal();
+        }
+    }
+
+    fn draw_eta(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) {
+        let Self { yv, xi, eta, .. } = self;
+        let n = data.x.len();
+        let x = data.x;
+        let sx = data.sx;
+        let sy = data.sy;
+        let rho = |i: usize| data.rho.map_or(0.0, |r| r[i]);
+        for i in 0..n {
+            if sy[i] == 0.0 {
+                eta[i] = yv[i];
+                continue;
+            }
+            let sxy = rho(i) * sx[i] * sy[i];
+            let om = 1.0 - rho(i) * rho(i);
+            let py = 1.0 / (sy[i] * sy[i] * om);
+            let shift = if sx[i] > 0.0 {
+                sxy * (xi[i] - x[i]) / (sx[i] * sx[i])
+            } else {
+                0.0
+            };
+            let e = 1.0 / (py + 1.0 / self.sigma2);
+            let m = e * ((yv[i] + shift) * py + (self.alpha + self.beta * xi[i]) / self.sigma2);
+            eta[i] = m + sqrt(e) * rng.normal();
+        }
+    }
+
+    fn draw_labels(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) {
+        let kk = self.pi.len();
+        let Self {
+            xi,
+            lab,
+            pi,
+            mu,
+            tau2,
+            lw,
+            ..
+        } = self;
+        let n = data.x.len();
+        for i in 0..n {
+            let mut best = f64::NEG_INFINITY;
+            for k in 0..kk {
+                let d = xi[i] - mu[k];
+                lw[k] = log(pi[k]) - 0.5 * log(tau2[k]) - 0.5 * d * d / tau2[k];
+                best = best.max(lw[k]);
+            }
+            let mut tot = 0.0;
+            for l in lw.iter_mut() {
+                *l = exp(*l - best);
+                tot += *l;
+            }
+            let u = rng.uniform();
+            let mut cum = 0.0;
+            let mut pick = kk - 1;
+            for (k, weight) in lw.iter().enumerate() {
+                cum += weight / tot;
+                if cum >= u {
+                    pick = k;
+                    break;
+                }
+            }
+            lab[i] = count(pick);
+        }
+    }
+
+    fn draw_line(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) -> Result<(), FitError> {
+        let Self { xi, eta, .. } = self;
+        let nf = count(data.x.len());
+        let mxi = xi.iter().sum::<f64>() / nf;
+        let meta = eta.iter().sum::<f64>() / nf;
+        let sxx: f64 = xi.iter().map(|v| (v - mxi) * (v - mxi)).sum();
+        if sxx <= 0.0 || sxx.is_nan() {
+            return Err(FitError::Singular);
+        }
+        let sxe: f64 = xi
+            .iter()
+            .zip(eta.iter())
+            .map(|(a, b)| (a - mxi) * (b - meta))
+            .sum();
+        self.beta = sxe / sxx + sqrt(self.sigma2 / sxx) * rng.normal();
+        let e = meta + sqrt(self.sigma2 / nf) * rng.normal();
+        self.alpha = e - self.beta * mxi;
+        Ok(())
+    }
+
+    fn draw_scatter(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) {
+        let Self { xi, eta, .. } = self;
+        let n = data.x.len();
+        let r: f64 = xi
+            .iter()
+            .zip(eta.iter())
+            .map(|(a, b)| (b - self.alpha - self.beta * a) * (b - self.alpha - self.beta * a))
+            .sum();
+        self.sigma2 = r / chi2(rng, n - 2);
+    }
+
+    fn draw_components(&mut self, data: &LineBayesData<'_>, rng: &mut Rng) {
+        let kk = self.pi.len();
+        let Self {
+            xi,
+            lab,
+            pi,
+            mu,
+            tau2,
+            nk,
+            sum_xi,
+            ss,
+            ..
+        } = self;
+        let n = data.x.len();
+        nk.fill(0.0);
+        sum_xi.fill(0.0);
+        for i in 0..n {
+            let k = work_index(lab[i]);
+            nk[k] += 1.0;
+            sum_xi[k] += xi[i];
+        }
+        let mut gsum = 0.0;
+        for k in 0..kk {
+            pi[k] = gamma_int(rng, work_index(nk[k]) + 1);
+            gsum += pi[k];
+        }
+        for p in pi.iter_mut() {
+            *p /= gsum;
+        }
+        for k in 0..kk {
+            let sm = 1.0 / (1.0 / self.u2 + nk[k] / tau2[k]);
+            let mh = sm * (self.mu0 / self.u2 + sum_xi[k] / tau2[k]);
+            mu[k] = mh + sqrt(sm) * rng.normal();
+        }
+        ss.fill(0.0);
+        for i in 0..n {
+            let k = work_index(lab[i]);
+            ss[k] += (xi[i] - mu[k]) * (xi[i] - mu[k]);
+        }
+        for k in 0..kk {
+            tau2[k] = (self.w2 + ss[k]) / chi2(rng, work_index(nk[k]) + 1);
+        }
+    }
+
+    fn draw_hyperparameters(&mut self, rng: &mut Rng) {
+        let kk = self.pi.len();
+        let Self { mu, tau2, .. } = self;
+        self.mu0 = mu.iter().sum::<f64>() / count(kk) + sqrt(self.u2 / count(kk)) * rng.normal();
+        let dev: f64 = mu.iter().map(|m| (m - self.mu0) * (m - self.mu0)).sum();
+        self.u2 = (self.w2 + dev) / chi2(rng, kk + 1);
+        let rate: f64 = 1.0 / self.u2 + tau2.iter().map(|t| 1.0 / t).sum::<f64>();
+        self.w2 = chi2(rng, kk + 3) / rate;
+    }
+
+    fn validate_state(&self) -> Result<(), FitError> {
+        if !(self.alpha.is_finite()
+            && self.beta.is_finite()
+            && self.sigma2.is_finite()
+            && self.sigma2 > 0.0
+            && self.mu0.is_finite()
+            && self.u2.is_finite()
+            && self.w2.is_finite()
+            && self.pi.iter().all(|p| p.is_finite())
+            && self.tau2.iter().all(|t| t.is_finite() && *t > 0.0))
+        {
+            return Err(FitError::Singular);
+        }
+        Ok(())
+    }
+}
+
+fn initialize<'a>(
+    data: &LineBayesData<'_>,
+    options: &LineBayesOptions,
+    work: &'a mut [f64],
+) -> Result<Sampler<'a>, FitError> {
+    let n = data.x.len();
+    let kk = options.components;
+    let nf = count(n);
+    let (x, sx, sy) = (data.x, data.sx, data.sy);
+    let (yv, rest) = work.split_at_mut(n);
+    let (xi, rest) = rest.split_at_mut(n);
+    let (eta, rest) = rest.split_at_mut(n);
+    let (lab, rest) = rest.split_at_mut(n);
+    let (pi, rest) = rest.split_at_mut(kk);
+    let (mu, rest) = rest.split_at_mut(kk);
+    let (tau2, rest) = rest.split_at_mut(kk);
+    let (nk, rest) = rest.split_at_mut(kk);
+    let (sum_xi, rest) = rest.split_at_mut(kk);
+    let (lw, rest) = rest.split_at_mut(kk);
+    let ss = &mut rest[..kk];
+    // Start.
+    yv.copy_from_slice(data.y);
+    xi.copy_from_slice(x);
+    eta.copy_from_slice(data.y);
+    let mx = x.iter().sum::<f64>() / nf;
+    let my = yv.iter().sum::<f64>() / nf;
+    let sxx0: f64 = x.iter().map(|v| (v - mx) * (v - mx)).sum();
+    let cxy0: f64 = x
+        .iter()
+        .zip(yv.iter())
+        .map(|(a, b)| (a - mx) * (b - my))
+        .sum();
+    if sxx0 <= 0.0 || sxx0.is_nan() {
+        return Err(FitError::Singular);
+    }
+    let beta = cxy0 / sxx0;
+    let alpha = my - beta * mx;
+    let rss: f64 = x
+        .iter()
+        .zip(yv.iter())
+        .map(|(a, b)| (b - alpha - beta * a) * (b - alpha - beta * a))
+        .sum();
+    let mut sigma2 = rss / (nf - 2.0);
+    if sigma2 <= 0.0 {
+        sigma2 = sy.iter().map(|s| s * s).sum::<f64>() / nf;
+    }
+    if sigma2 <= 0.0 || sigma2.is_nan() {
+        return Err(FitError::Singular);
+    }
+    let v0 = sxx0 / nf;
+    let (mu0, u2, w2) = (mx, v0, v0);
+    for (i, l) in lab.iter_mut().enumerate() {
+        *l = count(i % kk);
+    }
+    pi.fill(1.0 / count(kk));
+    mu.fill(mx);
+    tau2.fill(v0);
+    Ok(Sampler {
+        yv,
+        xi,
+        eta,
+        lab,
+        pi,
+        mu,
+        tau2,
+        nk,
+        sum_xi,
+        lw,
+        ss,
+        alpha,
+        beta,
+        sigma2,
+        mu0,
+        u2,
+        w2,
+    })
+}
+
 /// Bayesian line fit with errors in both variables and upper limits in `y` (Gibbs sampler).
 ///
 /// `params` gets the posterior means `[intercept, slope]` (`alpha` in the unit of `y`, `beta`
@@ -275,14 +602,6 @@ fn validate(
 /// # See also
 /// - [`fit_line_scatter_ml`](crate::line_scatter::fit_line_scatter_ml): maximum likelihood without limits.
 /// - [`line_bayes_work_len`]: the work length.
-#[expect(
-    clippy::too_many_lines,
-    clippy::cognitive_complexity,
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::needless_range_loop,
-    reason = "stays: one sweep over 12 borrowed work slices with a fixed order of random draws; a split or a checked cast would risk the draw order and the bits of the chain"
-)]
 pub fn fit_line_bayes(
     data: &LineBayesData<'_>,
     options: &LineBayesOptions,
@@ -292,211 +611,28 @@ pub fn fit_line_bayes(
     cov: &mut [f64; 4],
 ) -> Result<LineBayesFit, FitError> {
     validate(data, options, work, chain.as_deref())?;
-    let n = data.x.len();
-    let kk = options.components;
-    let nf = count(n);
-    let (x, sx, sy) = (data.x, data.sx, data.sy);
-    let limit = |i: usize| data.upper_limit.is_some_and(|u| u[i]);
-    let rho = |i: usize| data.rho.map_or(0.0, |r| r[i]);
-    let (yv, rest) = work.split_at_mut(n);
-    let (xi, rest) = rest.split_at_mut(n);
-    let (eta, rest) = rest.split_at_mut(n);
-    let (lab, rest) = rest.split_at_mut(n);
-    let (pi, rest) = rest.split_at_mut(kk);
-    let (mu, rest) = rest.split_at_mut(kk);
-    let (tau2, rest) = rest.split_at_mut(kk);
-    let (nk, rest) = rest.split_at_mut(kk);
-    let (sum_xi, rest) = rest.split_at_mut(kk);
-    let (lw, rest) = rest.split_at_mut(kk);
-    let ss = &mut rest[..kk];
-    // Start.
-    yv.copy_from_slice(data.y);
-    xi.copy_from_slice(x);
-    eta.copy_from_slice(data.y);
-    let mx = x.iter().sum::<f64>() / nf;
-    let my = yv.iter().sum::<f64>() / nf;
-    let sxx0: f64 = x.iter().map(|v| (v - mx) * (v - mx)).sum();
-    let cxy0: f64 = x
-        .iter()
-        .zip(yv.iter())
-        .map(|(a, b)| (a - mx) * (b - my))
-        .sum();
-    if sxx0 <= 0.0 || sxx0.is_nan() {
-        return Err(FitError::Singular);
-    }
-    let mut beta = cxy0 / sxx0;
-    let mut alpha = my - beta * mx;
-    let rss: f64 = x
-        .iter()
-        .zip(yv.iter())
-        .map(|(a, b)| (b - alpha - beta * a) * (b - alpha - beta * a))
-        .sum();
-    let mut sigma2 = rss / (nf - 2.0);
-    if sigma2 <= 0.0 {
-        sigma2 = sy.iter().map(|s| s * s).sum::<f64>() / nf;
-    }
-    if sigma2 <= 0.0 || sigma2.is_nan() {
-        return Err(FitError::Singular);
-    }
-    let v0 = sxx0 / nf;
-    let (mut mu0, mut u2, mut w2) = (mx, v0, v0);
-    for (i, l) in lab.iter_mut().enumerate() {
-        *l = count(i % kk);
-    }
-    pi.fill(1.0 / count(kk));
-    mu.fill(mx);
-    tau2.fill(v0);
+    let mut sampler = initialize(data, options, work)?;
     let mut rng = Rng::new(options.seed);
     let mut mom = Moments::default();
     let total = options.burn_in + options.samples * options.thin;
     let mut kept = 0_usize;
     for sweep in 0..total {
-        // 1. Upper limits.
-        for i in 0..n {
-            if limit(i) {
-                let t = (data.y[i] - eta[i]) / sy[i];
-                let z = truncated_below(&mut rng, t);
-                yv[i] = eta[i] + sy[i] * z;
-            }
-        }
-        // 2. xi.
-        for i in 0..n {
-            if sx[i] == 0.0 {
-                xi[i] = x[i];
-                continue;
-            }
-            let k = lab[i] as usize;
-            let sxy = rho(i) * sx[i] * sy[i];
-            let om = 1.0 - rho(i) * rho(i);
-            let px = 1.0 / (sx[i] * sx[i] * om);
-            let xhat_xy = if sy[i] > 0.0 {
-                x[i] + sxy / (sy[i] * sy[i]) * (eta[i] - yv[i])
-            } else {
-                x[i]
-            };
-            let s = 1.0 / (px + beta * beta / sigma2 + 1.0 / tau2[k]);
-            let m = s * (xhat_xy * px + beta * (eta[i] - alpha) / sigma2 + mu[k] / tau2[k]);
-            xi[i] = m + sqrt(s) * rng.normal();
-        }
-        // 3. eta.
-        for i in 0..n {
-            if sy[i] == 0.0 {
-                eta[i] = yv[i];
-                continue;
-            }
-            let sxy = rho(i) * sx[i] * sy[i];
-            let om = 1.0 - rho(i) * rho(i);
-            let py = 1.0 / (sy[i] * sy[i] * om);
-            let shift = if sx[i] > 0.0 {
-                sxy * (xi[i] - x[i]) / (sx[i] * sx[i])
-            } else {
-                0.0
-            };
-            let e = 1.0 / (py + 1.0 / sigma2);
-            let m = e * ((yv[i] + shift) * py + (alpha + beta * xi[i]) / sigma2);
-            eta[i] = m + sqrt(e) * rng.normal();
-        }
-        // 4. Labels.
-        for i in 0..n {
-            let mut best = f64::NEG_INFINITY;
-            for k in 0..kk {
-                let d = xi[i] - mu[k];
-                lw[k] = log(pi[k]) - 0.5 * log(tau2[k]) - 0.5 * d * d / tau2[k];
-                best = best.max(lw[k]);
-            }
-            let mut tot = 0.0;
-            for l in lw.iter_mut() {
-                *l = exp(*l - best);
-                tot += *l;
-            }
-            let u = rng.uniform();
-            let mut cum = 0.0;
-            let mut pick = kk - 1;
-            for k in 0..kk {
-                cum += lw[k] / tot;
-                if cum >= u {
-                    pick = k;
-                    break;
-                }
-            }
-            lab[i] = count(pick);
-        }
-        // 5. alpha, beta.
-        let mxi = xi.iter().sum::<f64>() / nf;
-        let meta = eta.iter().sum::<f64>() / nf;
-        let sxx: f64 = xi.iter().map(|v| (v - mxi) * (v - mxi)).sum();
-        if sxx <= 0.0 || sxx.is_nan() {
-            return Err(FitError::Singular);
-        }
-        let sxe: f64 = xi
-            .iter()
-            .zip(eta.iter())
-            .map(|(a, b)| (a - mxi) * (b - meta))
-            .sum();
-        beta = sxe / sxx + sqrt(sigma2 / sxx) * rng.normal();
-        let e = meta + sqrt(sigma2 / nf) * rng.normal();
-        alpha = e - beta * mxi;
-        // 6. sigma^2.
-        let r: f64 = xi
-            .iter()
-            .zip(eta.iter())
-            .map(|(a, b)| (b - alpha - beta * a) * (b - alpha - beta * a))
-            .sum();
-        sigma2 = r / chi2(&mut rng, n - 2);
-        // 7. pi, mu, tau^2.
-        nk.fill(0.0);
-        sum_xi.fill(0.0);
-        for i in 0..n {
-            let k = lab[i] as usize;
-            nk[k] += 1.0;
-            sum_xi[k] += xi[i];
-        }
-        let mut gsum = 0.0;
-        for k in 0..kk {
-            pi[k] = gamma_int(&mut rng, nk[k] as usize + 1);
-            gsum += pi[k];
-        }
-        for p in pi.iter_mut() {
-            *p /= gsum;
-        }
-        for k in 0..kk {
-            let sm = 1.0 / (1.0 / u2 + nk[k] / tau2[k]);
-            let mh = sm * (mu0 / u2 + sum_xi[k] / tau2[k]);
-            mu[k] = mh + sqrt(sm) * rng.normal();
-        }
-        ss.fill(0.0);
-        for i in 0..n {
-            let k = lab[i] as usize;
-            ss[k] += (xi[i] - mu[k]) * (xi[i] - mu[k]);
-        }
-        for k in 0..kk {
-            tau2[k] = (w2 + ss[k]) / chi2(&mut rng, nk[k] as usize + 1);
-        }
-        // 8. mu0, u^2, w^2.
-        mu0 = mu.iter().sum::<f64>() / count(kk) + sqrt(u2 / count(kk)) * rng.normal();
-        let dev: f64 = mu.iter().map(|m| (m - mu0) * (m - mu0)).sum();
-        u2 = (w2 + dev) / chi2(&mut rng, kk + 1);
-        let rate: f64 = 1.0 / u2 + tau2.iter().map(|t| 1.0 / t).sum::<f64>();
-        w2 = chi2(&mut rng, kk + 3) / rate;
-        if !(alpha.is_finite()
-            && beta.is_finite()
-            && sigma2.is_finite()
-            && sigma2 > 0.0
-            && mu0.is_finite()
-            && u2.is_finite()
-            && w2.is_finite()
-            && pi.iter().all(|p| p.is_finite())
-            && tau2.iter().all(|t| t.is_finite() && *t > 0.0))
-        {
-            return Err(FitError::Singular);
-        }
+        sampler.draw_limits(data, &mut rng);
+        sampler.draw_xi(data, &mut rng);
+        sampler.draw_eta(data, &mut rng);
+        sampler.draw_labels(data, &mut rng);
+        sampler.draw_line(data, &mut rng)?;
+        sampler.draw_scatter(data, &mut rng);
+        sampler.draw_components(data, &mut rng);
+        sampler.draw_hyperparameters(&mut rng);
+        sampler.validate_state()?;
         if sweep >= options.burn_in && (sweep - options.burn_in + 1) % options.thin == 0 {
             if let Some(c) = chain.as_deref_mut() {
-                c[3 * kept] = alpha;
-                c[3 * kept + 1] = beta;
-                c[3 * kept + 2] = sigma2;
+                c[3 * kept] = sampler.alpha;
+                c[3 * kept + 1] = sampler.beta;
+                c[3 * kept + 2] = sampler.sigma2;
             }
-            mom.push(alpha, beta, sqrt(sigma2));
+            mom.push(sampler.alpha, sampler.beta, sqrt(sampler.sigma2));
             kept += 1;
         }
     }
