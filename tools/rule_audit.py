@@ -22,7 +22,7 @@ def contract(lines: list[str], start: int) -> str:
         text = line.strip()
         if text.startswith("///"):
             docs.append(text.removeprefix("///").strip())
-        elif not text.startswith(("#[", "#[doc")):
+        elif not (text.startswith("#[") or docs == []):
             break
     text = "\n".join(reversed(docs))
     return text.split("# Examples", 1)[0].strip()
@@ -58,32 +58,38 @@ def declarations(root: Path) -> list[dict]:
                 "signature": signature,
                 "contract": contract(lines, index),
             })
-        text = "\n".join(lines)
-        for invocation in re.finditer(r"\bunary!\((.*?)\);", text, re.S):
-            for name in re.findall(r"(\w+)\s*=>", invocation[1]):
-                entries.append({
-                    "function": f"UncertainN::{name}",
-                    "source": path.relative_to(root).as_posix(),
-                    "signature": f"pub fn {name}(self) -> Self",
-                    "contract": "First-order propagation; undefined real derivatives yield NaN. "
-                    "T is f32 or f64. See docs/derivatives.md for the domain and derivative.",
-                })
-        for invocation in re.finditer(r"\bbatch_op!\s*\{(.*?)\}", text, re.S):
-            for name in re.findall(r"(\w+)\s+\w+\s+\"", invocation[1]):
-                entries.append({
-                    "function": name,
-                    "source": path.relative_to(root).as_posix(),
-                    "signature": f"pub fn {name}<T: Float, const N: usize>"
-                    "(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], "
-                    "out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
-                    "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, "
-                    "including empty slices; LengthMismatch precedes any write.",
-                })
+        entries.extend(macro_entries(path, root, "\n".join(lines)))
     names = [entry["function"] for entry in entries]
     if len(set(names)) != len(names):
         msg = "duplicate public function names in audit inventory"
         raise ValueError(msg)
     return sorted(entries, key=lambda entry: entry["function"])
+
+
+def macro_entries(path: Path, root: Path, text: str) -> list[dict]:
+    """Expand the unary and batch API macro invocations."""
+    entries = []
+    for invocation in re.finditer(r"\bunary!\((.*?)\);", text, re.DOTALL):
+        for name in re.findall(r"(\w+)\s*=>", invocation[1]):
+            entries.append({
+                "function": f"UncertainN::{name}",
+                "source": path.relative_to(root).as_posix(),
+                "signature": f"pub fn {name}(self) -> Self",
+                "contract": "First-order propagation; undefined real derivatives yield NaN. "
+                "T is f32 or f64. See docs/derivatives.md for the domain and derivative.",
+            })
+    for invocation in re.finditer(r"\bbatch_op!\s*\{(.*?)\}", text, re.DOTALL):
+        for name in re.findall(r"(\w+)\s+\w+\s+\"", invocation[1]):
+            entries.append({
+                "function": name,
+                "source": path.relative_to(root).as_posix(),
+                "signature": f"pub fn {name}<T: Float, const N: usize>"
+                "(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], "
+                "out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
+                "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, "
+                "including empty slices; LengthMismatch precedes any write.",
+            })
+    return entries
 
 
 def forms(entry: dict) -> list[str]:
@@ -94,7 +100,7 @@ def forms(entry: dict) -> list[str]:
     fixed = "UncertainN" in inputs or name.startswith("UncertainN::")
     generic = "T" in inputs.split("(", 1)[-1] or fixed
     dynamic = "Uncertain" in inputs.replace("UncertainN", "") or name.startswith("Uncertain::")
-    uncertain = fixed or dynamic
+    uncertain = "Uncertain" in inputs or bool(re.search(r"\bself\b|\bSelf\b", inputs))
     integer = re.search(r"\b(?:i32|i64|u32|u64|usize)\b", inputs.split("(", 1)[-1])
     return [
         "yes: declared input or f64 instantiation" if "f64" in inputs or generic or dynamic
@@ -120,7 +126,7 @@ def render(root: Path) -> dict[str, str]:
         "generator": "tools/rule_audit.py",
         "scope": "Free and inherent Rust API functions, including unary and batch macros. "
         "Operator trait implementations follow Rust trait contracts.",
-        "functions": entries,
+        "functions": {entry["function"]: entry for entry in entries},
     }
     return {
         OUTPUTS[0]: json.dumps(spec, indent=2, ensure_ascii=False) + "\n",
