@@ -1,0 +1,1 @@
+- Generate YAML specifications and a checked number-form inventory from the public Rust declarations, including unary and batch macro expansions. Record missing measured and integer forms explicitly.
