@@ -6,7 +6,7 @@
 
 ## Install
 
-The C library is in this repository. It is not in a package registry. Build it from a checkout of the repository, with Rust 1.85 or later and a C compiler.
+Build the C library from a checkout of this repository, with Rust 1.85 or later and a C compiler.
 
 ```sh
 git clone https://github.com/ricemath/ricemath-uncertain

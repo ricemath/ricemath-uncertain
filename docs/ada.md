@@ -8,7 +8,13 @@ Every measurement has a small error. This Ada package lets you write a formula w
 
 ## Install
 
-Use Ada 2022 and `gnat` 14 or newer. The library is not on the Alire index yet, so `alr with` does not find it by name alone. These steps work today:
+Use Ada 2022 and `gnat` 14 or newer.
+
+```sh
+alr with ricemath_uncertain
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Make a copy of this repository.
 2. In your crate, run `alr with ricemath_uncertain --use=<path of the copy>/ada`. `ricemath_uncertain` is the crate name in `ada/alire.toml`.

@@ -19,7 +19,7 @@ There are two add-ins. Both use the names `UNCERTAIN.<NAME>`. Load only one of t
 - **Office add-in (Office.js).** Choose it for Excel on the web, Mac or Windows. It needs Excel with CustomFunctionsRuntime 1.1 and SharedRuntime 1.1, and an HTTPS server on `localhost:3000`. Its values are objects that the add-in owns.
 - **XLL.** Choose it for 64-bit Excel for Windows desktop. It needs no web server and suits large sheets. Its values are ranges of numbers. It is not signed. See [Excel XLL](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/excel-xll.md) for its install steps and range format.
 
-Neither add-in is in a package registry. Build the Office add-in from a checkout of this repository, with the Rust wasm target and Node installed:
+Build the Office add-in from a checkout of this repository, with the Rust wasm target and Node installed:
 
 ```sh
 nice -n 10 cargo build --offline --locked -j 2 --release --target wasm32-unknown-unknown -p ricemath-uncertain-wasm
