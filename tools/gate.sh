@@ -30,7 +30,7 @@ require_tools rustup rustc cargo grep python3 gcc g++ clang-tidy cppcheck node t
   cc c++ go gofmt gofumpt goimports staticcheck golangci-lint maturin \
   aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname basename \
   perl podchecker perlcritic perltidy prove cobc java javac javadoc jar dotnet \
-  bash sed cat cp mv mktemp tar make nice env git pkg-config \
+  bash sh sed cat cp mv mktemp tar make nice env git pkg-config cut touch tee tail gzip ls \
   gfortran fpm R Rscript gprbuild gprls gnatprove gnatcheck gnatformat \
   octave mkoctfile mh_style mh_lint mh_metric eslint prettier \
   x86_64-w64-mingw32-gcc wine kotlinc php swift swiftc readlink || exit 1
@@ -43,6 +43,15 @@ PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 [ -f "$PY_INC/Python.h" ] || fail "required Python header $PY_INC/Python.h is missing"
 python3 -c 'import pytest' || missing_tool "Python module pytest"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || missing_tool "Perl module Test2::V0"
+python3 -c 'import pip, venv' || missing_tool "Python modules pip/venv"
+perl -MPerl::Tidy -e1 >/dev/null 2>&1 || missing_tool "Perl module Perl::Tidy"
+Rscript -e 'for (p in c("testthat", "codetools")) if (!requireNamespace(p, quietly = TRUE)) {cat(p, "\\n"); quit(status = 1)}' || missing_tool "R packages testthat/codetools"
+JS_TOOLS="${RICEMATH_JS_TOOLS:-$HOME/.local/share/ricemath-js-tools}"
+for package in @types/node typescript-eslint; do
+  [ -d "$JS_TOOLS/node_modules/$package" ] || missing_tool "Node package $package"
+done
+export GPR_PROJECT_PATH="/usr/share/gpr${GPR_PROJECT_PATH:+:$GPR_PROJECT_PATH}"
+gprls -P aunit -s >/dev/null 2>&1 || missing_tool "Ada library AUnit"
 cobc_major=$(cobc --version | sed -n '1s/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p')
 [ "${cobc_major:-0}" -ge 3 ] || fail "required cobc is GnuCOBOL 3 or later"
 cargo fmt --version >/dev/null || missing_tool "Rust component rustfmt"
@@ -855,12 +864,12 @@ EXCEL_LINT
   XLL_FLAGS="-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer -Icapi/include -Iexcel-xll/src"
   step "XLL: capi static library (windows-gnu)"
   xll_ready
-  (
+  {
     cargo build --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-uncertain-capi
-  )
+  }
   step "XLL: cross build with -Werror"
   xll_ready
-  (
+  {
     mkdir -p target/xll
     NATIVE=$(cargo rustc --offline --locked $J --release --target "$XLL_TARGET" -p ricemath-uncertain-capi --crate-type staticlib -- --print native-static-libs 2>&1 | sed -n 's/.*native-static-libs: //p')
     NATIVE=${NATIVE:--lkernel32 -ladvapi32 -lntdll -luserenv -lws2_32 -lbcrypt}
@@ -869,17 +878,17 @@ EXCEL_LINT
     # which needs libwinpthread under wine.
     $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_uncertain.xll
     $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c excel-xll/tests/replay.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
-  )
+  }
   step "XLL: UDF harness under wine"
   xll_ready
-  (
+  {
     require_tool wine
     (
       cargo run --offline --locked $J --quiet -p ricemath-uncertain-wasm --example core_results -- --xll-records > target/xll/fixture_results.tsv
       python3 -I excel-xll/tools/gen_ratio.py target/xll/ratio_cases.txt
       WINEPREFIX="$PWD/target/xll/wine" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml=" wine target/xll/harness.exe target/xll/ricemath_uncertain.xll target/xll/fixture_results.tsv tests/fixtures target/xll/ratio_cases.txt
     )
-  fi
+  }
   step "Kotlin package tests"
   if [ -f kotlin/gate.sh ]; then bash kotlin/gate.sh; else echo "Kotlin: no kotlin/gate.sh, the package is in preparation"; fi
   step "PHP package tests"

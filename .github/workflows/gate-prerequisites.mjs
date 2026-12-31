@@ -8,24 +8,20 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const gate = fileURLToPath(new URL('../../tools/gate.sh', import.meta.url));
-const targets = ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu', 'wasm32-unknown-unknown'];
-const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy',
-  'cppcheck', 'node', 'tsc', 'ruff', 'cc', 'c++', 'go', 'gofumpt', 'goimports',
-  'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort',
-  'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname',
-  'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove', 'cobc',
-  'java', 'javac', 'javadoc', 'jar', 'dotnet'];
+const targets = ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
+const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy', 'cppcheck', 'node', 'tsc', 'ruff', 'cc', 'c++', 'go', 'gofmt', 'gofumpt', 'goimports', 'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort', 'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname', 'basename', 'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove', 'cobc', 'java', 'javac', 'javadoc', 'jar', 'dotnet', 'bash', 'sh', 'sed', 'cat', 'cp', 'mv', 'mktemp', 'tar', 'make', 'nice', 'env', 'git', 'pkg-config', 'cut', 'touch', 'tee', 'tail', 'gzip', 'ls', 'gfortran', 'fpm', 'R', 'Rscript', 'gprbuild', 'gprls', 'gnatprove', 'gnatcheck', 'gnatformat', 'octave', 'mkoctfile', 'mh_style', 'mh_lint', 'mh_metric', 'eslint', 'prettier', 'x86_64-w64-mingw32-gcc', 'wine', 'kotlinc', 'php', 'swift', 'swiftc', 'readlink'];
 const grep = '/usr/bin/grep';
 
-function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false }) {
+function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false, sharedGnatcheck = false, missingTools = [] }) {
   const root = mkdtempSync(join(tmpdir(), 'uncertain-gate-'));
   try {
     const bin = join(root, 'bin');
     mkdirSync(bin);
     for (const tool of [...tools, 'qemu-aarch64']) {
-      if (tool === missingTool) continue;
+      if (tool === missingTool || missingTools.includes(tool)) continue;
       const directory = tool === 'tsc' && sharedTsc
-        ? join(root, '.local/share/ricemath-js-tools/node_modules/.bin') : bin;
+        ? join(root, '.local/share/ricemath-js-tools/node_modules/.bin')
+        : tool === 'gnatcheck' && sharedGnatcheck ? join(root, '.local/opt/gnatcheck/gate-bin') : bin;
       mkdirSync(directory, { recursive: true });
       const path = join(directory, tool);
       if (tool === 'grep') {
@@ -62,22 +58,37 @@ function check(result, message) {
 
 for (const target of targets) {
   test(`missing Rust target ${target} fails before a build`, () => {
-    check(run({ missingTarget: target }), `required Rust target ${target} is not installed`);
+    check(run({ missingTarget: target }), `MISSING TOOL: Rust target ${target}`);
   });
 }
 for (const tool of tools) {
   test(`missing tool ${tool} fails before a build`, () => {
-    check(run({ missingTool: tool }), `required tool ${tool} is not installed`);
+    check(run({ missingTool: tool }), `MISSING TOOL: ${tool}`);
   });
 }
 test('missing QEMU fails before a build', () => {
-  check(run({ missingTool: 'qemu-aarch64' }), 'required tool qemu-aarch64-static or qemu-aarch64 is not installed');
+  check(run({ missingTool: 'qemu-aarch64' }), 'MISSING TOOL: qemu-aarch64-static or qemu-aarch64');
 });
 test('Rust target discovery failure is diagnosed', () => {
   check(run({ rustupFailure: true }), 'cannot list installed Rust targets');
 });
 test('shared TypeScript installation is found before checking subsequent tools', () => {
-  check(run({ sharedTsc: true, missingTool: 'ruff' }), 'required tool ruff is not installed');
+  check(run({ sharedTsc: true, missingTool: 'ruff' }), 'MISSING TOOL: ruff');
+});
+
+test('all missing programs are named in one failed startup', () => {
+  const result = run({ missingTools: ['ruff', 'maturin', 'gnatprove'] });
+  for (const tool of ['ruff', 'maturin', 'gnatprove']) check(result, `MISSING TOOL: ${tool}`);
+});
+test('dedicated gnatcheck installation is found during startup', () => {
+  const result = run({ sharedGnatcheck: true, missingTool: 'ruff' });
+  check(result, 'MISSING TOOL: ruff');
+  assert.doesNotMatch(result.stderr, /MISSING TOOL: gnatcheck/);
+});
+test('gate scripts contain no missing-tool SKIPPED fallback', () => {
+  for (const path of ['tools/gate.sh', 'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh']) {
+    assert.doesNotMatch(readFileSync(new URL('../../' + path, import.meta.url), 'utf8'), /SKIPPED/);
+  }
 });
 
 // Given POD output, when the gate checks it, then only diagnostics cause failure.
