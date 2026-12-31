@@ -8,9 +8,7 @@ import pytest
 from pyrmathuncertain._native import lib
 
 
-@pytest.mark.parametrize(
-    "value", [2**53 + 1, -(2**53 + 1), 2**63 - 1, 2**100 + 1, 2**1024]
-)
+@pytest.mark.parametrize("value", [2**53 + 1, -(2**53 + 1), 2**63 - 1, 2**100 + 1, 2**1024])
 def test_inexact_integer(value: int) -> None:
     """Given an inexact integer, the Python constructor names it and its kind."""
     with pytest.raises(u.InexactIntegerError) as caught:
@@ -26,9 +24,7 @@ def test_inexact_integer(value: int) -> None:
         assert out.value is None
 
 
-@pytest.mark.parametrize(
-    "value", [0, -(2**31), 2**31 - 1, 2**53, 2**53 + 2, -(2**63), 2**100]
-)
+@pytest.mark.parametrize("value", [0, -(2**31), 2**31 - 1, 2**53, 2**53 + 2, -(2**63), 2**100])
 def test_exact_integer(value: int) -> None:
     """Given an exact integer, the nominal equals the integer and spread is zero."""
     result = u.Uncertain.exact(value)
