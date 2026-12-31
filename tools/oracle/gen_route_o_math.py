@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import mpmath as mp
-from compare_math_routes import measure, tolerances
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -135,6 +134,9 @@ def evaluated_rows(cases: list[dict]) -> Iterator[dict]:
 
 def main() -> None:
     """Write tests/fixtures/math_o.jsonl from tools/oracle/cases_math.json."""
+    # The comparator imports evaluate; load it only after this module is initialized.
+    from compare_math_routes import measure, tolerances
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date", default=datetime.now().astimezone().date().isoformat())
     args = parser.parse_args()

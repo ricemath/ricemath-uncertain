@@ -10,9 +10,7 @@ use tool_present::tool_present;
 fn d7_2_route_o_modules_import_independently() {
     let mut failures = Vec::new();
     for module in ["gen_route_o_math", "compare_math_routes"] {
-        let script = format!(
-            "import sys; sys.path.insert(0, 'tools/oracle'); import {module}"
-        );
+        let script = format!("import sys; sys.path.insert(0, 'tools/oracle'); import {module}");
         let output = std::process::Command::new("python3")
             .args(["-I", "-B", "-c", &script])
             .current_dir(env!("CARGO_MANIFEST_DIR"))
