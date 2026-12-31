@@ -1,4 +1,4 @@
-//! Batch API: every lane equals the scalar operator bit for bit. Needs no `alloc` feature.
+//! Batch API: every lane matches the scalar operator bit for bit, treating all NaNs as equal. Needs no `alloc` feature.
 use ricemath_uncertain::{
     BatchError, UncertainN, add_batch, batch_kernel, covariance_batch, div_batch, mul_batch,
     sub_batch, variance_batch,
@@ -12,16 +12,27 @@ macro_rules! suite {
             type U = UncertainN<$t, 4>;
             type Op = fn(&[U], &[U], &mut [U]) -> Result<(), BatchError>;
 
+            fn same_bits(left: $t, right: $t) -> bool {
+                (left.is_nan() && right.is_nan())
+                    || <$bits>::from(left.to_bits()) == <$bits>::from(right.to_bits())
+            }
+
+            #[test]
+            fn compare_values_treats_nan_as_equal_but_preserves_other_bits() {
+                assert!(same_bits(<$t>::NAN, -<$t>::NAN));
+                assert!(!same_bits(0.0, -0.0));
+                assert!(!same_bits(<$t>::NAN, 1.0));
+            }
+
             /// All operators and covariance functions over the lanes, against the scalar code.
             fn check(pairs: &[(U, U)]) {
                 let same = |x: &U, y: &U| {
-                    let b = |v: $t| <$bits>::from(v.to_bits());
-                    assert_eq!(b(x.nominal()), b(y.nominal()), "nominal");
+                    assert!(same_bits(x.nominal(), y.nominal()), "nominal");
                     for (p, q) in x.derivatives().iter().zip(y.derivatives()) {
-                        assert_eq!(b(*p), b(*q), "derivative");
+                        assert!(same_bits(*p, *q), "derivative");
                     }
-                    assert_eq!(b(x.variance()), b(y.variance()), "variance");
-                    assert_eq!(b(x.std_dev()), b(y.std_dev()), "std_dev");
+                    assert!(same_bits(x.variance(), y.variance()), "variance");
+                    assert!(same_bits(x.std_dev(), y.std_dev()), "std_dev");
                     assert_eq!(format!("{x:?}"), format!("{y:?}"), "debug");
                 };
                 let a: Vec<U> = pairs.iter().map(|p| p.0).collect();
