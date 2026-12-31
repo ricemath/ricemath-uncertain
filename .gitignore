@@ -44,3 +44,4 @@ vb/**/obj/
 /tools/lint/baseline.txt
 /docs/bibliography/works.bib
 /docs/pages/bibliography.md
+/docs/number-forms.tsv
