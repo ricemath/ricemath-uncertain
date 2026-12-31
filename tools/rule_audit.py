@@ -6,6 +6,7 @@ inputs, not a promise that every real parameter accepts that form.
 """
 
 import json
+import operator
 import re
 import sys
 import tempfile
@@ -74,7 +75,7 @@ def declarations(root: Path) -> list[dict]:
     if len(set(names)) != len(names):
         msg = "duplicate public function names in audit inventory"
         raise ValueError(msg)
-    return sorted(entries, key=lambda entry: entry["function"])
+    return sorted(entries, key=operator.itemgetter("function"))
 
 
 def macro_entries(path: Path, root: Path, text: str) -> list[dict]:
