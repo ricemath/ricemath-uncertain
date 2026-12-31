@@ -22,12 +22,12 @@ const tools = [
 ];
 const grep = '/usr/bin/grep';
 
-function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false, sharedGnatcheck = false, missingTools = [] }) {
+function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false, sharedGnatcheck = false, missingTools = [], staticQemu = false }) {
   const root = mkdtempSync(join(tmpdir(), 'uncertain-gate-'));
   try {
     const bin = join(root, 'bin');
     mkdirSync(bin);
-    for (const tool of [...tools, 'qemu-aarch64']) {
+    for (const tool of [...tools, 'qemu-aarch64', ...(staticQemu ? ['qemu-aarch64-static'] : [])]) {
       if (tool === missingTool || missingTools.includes(tool)) continue;
       const directory = tool === 'tsc' && sharedTsc
         ? join(root, '.local/share/ricemath-js-tools/node_modules/.bin')
@@ -101,6 +101,49 @@ test('gate scripts contain no missing-tool SKIPPED fallback', () => {
     assert.doesNotMatch(readFileSync(new URL('../../' + path, import.meta.url), 'utf8'), /SKIPPED/);
   }
 });
+
+test('static QEMU satisfies the emulator alternative', () => {
+  check(run({ missingTool: 'qemu-aarch64', staticQemu: true, missingTarget: targets[0] }),
+    `MISSING TOOL: Rust target ${targets[0]}`);
+});
+
+// Given a missing module, when its actual prerequisite probe runs, then it fails by name.
+for (const [program, name] of [
+  ['python3', 'Python module pytest'], ['python3', 'Python modules pip/venv'],
+  ['perl', 'Perl module Test2::V0'], ['perl', 'Perl module Perl::Tidy'],
+  ['Rscript', 'R packages testthat/codetools'], ['gprls', 'Ada library AUnit'],
+  ['cargo', 'Rust component rustfmt'], ['cargo', 'Rust component clippy'],
+  ['rustup', 'Rust toolchain $MSRV_TOOLCHAIN'],
+]) {
+  test(`missing ${name} stops its prerequisite probe`, () => {
+    const source = readFileSync(gate, 'utf8');
+    const probe = source.split('\n').find(line => line.startsWith(program + ' ') &&
+      line.includes(`|| missing_tool "${name}"`));
+    assert.ok(probe, name);
+    const helpers = source.slice(source.indexOf('fail()'), source.indexOf('# Check every program'));
+    const result = spawnSync('/bin/bash', ['-euc',
+      helpers + `\nMSRV_TOOLCHAIN=1.85.0\n${program}() { return 1; }\n` + probe],
+      { encoding: 'utf8', timeout: 2000 });
+    check(result, `MISSING TOOL: ${name.replace('$MSRV_TOOLCHAIN', '1.85.0')}`);
+  });
+}
+
+for (const [path, tool] of [
+  ['kotlin/gate.sh', 'kotlinc'], ['php/gate.sh', 'php'],
+  ['swift/gate.sh', 'swift'], ['vb/gate.sh', 'dotnet'], ['csharp/pack.sh', 'dotnet'],
+]) {
+  test(`${path} fails when ${tool} is absent`, () => {
+    const root = mkdtempSync(join(tmpdir(), 'uncertain-language-gate-'));
+    try {
+      symlinkSync('/usr/bin/dirname', join(root, 'dirname'));
+      const result = spawnSync('/bin/bash', [fileURLToPath(new URL('../../' + path, import.meta.url))],
+        { env: { PATH: root }, encoding: 'utf8', timeout: 2000 });
+      check(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
 
 // Given POD output, when the gate checks it, then only diagnostics cause failure.
 const gateSource = readFileSync(gate, 'utf8');
