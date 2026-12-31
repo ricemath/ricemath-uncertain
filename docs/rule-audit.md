@@ -1,7 +1,7 @@
 # Rule audit
 
 `python3 -I tools/rule_audit.py --write` builds `spec/public.yaml` and
-`docs/number-forms/core.tsv` from the Rust declarations and their documentation.
+`docs/number-forms/MODULE.tsv` from the Rust declarations and their documentation.
 It joins the module tables into `docs/number-forms.tsv`. The specification is
 JSON, a subset of YAML 1.2, so readers need no YAML dependency. Each entry names
 the source, exact signature, and documented contract. The gate checks that these

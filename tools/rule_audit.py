@@ -8,21 +8,30 @@ inputs, not a promise that every real parameter accepts that form.
 import json
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = "function\tf64\tf32\tuncertain\tratio\tinteger\n"
-OUTPUTS = ("spec/public.yaml", "docs/number-forms/core.tsv", "docs/number-forms.tsv")
+SPEC = "spec/public.yaml"
 
 
 def contract(lines: list[str], start: int) -> str:
     """Extract the summary, usage and errors preceding a declaration."""
     docs = []
+    attribute = False
     for line in reversed(lines[:start]):
         text = line.strip()
+        if text.endswith(("]", "])")):
+            attribute = not text.startswith("#[")
+            continue
+        if attribute:
+            if text.startswith("#["):
+                attribute = False
+            continue
         if text.startswith("///"):
             docs.append(text.removeprefix("///").strip())
-        elif not (text.startswith("#[") or docs == []):
+        else:
             break
     text = "\n".join(reversed(docs))
     return text.split("# Examples", 1)[0].strip()
@@ -70,17 +79,15 @@ def macro_entries(path: Path, root: Path, text: str) -> list[dict]:
     """Expand the unary and batch API macro invocations."""
     entries = []
     for invocation in re.finditer(r"\bunary!\((.*?)\);", text, re.DOTALL):
-        for name in re.findall(r"(\w+)\s*=>", invocation[1]):
-            entries.append({
+        entries.extend({
                 "function": f"UncertainN::{name}",
                 "source": path.relative_to(root).as_posix(),
                 "signature": f"pub fn {name}(self) -> Self",
                 "contract": "First-order propagation; undefined real derivatives yield NaN. "
                 "T is f32 or f64. See docs/derivatives.md for the domain and derivative.",
-            })
+        } for name in re.findall(r"(\w+)\s*=>", invocation[1]))
     for invocation in re.finditer(r"\bbatch_op!\s*\{(.*?)\}", text, re.DOTALL):
-        for name in re.findall(r"(\w+)\s+\w+\s+\"", invocation[1]):
-            entries.append({
+        entries.extend({
                 "function": name,
                 "source": path.relative_to(root).as_posix(),
                 "signature": f"pub fn {name}<T: Float, const N: usize>"
@@ -88,7 +95,7 @@ def macro_entries(path: Path, root: Path, text: str) -> list[dict]:
                 "out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
                 "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, "
                 "including empty slices; LengthMismatch precedes any write.",
-            })
+        } for name in re.findall(r'(\w+)\s+\w+\s+"', invocation[1]))
     return entries
 
 
@@ -118,42 +125,119 @@ def forms(entry: dict) -> list[str]:
 def render(root: Path) -> dict[str, str]:
     """Return deterministic generated files; no dates or machine paths."""
     entries = declarations(root)
-    rows = HEADER + "".join(
-        "\t".join([entry["function"], *forms(entry)]) + "\n" for entry in entries
-    )
+    modules = sorted({Path(entry["source"]).stem for entry in entries})
+    tables = {
+        f"docs/number-forms/{module}.tsv": HEADER + "".join(
+            "\t".join([entry["function"], *forms(entry)]) + "\n"
+            for entry in entries if Path(entry["source"]).stem == module
+        ) for module in modules
+    }
     spec = {
         "schema": "rust-api-contracts-v1",
         "generator": "tools/rule_audit.py",
         "scope": "Free and inherent Rust API functions, including unary and batch macros. "
         "Operator trait implementations follow Rust trait contracts.",
-        "functions": {entry["function"]: entry for entry in entries},
+        "functions": sorted({entry["function"].split("::")[-1] for entry in entries}),
+        "contracts": {entry["function"]: entry for entry in entries},
     }
     return {
-        OUTPUTS[0]: json.dumps(spec, indent=2, ensure_ascii=False) + "\n",
-        OUTPUTS[1]: rows,
-        OUTPUTS[2]: rows,
+        SPEC: json.dumps(spec, indent=2, ensure_ascii=False) + "\n",
+        **tables,
+        "docs/number-forms.tsv": HEADER + "".join(
+            text.removeprefix(HEADER) for text in tables.values()
+        ),
     }
+
+
+def faults(root: Path) -> list[str]:
+    """Reject missing, stale and unexpected generated module tables."""
+    expected = render(root)
+    errors = [
+        f"{name}: missing or stale; run tools/rule_audit.py --write"
+        for name, text in expected.items()
+        if not (root / name).is_file() or (root / name).read_text() != text
+    ]
+    errors.extend(
+        f"{path.relative_to(root)}: unexpected module table"
+        for path in sorted((root / "docs/number-forms").glob("*.tsv"))
+        if path.relative_to(root).as_posix() not in expected
+    )
+    return errors
+
+
+def write(root: Path) -> None:
+    """Generate specifications, module tables and their joined register."""
+    for name, text in render(root).items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+
+def self_test() -> None:
+    """Exercise coverage, macro expansion, drift and conservative form labels."""
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "src").mkdir()
+        source = root / "src/fixed.rs"
+        source.write_text(
+            "impl<T: Float, const N: usize> UncertainN<T, N> {\n"
+            "    /// Declares an indexed input.\n"
+            "    pub fn input(index: usize, nominal: T, std_dev: T) -> Option<Self> {}\n"
+            "    unary!(sin => d_sin, cos => d_cos);\n}\n"
+            "mod dynamic {\n    impl Uncertain {\n"
+            "        /// Propagates with exact derivatives.\n"
+            "        pub fn propagate(inputs: [&Self; K]) -> Self {}\n    }\n}\n"
+            'batch_op! { add_batch Add "+"; }\n'
+        )
+        entries = {entry["function"]: entry for entry in declarations(root)}
+        assert set(entries) == {
+            "UncertainN::input", "UncertainN::sin", "UncertainN::cos",
+            "Uncertain::propagate", "add_batch",
+        }
+        assert forms(entries["UncertainN::input"])[2].startswith("no:")
+        assert forms(entries["UncertainN::sin"])[2].startswith("yes:")
+        write(root)
+        assert not faults(root)
+        spec = root / SPEC
+        spec.write_text("{}\n")
+        assert any(SPEC in fault for fault in faults(root))
+        write(root)
+        (root / "docs/number-forms/fixed.tsv").unlink()
+        assert any("fixed.tsv" in fault for fault in faults(root))
+        write(root)
+        source.write_text(source.read_text() + "/// A new API.\npub fn added(x: f64) {}\n")
+        assert faults(root)
+        write(root)
+        assert not faults(root)
+        (root / "docs/number-forms/extra.tsv").write_text(HEADER)
+        assert any("unexpected module" in fault for fault in faults(root))
+        source.write_text(source.read_text() + "pub fn added() {}\n")
+        try:
+            declarations(root)
+        except ValueError:
+            pass
+        else:
+            msg = "duplicate names must fail"
+            raise AssertionError(msg)
+    print("rule audit self-test: ok")
 
 
 def main() -> int:
     """Write generated files or reject missing and stale files."""
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+        return 0
     if sys.argv[1:] not in (["--write"], ["--check"]):
-        print("usage: rule_audit.py --write | --check", file=sys.stderr)
+        print("usage: rule_audit.py --write | --check | --self-test", file=sys.stderr)
         return 2
-    expected = render(ROOT)
-    faults = []
-    for name, text in expected.items():
-        path = ROOT / name
-        if sys.argv[1] == "--write":
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
-        elif not path.is_file() or path.read_text() != text:
-            faults.append(f"{name}: missing or stale; run tools/rule_audit.py --write")
-    for fault in faults:
-        print(fault, file=sys.stderr)
-    if not faults:
+    if sys.argv[1] == "--write":
+        write(ROOT)
+    errors = faults(ROOT)
+    for error in errors:
+        print(error, file=sys.stderr)
+    if not errors:
         print(f"rule audit: {len(declarations(ROOT))} functions; specifications and forms ok")
-    return bool(faults)
+    return bool(errors)
 
 
 if __name__ == "__main__":

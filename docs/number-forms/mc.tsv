@@ -1,0 +1,3 @@
+function	f64	f32	uncertain	ratio	integer
+McResult::agrees_with	yes: declared input or f64 instantiation	no: no f32 input	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+monte_carlo	yes: declared input or f64 instantiation	no: no f32 input	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
