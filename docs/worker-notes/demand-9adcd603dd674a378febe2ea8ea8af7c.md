@@ -4,3 +4,5 @@ I will run focused tests and the language lint script; the whole gate is prohibi
 Removed the duplicated Excel heredoc opener; added direct valid/invalid suppression coverage and started focused Rust tests plus all-language lint.
 mw-test failed before running tests because its wrapper passed --collect-only to Cargo; using focused cargo test and clippy instead. The all-language lint is still running.
 All 7 focused tests passed in checkout (0.33 s), empty HOME/minimal PATH (0.15 s), and unpacked crate (guarded skips). Focused clippy and the actual Excel suppression check passed. Waiting for all-language lint to finish.
+The 89 gate-prerequisite regression tests passed, as did lint-standard checks, rustfmt, shell syntax, parts validation, and diff whitespace checks. All-language lint has completed C, WebAssembly, and Go; remaining languages are still running.
+All-language lint has completed Ada, R, Java, C#, Fortran, and COBOL without findings. The remaining language checks are still running; no further source changes are indicated.
