@@ -360,7 +360,9 @@ export async function load(source) {
     exact(value) {
       const nominal = Number(value);
       if (typeof value === 'bigint' && (!Number.isFinite(nominal) || BigInt(nominal) !== value)) {
-        throw new UncertainError(STATUS.INEXACT_INTEGER, `inexact_integer: ${value}`);
+        const error = new UncertainError(STATUS.INEXACT_INTEGER, 'inexact_integer');
+        error.message += `: integer ${value} cannot be represented exactly`;
+        throw error;
       }
       return call(state, 'exact', [nominal]);
     },

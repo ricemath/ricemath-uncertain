@@ -52,7 +52,7 @@ class Uncertain:
         return cls._owned(handle)
 
     @classmethod
-    def exact(cls, value: float | int) -> Uncertain:
+    def exact(cls, value: float) -> Uncertain:
         """Create a constant; refuse integers that would be rounded."""
         if isinstance(value, int):
             try:
@@ -61,7 +61,9 @@ class Uncertain:
                 nominal = None
             if nominal != value:
                 error = InexactIntegerError(33)
-                error.args = (f"inexact_integer: integer {value} cannot be represented exactly",)
+                error.args = (
+                    f"inexact_integer: integer {value} cannot be represented exactly",
+                )
                 raise error
             if -(1 << 63) <= value < (1 << 63):
                 return cls._call("exact_i64", value)
@@ -115,31 +117,49 @@ class Uncertain:
         a, b = self._handle, other._handle
         return self._call(name, *((b, a) if reverse else (a, b)))
 
-    def __add__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __add__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "add")
 
-    def __radd__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __radd__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "add", reverse=True)
 
-    def __sub__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __sub__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "sub")
 
-    def __rsub__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __rsub__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "sub", reverse=True)
 
-    def __mul__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __mul__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "mul")
 
-    def __rmul__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __rmul__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "mul", reverse=True)
 
-    def __truediv__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __truediv__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "div")
 
-    def __rtruediv__(self, other: Uncertain | float | Fraction) -> Uncertain | NotImplementedType:
+    def __rtruediv__(
+        self, other: Uncertain | float | Fraction
+    ) -> Uncertain | NotImplementedType:
         return self._binary(other, "div", reverse=True)
 
-    def __pow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
+    def __pow__(
+        self, other: object, modulo: object = None
+    ) -> Uncertain | NotImplementedType:
         """Raise to an uncertain or scalar exponent without modular arithmetic."""
         if modulo is not None:
             message = "modular power is not supported for Uncertain"
@@ -152,7 +172,9 @@ class Uncertain:
             return self.powf(float(other))
         return NotImplemented
 
-    def __rpow__(self, other: object, modulo: object = None) -> Uncertain | NotImplementedType:
+    def __rpow__(
+        self, other: object, modulo: object = None
+    ) -> Uncertain | NotImplementedType:
         """Raise a scalar base to this uncertain exponent."""
         if modulo is not None:
             message = "modular power is not supported for Uncertain"
@@ -228,17 +250,27 @@ class Uncertain:
         return value._handle
 
     @classmethod
-    def weighted_mean_of(cls, values: Sequence[Uncertain]) -> tuple[Uncertain, CombineResult]:
+    def weighted_mean_of(
+        cls, values: Sequence[Uncertain]
+    ) -> tuple[Uncertain, CombineResult]:
         """Mean of Uncertain values as a new Uncertain, with the statistics."""
-        handles = (c.c_void_p * max(len(values), 1))(*[cls._handle_of(v) for v in values])
+        handles = (c.c_void_p * max(len(values), 1))(
+            *[cls._handle_of(v) for v in values]
+        )
         out, stats = c.c_void_p(), CombineStats()
-        check(lib.rm_uncertain_weighted_mean_of(handles, len(values), c.byref(out), c.byref(stats)))
+        check(
+            lib.rm_uncertain_weighted_mean_of(
+                handles, len(values), c.byref(out), c.byref(stats)
+            )
+        )
         return cls._owned(out), combine_result(stats)
 
     def derivative(self, input_: Uncertain) -> float:
         """Return sensitivity to a value depending on exactly one independent input."""
         result = c.c_double()
-        check(lib.rm_uncertain_derivative(self._handle, input_._handle, c.byref(result)))
+        check(
+            lib.rm_uncertain_derivative(self._handle, input_._handle, c.byref(result))
+        )
         return result.value
 
     def covariance(self, b: Uncertain) -> float:
@@ -290,7 +322,11 @@ class _Functions(Uncertain):
             raise DimensionMismatchError(2)
         handles = (c.c_void_p * n)()
         flat = (c.c_double * (n * n))(*chain.from_iterable(cov))
-        check(lib.rm_uncertain_correlated_values((c.c_double * n)(*nominals), flat, n, handles))
+        check(
+            lib.rm_uncertain_correlated_values(
+                (c.c_double * n)(*nominals), flat, n, handles
+            )
+        )
         return [cls._owned(c.c_void_p(handle)) for handle in handles]
 
 

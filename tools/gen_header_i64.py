@@ -22,7 +22,9 @@ def main() -> None:
     )
     text = HEADER.read_text()
     if START in text:
-        text = re.sub(re.escape(START) + r".*?" + re.escape(END), section, text, flags=re.S)
+        text = re.sub(
+            re.escape(START) + r".*?" + re.escape(END), section, text, flags=re.DOTALL
+        )
     else:
         index = text.index("int32_t rm_uncertain_exact(")
         text = text[:index] + section + "\n" + text[index:]

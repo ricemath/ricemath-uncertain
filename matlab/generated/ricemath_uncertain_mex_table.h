@@ -5,12 +5,6 @@ static int32_t call_new(const double *args, double *out) {
     if (status == 0) { *out = retain(value); }
     return status;
 }
-static int32_t call_exact_i64(const double *args, double *out) {
-    rm_uncertain *value = NULL;
-    int32_t status = rm_uncertain_exact_i64(args[0], &value);
-    if (status == 0) { *out = retain(value); }
-    return status;
-}
 static int32_t call_exact(const double *args, double *out) {
     rm_uncertain *value = NULL;
     int32_t status = rm_uncertain_exact(args[0], &value);
@@ -283,7 +277,6 @@ static int32_t call_agrees_within(const double *args, double *out) {
 }
 static const binding bindings[] = {
     {"new", 2, call_new},
-    {"exact_i64", 1, call_exact_i64},
     {"exact", 1, call_exact},
     {"clone", 1, call_clone},
     {"neg", 1, call_neg},
@@ -333,7 +326,6 @@ static const binding bindings[] = {
 static const char *const function_names[] = {
     "status_name",
     "new",
-    "exact_i64",
     "exact",
     "free",
     "clone",

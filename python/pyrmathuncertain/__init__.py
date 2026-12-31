@@ -10,7 +10,7 @@ try:
     from ._native_pyo3 import (  # pyright: ignore[reportMissingModuleSource]
         DimensionMismatchError,
         InexactIntegerError,
-    InvalidStdDevError,
+        InvalidStdDevError,
         McResult,
         NonFiniteCovarianceError,
         NotAnInputError,
@@ -38,7 +38,7 @@ except ModuleNotFoundError as error:
     from ._ctypes import (
         DimensionMismatchError,
         InexactIntegerError,
-    InvalidStdDevError,
+        InvalidStdDevError,
         McResult,
         NonFiniteCovarianceError,
         NotAnInputError,
