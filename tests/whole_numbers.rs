@@ -55,3 +55,30 @@ fn f32_checks_its_own_precision() {
     assert_eq!(value.nominal(), 2_f32.powi(53));
     assert_eq!(value.std_dev(), 0.0);
 }
+
+#[test]
+fn powers_and_neighbors_match_fraction_route() {
+    use ricemath_uncertain::{Fraction, UncertainError};
+    for exponent in 0..=62 {
+        for sign in [-1_i64, 1] {
+            for offset in [-1_i64, 0, 1] {
+                let integer = sign * ((1_i64 << exponent) + offset);
+                let expected_exact = offset == 0 || exponent < 53 || (exponent == 53 && offset < 0);
+                let fixed = UncertainN::<f64, 2>::exact_i64(integer);
+                assert_eq!(fixed.is_ok(), expected_exact, "{integer}");
+                if let Ok(value) = fixed {
+                    let fraction = Fraction::new(i128::from(integer), 1).unwrap();
+                    assert_eq!(value.nominal(), fraction.to_float::<f64>().unwrap());
+                    assert_eq!(value.std_dev(), 0.0);
+                    #[cfg(feature = "alloc")]
+                    assert_eq!(
+                        Uncertain::exact_i64(integer).unwrap().nominal(),
+                        value.nominal()
+                    );
+                } else {
+                    assert_eq!(fixed.unwrap_err(), UncertainError::InexactInteger(integer));
+                }
+            }
+        }
+    }
+}

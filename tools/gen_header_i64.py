@@ -1,6 +1,7 @@
 """Generate the checked integer constructor declaration from its Rust C export."""
 
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +29,11 @@ def main() -> None:
     else:
         index = text.index("int32_t rm_uncertain_exact(")
         text = text[:index] + section + "\n" + text[index:]
-    HEADER.write_text(text)
+    if "--check" in sys.argv:
+        if HEADER.read_text() != text:
+            raise SystemExit("integer header is stale: run tools/gen_header_i64.py")
+    else:
+        HEADER.write_text(text)
 
 
 if __name__ == "__main__":
