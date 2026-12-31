@@ -1,0 +1,23 @@
+# Functions of the C header that a language does not have yet. Write them; add no line.
+fit_gls: excel-xll
+fit_line_bayes: excel-xll
+fit_line_bces: excel-xll
+fit_line_scatter: excel-xll
+fit_line_scatter_ml: excel-xll
+fit_line_weighted: excel-xll
+fit_line_york: excel-xll
+fit_linear_model: excel-xll
+fit_polynomial: excel-xll
+format: ada excel excel-xll matlab perl
+format_f32: ada wasm
+line_chi2: excel-xll
+line_ln_likelihood: excel-xll
+line_predict: excel-xll
+line_scatter_at_chi2: excel-xll
+parse: ada excel-xll matlab perl r wasm
+ratio_interval_of: excel-xll
+version: excel-xll
+weighted_mean_correlated: excel-xll
+weighted_mean_of: excel-xll
+weighted_mean_scaled: excel-xll
+weights_of_mean: excel-xll
