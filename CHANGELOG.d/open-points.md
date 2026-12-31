@@ -1,1 +1,2 @@
 - Generate YAML specifications and a checked number-form inventory from the public Rust declarations, including unary and batch macro expansions. Record missing measured and integer forms explicitly.
+- Require source-register entries for macro-generated functions and nested propagation methods, while preserving the existing gamma source gap.

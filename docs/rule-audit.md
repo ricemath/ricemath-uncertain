@@ -24,7 +24,7 @@ propagation methods and fitting APIs already represent many measured inputs.
 `docs/number-forms-reasons.tsv` records several cases where independent scalar
 uncertainties would lose required covariance information.
 
-The bibliography check passes after joining its parts. Its existing scanner does
-not inventory the macro-generated functions or the nested dynamic propagation
-methods. Extending the source register to those functions remains open; existing
-source gaps must retain their recorded status.
+The bibliography check uses the same expanded inventory, so macro-generated
+functions and nested dynamic propagation methods require their own entries.
+The fixed-size gamma wrapper records only its delegation and propagation
+contract; the existing gamma source gap remains open.

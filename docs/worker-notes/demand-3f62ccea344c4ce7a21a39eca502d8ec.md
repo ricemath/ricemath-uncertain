@@ -8,3 +8,4 @@ Implemented generated specifications and per-module forms for 130 public functio
 Focused generator self-tests, strict Python lint, and page checks pass. Rust regression tests are running through mw-test; next verify packaged-crate behavior and clippy.
 mw-test default selection incorrectly supplied Python files to cargo; retrying with --full. Snapshot captured generated joined table before ignore rule; removing that tracked artifact and regenerating after snapshot records deletion.
 Both Rust audit tests and parts tests pass through mw-test --full. Joined output is now ignored and regenerates in a fresh clone; packaging uses the existing repository-tools guard.
+Source-register omissions are now corrected using the expanded inventory and 31 explicit entries. Gamma wrapper documentation preserves the underlying source gap. Packaged Rust audit tests passed.
