@@ -11,3 +11,4 @@ Rustfmt (edition 2024), focused clippy with warnings denied, checkout tests, and
 Remaining validation: standalone lint for Excel, XLL, Kotlin, PHP, Swift and VB. No full gate run, as directed; factory owns that validation.
 Gate prerequisite regression suite passed: 89 tests, 0 failures. Gate syntax checked with bash (sh rejects its Bash syntax). Excel lint also completed successfully.
 Focused validations complete; waiting for all-language lint to finish its XLL and remaining language checks.
+Final: sh tools/lint.sh --all exited 0 across all 17 languages. Checkout lint tests: 6 passed with empty HOME and restricted PATH. Packaged-crate lint tests: 6 passed with skips. Gate prerequisite tests: 89 passed. Rustfmt, focused clippy, shell syntax and diff checks passed. Full gate remains for factory as required.
