@@ -38,9 +38,11 @@ fn library_or_skip() -> Result<Option<PathBuf>, String> {
     let musl = cfg!(target_env = "musl");
     let emulated = !triple.is_empty() && triple != host;
     if musl || emulated {
-        println!(
-            "soname test skipped: no shared library on this system (target {triple}, musl {musl})"
+        // Written through io::Write, not the print macros: the project denies print_stdout and print_stderr.
+        let line = format!(
+            "soname test skipped: no shared library on this system (target {triple}, musl {musl})\n"
         );
+        let _ = std::io::Write::write_all(&mut std::io::stderr(), line.as_bytes());
         return Ok(None);
     }
     let names: Vec<String> = library_candidates()
