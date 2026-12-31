@@ -91,6 +91,12 @@ def main() -> int:
         case("good sample passes", None, expect_ok=True),
         case("function with no entry fails and is named", "gamma: no entry", expect_ok=False,
              src=SRC + "pub fn gamma() {}\n"),
+        case("macro-generated function needs an entry", "UncertainN::sin: no entry",
+             expect_ok=False, src=SRC + "impl<T: Float> UncertainN<T, 1> {\n"
+             "    unary!(sin => d_sin);\n}\n"),
+        case("nested propagation method needs an entry", "Uncertain::propagate: no entry",
+             expect_ok=False, src=SRC + "mod dynamic {\n    impl Uncertain {\n"
+             "        pub fn propagate(inputs: [&Self; K]) -> Self {}\n    }\n}\n"),
         case("complete function in gap list fails", "alpha: is complete", expect_ok=False,
              gaps="alpha\tr\n", first="alpha\n"),
         case("gap name not in first-gaps fails", "not in docs/bibliography/first-gaps.txt",

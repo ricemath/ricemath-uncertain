@@ -40,7 +40,7 @@ def contract(lines: list[str], start: int) -> str:
 def declarations(root: Path) -> list[dict]:
     """Inventory inherent and free functions, including the two API macros."""
     entries = []
-    for path in sorted((root / "src").glob("*.rs")):
+    for path in sorted((root / "src").rglob("*.rs")):
         lines = path.read_text().splitlines()
         owner = ""
         for index, line in enumerate(lines):
