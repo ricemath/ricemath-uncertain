@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer
+RatioInterval::contains	yes: declared input or f64 instantiation	yes: declared input or f32 instantiation	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+ratio_interval	yes: declared input or f64 instantiation	yes: declared input or f32 instantiation	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+ratio_interval_of	yes: declared input or f64 instantiation	no: no f32 input	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+ratio_interval_of_n	yes: declared input or f64 instantiation	yes: declared input or f32 instantiation	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open

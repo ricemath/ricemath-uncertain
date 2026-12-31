@@ -1,0 +1,6 @@
+function	f64	f32	uncertain	ratio	integer
+format_uncertain	yes: declared input or f64 instantiation	no: no f32 input	yes: nominal and standard-deviation pair	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+format_uncertain_f32	no: no f64 input	yes: declared input or f32 instantiation	yes: nominal and standard-deviation pair	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+parse_uncertain	no: no f64 input	no: no f32 input	no: no real input; uncertainty does not apply	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+write_uncertain	yes: declared input or f64 instantiation	no: no f32 input	yes: nominal and standard-deviation pair	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+write_uncertain_f32	no: no f64 input	yes: declared input or f32 instantiation	yes: nominal and standard-deviation pair	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open

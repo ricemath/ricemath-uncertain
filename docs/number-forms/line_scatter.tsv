@@ -1,0 +1,7 @@
+function	f64	f32	uncertain	ratio	integer
+fit_line_bces	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+fit_line_scatter	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+fit_line_scatter_ml	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+line_chi2	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+line_ln_likelihood	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+line_scatter_at_chi2	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open

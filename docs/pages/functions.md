@@ -1179,6 +1179,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
 
+**Sources:** method in `docs/methods/open-points.md` (kind: definition); no outside source.
+
 ### sub_batch
 
 **In plain words:** Subtracts two lists of values, item by item. Use it for many calculations of the same kind.
@@ -1197,6 +1199,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 **It fails when:** The three slices have different lengths (`LengthMismatch`). Nothing is written then.
 
 **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+**Sources:** method in `docs/methods/open-points.md` (kind: definition); no outside source.
 
 ### mul_batch
 
@@ -1217,6 +1221,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 
 **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
 
+**Sources:** method in `docs/methods/open-points.md` (kind: definition); no outside source.
+
 ### div_batch
 
 **In plain words:** Divides two lists of values, item by item. Use it for many calculations of the same kind.
@@ -1235,6 +1241,8 @@ These functions work on whole slices of `UncertainN` values at once. All slices 
 **It fails when:** The three slices have different lengths (`LengthMismatch`). Nothing is written then.
 
 **Method:** It does the same as the scalar operator, item by item, with a fast kernel if one is on.
+
+**Sources:** method in `docs/methods/open-points.md` (kind: definition); no outside source.
 
 ### covariance_batch
 
