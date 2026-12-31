@@ -252,6 +252,51 @@ function checkStep(result, status) {
   assert.equal(result.status, status, result.stdout + result.stderr);
 }
 
+// Given a repository gate, when it tests the unpacked crate, then only repository mode is cleared.
+for (const status of [0, 23]) {
+  test(`unpacked package clears repository mode and preserves test exit ${status}`, () => {
+    const root = mkdtempSync(join(tmpdir(), 'uncertain-package-mode-'));
+    try {
+      const bin = join(root, 'bin');
+      const packageName = 'ricemath-uncertain-test';
+      mkdirSync(bin);
+      mkdirSync(join(root, packageName));
+      mkdirSync(join(root, 'target/package'), { recursive: true });
+      const archive = spawnSync('tar', ['-czf', join(root, 'target/package', packageName + '.crate'),
+        '-C', root, packageName], { encoding: 'utf8', timeout: 2000 });
+      checkStep(archive, 0);
+      writeFileSync(join(bin, 'cargo'), `#!/bin/bash
+if [ "$1" = package ]; then exit 0; fi
+[ "$1" = test ] || exit 81
+[ "\${RICEMATH_REPO_TESTS+x}" != x ] || exit 82
+[ "$CARGO_NET_OFFLINE" = true ] || exit 83
+[ "$PACKAGE_TEST_MARKER" = retained ] || exit 84
+for tool in python3 node git; do
+  "$tool" --version >/dev/null 2>&1
+  [ "$?" = 127 ] || exit 85
+done
+printf 'test result: ok. 1 passed; 0 failed\n'
+exit ${status}
+`);
+      chmodSync(join(bin, 'cargo'), 0o755);
+      const start = gateSource.indexOf('step "crates.io package: unpacked package tests');
+      const end = gateSource.indexOf('\nstep "', start + 1);
+      assert.ok(start > 0 && end > start);
+      const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c',
+        'step() { :; }\n' + gateSource.slice(start, end)], {
+        cwd: root, encoding: 'utf8', timeout: 10000,
+        env: { ...process.env, PATH: bin + ':' + process.env.PATH,
+          RICEMATH_REPO_TESTS: '1', CARGO_NET_OFFLINE: 'true', PACKAGE_TEST_MARKER: 'retained' },
+      });
+      checkStep(result, status === 0 ? 0 : 1);
+      assert.match(result.stdout + result.stderr, status === 0
+        ? /package tests passed: 1/ : /package tests failed \(exit 23\)/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
+
 test('real release files pass the release gate step', () => {
   checkStep(runReleaseStep(releaseStep, releaseFiles), 0);
 });

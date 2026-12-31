@@ -286,7 +286,9 @@ try:
         os.chmod(path, 0o755)
     env = dict(os.environ, PATH=bindir,
                CARGO_TARGET_DIR=os.path.join(root, "target", "package-test"))
-    # cargo needs its home and rustup toolchain: keep HOME, drop nothing else.
+    # This is a package-only build: repository tool checks do not apply here.
+    env.pop("RICEMATH_REPO_TESTS", None)
+    # Keep the cargo home, rustup toolchain and offline settings.
     result = subprocess.run(["cargo", "test", "--offline", *patch], cwd=dirs[0], env=env,
                             capture_output=True, text=True, check=False)
     total = sum(int(n) for n in re.findall(r"test result: ok\. (\d+) passed", result.stdout))
