@@ -1,0 +1,10 @@
+function	f64	f32	uncertain	ratio	integer
+fit_gls	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	yes: integer parameter; real parameters retain declared types
+fit_line_weighted	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+fit_line_york	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+fit_linear_model	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	yes: integer parameter; real parameters retain declared types
+fit_parameters	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+fit_polynomial	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	yes: integer parameter; real parameters retain declared types
+line_predict	yes: declared input or f64 instantiation	no: no f32 input	no: no uncertain input; measured-parameter audit remains open	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+work_len_gls	no: no f64 input	no: no f32 input	no: no real input; uncertainty does not apply	no: no Fraction input	yes: integer parameter; real parameters retain declared types
+work_len_normal	no: no f64 input	no: no f32 input	no: no real input; uncertainty does not apply	no: no Fraction input	yes: integer parameter; real parameters retain declared types

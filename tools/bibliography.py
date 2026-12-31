@@ -6,6 +6,7 @@ Python standard library only. Run it as `python3 -I tools/bibliography.py --chec
 """
 
 import re
+import runpy
 import sys
 import tomllib
 from pathlib import Path
@@ -156,6 +157,9 @@ def check(root: Path) -> list[str]:
     """Give every fault of the register."""
     works, funcs, gaps, first = load(root)
     names = {n for _, n, _ in scan(root)}
+    # Macro expansions and nested inherent methods belong to the register too.
+    inventory = runpy.run_path(str(Path(__file__).with_name("rule_audit.py")))
+    names.update(entry["function"] for entry in inventory["declarations"](root))
     wild = {n.split("::")[0] for n in funcs if n.endswith("::*")}
     faults = [
         f"{name}: no entry. Add it to docs/bibliography/functions.toml "
