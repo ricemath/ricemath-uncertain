@@ -327,18 +327,15 @@ CARGO_TARGET_DIR="$PWD/target/interop-clean" cargo test --offline --locked $J -p
 step "public function rustdoc sections"
 python3 -I tools/lint/check_fn_docs.py
 step "C lint v1"
-C_INC="-I capi/include"; C_HEADERS="capi/include/*.h"; C_FILES=$(find capi -name '*.c' 2>/dev/null | sort)
-[ -n "$C_FILES" ] || fail "no C files found for C lint"
-W="-Wall -Wextra -Wpedantic -Werror"
+C_INC="-I capi/include"
 cargo build --offline --locked $J --release --manifest-path capi/Cargo.toml
-for f in $C_FILES; do gcc -std=c99 $W -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer $C_INC -c "$f" -o /dev/null; done
-for h in $C_HEADERS; do echo "#include \"$h\"" | gcc -std=c11 $W -fsyntax-only -I . -x c -; echo "#include \"$h\"" | g++ -std=c++11 $W -fsyntax-only -I . -x c++ -; done
 if [ -f capi/tests/smoke.c ]; then gcc -std=c99 -g -fsanitize=address,undefined -fno-sanitize-recover=all $C_INC capi/tests/smoke.c target/release/lib*_capi.a -ldl -lpthread -lm -o target/release/lint-asan; target/release/lint-asan > /dev/null; fi
-clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet $C_FILES -- -std=c99 $C_INC
-cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet $C_INC $C_FILES
-step "JavaScript lint v1"
-for f in $(find wasm js tools \( -name '*.js' -o -name '*.mjs' \) 2>/dev/null | sort); do node --check "$f"; done
-tsc -p tools/lint/tsconfig.lint.json
+step "language lint: standalone checks"
+sh tools/lint.sh --all
+step "language lint: selection and failure regression tests"
+nice -n 10 cargo test --offline --test language_lint -j 2
+step "JavaScript syntax outside language folders"
+for f in $(find tools \( -name '*.js' -o -name '*.mjs' \) | sort); do node --check "$f"; done
 step "Python: package name prefix is pyrmath"
 a='py''rm'; b='PY''RM'
 if git grep -n -I -P "${a}(?!ath)|${b}(?!ATH)" -- . ':!.git-msg' ':!docs/planning/'; then fail "old Python name prefix: rename to pyrmath"; fi
@@ -502,11 +499,6 @@ GO_CGO_TAGS="-tags ricemath_capi"
   go build ./...
   go vet $GO_CGO_TAGS ./...
 )
-step "Go: gofumpt -l and goimports -l print nothing"
-for tool in gofumpt goimports; do
-  out=$("$tool" -l go)
-  if [ -n "$out" ]; then printf '%s\n' "$out"; exit 1; fi
-done
 step "Go: staticcheck and golangci-lint"
 # Keep analyzer caches with build artifacts, including when the home directory is read-only.
 export STATICCHECK_CACHE="$PWD/target/staticcheck" GOLANGCI_LINT_CACHE="$PWD/target/golangci-lint"
@@ -640,23 +632,6 @@ ada_before=$(git status --porcelain --untracked-files=all --ignored -- ada)
 step "Ada: strict compiler checks"
 require_tool gprbuild
 nice -n 10 gprbuild -P ada/ricemath_uncertain.gpr -U -j2
-step "Ada: gnatformat --check"
-if optional_tool gprbuild && optional_tool gnatformat; then
-  gnatformat --check --no-subprojects -P ada/ricemath_uncertain.gpr
-  gnatformat --check --no-subprojects -P ada/tests/tests.gpr
-else printf 'SKIPPED: gnatformat\n'; fi
-step "Ada: gnatcheck"
-if optional_tool gprbuild && optional_tool gnatcheck; then
-  # The rule file path must be absolute: gnatcheck reads a relative one from the project folder.
-  gnatcheck_status=0
-  nice -n 10 gnatcheck -P ada/ricemath_uncertain.gpr -U -j2 -rules -from="$PWD/ada/gnatcheck.rules" || gnatcheck_status=$?
-  if [ "$gnatcheck_status" -ne 0 ]; then
-    if [ -s "$ADA_BUILD_ROOT/obj/gnatcheck.out" ]; then
-      cat "$ADA_BUILD_ROOT/obj/gnatcheck.out"
-    fi
-    fail "gnatcheck exited with status $gnatcheck_status"
-  fi
-else printf 'SKIPPED: gnatcheck\n'; fi
 step "Ada: gnatprove level 2, silver (absence of run-time errors)"
 if optional_tool gprbuild && optional_tool gnatprove; then
   nice -n 10 gnatprove -P ada/ricemath_uncertain.gpr -j2 --level=2 --mode=silver --timeout=10 --checks-as-errors=on
@@ -745,34 +720,10 @@ SDIST_FILES
     cargo check --offline --locked $J --manifest-path python/pyo3/Cargo.toml --no-default-features --features free-threaded
   )
 
-step "Perl: perl -c and podchecker (perl/)"
-perl_files=$(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
-for f in $perl_files; do
-  perl -Iperl/lib -c "$f"
-done
-for f in $(find perl -type f -name '*.pm' | sort); do
-  pod_output=$(podchecker -warnings -warnings "$f" 2>&1) || {
-    printf '%s\n' "$pod_output" >&2
-    exit 1
-  }
-  if printf '%s\n' "$pod_output" | grep -Eiq '^\*\*\* (warning|error):'; then
-    printf '%s\n' "$pod_output" >&2
-    exit 1
-  fi
-done
-
-step "Perl: perlcritic severity 3 with perl/.perlcriticrc"
-perlcritic --profile perl/.perlcriticrc $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort)
 if grep -rnE '## *no critic' perl | grep -vE '## *no critic *\([A-Za-z]+(::[A-Za-z]+)+\) -- [^[:space:]].*'; then
   echo "FAIL: a no critic line has no named policy and reason"
   exit 1
 fi
-
-step "Perl: perltidy 20260826 -st shows no change"
-perl -MPerl::Tidy -e 'exit($Perl::Tidy::VERSION eq "20260826" ? 0 : 1)' || fail "required Perl::Tidy version 20260826 is not installed"
-for f in $(find perl -type f \( -name '*.pm' -o -name '*.t' -o -name '*.pl' -o -name Makefile.PL \) | sort); do
-  perltidy --profile=perl/.perltidyrc -st "$f" | diff -u "$f" -
-done
 
 step "Perl: tests under prove"
 prove -I perl/lib -r perl/t
@@ -808,21 +759,6 @@ for path in Path("matlab").rglob("*.m"):
         if "pragma Justify" in line and not re.search(r'Justify\([^,]+, *"[^"]+", *"[^"\s][^"]*"\)', line):
             raise SystemExit(f"{path}: metric suppression needs a reason")
 PYLINT
-for tool in mh_style mh_lint mh_metric; do
-  if have "$tool"; then
-    # Older miss_hit releases expose --ci only on mh_metric.
-    if "$tool" --help | grep -q -- '--ci'; then "$tool" --ci matlab/
-    else "$tool" --brief matlab/; fi
-  fi
-done
-step "MATLAB: MEX gateway C lint"
-if have mkoctfile; then
-  MATLAB_INC=(-Icapi/include -Imatlab/src -Imatlab/generated -isystem "$(mkoctfile -p OCTINCLUDEDIR)")
-  MATLAB_WARN=(-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion -Wshadow -Wstrict-prototypes -Wmissing-prototypes -Wcast-qual -Wcast-align -Wformat=2 -Wundef -Wnull-dereference -Wdouble-promotion -Wvla -fanalyzer)
-  if have gcc; then gcc -std=c99 "${MATLAB_WARN[@]}" "${MATLAB_INC[@]}" -c matlab/src/mex_core.c -o /dev/null; fi
-  if have clang-tidy; then clang-tidy --config-file=tools/lint/clang-tidy.yaml --quiet matlab/src/mex_core.c -- -std=c99 "${MATLAB_INC[@]}"; fi
-  if have cppcheck; then cppcheck --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c99 --quiet -Icapi/include -Imatlab/src -Imatlab/generated matlab/src/mex_core.c; fi
-fi
 step "MATLAB: mkoctfile --mex build and Octave tests"
 if have octave && have mkoctfile; then
   cargo build --offline --locked $J --release -p ricemath-uncertain-capi
@@ -910,16 +846,6 @@ EXCEL_LINT
     $XLL_CC $XLL_FLAGS -static-libgcc -shared excel-xll/src/xll.c "$XLL_LIB" $NATIVE -o target/xll/ricemath_uncertain.xll
     $XLL_CC $XLL_FLAGS -static-libgcc excel-xll/tests/harness.c excel-xll/tests/replay.c "$XLL_LIB" $NATIVE -o target/xll/harness.exe
   fi
-  step "XLL: clang-tidy and cppcheck"
-  if have "$XLL_CC"; then
-    XLL_INCLUDE="$(dirname "$($XLL_CC -print-file-name=libkernel32.a)")/../include"
-    if have clang-tidy; then
-      clang-tidy --config-file=excel-xll/.clang-tidy --quiet excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c -- --target=x86_64-w64-mingw32 -std=c11 -Icapi/include -Iexcel-xll/src -isystem "$XLL_INCLUDE"
-    else printf 'SKIPPED: clang-tidy missing (XLL)\n'; fi
-    if have cppcheck; then
-      cppcheck --platform=win64 --enable=warning,style,performance,portability --error-exitcode=1 --inline-suppr --std=c11 --quiet -D_WIN64 -Icapi/include -Iexcel-xll/src excel-xll/src/xll.c excel-xll/tests/harness.c excel-xll/tests/replay.c
-    else printf 'SKIPPED: cppcheck missing (XLL)\n'; fi
-  else printf 'SKIPPED: XLL compiler missing (lint headers)\n'; fi
   step "XLL: UDF harness under wine"
   if xll_ready; then
     if have wine; then
