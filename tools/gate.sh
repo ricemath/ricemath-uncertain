@@ -780,6 +780,23 @@ if [ -n "${BASH_SOURCE[0]:-}" ]; then
   if [ -f excel/tools/addin.mjs ] && command -v node >/dev/null 2>&1; then
     node excel/tools/addin.mjs functions-json --check
   else printf 'SKIPPED: node or excel/tools/addin.mjs missing\n'; fi
+  step "Excel: tsc --strict --noEmit"
+  if command -v tsc >/dev/null 2>&1; then
+    tsc -p excel/tsconfig.json --noEmit
+    if [ -d "$JS_TOOLS/node_modules/@types/node" ]; then
+      tsc --noEmit --strict --target ES2022 --module NodeNext --erasableSyntaxOnly --rewriteRelativeImportExtensions --verbatimModuleSyntax --noUncheckedIndexedAccess --types node --typeRoots "$JS_TOOLS/node_modules/@types" excel/tests/*.test.ts
+    else printf 'SKIPPED: @types/node missing (Excel test types)\n'; fi
+  else printf 'SKIPPED: tsc missing\n'; fi
+  step "Excel: eslint (typescript-eslint strict) and prettier --check"
+  if command -v eslint >/dev/null 2>&1 && [ -d "$JS_TOOLS/node_modules/typescript-eslint" ]; then
+    eslint --config excel/eslint.config.mjs --max-warnings 0 excel/src excel/tests
+  else printf 'SKIPPED: eslint or typescript-eslint missing\n'; fi
+  if command -v prettier >/dev/null 2>&1; then
+    prettier --config excel/package.json --check excel
+  else printf 'SKIPPED: prettier missing\n'; fi
+  # Validate every suppression even when the optional lint tools are absent.
+  python3 -I - <<'EXCEL_LINT'
+from pathlib import Path
   # Validate every suppression even when the optional lint tools are absent.
   python3 -I - <<'EXCEL_LINT'
 from pathlib import Path
