@@ -12,7 +12,13 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 ## Install
 
-You need .NET 10 or later. The package is not on NuGet. These steps work from a copy of this repository:
+You need .NET 10 or later.
+
+```sh
+dotnet add package RiceMath.Uncertain
+```
+
+If the registry does not have this version, build it from the source:
 
 1. Build the C library: `cargo build --release -p ricemath-uncertain-capi`
 2. Add a project reference to the C# assembly in your `.vbproj`:

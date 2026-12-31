@@ -14,7 +14,7 @@ Engineers, scientists, students and makers use it. You use it when your answer d
 
 You need Java 22 or later, on a desktop or a server. The package does not run on Android.
 
-The package is not on a package index. Build it from the source folder of this repository with `javac` and `kotlinc`:
+Build the Kotlin classes from the source folder of this repository with `javac` and `kotlinc`:
 
 1. Build the C library: `cargo build --release -p ricemath-uncertain-capi`
 2. Compile the Java classes: `javac --release 22 -d build/java $(find java/src/main/java -name '*.java')`

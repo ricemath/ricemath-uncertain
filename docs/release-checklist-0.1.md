@@ -65,7 +65,7 @@ The state before them: version 0.1.0 in `Cargo.toml`, `publish = false`, the `in
      `ricemath/ricemath-uncertain-rust`, workflow `release.yml`, environment `crates-io`.
   2. GitHub, repository settings: create the environment `crates-io` with required reviewers.
   3. Later versions: push the tag `v<version>`; `.github/workflows/release.yml` runs the gate,
-     checks the tag against `Cargo.toml`, and publishes only a version that is not on crates.io.
+     checks the tag against `Cargo.toml`, and publishes only a version the registry does not already contain.
 - Package build: not run in this change (only `cargo package --list`). `Cargo.toml` has a
   `[patch.crates-io]` table for `ricemath-core`, and a package does not use that table. The build
   of the package runs after `ricemath-core` is published on crates.io.

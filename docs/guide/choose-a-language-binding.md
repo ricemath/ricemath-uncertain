@@ -35,8 +35,8 @@ post-publication dependency example is:
 ricemath-uncertain = "0.1.2"
 ```
 
-The version is not published yet. See the [crate installation section](../../README.md#install-and-propagate-measurement-uncertainty)
-(included by [the core crate](../../src/lib.rs)); the snippet has no output.
+If the registry does not have this version, use the [crate installation section](../../README.md#install-and-propagate-measurement-uncertainty)
+(included by [the core crate](../../src/lib.rs)) to build it from the source; the snippet has no output.
 For calculation examples, follow [allocated arithmetic](propagate-measurement-uncertainty.md),
 [fixed storage](propagate-uncertainty-without-alloc.md),
 [batch functions](propagate-uncertainty-over-slices-with-batch-functions.md), and
