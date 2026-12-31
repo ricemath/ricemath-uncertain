@@ -37,4 +37,3 @@ def evaluate(node: dict, values: Sequence[_mpf]) -> _mpf:
     elif op == "log2":
         args = [args[0], 2]
     return getattr(mp, RENAMED.get(op, op))(*args)
-
