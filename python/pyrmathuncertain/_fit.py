@@ -91,24 +91,14 @@ def fit_polynomial(
     work = (c.c_double * size.value)()
     args = (_arr(x), _arr(y), _arr(sy), len(x), degree, int(scale))
     params, cov, stats = (c.c_double * p)(), (c.c_double * (p * p))(), FitStats()
-    check(
-        lib.rm_uncertain_fit_polynomial(
-            *args, params, cov, work, size.value, c.byref(stats)
-        )
-    )
+    check(lib.rm_uncertain_fit_polynomial(*args, params, cov, work, size.value, c.byref(stats)))
     return FitResult(tuple(params), tuple(cov), stats.chi2, stats.dof, stats.scale)
 
 
-def line_predict(
-    params: Sequence[float], cov: Sequence[float], x: float
-) -> tuple[float, float]:
+def line_predict(params: Sequence[float], cov: Sequence[float], x: float) -> tuple[float, float]:
     """Line value and standard deviation at x."""
     value, dev = c.c_double(), c.c_double()
-    check(
-        lib.rm_uncertain_line_predict(
-            _arr(params), _arr(cov), x, c.byref(value), c.byref(dev)
-        )
-    )
+    check(lib.rm_uncertain_line_predict(_arr(params), _arr(cov), x, c.byref(value), c.byref(dev)))
     return value.value, dev.value
 
 
@@ -195,9 +185,7 @@ def fit_line_bces(
     """BCES line fit; `line` is y_on_x, x_on_y, bisector or orthogonal."""
     params, cov, st = (c.c_double * 2)(), (c.c_double * 4)(), BcesStats()
     check(lib.rm_uncertain_fit_line_bces(*_five(data), _BCES[line], params, cov, st))
-    return BcesResult(
-        tuple(params), tuple(cov), st.mean_x, st.mean_y, st.intrinsic_variance
-    )
+    return BcesResult(tuple(params), tuple(cov), st.mean_x, st.mean_y, st.intrinsic_variance)
 
 
 def line_chi2(
@@ -235,9 +223,7 @@ def fit_line_scatter(
     if target_chi2 is None:
         check(lib.rm_uncertain_fit_line_scatter(*head, params, cov, out))
     else:
-        check(
-            lib.rm_uncertain_line_scatter_at_chi2(*head, target_chi2, params, cov, out)
-        )
+        check(lib.rm_uncertain_line_scatter_at_chi2(*head, target_chi2, params, cov, out))
     return ScatterResult(tuple(params), tuple(cov), out.intrinsic_sd, out.chi2, out.dof)
 
 
@@ -277,9 +263,7 @@ def fit_line_bayes(
     work = (c.c_double * line_bayes_work_len(len(data.x), opt.components))()
     chain = (c.c_double * (3 * opt.samples))() if keep_chain else None
     limits = (
-        None
-        if upper_limit is None
-        else (c.c_uint8 * len(data.x))(*[int(b) for b in upper_limit])
+        None if upper_limit is None else (c.c_uint8 * len(data.x))(*[int(b) for b in upper_limit])
     )
     params, cov, out = (c.c_double * 2)(), (c.c_double * 4)(), LineBayesFit()
     clen = len(chain) if chain is not None else 0

@@ -41,9 +41,7 @@ def _signature() -> inspect.Signature:
     names = ("a", "u_a", "b", "u_b", "correlation", "k")
     return inspect.Signature(
         [
-            inspect.Parameter(
-                n, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float
-            )
+            inspect.Parameter(n, inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=float)
             for n in names
         ],
         return_annotation=RatioInterval,

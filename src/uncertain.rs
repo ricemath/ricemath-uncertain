@@ -1942,6 +1942,12 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
     value.unary(nominal, derivative)
 }
 
+impl From<i32> for Uncertain {
+    fn from(value: i32) -> Self {
+        Self::exact(f64::from(value))
+    }
+}
+
 #[cfg(test)]
 mod mutants_core_tests {
     #[cfg(not(feature = "std"))]
@@ -2015,11 +2021,5 @@ mod mutants_core_tests {
         // Scale is one: the asymmetry and zero-pivot residual equal tolerance.
         assert!(cholesky(&[vec![0.0, 0.0], vec![1e-12, 1.0]]).is_ok());
         assert!(cholesky(&[vec![0.0, 1e-12], vec![1e-12, 1.0]]).is_ok());
-    }
-}
-
-impl From<i32> for Uncertain {
-    fn from(value: i32) -> Self {
-        Self::exact(f64::from(value))
     }
 }
