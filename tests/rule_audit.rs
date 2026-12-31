@@ -5,8 +5,8 @@ use std::process::Command;
 
 fn audit(arguments: &[&str]) -> Option<std::process::Output> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    if !root.join("tools").is_dir() {
-        eprintln!("rule audit: tools/ is absent from this package; repository check skipped");
+    if !root.join("tools/parts.py").is_file() && !root.join(".git").exists() {
+        eprintln!("rule audit: repository tools are absent from this package; check skipped");
         return None;
     }
     assert!(root.join("tools/rule_audit.py").is_file());
