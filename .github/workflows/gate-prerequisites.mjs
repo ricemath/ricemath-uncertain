@@ -97,7 +97,9 @@ test('dedicated gnatcheck installation is found during startup', () => {
   assert.doesNotMatch(result.stderr, /MISSING TOOL: gnatcheck/);
 });
 test('gate scripts contain no missing-tool SKIPPED fallback', () => {
-  for (const path of ['tools/gate.sh', 'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh']) {
+  for (const path of ['tools/gate.sh', 'tools/gate.d/10-open-points.sh', 'tools/lint.sh',
+    'tools/python/build_sdist.sh', 'tools/python/sdist_install_check.sh',
+    'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh', 'csharp/pack.sh']) {
     assert.doesNotMatch(readFileSync(new URL('../../' + path, import.meta.url), 'utf8'), /SKIPPED/);
   }
 });
