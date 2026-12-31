@@ -46,7 +46,11 @@ def registry_faults(name: str, text: str) -> list[str]:
     for number, line in enumerate(text.splitlines(), 1):
         if REGISTRY_ABSENCE.search(line):
             # These two rows intentionally describe platforms with no ready wheel.
-            if name == "python/README.md" and "not on PyPI yet" in line and line.lstrip().startswith("|"):
+            if (
+                name == "python/README.md"
+                and "not on PyPI yet" in line
+                and line.lstrip().startswith("|")
+            ):
                 continue
             faults.append(f"{name}:{number}: registry availability claim: {line.strip()}")
     return faults
