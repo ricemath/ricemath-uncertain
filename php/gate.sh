@@ -21,10 +21,6 @@ for f in tools/oracle/cases_arith.json tools/oracle/cases_math.json tests/fixtur
   [ -f "$f" ] || fail "replay data missing: $f"
 done
 
-while IFS= read -r file; do
-  php -l "$file" >/dev/null || fail "syntax error in $file"
-done < <(find php/src php/tests -name '*.php' | sort)
-
 export RICEMATH_UNCERTAIN_LIB="$LIB"
 for test in coverage replay errors loader page; do
   echo "PHP test: $test"

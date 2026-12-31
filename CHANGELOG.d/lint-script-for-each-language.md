@@ -1,0 +1,1 @@
+- Add one standalone language lint script with branch selection, mandatory tools, and isolated regression tests; share standalone checks with the gate.
