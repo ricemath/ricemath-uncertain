@@ -35,7 +35,9 @@ impl Repo {
                 .expect("locate test utility");
             assert!(output.status.success(), "required test utility {tool}");
             let target = String::from_utf8(output.stdout).expect("utility path");
-            symlink(target.trim(), repo.0.join("bin").join(tool)).expect("link utility");
+            let system = Path::new("/usr/bin").join(tool);
+            let target = if system.exists() { system } else { PathBuf::from(target.trim()) };
+            symlink(target, repo.0.join("bin").join(tool)).expect("link utility");
         }
         repo.git(&["init", "-q"]);
         repo.git(&["config", "user.email", "test@example.invalid"]);
