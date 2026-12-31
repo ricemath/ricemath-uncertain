@@ -1,0 +1,787 @@
+{
+  "schema": "rust-api-contracts-v1",
+  "generator": "tools/rule_audit.py",
+  "scope": "Free and inherent Rust API functions, including unary and batch macros. Operator trait implementations follow Rust trait contracts.",
+  "functions": [
+    {
+      "function": "McResult::agrees_with",
+      "source": "src/mc.rs",
+      "signature": "pub fn agrees_with(&self, linear: &Uncertain, rel_tol: f64) -> bool",
+      "contract": "Returns whether the linear standard deviation of `linear` agrees with the\nMonte Carlo standard deviation: `|linear - mc| <= rel_tol * mc`.\nA NaN on either side gives `false`.\n\n# Usage\nUse this after [`monte_carlo`] to check the linear approximation for the\nsame output quantity. `linear` and this result must use the same units.\nChoose a finite, nonnegative, dimensionless `rel_tol`; it is a fraction,\nnot a percentage, and is relative to the Monte Carlo standard deviation.\nZero tolerance requires exact agreement; a zero Monte Carlo standard\ndeviation requires a zero linear standard deviation. NaN tolerance gives\n`false`. The nominal value must also lie within `rel_tol` times the Monte Carlo\nstandard deviation of the Monte Carlo mean. Compare quantiles separately."
+    },
+    {
+      "function": "RatioInterval::contains",
+      "source": "src/ratio.rs",
+      "signature": "pub fn contains(&self, r: T) -> bool",
+      "contract": "Returns true when the ratio `r` is in the set. NaN is never in it.\n\n# Usage\nUse to test a candidate ratio against the honest limits. The limits belong to the set."
+    },
+    {
+      "function": "Uncertain::abs",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn abs(&self) -> Self",
+      "contract": "Returns `abs(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for a magnitude without changing the physical units; use [`Self::hypot`]\nfor the magnitude of two components. Every finite real nominal is valid, and\nthe deviation has the same units as the input and output.\nAt either signed zero the derivative is undefined, so tracked inputs give NaN\nuncertainty. Near zero the local linear approximation does not capture the fold\nin the distribution; away from zero the standard deviation is preserved."
+    },
+    {
+      "function": "Uncertain::acos",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn acos(&self) -> Self",
+      "contract": "Returns `acos(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the principal inverse cosine of a dimensionless ratio in `[-1, 1]`;\nuse [`Self::atan2`] when two coordinates determine the quadrant.\nThe result and its deviation are in radians, not degrees.\nThe derivative is defined only for `-1 < x < 1`: endpoints give NaN uncertainty\nfor tracked inputs, and inputs outside the real domain give NaN nominals.\nNear the endpoints, check whether a linear approximation is appropriate."
+    },
+    {
+      "function": "Uncertain::acosh",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn acosh(&self) -> Self",
+      "contract": "Returns `acosh(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the nonnegative inverse hyperbolic cosine of a dimensionless value\nwith nominal `x >= 1`; use [`Self::asinh`] for inverse hyperbolic sine.\nThe input deviation and output are dimensionless. At `x == 1` the nominal is\nzero but tracked inputs have NaN uncertainty because the derivative is undefined.\nValues below one give NaN nominals. Keep the nominal above one for a defined\nderivative, and check the linear approximation when uncertainty approaches the boundary."
+    },
+    {
+      "function": "Uncertain::asin",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn asin(&self) -> Self",
+      "contract": "Returns `asin(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the principal inverse sine of a dimensionless ratio in `[-1, 1]`;\nuse [`Self::atan2`] when two coordinates determine the quadrant.\nThe result and its deviation are in radians, not degrees.\nThe derivative is defined only for `-1 < x < 1`: endpoints give NaN uncertainty\nfor tracked inputs, and inputs outside the real domain give NaN nominals.\nNear the endpoints, check whether a linear approximation is appropriate."
+    },
+    {
+      "function": "Uncertain::asinh",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn asinh(&self) -> Self",
+      "contract": "Returns `asinh(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the inverse hyperbolic sine of a dimensionless value, including\nnegative values; use [`Self::asin`] for inverse circular sine.\nEvery finite real input is valid, and the input deviation and output are\ndimensionless. The output is a hyperbolic parameter, not an angle in degrees;\nkeep the input dimensionless rather than passing an unscaled physical quantity."
+    },
+    {
+      "function": "Uncertain::atan",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn atan(&self) -> Self",
+      "contract": "Returns `atan(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the principal inverse tangent of a dimensionless slope.\nEvery finite real slope is valid; the result and its deviation are in radians.\nUse [`Self::atan2`] with two coordinates to retain quadrant information instead\nof dividing them first. Do not interpret the returned angle as degrees."
+    },
+    {
+      "function": "Uncertain::atan2",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn atan2(&self, rhs: &Self) -> Self",
+      "contract": "Returns `atan2(self, rhs)`, retaining correlations between both operands.\n\n# Usage\nUse for the angle, in radians, of the point (`x = rhs`, `y = self`); it keeps the\nquadrant, which [`Uncertain::atan`] of a quotient does not.\n`self` and `rhs` must have the same unit. The derivatives are NaN at the origin\nand on the branch cut (`y == 0` with `x < 0`).\nFor `f32` use [`UncertainN`](crate::UncertainN).\nMistakes: the receiver is `y`, not `x`; the result is not in degrees."
+    },
+    {
+      "function": "Uncertain::atanh",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn atanh(&self) -> Self",
+      "contract": "Returns `atanh(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for inverse hyperbolic tangent of a dimensionless value with `-1 < x < 1`;\nuse [`Self::atan`] for inverse circular tangent. Input deviation and output are\ndimensionless. At `x == -1` or `x == 1` the nominal is infinite and tracked\ninputs have NaN uncertainty; outside this interval the nominal is NaN.\nDo not include the endpoints as regular inputs, and check the linear approximation\nwhen the input uncertainty approaches either boundary."
+    },
+    {
+      "function": "Uncertain::cbrt",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn cbrt(&self) -> Self",
+      "contract": "Returns `cbrt(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for a real cube root, including negative nominal values; use [`Self::sqrt`]\nfor a square root. Input units are cubed output units; the deviation uses input units.\nEvery finite real nominal has a real cube root, but the derivative at zero is\nundefined, giving NaN uncertainty for values with tracked inputs.\nUse this instead of [`Self::powf`] with a fractional exponent for negative inputs."
+    },
+    {
+      "function": "Uncertain::cos",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn cos(&self) -> Self",
+      "contract": "Returns `cos(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the cosine of an angle; use [`Self::acos`] to recover an angle from a ratio.\nThe nominal and standard deviation are in radians, and the result is dimensionless.\nEvery finite real angle is valid. Convert degrees to radians before calling.\nAt a stationary point such as zero, the first-order uncertainty is zero even\nwhen the input deviation is nonzero; this does not capture higher-order effects."
+    },
+    {
+      "function": "Uncertain::cosh",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn cosh(&self) -> Self",
+      "contract": "Returns `cosh(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the hyperbolic cosine of a dimensionless value; use [`Self::cos`] for\ncircular trigonometry. Every finite real input is in the real domain.\nThe input deviation and output are dimensionless. Large magnitudes can overflow\nbinary64 arithmetic. At zero the derivative and first-order uncertainty are zero,\neven with a nonzero input deviation; higher-order effects are not captured."
+    },
+    {
+      "function": "Uncertain::derivatives",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn derivatives(&self) -> impl ExactSizeIterator<Item = (VarId, f64)> + '_",
+      "contract": "Iterates over `(input identity, derivative)` in increasing identity order.\n\n# Usage\nUse to inspect sensitivity to the original independent inputs of any value.\nEach derivative has units of this quantity divided by that input's units;\nit is not an uncertainty contribution until multiplied by the input deviation.\nIdentities are sorted, exact values have no entries, and arithmetic can\ndiscard zero derivatives. Clones share identities; separate calls to\n[`Self::new`] do not. Undefined derivatives may be NaN."
+    },
+    {
+      "function": "Uncertain::exact",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn exact(value: f64) -> Self",
+      "contract": "Creates a value with no uncertain inputs.\n\n# Usage\nUse for a constant with no uncertain inputs, in any consistent physical units.\n`value` accepts any `f64`, including infinities and NaN. Its uncertainty is zero,\neven after a math operation with an undefined derivative; this does not make\nits nominal value finite. Use [`Self::new`] for a measured value, even when\nits supplied standard deviation is zero, if an input identity is needed."
+    },
+    {
+      "function": "Uncertain::exp",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn exp(&self) -> Self",
+      "contract": "Returns `exp(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for natural exponential growth from a dimensionless `f64` input and\nstandard deviation. Every finite real input has a defined derivative;\noverflow, underflow, infinity, and NaN follow libm and binary64 arithmetic.\nThe result is dimensionless. Use [`Self::exp_m1`] for the change from unity\nnear zero to avoid cancellation; use [`Self::exp2`] for base-two growth.\nDo not exponentiate a dimensional measurement without first forming a ratio."
+    },
+    {
+      "function": "Uncertain::exp2",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn exp2(&self) -> Self",
+      "contract": "Returns `exp2(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for base-two growth from a dimensionless `f64` exponent and deviation.\nEvery finite real input has a defined derivative; overflow, underflow,\ninfinity, and NaN follow libm and binary64 arithmetic. The result is\ndimensionless. Use [`Self::exp`] for natural exponential growth.\nDo not confuse a base-two exponent with a natural logarithm."
+    },
+    {
+      "function": "Uncertain::exp_m1",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn exp_m1(&self) -> Self",
+      "contract": "Returns `exp_m1(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for `exp(x) - 1` from a dimensionless `f64` input and deviation,\nespecially near zero where subtracting one from [`Self::exp`] loses precision.\nEvery finite real input has a defined derivative; nonfinite results,\noverflow, and underflow follow libm and binary64 arithmetic.\nThe result is a dimensionless change; use [`Self::exp`] for the full ratio.\nDo not supply a percentage without converting it to a dimensionless fraction."
+    },
+    {
+      "function": "Uncertain::from_fraction",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn from_fraction(fraction: num_core::Fraction) -> Option<Self>",
+      "contract": "Creates a value with no uncertain input from an exact fraction.\n\n# Usage\nUse for an exact ratio such as 1/3 that multiplies a measured value. The\nvalue is rounded one time, so it can differ from the fraction by one\nrounding. Its uncertainty is zero and it occupies no input index.\n\n# Errors\nReturns `None` when `Fraction::to_float` returns `None`, for example when\nthe fraction is out of the range of the type."
+    },
+    {
+      "function": "Uncertain::hypot",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn hypot(&self, rhs: &Self) -> Self",
+      "contract": "Returns `hypot(self, rhs)`, retaining correlations between both operands.\n\n# Usage\nUse for the length `sqrt(self^2 + rhs^2)` of a vector; prefer it to squaring,\nadding and calling [`Uncertain::sqrt`], which can overflow in the squares.\n`self` and `rhs` must have the same unit; the result has that unit.\nThe derivatives are NaN at the origin.\nFor `f32` use [`UncertainN`](crate::UncertainN).\nMistake: mixing units, for example metres with millimetres."
+    },
+    {
+      "function": "Uncertain::ln",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn ln(&self) -> Self",
+      "contract": "Returns `ln(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the natural logarithm of a dimensionless positive `f64` ratio.\nIts deviation must be in the same dimensionless units. At a nominal value\nat or below zero the derivative is undefined, giving NaN uncertainty when\ninputs are tracked; the nominal follows libm. Exact values keep zero uncertainty.\nUse [`Self::ln_1p`] for a small fractional change without first adding one.\nDo not take the logarithm of a dimensional measurement without a reference."
+    },
+    {
+      "function": "Uncertain::ln_1p",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn ln_1p(&self) -> Self",
+      "contract": "Returns `ln_1p(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for `ln(1 + x)` of a dimensionless fractional change `x > -1`, with\nits deviation in the same units. It avoids losing small changes when adding\none before [`Self::ln`]. At `x <= -1` the derivative is undefined, giving\nNaN uncertainty when inputs are tracked; the nominal follows libm.\nExact values keep zero uncertainty. Supply the change, not the full ratio;\nuse [`Self::ln`] for a ratio already formed."
+    },
+    {
+      "function": "Uncertain::log",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn log(&self, argument: f64) -> Self",
+      "contract": "Returns `log(self, argument)` with first-order uncertainty propagation.\n\n# Usage\nUse for a logarithm to an exact base `argument`; for base e, 2 or 10 use\n[`Uncertain::ln`], [`Uncertain::log2`] or [`Uncertain::log10`].\n`self` is dimensionless (a ratio to a reference unit), `self > 0`; `argument > 0`, not 1.\nOutside these ranges the derivative is NaN, so an uncertain result has a NaN deviation.\nFor `f32` use [`UncertainN`](crate::UncertainN); rounding to `f32` can move an input over a domain edge.\nMistake: the argument is the base, not the number whose logarithm you want."
+    },
+    {
+      "function": "Uncertain::log10",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn log10(&self) -> Self",
+      "contract": "Returns `log10(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for a base-ten logarithm of a dimensionless positive `f64` ratio,\nwith its deviation in the same units. At a nominal value at or below zero\nthe derivative is undefined, giving NaN uncertainty when inputs are tracked;\nthe nominal follows libm. Exact values keep zero uncertainty.\nUse [`Self::ln`] for natural logarithms. Normalize dimensional measurements\nby a reference first; a logarithm alone does not include a decibel scale factor."
+    },
+    {
+      "function": "Uncertain::log2",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn log2(&self) -> Self",
+      "contract": "Returns `log2(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for a base-two logarithm of a dimensionless positive `f64` ratio,\nwith its deviation in the same units. At a nominal value at or below zero\nthe derivative is undefined, giving NaN uncertainty when inputs are tracked;\nthe nominal follows libm. Exact values keep zero uncertainty.\nUse [`Self::ln`] for natural logarithms. Do not confuse the result in\nbase-two units with a natural logarithm or pass a dimensional measurement."
+    },
+    {
+      "function": "Uncertain::new",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn new(nominal: f64, std_dev: f64) -> Result<Self, UncertainError>",
+      "contract": "Creates an independent input.\n\n# Usage\nUse for a measured `f64` value with an independent uncertainty source.\n`nominal` and `std_dev` use the same physical units; `std_dev` is a\nnonnegative standard deviation, not a variance or percentage. NaN deviations\nare invalid; positive infinity and signed zero are accepted. The nominal is\nunrestricted, including nonfinite values. Clone an existing value to preserve\nits correlations; use [`Self::exact`] for a constant or\n[`correlated_values`] for correlated inputs. For `f32`, use [`crate::UncertainN`].\n\n# Errors\nA NaN or negative deviation (including negative infinity) returns\n`Err(UncertainError::InvalidStdDev)`; `-0.0` and positive infinity return `Ok`.\nExhausted input identities return `Err(UncertainError::VarIdExhausted)`."
+    },
+    {
+      "function": "Uncertain::nominal",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn nominal(&self) -> f64",
+      "contract": "Returns the nominal value.\n\n# Usage\nUse to read the central `f64` value in the units of this quantity.\nThere is no domain restriction: arithmetic may have produced infinity or NaN.\nThis accessor does not report uncertainty; read [`Self::std_dev`] as well\nwhen presenting a measurement. A finite nominal alone does not guarantee a\nfinite uncertainty at a singular derivative."
+    },
+    {
+      "function": "Uncertain::pow",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn pow(&self, rhs: &Self) -> Self",
+      "contract": "Returns `pow(self, rhs)`, retaining correlations between both operands.\n\n# Usage\nUse when the exponent `rhs` is uncertain; for an exact exponent use\n[`Uncertain::powf`] or [`Uncertain::powi`]. `rhs` is dimensionless.\nThe base slope follows the `powf` rules; the exponent slope is NaN for `self <= 0`,\nwhich matters only if `rhs` has uncertain inputs.\nFor `f32` use [`UncertainN`](crate::UncertainN).\nMistake: building the same quantity twice with [`Uncertain::new`] loses its correlation."
+    },
+    {
+      "function": "Uncertain::powf",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn powf(&self, argument: f64) -> Self",
+      "contract": "Returns `powf(self, argument)` with first-order uncertainty propagation.\n\n# Usage\nUse for an exact real exponent; prefer [`Uncertain::powi`] for integers,\n[`Uncertain::sqrt`] or [`Uncertain::cbrt`] for roots, [`Uncertain::pow`] if the exponent is uncertain.\n`argument` is dimensionless. The derivative is NaN for a zero base with `argument < 1`\n(except 0) and for a negative base with a noninteger `argument`.\nFor `f32` use [`UncertainN`](crate::UncertainN); rounding to `f32` can move an input over a domain edge.\nMistake: `powf(1.0 / 3.0)` of a negative value is NaN; use [`Uncertain::cbrt`]."
+    },
+    {
+      "function": "Uncertain::powi",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn powi(&self, argument: i32) -> Self",
+      "contract": "Returns `powi(self, argument)` with first-order uncertainty propagation.\n\n# Usage\nUse for an exact integer exponent; use [`Uncertain::powf`] for a real exponent\nand [`Uncertain::pow`] for an uncertain one. `self` may have any unit (the result\nhas that unit to the power `argument`) and any sign.\nA zero base with a negative exponent gives a NaN derivative; exponent 0 gives slope 0.\nFor `f32` use [`UncertainN`](crate::UncertainN).\nMistake: squaring as a product of two separate inputs loses the correlation."
+    },
+    {
+      "function": "Uncertain::propagate",
+      "source": "src/propagate.rs",
+      "signature": "pub fn propagate<const K: usize, E>( inputs: [&Self; K], f: impl FnOnce([Dual<f64, K>; K]) -> Result<Dual<f64, K>, E>, ) -> Result<Self, E>",
+      "contract": "Propagates `K` inputs through `f` with exact dual-number derivatives.\n\n# Usage\nInput `i` enters `f` with its nominal and derivative 1 in slot `i`. Input\nidentities, order and correlations are kept; repeated ids add up. No dense\ncovariance is built. First order only. A zero gradient is skipped; a NaN\ngradient makes that argument's inputs NaN. `f` runs once.\n\n# Errors\nReturns the error of `f` unchanged."
+    },
+    {
+      "function": "Uncertain::propagate_many",
+      "source": "src/propagate.rs",
+      "signature": "pub fn propagate_many<const K: usize, const M: usize, E>( inputs: [&Self; K], f: impl FnOnce([Dual<f64, K>; K]) -> Result<[Dual<f64, K>; M], E>, ) -> Result<[Self; M], E>",
+      "contract": "Propagates `K` inputs through `f` that returns `M` outputs.\n\n# Usage\nLike [`Self::propagate`]; outputs share inputs, so their covariance is kept.\n\n# Errors\nReturns the error of `f` unchanged; no partial result."
+    },
+    {
+      "function": "Uncertain::propagate_numeric",
+      "source": "src/numeric.rs",
+      "signature": "pub fn propagate_numeric<const K: usize, E, F>( inputs: [&Self; K], steps: Option<[f64; K]>, mut f: F, ) -> Result<Self, NumericError<E>> where F: FnMut([f64; K]) -> Result<f64, E>,",
+      "contract": "Propagates `K` inputs through `f` with checked central differences.\n\n# Usage\nThe default step of an uncertain nonzero input `x` is `cbrt(EPSILON) * |x|`.\nAn uncertain zero input needs its own positive finite step in `steps`. The\nderivative divides by the actual distance between the two `f64` points. First\norder only. The function must be smooth over the whole step range and\ndeterministic: the closure runs several times. The method does not find every\njump, branch or solver error, and it has rounding and step errors.\n\nCall order: the centre, then for each uncertain input by index `x - h`, then\n`x + h`. Exact inputs need no step and add no call. The value has the bits of the\ncentre call.\n\n# Errors\nThe first function error or non-finite result is returned; there is no partial\nderivative and no one-sided step at a domain end. A bad step gives\n[`NumericError::InvalidStep`] or [`NumericError::StepRequired`]."
+    },
+    {
+      "function": "Uncertain::sin",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn sin(&self) -> Self",
+      "contract": "Returns `sin(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the sine of an angle; use [`Self::asin`] to recover an angle from a ratio.\nThe nominal and standard deviation are in radians, and the result is dimensionless.\nEvery finite real angle is valid. Convert degrees to radians before calling;\nuncertainty propagation is a local linear approximation, including near extrema."
+    },
+    {
+      "function": "Uncertain::sinh",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn sinh(&self) -> Self",
+      "contract": "Returns `sinh(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the hyperbolic sine of a dimensionless value; use [`Self::sin`] for\ncircular trigonometry. Every finite real input is in the real domain.\nThe input deviation and output are dimensionless. Large magnitudes can overflow\nthe nominal or derivative in binary64 arithmetic; do not assume a finite input\nalways gives a finite result."
+    },
+    {
+      "function": "Uncertain::sqrt",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn sqrt(&self) -> Self",
+      "contract": "Returns `sqrt(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the square root of a positive `f64` quantity, with input deviation\nin the same units as the input. Output units are the square root of input\nunits, for example metres from square metres. At zero or a negative nominal\nthe derivative is undefined, giving NaN uncertainty when inputs are tracked;\nthe nominal follows libm. Exact values keep zero uncertainty.\nDo not assume a zero nominal has zero uncertainty; near zero the linear\napproximation can be poor. Use [`Self::hypot`] for a norm of two quantities."
+    },
+    {
+      "function": "Uncertain::std_dev",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn std_dev(&self) -> f64",
+      "contract": "Returns the standard deviation, using a scaled norm to avoid overflow.\n\n# Usage\nUse to report first-order uncertainty in the same units as [`Self::nominal`].\nThere is no input domain restriction. Exact values return zero; undefined\ninput derivatives produce NaN, even for a zero input deviation. Infinite\ncontributions can produce infinity. Do not interpret this as a variance or\nas a check that a nonlinear approximation is accurate. Prefer it to taking\nthe square root of [`Self::variance`] when squared contributions overflow."
+    },
+    {
+      "function": "Uncertain::tan",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn tan(&self) -> Self",
+      "contract": "Returns `tan(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for the tangent of an angle; use [`Self::atan`] for its principal inverse.\nThe nominal and standard deviation are in radians, and the result is dimensionless.\nThe real function has poles at odd multiples of pi/2; these have no exact finite\nbinary64 representation. Convert degrees to radians and avoid applying the\nlinear approximation to an uncertainty interval near or across a pole."
+    },
+    {
+      "function": "Uncertain::tanh",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn tanh(&self) -> Self",
+      "contract": "Returns `tanh(self)` with first-order uncertainty propagation.\nUndefined real derivatives propagate NaN; see `docs/derivatives.md`.\n\n# Usage\nUse for a bounded hyperbolic response to a dimensionless value; use\n[`Self::atanh`] for its inverse. Every finite real input is in the real domain;\nthe input deviation and output are dimensionless.\nAt large magnitudes the nominal can round to a saturated value and the derivative\ncan underflow; a zero reported deviation there need not mean an exact input.\nDo not substitute [`Self::tan`], which uses circular angles."
+    },
+    {
+      "function": "Uncertain::variance",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn variance(&self) -> f64",
+      "contract": "Returns the variance of the linear approximation.\n\n# Usage\nUse for the variance of any propagated `f64` quantity, in squared units of\n[`Self::nominal`]. It equals the covariance of the value with itself.\nExact values return zero; undefined derivatives can produce NaN, and squared\ncontributions can overflow to infinity. Use [`Self::std_dev`] for uncertainty\nin the original units and its scaled norm when squares would overflow."
+    },
+    {
+      "function": "UncertainN::abs",
+      "source": "src/fixed.rs",
+      "signature": "pub fn abs(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::acos",
+      "source": "src/fixed.rs",
+      "signature": "pub fn acos(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::acosh",
+      "source": "src/fixed.rs",
+      "signature": "pub fn acosh(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::asin",
+      "source": "src/fixed.rs",
+      "signature": "pub fn asin(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::asinh",
+      "source": "src/fixed.rs",
+      "signature": "pub fn asinh(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::atan",
+      "source": "src/fixed.rs",
+      "signature": "pub fn atan(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::atan2",
+      "source": "src/fixed.rs",
+      "signature": "pub fn atan2(self, rhs: Self) -> Self",
+      "contract": "Returns `atan2(self, rhs)`, retaining correlations between both operands.\n\n# Usage\nUse `UncertainN::atan2(y, x)` for a quadrant-aware angle in radians; use [`Self::atan`]\nwhen a dimensionless ratio alone suffices. Coordinates must have the same units\nand share an indexed input basis with consistent deviations.\nThe origin and branch cut `y == 0` with `x < 0` have undefined partials;\nactive dependencies then propagate NaN. Do not swap the coordinate order\nor interpret the result as degrees. Prefer `f64` if `f32` rounding would\nmove a coordinate onto the origin or branch cut."
+    },
+    {
+      "function": "UncertainN::atanh",
+      "source": "src/fixed.rs",
+      "signature": "pub fn atanh(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::cbrt",
+      "source": "src/fixed.rs",
+      "signature": "pub fn cbrt(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::correlated",
+      "source": "src/fixed.rs",
+      "signature": "pub fn correlated(nominals: [T; N], cov: [[T; N]; N]) -> Option<[Self; N]>",
+      "contract": "Creates `N` correlated inputs from nominal values and a covariance matrix.\n\n# Usage\nUse for measurements whose covariance is known; use [`Self::input`] for\nindependent inputs. Nominals have each quantity's units; `cov[i][j]` has the\nproduct of units of quantities `i` and `j`. Nominals are not restricted.\nThe finite matrix must be symmetric and positive semidefinite within absolute\ntolerance `max(1e-12, 64 * T::EPSILON) * max(abs(cov[i][j]))`.\nEmpty and singular matrices are valid. Prefer `f64` for tighter checks:\n`f32` uses about `7.63e-6` times the matrix scale instead of `1e-12`.\nTreat the returned values as one input basis; do not mix unrelated index bases.\n\n# Errors\nReturns `None` for a nonfinite covariance entry, asymmetry beyond tolerance,\nor a matrix that fails the positive semidefinite check. Nonfinite Cholesky\nresiduals or factors also return `None`. Nominals are not validated."
+    },
+    {
+      "function": "UncertainN::correlation",
+      "source": "src/fixed.rs",
+      "signature": "pub fn correlation(&self, other: &Self) -> T",
+      "contract": "Returns the correlation coefficient, or NaN if either deviation is zero.\n\n# Usage\nUse for a dimensionless correlation coefficient; use [`Self::covariance`] when\nunits matter. Both values must share an indexed input basis with consistent\ndeviations. For finite, defined inputs with nonzero deviations the mathematical\ncoefficient lies in `[-1, 1]`; floating-point results are not clamped.\nZero deviation on either side returns NaN, not zero correlation.\nUndefined derivatives and nonfinite arithmetic can also yield NaN."
+    },
+    {
+      "function": "UncertainN::cos",
+      "source": "src/fixed.rs",
+      "signature": "pub fn cos(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::cosh",
+      "source": "src/fixed.rs",
+      "signature": "pub fn cosh(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::covariance",
+      "source": "src/fixed.rs",
+      "signature": "pub fn covariance(&self, other: &Self) -> T",
+      "contract": "Returns the covariance contributed by the inputs both values depend on.\n\n# Usage\nUse for shared-input covariance, in the product of the two quantities' units;\nuse [`Self::correlation`] for a dimensionless measure. Both values must use the\nsame indexed input basis and consistent input deviations. Separate measurements\nneed separate indices; equal indices are treated as the same input.\nUnused inputs contribute zero; undefined shared derivatives can yield NaN.\nProducts can overflow or underflow; prefer `f64` when `f32` range is insufficient."
+    },
+    {
+      "function": "UncertainN::derivatives",
+      "source": "src/fixed.rs",
+      "signature": "pub fn derivatives(&self) -> &[T; N]",
+      "contract": "Returns the derivatives with respect to the inputs `0..N`.\n\n# Usage\nUse to inspect sensitivities in index order `0..N`; use [`Self::std_dev`] for\ntotal uncertainty. Each derivative has output units divided by its input units.\nUnused inputs have zero derivative; undefined active derivatives may be NaN.\nAfter [`Self::correlated`], indices refer to independent unit inputs, not the\noriginal correlated measurements. These are derivatives, not uncertainty contributions."
+    },
+    {
+      "function": "UncertainN::erf",
+      "source": "src/fixed.rs",
+      "signature": "pub fn erf(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::erfc",
+      "source": "src/fixed.rs",
+      "signature": "pub fn erfc(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::exact",
+      "source": "src/fixed.rs",
+      "signature": "pub fn exact(value: T) -> Self",
+      "contract": "Creates a value with no uncertain inputs.\n\n# Usage\nUse for a constant with zero uncertainty; use [`Self::input`] for a measurement.\n`value` may be any `T`, including infinity or NaN, in the quantity's units.\nNo input index is occupied. An exact value keeps zero uncertainty even when\nits nominal value or a subsequent derivative is NaN."
+    },
+    {
+      "function": "UncertainN::exp",
+      "source": "src/fixed.rs",
+      "signature": "pub fn exp(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::exp2",
+      "source": "src/fixed.rs",
+      "signature": "pub fn exp2(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::exp_m1",
+      "source": "src/fixed.rs",
+      "signature": "pub fn exp_m1(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::from_fraction",
+      "source": "src/fixed.rs",
+      "signature": "pub fn from_fraction(fraction: num_core::Fraction) -> Option<Self>",
+      "contract": "Creates a value with no uncertain input from an exact fraction.\n\n# Usage\nUse for an exact ratio such as 1/3 that multiplies a measured value. The\nvalue is rounded one time, so it can differ from the fraction by one\nrounding. Its uncertainty is zero and it occupies no input index.\n\n# Errors\nReturns `None` when `Fraction::to_float` returns `None`, for example when\nthe fraction is out of the range of the type."
+    },
+    {
+      "function": "UncertainN::gamma",
+      "source": "src/fixed.rs",
+      "signature": "pub fn gamma(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::hypot",
+      "source": "src/fixed.rs",
+      "signature": "pub fn hypot(self, rhs: Self) -> Self",
+      "contract": "Returns `hypot(self, rhs)`, retaining correlations between both operands.\n\n# Usage\nUse for the magnitude of two components with the same units; the result has\nthose units. The scalar norm is scaled to avoid intermediate squaring overflow.\nBoth operands must share an indexed input basis with consistent deviations.\nAt the origin both partials are undefined and active inputs propagate NaN,\neven if their deviations are zero. Use [`Self::std_dev`] to combine a value's\nuncertainty contributions. Prefer `f64` when `f32` range is insufficient."
+    },
+    {
+      "function": "UncertainN::input",
+      "source": "src/fixed.rs",
+      "signature": "pub fn input(index: usize, nominal: T, std_dev: T) -> Option<Self>",
+      "contract": "Declares input `index` with its nominal value and standard deviation.\n\n# Usage\nUse for an independent measured input; use [`Self::exact`] for a constant.\n`index` must be in `0..N`; the nominal and standard deviation have the same units.\nThe deviation must be nonnegative and not NaN; infinity is accepted.\nNominals are not restricted. Reuse an index only for the same input with the same\nstandard deviation: equal indices share identity, rather than being independent.\n\n# Errors\nReturns `None` if `index >= N`, or `std_dev` is negative or NaN."
+    },
+    {
+      "function": "UncertainN::ln",
+      "source": "src/fixed.rs",
+      "signature": "pub fn ln(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::ln_1p",
+      "source": "src/fixed.rs",
+      "signature": "pub fn ln_1p(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::log",
+      "source": "src/fixed.rs",
+      "signature": "pub fn log(self, base: T) -> Self",
+      "contract": "Returns `log(self, base)` with first-order propagation.\n\n# Usage\nUse for a dimensionless positive value with an exact, dimensionless base;\nuse [`Self::ln`] or [`Self::log10`] for those common bases.\nThe base must be positive and different from one. Invalid domains propagate\nNaN derivatives for active inputs, rather than returning an error.\nDo not pass a dimensional quantity or treat an uncertain base as exact.\nPrefer `f64` if `f32` rounding would move the value or base across a domain edge."
+    },
+    {
+      "function": "UncertainN::log10",
+      "source": "src/fixed.rs",
+      "signature": "pub fn log10(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::log2",
+      "source": "src/fixed.rs",
+      "signature": "pub fn log2(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::nominal",
+      "source": "src/fixed.rs",
+      "signature": "pub fn nominal(&self) -> T",
+      "contract": "Returns the nominal value.\n\n# Usage\nUse to read the central value in the quantity's units, including NaN or infinity.\nThis does not include uncertainty; read [`Self::std_dev`] alongside it when\nreporting a measurement. No range check or unit conversion is performed."
+    },
+    {
+      "function": "UncertainN::pow",
+      "source": "src/fixed.rs",
+      "signature": "pub fn pow(self, rhs: Self) -> Self",
+      "contract": "Returns `pow(self, rhs)`, retaining correlations between both operands.\n\n# Usage\nUse when the dimensionless exponent is uncertain; use [`Self::powf`] for an\nexact scalar exponent. Use a dimensionless, positive base for both partials\nto be defined. The exponent partial is undefined for a nonpositive base;\nthe base partial follows [`Self::powf`], including its zero-base exceptions.\nBoth operands must share an indexed input basis with consistent deviations.\nUndefined active partials propagate NaN. Prefer `f64` when `f32` rounding\nwould cross a domain edge or cause overflow or underflow."
+    },
+    {
+      "function": "UncertainN::powf",
+      "source": "src/fixed.rs",
+      "signature": "pub fn powf(self, exponent: T) -> Self",
+      "contract": "Returns `powf(self, exponent)` with first-order propagation.\n\n# Usage\nUse for an exact, dimensionless scalar exponent; use [`Self::powi`] for an\ninteger or [`Self::pow`] for an uncertain exponent. Output units are base units\nraised to the exponent. Negative bases require an integer exponent.\nAt zero base, exponents below one except zero have undefined derivatives;\nexponents zero and one have derivatives zero and one. Invalid real derivatives\npropagate NaN for active inputs. Prefer `f64` when `f32` rounding changes the\ndomain or the result is outside the normal `f32` range."
+    },
+    {
+      "function": "UncertainN::powi",
+      "source": "src/fixed.rs",
+      "signature": "pub fn powi(self, exponent: i32) -> Self",
+      "contract": "Returns `powi(self, exponent)` with first-order propagation.\n\n# Usage\nUse for an exact integer exponent; use [`Self::powf`] for a fractional exponent\nor [`Self::pow`] for an uncertain one. The exponent is dimensionless `i32`;\noutput units are the base units raised to that power. Negative bases are valid.\nAt zero base, a negative exponent has an undefined derivative; exponents zero\nand one have derivatives zero and one. Overflow follows the scalar arithmetic.\nWith `f32`, large `i32` exponents can round when converted to the scalar type;\nuse `f64` when that loss of integer precision matters."
+    },
+    {
+      "function": "UncertainN::propagate",
+      "source": "src/propagate.rs",
+      "signature": "pub fn propagate<const K: usize, E>( inputs: [&Self; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<Dual<T, K>, E>, ) -> Result<Self, E>",
+      "contract": "Propagates `K` inputs through `f` with exact dual-number derivatives.\n\n# Usage\nInput `i` enters `f` with its nominal and derivative 1 in slot `i`. The result\nderivative for each original input is the sum of gradient times that input's\nderivative. First order only. A zero gradient is skipped; a NaN gradient makes\nthat argument's inputs NaN. `f` runs once.\n\n# Errors\nReturns the error of `f` unchanged."
+    },
+    {
+      "function": "UncertainN::propagate_many",
+      "source": "src/propagate.rs",
+      "signature": "pub fn propagate_many<const K: usize, const M: usize, E>( inputs: [&Self; K], f: impl FnOnce([Dual<T, K>; K]) -> Result<[Dual<T, K>; M], E>, ) -> Result<[Self; M], E>",
+      "contract": "Propagates `K` inputs through `f` that returns `M` outputs.\n\n# Usage\nLike [`Self::propagate`]; outputs share inputs, so covariances between them are kept.\n\n# Errors\nReturns the error of `f` unchanged; no partial result."
+    },
+    {
+      "function": "UncertainN::sin",
+      "source": "src/fixed.rs",
+      "signature": "pub fn sin(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::sinh",
+      "source": "src/fixed.rs",
+      "signature": "pub fn sinh(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::sqrt",
+      "source": "src/fixed.rs",
+      "signature": "pub fn sqrt(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::std_dev",
+      "source": "src/fixed.rs",
+      "signature": "pub fn std_dev(&self) -> T",
+      "contract": "Returns the standard deviation, using a scaled norm to avoid overflow.\n\n# Usage\nUse for the first-order standard uncertainty in the nominal value's units.\nA scaled norm avoids intermediate squaring overflow; [`Self::variance`] gives\nsquared units and can overflow sooner. Undefined active derivatives yield NaN,\nincluding when an input deviation is zero. Exact values give zero.\nUse `f64` when `f32` rounding, overflow, or underflow would affect the result."
+    },
+    {
+      "function": "UncertainN::tan",
+      "source": "src/fixed.rs",
+      "signature": "pub fn tan(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::tanh",
+      "source": "src/fixed.rs",
+      "signature": "pub fn tanh(self) -> Self",
+      "contract": "First-order propagation; undefined real derivatives yield NaN. T is f32 or f64. See docs/derivatives.md for the domain and derivative."
+    },
+    {
+      "function": "UncertainN::variance",
+      "source": "src/fixed.rs",
+      "signature": "pub fn variance(&self) -> T",
+      "contract": "Returns the variance of the linear approximation.\n\n# Usage\nUse for first-order uncertainty in squared nominal units; use [`Self::std_dev`]\nfor reporting in the original units. This is self-covariance, so products can\noverflow or underflow even when the standard deviation is representable.\nUndefined active derivatives yield NaN; exact values give zero.\nPrefer `f64` if the squared result is outside the normal `f32` range."
+    },
+    {
+      "function": "add_batch",
+      "source": "src/batch.rs",
+      "signature": "pub fn add_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
+      "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, including empty slices; LengthMismatch precedes any write."
+    },
+    {
+      "function": "agrees_within",
+      "source": "src/combine.rs",
+      "signature": "pub fn agrees_within( a: f64, u_a: f64, b: f64, u_b: f64, correlation: f64, k: f64, ) -> Result<bool, CombineError>",
+      "contract": "True when `a` and `b` agree within `k` standard deviations of their difference:\n`|a - b| <= k sqrt(u_a^2 + u_b^2 - 2 r u_a u_b)`, `r` the correlation of the two (in [-1, 1]).\nUnlike `McResult::agrees_with` (relative tolerance of a Monte Carlo result) this tests two\nmeasurements. Units: `a`, `b`, `u_a`, `u_b` in one unit; `r` and `k` have no unit.\n\n\n# Usage\nTest two measurements for agreement.\n# Errors\n`NonFinite` for a value that is not finite; `InvalidUncertainty` for `u <= 0`, `r` outside\n[-1, 1] or `k < 0`."
+    },
+    {
+      "function": "batch_kernel",
+      "source": "src/batch.rs",
+      "signature": "pub fn batch_kernel() -> &'static str",
+      "contract": "Name of the kernel in use: `\"x86-64-v3 avx2\"`, `\"aarch64 neon\"` or `\"scalar\"`.\n\n# Usage\nUse to identify the selected batch implementation for diagnostics. There are\nno inputs or units. Kernel selection does not change the scalar-equivalent\nresults; a kernel name is not a promise of a particular speedup."
+    },
+    {
+      "function": "correlated_values",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn correlated_values( nominals: &[f64], cov: &[Vec<f64>], ) -> Result<Vec<Uncertain>, UncertainError>",
+      "contract": "Creates correlated inputs by a Cholesky factorization, including singular matrices.\n\nEntries must be finite. Symmetry and positive semidefiniteness are checked\nwith absolute tolerance `1e-12 * max(abs(cov[i][j]))` (zero for a zero matrix).\nAccepted asymmetry is averaged before factorization. Negative residual pivots\nwithin tolerance are clamped to zero. See `docs/core-spec.md` for validation.\n\n# Usage\nUse when inputs are correlated, for example from one fit; for independent inputs\nuse [`Uncertain::new`]. `nominals[i]` is in its own unit and `cov[i][j]` in the unit\nof `i` times the unit of `j`. `cov` must be `n` by `n` for `n` nominals.\nFor `f32` use [`UncertainN::correlated`](crate::UncertainN::correlated), whose tolerance\nfactor is `64 * f32::EPSILON` (7.63e-6), not `1e-12`.\nMistake: putting standard deviations on the diagonal; it takes variances.\n\n# Errors\nEmpty slices return `Ok` with an empty vector; a mismatched or ragged matrix\nreturns `Err(UncertainError::DimensionMismatch)`; a non-finite entry returns\n`Err(UncertainError::NonFiniteCovariance)`; an asymmetric matrix returns\n`Err(UncertainError::NotSymmetric)`; a matrix that is not positive semidefinite\nreturns `Err(UncertainError::NotPositiveSemidefinite)`; a zero matrix returns\n`Ok` with standard deviation 0. Exhausted input identities return\n`Err(UncertainError::VarIdExhausted)`."
+    },
+    {
+      "function": "correlation",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn correlation(a: &Uncertain, b: &Uncertain) -> f64",
+      "contract": "Returns the correlation coefficient, or NaN if either deviation is zero.\n\n# Usage\nUse for the unitless strength of the linear relation of two values; use\n[`covariance`] when you need the value in units.\n`a` and `b` may have different units. Only shared inputs correlate them.\nAn exact value has deviation 0, so the result is NaN.\nFor `f32` use [`UncertainN::correlation`](crate::UncertainN::correlation).\nMistake: comparing the result with `==`; allow for rounding and check for NaN."
+    },
+    {
+      "function": "covariance",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn covariance(a: &Uncertain, b: &Uncertain) -> f64",
+      "contract": "Returns the covariance contributed by shared independent inputs.\n\n# Usage\nUse to see how two results vary together; use [`correlation`] for a unitless\ncoefficient and [`covariance_matrix`] for many values.\nThe unit is the unit of `a` times the unit of `b`.\nOnly shared inputs count: values from separate [`Uncertain::new`] calls give 0.\nFor `f32` use [`UncertainN::covariance`](crate::UncertainN::covariance).\nMistake: reading a covariance as a correlation coefficient."
+    },
+    {
+      "function": "covariance_batch",
+      "source": "src/batch.rs",
+      "signature": "pub fn covariance_batch<T: Float, const N: usize>( a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [T], ) -> Result<(), BatchError>",
+      "contract": "Sets `out[k] = a[k].covariance(&b[k])`.\n\n# Usage\nUse for corresponding pairs of slice elements; use [`variance_batch`] for\nself-covariance. All three slices must have equal length; empty slices are valid.\nOutput units are the product of each pair's units. Each pair must share an\nindexed input basis with consistent deviations; equal indices share identity.\nUndefined shared derivatives can yield NaN, not an error. Products can overflow\nor underflow; prefer `f64` when the normal `f32` range is insufficient.\n\n# Errors\nReturns [`BatchError::LengthMismatch`] before any write if the lengths differ."
+    },
+    {
+      "function": "covariance_matrix",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn covariance_matrix(values: &[Uncertain]) -> Vec<Vec<f64>>",
+      "contract": "Returns the symmetric covariance matrix of the given values.\n\n# Usage\nUse for all pairs of several results; for one pair use [`covariance`].\nEntry `[i][j]` has the unit of `values[i]` times the unit of `values[j]`.\nThe diagonal holds variances, not standard deviations.\nAn empty slice gives an empty matrix.\nFor `f32` use [`UncertainN::covariance`](crate::UncertainN::covariance) for each pair."
+    },
+    {
+      "function": "div_batch",
+      "source": "src/batch.rs",
+      "signature": "pub fn div_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
+      "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, including empty slices; LengthMismatch precedes any write."
+    },
+    {
+      "function": "erf",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn erf(value: &Uncertain) -> Uncertain",
+      "contract": "Returns the erf function with first-order uncertainty propagation.\n\n# Usage\nUse for the error function; use [`erfc`] for `1 - erf(x)`, above all for large\npositive `x`, where the subtraction loses digits.\n`value` is dimensionless; the derivative is defined for every finite argument.\nFor `f32` use [`UncertainN::erf`](crate::UncertainN::erf).\nMistake: using it as the normal CDF without scaling the argument by `1 / sqrt(2)`."
+    },
+    {
+      "function": "erfc",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn erfc(value: &Uncertain) -> Uncertain",
+      "contract": "Returns the erfc function with first-order uncertainty propagation.\n\n# Usage\nUse for the complementary error function, `1 - erf(x)` computed directly, so small\ntails keep their digits; use [`erf`] near zero when you need `erf` itself.\n`value` is dimensionless; the derivative is defined for every finite argument.\nFor `f32` use [`UncertainN::erfc`](crate::UncertainN::erfc).\nMistake: forgetting that the slope is negative, which flips correlations."
+    },
+    {
+      "function": "fit_gls",
+      "source": "src/fit.rs",
+      "signature": "pub fn fit_gls( design: &[f64], p: usize, y: &[f64], cov_y: &[f64], scale_by_reduced_chi2: bool, params: &mut [f64], cov: &mut [f64], work: &mut [f64], ) -> Result<FitStats, FitError>",
+      "contract": "Generalised least squares: a linear model with a full covariance matrix of the data `y`.\n\n`cov_y` is the row-major `n` by `n` covariance matrix of `y` (unit of `y` squared); only\nits lower triangle is read. The chi squared is `r^T cov_y^-1 r` for the residual `r`.\n\n# Usage\n`work` needs [`work_len_gls`]`(n, p)` entries. Plain call: `scale_by_reduced_chi2 = false`.\nThe design matrix is as in [`fit_linear_model`]. The data are whitened by the Cholesky\nfactor of `cov_y`.\n\n# Errors\nA `cov_y` that is not positive definite gives `NotPositiveDefinite`; other errors as\n[`fit_linear_model`]."
+    },
+    {
+      "function": "fit_line_bayes",
+      "source": "src/line_bayes.rs",
+      "signature": "pub fn fit_line_bayes( data: &LineBayesData<'_>, options: &LineBayesOptions, work: &mut [f64], mut chain: Option<&mut [f64]>, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<LineBayesFit, FitError>",
+      "contract": ""
+    },
+    {
+      "function": "fit_line_bces",
+      "source": "src/line_scatter.rs",
+      "signature": "pub fn fit_line_bces( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, line: BcesLine, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<BcesStats, FitError>",
+      "contract": "BCES line fit: slope and intercept with errors in both variables (and intrinsic scatter).\n\n`params` gets `[a, b]` (`a` in the unit of `y`, `b` in the unit of `y` per unit of `x`);\n`cov` gets `[var a, cov ab, cov ab, var b]`. `line` selects the regression.\n\n# Usage\nPlain call: `rho = None`, `line = BcesLine::YOnX`. `sy` may be 0 here. The variances are for\nlarge `n` (asymptotic, Akritas & Bershady 1996); the orthogonal line changes with the scale of\nthe axes. `intrinsic_variance` of the result is the method-of-moments estimate of the scatter\nvariance for the selected line.\n\n# Errors\nFewer than 3 points: `TooFewPoints`; slice lengths differ: `DimensionMismatch`; NaN or\ninfinite value: `NonFinite`; negative `sx` or `sy`, or `|rho| >= 1`: `InvalidUncertainty`;\n`sum (x - mean)^2 - sum sx^2` (or the same for `y`) needed by the line and not above 0, or a\ncorrected covariance of 0 for a line other than `YOnX`: `Singular`."
+    },
+    {
+      "function": "fit_line_scatter",
+      "source": "src/line_scatter.rs",
+      "signature": "pub fn fit_line_scatter( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<LineScatterFit, FitError>",
+      "contract": "Intrinsic scatter in `y` for a reduced chi squared of 1 (Tremaine et al. 2002, Section 2,\napproach (ii); read: direct).\n\nThis is [`line_scatter_at_chi2`] with the target `n - 2`.\n\n# Usage\nPlain call: `rho = None`. The scatter is in `y`: an exchange of `x` and `y` gives a\ndifferent line; subtract a pivot from `x` first. For the error of the scatter use the\ntargets `nu + sqrt(2 nu)` (lower limit) and `nu - sqrt(2 nu)` (upper limit), `nu = n - 2`,\nwith [`line_scatter_at_chi2`] (a chi-square value has the variance `2 nu`). Units: `eps`\nin the unit of `y`.\n\n# Errors\nFewer than 3 points and the errors of [`line_scatter_at_chi2`]."
+    },
+    {
+      "function": "fit_line_scatter_ml",
+      "source": "src/line_scatter.rs",
+      "signature": "pub fn fit_line_scatter_ml( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<LineScatterMlFit, FitError>",
+      "contract": "Maximum-likelihood line with intrinsic scatter: the maximum of [`line_ln_likelihood`] over\n`a`, `b` and `s = eps^2 >= 0`.\n\n`params` gets `[a, b]`; `cov` gets the `a, b` block of the inverse information matrix\n(`[var a, cov ab, cov ab, var b]`).\n\n# Usage\nPlain call: `rho = None`. Method: Fisher scoring, started from [`line_scatter_at_chi2`] with\nthe target `n - 2` (reduced chi squared of 1); the step is halved until the likelihood does not\nfall by more than rounding, and a negative `s` becomes 0. `intrinsic_variance_sd` is the\nroot of the `ss` element of the inverse information (large-`n` value). The scatter is in\n`y`: an exchange of `x` and `y` gives a different line; subtract a pivot from `x` first\n(the function works with `x` minus its mean inside).\n\n# Errors\nFewer than 4 points gives `TooFewPoints`; other input errors as\n[`fit_line_york`](crate::fit::fit_line_york); `NoConvergence` after 200 steps; `Singular`\nwhen the information matrix cannot be inverted."
+    },
+    {
+      "function": "fit_line_weighted",
+      "source": "src/fit.rs",
+      "signature": "pub fn fit_line_weighted( x: &[f64], y: &[f64], sy: &[f64], scale_by_reduced_chi2: bool, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<FitStats, FitError>",
+      "contract": "Fits the straight line `y = a + b x` with uncertainty in `y` only (weighted least squares).\n\n`params` gets `[a, b]` (`a` in the unit of `y`, `b` in the unit of `y` per unit of `x`).\n`cov` gets the row-major covariance matrix `[var a, cov ab, cov ab, var b]`. The weights\nare `1 / sy^2`.\n\n# Usage\nPlain call: `scale_by_reduced_chi2 = false` keeps the given uncertainties. Set it to\n`true` only when you trust the shape of the model but not the size of `sy`: it multiplies\nthe covariance by chi2 / dof (needs at least 3 points).\n\n# Errors\nFewer than 2 points gives `TooFewPoints`; slices of unequal length give\n`DimensionMismatch`; a NaN or infinite value gives `NonFinite`; a zero, negative or\nnon-finite `sy` gives `InvalidUncertainty`; all `x` equal gives `Singular`; scaling with\n2 points gives `NoDegreesOfFreedom`."
+    },
+    {
+      "function": "fit_line_york",
+      "source": "src/fit.rs",
+      "signature": "pub fn fit_line_york( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, scale_by_reduced_chi2: bool, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<FitStats, FitError>",
+      "contract": "Fits the straight line `y = a + b x` with uncertainties in both `x` and `y`.\n\nThe sum minimised is the sum over points of `(y - a - b x)^2 / v` with\n`v = sy^2 + b^2 sx^2 - 2 b rho sx sy`: the chi squared with the true `x` of each point\neliminated. The slope comes from an iteration of the stationarity condition; the\ncovariance matrix is twice the inverse of the second derivatives of the sum at the minimum.\n\n# Usage\nPlain call: `rho = None` means x and y errors of a point are independent. Give\n`Some(&rho)` with one correlation coefficient per point (inside -1 and 1) when they are\nnot. `sx` may be 0 for a point with exact `x`; `sy` must be above 0. Units as in\n[`fit_line_weighted`]. `scale_by_reduced_chi2` is off by default in the sense of the\nplain call: pass `false`.\n\n# Errors\nAs [`fit_line_weighted`]; also a negative `sx` or `|rho| >= 1` gives\n`InvalidUncertainty`, and an iteration that does not settle in 1000 steps gives\n`NoConvergence`."
+    },
+    {
+      "function": "fit_linear_model",
+      "source": "src/fit.rs",
+      "signature": "pub fn fit_linear_model( design: &[f64], p: usize, y: &[f64], sy: &[f64], scale_by_reduced_chi2: bool, params: &mut [f64], cov: &mut [f64], work: &mut [f64], ) -> Result<FitStats, FitError>",
+      "contract": "Fits a general model that is linear in its parameters: `y = sum_j params[j] * design[i][j]`.\n\n`design` is the row-major `n` by `p` matrix of the basis functions at each `x`\n(dimensionless or in the unit of `y` per unit of the parameter). `params` has `p`\nentries and `cov` has `p * p`. The weights are `1 / sy^2`.\n\n# Usage\n`work` needs [`work_len_normal`]`(p)` entries. Build the design matrix yourself, for\nexample the columns `1`, `x` and `sin(x)`. Plain call: `scale_by_reduced_chi2 = false`.\n\n# Errors\n`design.len()` not equal to `n * p` gives `DimensionMismatch`; other errors as\n[`fit_polynomial`]. A design with linearly dependent columns gives `Singular`."
+    },
+    {
+      "function": "fit_parameters",
+      "source": "src/fit.rs",
+      "signature": "pub fn fit_parameters( params: &[f64], cov: &[f64], ) -> Result<Vec<crate::Uncertain>, crate::UncertainError>",
+      "contract": "Turns fitted parameters and their covariance matrix into correlated `Uncertain` values.\n\nLater calculations with the values keep the correlation between the parameters.\n\n# Usage\nPass `params` and the row-major `cov` of any fit of this module (`cov.len() == params.len()^2`).\nA nonlinear fit from another library (for example optim-small) gives its covariance\nmatrix the same way: pass its best-fit values and covariance here.\n\n# Errors\nA wrong `cov` length gives `DimensionMismatch`; an asymmetric or not positive\nsemidefinite matrix gives the matching `UncertainError`."
+    },
+    {
+      "function": "fit_polynomial",
+      "source": "src/fit.rs",
+      "signature": "pub fn fit_polynomial( x: &[f64], y: &[f64], sy: &[f64], degree: usize, scale_by_reduced_chi2: bool, params: &mut [f64], cov: &mut [f64], work: &mut [f64], ) -> Result<FitStats, FitError>",
+      "contract": "Fits a polynomial `y = c0 + c1 x + ... + cd x^d` with uncertainty in `y` only.\n\n`params` has `degree + 1` entries `c0..cd` (`ck` in the unit of `y` per unit of `x` to the\npower `k`). `cov` has `(degree + 1)^2` entries, row-major.\n\n# Usage\n`work` needs [`work_len_normal`]`(degree + 1)` entries. `scale_by_reduced_chi2` is `false`\nin the plain call. The normal equations are solved by a Cholesky factorisation: the\naccuracy falls as the degree rises or when `x` is far from 0 relative to its spread;\nshift `x` to its mean for degree above 4.\n\n# Errors\nFewer points than `degree + 1` gives `TooFewPoints`; wrong slice lengths give\n`DimensionMismatch`; a short `work` gives `WorkTooSmall`; other errors as\n[`fit_line_weighted`]."
+    },
+    {
+      "function": "format_uncertain",
+      "source": "src/format.rs",
+      "signature": "pub fn format_uncertain( value: f64, uncertainty: f64, options: &FormatOptions, ) -> Result<String, FormatError>",
+      "contract": "Format a value with its uncertainty as a `String` (needs feature `alloc`).\n\n# Usage\n\nSame as `write_uncertain`.\n\n# Errors\n\n`FormatError::NegativeUncertainty` when `uncertainty < 0`."
+    },
+    {
+      "function": "format_uncertain_f32",
+      "source": "src/format.rs",
+      "signature": "pub fn format_uncertain_f32( value: f32, uncertainty: f32, options: &FormatOptions, ) -> Result<String, FormatError>",
+      "contract": "Format an `f32` value with its uncertainty as a `String` (needs feature `alloc`).\n\n# Usage\n\nSame as `write_uncertain_f32`.\n\n# Errors\n\n`FormatError::NegativeUncertainty` when `uncertainty < 0`."
+    },
+    {
+      "function": "gamma",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn gamma(value: &Uncertain) -> Uncertain",
+      "contract": "Returns the gamma function with first-order uncertainty propagation.\n\n# Usage\nUse for the gamma function of a dimensionless `value`; for the error function use\n[`erf`]. The nonpositive integers are poles, where the derivative is NaN.\nNear a pole the slope is large and a first-order deviation is a poor estimate.\nLarge arguments overflow as `f64` does.\nFor `f32` use [`UncertainN::gamma`](crate::UncertainN::gamma).\nMistake: expecting `n!`; `gamma(n)` is `(n - 1)!`."
+    },
+    {
+      "function": "line_bayes_work_len",
+      "source": "src/line_bayes.rs",
+      "signature": "pub const fn line_bayes_work_len(n: usize, components: usize) -> usize",
+      "contract": "Length of the work slice of [`fit_line_bayes`]: `4 n + 7 K`.\n\n# Usage\n`n` points and `components` = `K`. Unitless counts.\n\n# Errors\nNone; the sum wraps never for a slice length."
+    },
+    {
+      "function": "line_chi2",
+      "source": "src/line_scatter.rs",
+      "signature": "pub fn line_chi2( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, params: &[f64; 2], intrinsic_sd: f64, ) -> Result<f64, FitError>",
+      "contract": "Chi squared `sum r_i^2 / V_i` of the line `params = [a, b]` with intrinsic scatter `intrinsic_sd`.\n\n`V_i = sy_i^2 + b^2 sx_i^2 - 2 b c_i + intrinsic_sd^2` (Tremaine et al. 2002 add the scatter to\n`sy^2`: cited by name only, locator missing, read: none; the term with\n`c_i = rho_i sx_i sy_i` is derived). Dimensionless.\n\n# Usage\nPlain call: `rho = None`. Valid for 2 or more points, `sy` above 0, `intrinsic_sd >= 0`.\n\n# Errors\nAs [`fit_line_york`](crate::fit::fit_line_york); a negative or non-finite `intrinsic_sd`\ngives `InvalidUncertainty`; a non-finite parameter gives `NonFinite`."
+    },
+    {
+      "function": "line_ln_likelihood",
+      "source": "src/line_scatter.rs",
+      "signature": "pub fn line_ln_likelihood( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, params: &[f64; 2], intrinsic_sd: f64, ) -> Result<f64, FitError>",
+      "contract": "Natural logarithm of the likelihood `-(1/2) sum (ln(2 pi V_i) + r_i^2 / V_i)`.\n\nDerived: `r_i` is normal with the variance `V_i` for a flat distribution of the true `x`.\n\n# Usage\nSame arguments as [`line_chi2`]. Dimensionless; it depends on the unit of `y`\nthrough `ln V_i`.\n\n# Errors\nAs [`line_chi2`]."
+    },
+    {
+      "function": "line_predict",
+      "source": "src/fit.rs",
+      "signature": "pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64)",
+      "contract": "Value and standard uncertainty of the fitted line `a + b x` at `x`.\n\nThe variance is `var a + 2 x cov ab + x^2 var b`: it includes the correlation of slope and\nintercept. `x` is in the unit of the fitted `x`; the results are in the unit of `y`.\n\n# Usage\nPass the `params` and `cov` that a line fit gave. For many later calculations use\n[`fit_parameters`] instead and calculate with the uncertain values."
+    },
+    {
+      "function": "line_scatter_at_chi2",
+      "source": "src/line_scatter.rs",
+      "signature": "pub fn line_scatter_at_chi2( x: &[f64], y: &[f64], sx: &[f64], sy: &[f64], rho: Option<&[f64]>, target_chi2: f64, params: &mut [f64; 2], cov: &mut [f64; 4], ) -> Result<LineScatterFit, FitError>",
+      "contract": "The smallest scatter `eps >= 0` for which the York fit has chi squared not above `target_chi2`.\n\n`params` gets `[a, b]` and `cov` the covariance of the York fit at the final scatter, taken as\nknown. The minimum chi squared `M(s)` falls when `s = eps^2` grows, so `s` is found by\nbisection between 0 and `RSS / target_chi2` (RSS: sum of squared residuals of ordinary least\nsquares). If `M(0)` is not above the target, `eps = 0`.\n\n# Usage\nPlain call: `rho = None`. Targets `nu + sqrt(2 nu)` and `nu - sqrt(2 nu)`, with `nu = n - 2`,\ngive the lower and upper limit of the scatter (a chi-square value has the variance `2 nu`).\nThe scatter is in `y`: an exchange of `x` and `y` gives a different line; subtract a pivot\nfrom `x` first. Units: `eps` in the unit of `y`.\n\n# Errors\nFewer than 3 points, a `target_chi2` that is not above 0 or not finite\n(`InvalidUncertainty`), and the errors of [`fit_line_york`](crate::fit::fit_line_york)."
+    },
+    {
+      "function": "monte_carlo",
+      "source": "src/mc.rs",
+      "signature": "pub fn monte_carlo( inputs: &[Uncertain], f: impl Fn(&[f64]) -> f64, samples: usize, seed: u64, ) -> McResult",
+      "contract": "Propagates `inputs` through `f` with `samples` Monte Carlo draws.\n\nThe inputs are drawn as a multivariate normal with their nominal values as\nmean and their covariance matrix, through its Cholesky factor. The generator\nis xoshiro256** seeded by splitmix64 from `seed`, with Box-Muller normals\nthrough `libm`: the same `seed` gives bit-identical results on every platform.\nIf the covariance matrix cannot be factored (for example a NaN or infinite\nstandard deviation) or `samples` is zero, all fields except `samples` are NaN.\n\n# Usage\nEnable feature `mc` to check linear propagation for a nonlinear `f`; use\n[`Uncertain`] arithmetic alone when the linear approximation is sufficient.\n`inputs` contain normal means and standard deviations in consistent units;\n`f` receives `f64` draws in input order and returns the output in its own units.\nSupply finite input values and a factorable covariance matrix. Use at least\ntwo samples for a sample standard deviation; an empty input slice is allowed.\nAny `u64` seed is valid. Normal draws are unbounded: ensure `f` handles their\ndomain, especially division near zero. This API has no `f32` variant.\n\n# Errors\nReturns a summary with NaN in every numeric field except `samples` if\n`samples == 0` or the input covariance matrix cannot be factored (including\nnonfinite entries or a matrix rejected as not positive semidefinite).\nWith one sample, `std_dev` is NaN because its divisor is zero. Nonfinite\noutputs from `f` can also produce nonfinite summary fields; no error is returned."
+    },
+    {
+      "function": "mul_batch",
+      "source": "src/batch.rs",
+      "signature": "pub fn mul_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
+      "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, including empty slices; LengthMismatch precedes any write."
+    },
+    {
+      "function": "parse_uncertain",
+      "source": "src/format.rs",
+      "signature": "pub fn parse_uncertain(text: &str, options: &ParseOptions) -> Result<(f64, f64), ParseError>",
+      "contract": "Read a value with its uncertainty from text.\n\n# Usage\n\nReads every form that `write_uncertain` writes (`1.234+/-0.056`, `1.234 ± 0.056`,\n`1.234(56)`, `(1.234+/-0.056)e+05`, `(1.234 \\pm 0.056) \\times 10^{5}`, `1.234 ± 4.5 %`,\n`nan+/-0.5`) and also `1.234 +- 0.056`, `1.234(56)e5`, `1.234(5.6)`, `(1.234 +/- 0.056)e5`,\n`(1.234 ± 0.056) × 10^5`, `1.234e5 +/- 5.6e3`. Spaces around the signs are free. In\n`1.234(56)` the digits in parentheses are at the last place of the value; with a decimal\npoint (`1.234(5.6)`) they are an absolute number. A percent uncertainty is `|value| * p / 100`\nin `f64`. A plain number has uncertainty 0, or with `options.implied_last_digit` the\nuncertainty 1 at its last written digit. The numbers are read exactly (correct rounding of\nthe decimal text to the nearest float). Numbers over 1300 bytes are an error.\n\n# Errors\n\nA `ParseError` with the byte position: empty text, a number without digits, two decimal\npoints, an exponent without digits, a missing `)`, a negative uncertainty, an unexpected\ncharacter, text after the end."
+    },
+    {
+      "function": "ratio_interval",
+      "source": "src/ratio.rs",
+      "signature": "pub fn ratio_interval<T: Float>( a: T, u_a: T, b: T, u_b: T, correlation: T, k_factor: T, ) -> Result<RatioInterval<T>, RatioError>",
+      "contract": "Interval of `a / b` for `a` and `b` with standard deviations and a correlation.\n\nThe calculation is in scaled values, so no square overflows or underflows for normal inputs.\n\n# Usage\nUse instead of `r +/- u` when `u_b / b` is not small (about 5 % or more). The inputs are taken\nas normal; `k = 1.96` gives about 95 %. For a standard deviation from few readings use the\nStudent t factor. The kinds are: `Bounded` (the denominator is clearly not 0), `Outside` (the\ndata allow a denominator of 0 and a sign change: every ratio outside a gap), `AtMost` and\n`AtLeast` (the edge case between them) and `Unlimited` (the data tell nothing).\n\n# Errors\n- [`RatioError::NonFinite`] for a value that is not finite.\n- [`RatioError::NegativeStdDev`] for a negative standard deviation.\n- [`RatioError::InvalidCorrelation`] for a correlation outside [-1, 1].\n- [`RatioError::InvalidFactor`] when `k` is not above 0.\n- [`RatioError::ZeroDenominator`] when `b` and `u_b` are both 0."
+    },
+    {
+      "function": "ratio_interval_of",
+      "source": "src/ratio.rs",
+      "signature": "pub fn ratio_interval_of( a: &crate::Uncertain, b: &crate::Uncertain, k_factor: f64, ) -> Result<RatioInterval<f64>, RatioError>",
+      "contract": "Interval of `a / b` for values of the crate; the covariance comes from the shared inputs.\n\n# Usage\nUse when `a` and `b` come from the same measurements, for example a value divided by itself\n(both limits are 1 when `b` is more than `k` standard deviations from 0). The covariance is\nread from the shared inputs; see [`ratio_interval`] for the kinds and the factor `k`.\n\n# Errors\nAs [`ratio_interval`]."
+    },
+    {
+      "function": "ratio_interval_of_n",
+      "source": "src/ratio.rs",
+      "signature": "pub fn ratio_interval_of_n<T: Float, const N: usize>( a: &crate::UncertainN<T, N>, b: &crate::UncertainN<T, N>, k_factor: T, ) -> Result<RatioInterval<T>, RatioError>",
+      "contract": "Interval of `a / b` for fixed-size values; no allocation.\n\n# Usage\nAs [`ratio_interval_of`], for [`crate::UncertainN`] with `f32` or `f64`.\n\n# Errors\nAs [`ratio_interval`]."
+    },
+    {
+      "function": "sub_batch",
+      "source": "src/batch.rs",
+      "signature": "pub fn sub_batch<T: Float, const N: usize>(a: &[UncertainN<T, N>], b: &[UncertainN<T, N>], out: &mut [UncertainN<T, N>]) -> Result<(), BatchError>",
+      "contract": "Elementwise scalar-equivalent arithmetic. Equal lengths, including empty slices; LengthMismatch precedes any write."
+    },
+    {
+      "function": "variance_batch",
+      "source": "src/batch.rs",
+      "signature": "pub fn variance_batch<T: Float, const N: usize>( values: &[UncertainN<T, N>], out: &mut [T], ) -> Result<(), BatchError>",
+      "contract": "Sets `out[k] = values[k].variance()`.\n\n# Usage\nUse for variances of slice elements; use [`covariance_batch`] for pairs of\ndistinct values. The input and output lengths must match; empty slices are valid.\nOutputs have squared nominal units. Undefined active derivatives yield NaN,\nnot an error. Squaring can overflow or underflow; use [`UncertainN::std_dev`]\nfor a scaled norm in the original units, or `f64` when `f32` range is insufficient.\n\n# Errors\nReturns [`BatchError::LengthMismatch`] before any write if the lengths differ."
+    },
+    {
+      "function": "weighted_mean",
+      "source": "src/combine.rs",
+      "signature": "pub fn weighted_mean(values: &[f64], uncertainties: &[f64]) -> Result<CombineResult, CombineError>",
+      "contract": "Inverse-variance weighted mean of independent measurements.\n\n`w_i = 1/u_i^2`; mean `sum w_i x_i / sum w_i`; `u_internal = 1/sqrt(sum w_i)`;\n`chi2 = sum w_i (x_i - mean)^2`; `dof = n - 1`; `birge_ratio = sqrt(chi2/dof)`;\n`u_external = u_internal * birge_ratio`. The inputs are taken as independent.\nUnits: `values` and `uncertainties` in one unit; the mean and uncertainties in that unit.\n\n\n# Usage\nCombine independent measurements of one quantity and check that they agree.\n# Errors\n`Empty` for n = 0, `DimensionMismatch` for different lengths, `NonFinite` for a value that\nis not finite, `InvalidUncertainty` for an uncertainty that is not finite or not above 0."
+    },
+    {
+      "function": "weighted_mean_correlated",
+      "source": "src/combine.rs",
+      "signature": "pub fn weighted_mean_correlated( values: &[f64], covariance: &[f64], work: &mut [f64], ) -> Result<CombineResult, CombineError>",
+      "contract": "Weighted mean of correlated measurements: generalised least squares for a constant.\n\nWith `V` the `n` by `n` covariance matrix (row-major, unit of the values squared) and `1` the\nvector of ones: `mean = (1' V^-1 x) / (1' V^-1 1)`, `u^2 = 1 / (1' V^-1 1)`,\n`chi2 = (x - mean 1)' V^-1 (x - mean 1)`. `u_internal` is `u`; `u_external = u * birge_ratio`.\n`work` needs [`work_len_correlated`]`(n)` entries (the caller gives the memory).\n\n\n# Usage\nCombine measurements that have a covariance matrix.\n# Errors\n`Empty`, `DimensionMismatch` (covariance length not `n*n`), `NonFinite`, `WorkTooSmall`,\n`NotPositiveDefinite` (the matrix is not positive definite)."
+    },
+    {
+      "function": "weighted_mean_of",
+      "source": "src/combine.rs",
+      "signature": "pub fn weighted_mean_of( values: &[crate::Uncertain], ) -> Result<(crate::Uncertain, CombineResult), CombineError>",
+      "contract": "Weighted mean of values of the crate, keeping the shared sources of uncertainty.\n\nBuilds the covariance matrix with [`covariance_matrix`](crate::covariance_matrix), calls the\ncorrelated form and returns the mean as an [`Uncertain`](crate::Uncertain) (a linear\ncombination of the inputs, so it goes on in a propagation) with the statistics.\n\n\n# Usage\nCombine values of the crate that share sources of uncertainty.\n# Errors\nAs [`weighted_mean_correlated`]; inputs that are fully correlated or exact (standard\ndeviation 0) give `NotPositiveDefinite`."
+    },
+    {
+      "function": "weighted_mean_scaled",
+      "source": "src/combine.rs",
+      "signature": "pub fn weighted_mean_scaled( values: &[f64], uncertainties: &[f64], ) -> Result<CombineResult, CombineError>",
+      "contract": "Like [`weighted_mean`], with `u_external = u_internal * max(1, birge_ratio)`: the scale\nfactor is never under 1. Same units and errors.\n\n\n# Usage\nQuote an uncertainty that is never smaller than the internal one.\n# Errors\nAs [`weighted_mean`]."
+    },
+    {
+      "function": "weights_of_mean",
+      "source": "src/combine.rs",
+      "signature": "pub fn weights_of_mean(uncertainties: &[f64], out: &mut [f64]) -> Result<(), CombineError>",
+      "contract": "Writes the weights `w_i / sum w` of the plain weighted mean into `out`, so that the user sees\nwhich input dominates. They add up to 1. `out` has the length of `uncertainties`.\n\n\n# Usage\nShow which input dominates the plain mean.\n# Errors\n`Empty`, `DimensionMismatch` (`out` of other length), `InvalidUncertainty`."
+    },
+    {
+      "function": "work_len_correlated",
+      "source": "src/combine.rs",
+      "signature": "pub const fn work_len_correlated(n: usize) -> usize",
+      "contract": "Length of the work slice of [`weighted_mean_correlated`] for `n` inputs: `n*n + 2*n`.\n\n# Usage\nAllocate a slice of this length and pass it as `work`."
+    },
+    {
+      "function": "work_len_gls",
+      "source": "src/fit.rs",
+      "signature": "pub const fn work_len_gls(n: usize, p: usize) -> usize",
+      "contract": "Work length (in `f64`) of [`fit_gls`] for `n` points and `p` parameters.\n\n# Usage\nAllocate a slice of this length and pass it as `work`."
+    },
+    {
+      "function": "work_len_normal",
+      "source": "src/fit.rs",
+      "signature": "pub const fn work_len_normal(p: usize) -> usize",
+      "contract": "Work length (in `f64`) of [`fit_polynomial`] (with `p = degree + 1`) and [`fit_linear_model`].\n\n# Usage\nAllocate a slice of this length and pass it as `work`. `p` is the number of parameters."
+    },
+    {
+      "function": "write_uncertain",
+      "source": "src/format.rs",
+      "signature": "pub fn write_uncertain( w: &mut impl Write, value: f64, uncertainty: f64, options: &FormatOptions, ) -> Result<(), FormatError>",
+      "contract": "Write a value with its uncertainty as text.\n\n# Usage\n\nUnits: none (the numbers keep the unit of the caller). `uncertainty` is a standard\nuncertainty of 0 or more (NaN and infinity are written as text). The uncertainty is rounded\nto `options.digits` significant digits (half to even, on the exact decimal value of the\nfloat) and the value to the same decimal place. Works in `no_std`; allocates nothing.\nSpecial cases: uncertainty 0 writes the shortest text of the value that reads back to the\nsame float and then `+/-0`; negative zero keeps its sign.\n\n# Errors\n\n`FormatError::NegativeUncertainty` when `uncertainty < 0`; `FormatError::Write` when the\nwriter fails."
+    },
+    {
+      "function": "write_uncertain_f32",
+      "source": "src/format.rs",
+      "signature": "pub fn write_uncertain_f32( w: &mut impl Write, value: f32, uncertainty: f32, options: &FormatOptions, ) -> Result<(), FormatError>",
+      "contract": "Write an `f32` value with its uncertainty as text (the same rules; the value and the\nuncertainty are widened to `f64` exactly).\n\n# Usage\n\nSame as `write_uncertain`; with uncertainty 0 the shortest text is that of the `f32`.\n\n# Errors\n\n`FormatError::NegativeUncertainty` when `uncertainty < 0`; `FormatError::Write` when the\nwriter fails."
+    }
+  ]
+}
