@@ -1,0 +1,124 @@
+["Uncertain::propagate"]
+kind = "same-as"
+of = "UncertainN::propagate"
+
+["Uncertain::propagate_many"]
+kind = "same-as"
+of = "UncertainN::propagate_many"
+
+["UncertainN::abs"]
+kind = "same-as"
+of = "Uncertain::abs"
+
+["UncertainN::acos"]
+kind = "same-as"
+of = "Uncertain::acos"
+
+["UncertainN::acosh"]
+kind = "same-as"
+of = "Uncertain::acosh"
+
+["UncertainN::asin"]
+kind = "same-as"
+of = "Uncertain::asin"
+
+["UncertainN::asinh"]
+kind = "same-as"
+of = "Uncertain::asinh"
+
+["UncertainN::atan"]
+kind = "same-as"
+of = "Uncertain::atan"
+
+["UncertainN::atanh"]
+kind = "same-as"
+of = "Uncertain::atanh"
+
+["UncertainN::cbrt"]
+kind = "same-as"
+of = "Uncertain::cbrt"
+
+["UncertainN::cos"]
+kind = "same-as"
+of = "Uncertain::cos"
+
+["UncertainN::cosh"]
+kind = "same-as"
+of = "Uncertain::cosh"
+
+["UncertainN::erf"]
+kind = "same-as"
+of = "erf"
+
+["UncertainN::erfc"]
+kind = "same-as"
+of = "erfc"
+
+["UncertainN::exp"]
+kind = "same-as"
+of = "Uncertain::exp"
+
+["UncertainN::exp2"]
+kind = "same-as"
+of = "Uncertain::exp2"
+
+["UncertainN::exp_m1"]
+kind = "same-as"
+of = "Uncertain::exp_m1"
+
+["UncertainN::gamma"]
+kind = "definition"
+method = "docs/methods/open-points.md#fixed_gamma_wrapper"
+note = "Wrapper only; gamma retains its existing source gap."
+
+["UncertainN::ln"]
+kind = "same-as"
+of = "Uncertain::ln"
+
+["UncertainN::ln_1p"]
+kind = "same-as"
+of = "Uncertain::ln_1p"
+
+["UncertainN::log10"]
+kind = "same-as"
+of = "Uncertain::log10"
+
+["UncertainN::log2"]
+kind = "same-as"
+of = "Uncertain::log2"
+
+["UncertainN::sin"]
+kind = "same-as"
+of = "Uncertain::sin"
+
+["UncertainN::sinh"]
+kind = "same-as"
+of = "Uncertain::sinh"
+
+["UncertainN::sqrt"]
+kind = "same-as"
+of = "Uncertain::sqrt"
+
+["UncertainN::tan"]
+kind = "same-as"
+of = "Uncertain::tan"
+
+["UncertainN::tanh"]
+kind = "same-as"
+of = "Uncertain::tanh"
+
+["add_batch"]
+kind = "definition"
+method = "docs/methods/open-points.md#batch_arithmetic"
+
+["div_batch"]
+kind = "definition"
+method = "docs/methods/open-points.md#batch_arithmetic"
+
+["mul_batch"]
+kind = "definition"
+method = "docs/methods/open-points.md#batch_arithmetic"
+
+["sub_batch"]
+kind = "definition"
+method = "docs/methods/open-points.md#batch_arithmetic"
