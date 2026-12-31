@@ -1,0 +1,5 @@
+function	f64	f32	uncertain	ratio	integer
+Uncertain::propagate	yes: declared input or f64 instantiation	no: no f32 input	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+Uncertain::propagate_many	yes: declared input or f64 instantiation	no: no f32 input	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+UncertainN::propagate	yes: declared input or f64 instantiation	yes: declared input or f32 instantiation	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
+UncertainN::propagate_many	yes: declared input or f64 instantiation	yes: declared input or f32 instantiation	yes: uncertain input or receiver; other parameters retain declared types	no: no Fraction input	no: no integer input; checked real-parameter conversion remains open
