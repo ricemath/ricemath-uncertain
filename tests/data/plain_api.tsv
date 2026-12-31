@@ -48,7 +48,6 @@ correlation(&correlated[0], &correlated[1])	0.24234256293204295
 UncertainN::<f64, 2>::input(0, 2.713, 0.0371).map(|x| (x.nominal(), x.std_dev(), *x.derivatives()))	Some((2.713, 0.0371, [1.0, 0.0]))
 UncertainN::<f32, 2>::input(1, 2.713, 0.0371).map(|x| (x.nominal(), x.variance()))	Some((2.713, 0.0013764099))
 UncertainN::<f64, 2>::correlated([1.37, 2.91], [[0.0411, 0.0113], [0.0113, 0.0529]]).map(|[x, y]| (x.covariance(&y), x.correlation(&y)))	Some((0.0113, 0.24234256293204295))
-batch_kernel()	"scalar"
 VERSION	"0.1.2"
 weighted_mean(&values, &sigma)	Ok(CombineResult { mean: 10.439897247877706, u_internal: 0.05774704995332276, chi2: 4.405683140203155, dof: 3, birge_ratio: 1.2118420056815924, u_external: 0.06998030083762977 })
 weighted_mean_scaled(&values, &sigma)	Ok(CombineResult { mean: 10.439897247877706, u_internal: 0.05774704995332276, chi2: 4.405683140203155, dof: 3, birge_ratio: 1.2118420056815924, u_external: 0.06998030083762977 })

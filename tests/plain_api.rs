@@ -168,7 +168,7 @@ fn binary_calls() -> Vec<(&'static str, String)> {
         UncertainN::<f32, 2>::input(1, 2.713, 0.0371).map(|x| (x.nominal(), x.variance()));
         UncertainN::<f64, 2>::correlated([1.37, 2.91], [[0.0411, 0.0113], [0.0113, 0.0529]])
             .map(|[x, y]| (x.covariance(&y), x.correlation(&y)));
-        batch_kernel();
+        // not here: batch_kernel: the name of the kernel depends on the features and the processor
         VERSION;
     }
     .to_vec()
