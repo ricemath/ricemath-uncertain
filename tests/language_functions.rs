@@ -5,6 +5,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod tool_present;
+use tool_present::tool_present;
+
 type TestResult = Result<(), Box<dyn Error>>;
 
 fn script_if_available() -> Option<PathBuf> {
@@ -15,8 +18,7 @@ fn script_if_available() -> Option<PathBuf> {
         tool.is_file() || !repository,
         "tools/check_language_functions.py is missing"
     );
-    let python = Command::new("python3").arg("--version").output();
-    if !tool.is_file() || !python.is_ok_and(|out| out.status.success()) {
+    if !tool.is_file() || !tool_present("python3", "--version") {
         return None;
     }
     Some(tool)

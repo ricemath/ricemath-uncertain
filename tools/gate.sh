@@ -37,7 +37,7 @@ require_tools rustup rustc cargo grep python3 gcc g++ clang-tidy cppcheck node t
   cc c++ go gofmt gofumpt goimports staticcheck golangci-lint maturin \
   aarch64-linux-gnu-gcc find sort cmp awk diff head mkdir dirname basename \
   perl podchecker perlcritic perltidy prove cobc java javac javadoc jar dotnet \
-  bash sh sed cat cp mv mktemp tar make nice env git pkg-config cut touch tee tail gzip ls rm ld as ar \
+  bash sh sed cat cp mv mktemp tar make nice env git pkg-config cut touch tee tail gzip ls rm ld as ar readelf \
   gfortran fpm R Rscript gprbuild gprls gnatprove gnatcheck gnatformat \
   octave mkoctfile mh_style mh_lint mh_metric eslint prettier \
   x86_64-w64-mingw32-gcc wine kotlinc php swift swiftc readlink \
@@ -65,7 +65,7 @@ cobc_major=$(cobc --version | sed -n '1s/^[^0-9]*\([0-9][0-9]*\)\..*/\1/p')
 cargo fmt --version >/dev/null || missing_tool "Rust component rustfmt"
 cargo clippy --version >/dev/null || missing_tool "Rust component clippy"
 gate_root=$(cd "$(dirname "$0")/.." && pwd)
-MSRV=$(python3 -I -c 'import tomllib; print(tomllib.load(open(__import__("sys").argv[1], "rb"))["package"]["rust-version"])' "$gate_root/Cargo.toml")
+MSRV=$(python3 -I -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["package"]["rust-version"])' "$gate_root/Cargo.toml")
 MSRV_TOOLCHAIN="$MSRV"
 case "$MSRV_TOOLCHAIN" in
   *.*.*) ;;
