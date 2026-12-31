@@ -15,7 +15,8 @@ def main() -> None:
     source = (ROOT / "capi/src/lib.rs").read_text()
     name = re.search(r'pub unsafe extern "C" fn (rm_uncertain_exact_i64)\(', source)
     if name is None:
-        raise ValueError("missing exact_i64 export")
+        message = "missing exact_i64 export"
+        raise ValueError(message)
     section = (
         f"{START}\n#define RM_UNCERTAIN_INEXACT_INTEGER 33\n"
         "/* Exact integer or status 33; failure leaves out unchanged. */\n"
@@ -31,7 +32,8 @@ def main() -> None:
         text = text[:index] + section + "\n" + text[index:]
     if "--check" in sys.argv:
         if HEADER.read_text() != text:
-            raise SystemExit("integer header is stale: run tools/gen_header_i64.py")
+            message = "integer header is stale: run tools/gen_header_i64.py"
+            raise SystemExit(message)
     else:
         HEADER.write_text(text)
 

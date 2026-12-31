@@ -130,6 +130,7 @@ The wording of the message differs between the two layers, so do not test the me
 | `NonFiniteCovarianceError` | 3 | `non_finite_covariance` |
 | `NotSymmetricError` | 4 | `not_symmetric` |
 | `NotPositiveSemidefiniteError` | 8 | `not_positive_semidefinite` |
+| `InexactIntegerError` | 33 | `inexact_integer` |
 | `VarIdExhaustedError` | 9 | `var_id_exhausted` |
 | `NotAnInputError` | 10 | `not an input` |
 

@@ -82,7 +82,9 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
         ).get(name)
         if not vector_args and any(
             token in signature
-            for token in ("size_t", "int64_t", "mc_fn", "const double *", "rm_uncertain_ratio_result")
+            for token in (
+                "size_t", "int64_t", "mc_fn", "const double *", "rm_uncertain_ratio_result"
+            )
         ):
             skipped.append(name)
             continue

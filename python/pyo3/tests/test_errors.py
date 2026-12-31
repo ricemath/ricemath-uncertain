@@ -46,7 +46,13 @@ def length_mismatch() -> object:
     return native.add_batch(*columns, *out)
 
 
+def inexact_integer() -> object:
+    """Trigger the checked integer conversion error."""
+    return native.Uncertain.exact(2**53 + 1)
+
+
 CASES: dict[str, tuple[Callable[[], object], int | None]] = {
+    "InexactIntegerError": (inexact_integer, 33),
     "InvalidStdDevError": (invalid_std_dev, 1),
     "DimensionMismatchError": (dimension_mismatch, 2),
     "NonFiniteCovarianceError": (non_finite_covariance, 3),
