@@ -96,7 +96,9 @@ is
       while First < Dot and then Text (First) = '0' loop
          First := First + 1;
       end loop;
-      return (if Value < 0.0 then "-" else "")
+      return (if Value < 0.0
+                 or else Index (Long_Float'Image (Value), "-") = 1
+              then "-" else "")
         & Text (First .. Dot)
         & (if Place < 0 then "." & Text (Dot + 1 .. Keep) else "");
    end Rounded;

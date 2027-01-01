@@ -47,7 +47,8 @@ for my $line (@oracle_lines) {
     next
         if !exists $row->{style}
         || $row->{style} ne 'PlusMinus'
-        || $row->{exponent} ne 'Never';
+        || $row->{exponent} ne 'Never'
+        || $row->{always_sign};
     is( format_uncertain( @{$row}{qw(v u digits)} ), $row->{text}, 'decimal oracle replay' );
     $oracle_count++;
 }

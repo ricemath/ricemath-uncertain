@@ -3,7 +3,7 @@ use strict;
 use warnings;
 use Carp qw(croak);
 use Exporter 'import';
-use POSIX qw(isfinite);
+use POSIX qw(isfinite signbit);
 use Math::BigFloat;
 our @EXPORT_OK = qw(format_uncertain parse_uncertain);
 
@@ -17,6 +17,7 @@ sub rounded {
     $text .= q{.} if $aft && $text !~ /[.]/x;
     my ($tail) = $text =~ /[.]([0-9]*)/x;
     $text .= '0' x ( $aft - length( $tail // q{} ) );
+    $text = q{-} . $text if signbit($value) && $text !~ /\A-/x;
     return $text;
 }
 

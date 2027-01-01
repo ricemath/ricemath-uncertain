@@ -82,7 +82,8 @@ package body API_Tests is
             Line : constant String := Ada.Text_IO.Get_Line (File);
             function Field (Key : String) return String;
             function Field (Key : String) return String is
-               Start : constant Natural := Index (Line, """" & Key & """: ");
+               Start : constant Natural :=
+                 Index (Line, """" & Key & """: ");
                First : constant Positive := Start + Key'Length + 4;
                Stop : constant Natural := Index
                  (Line (First .. Line'Last), ",");
@@ -92,6 +93,7 @@ package body API_Tests is
          begin
             if Index (Line, """style"": ""PlusMinus""") /= 0
               and then Index (Line, """exponent"": ""Never""") /= 0
+              and then Index (Line, """always_sign"": false") /= 0
             then
                declare
                   V : constant Long_Float := Long_Float'Value (Field ("v"));
