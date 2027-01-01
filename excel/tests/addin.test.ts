@@ -92,11 +92,24 @@ function gateStep(title: string): string {
   return gate.slice(start, end);
 }
 
+// The tool-check functions that tools/gate.sh defines before its first step.
+function gateHelpers(): string {
+  const gate = readFileSync(join(repo, "tools/gate.sh"), "utf8");
+  const start = gate.indexOf("\nfail()");
+  const end = gate.indexOf("\nrequire_target()", start);
+  if (start < 0 || end < 0) throw new Error("missing gate helper functions");
+  return gate.slice(start, end);
+}
+
 function bashStep(title: string, cwd: string): SpawnSyncReturns<string> {
-  return spawnSync("bash", ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateStep(title)}`], {
-    cwd,
-    encoding: "utf8",
-  });
+  return spawnSync(
+    "bash",
+    ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateHelpers()}\n${gateStep(title)}`],
+    {
+      cwd,
+      encoding: "utf8",
+    },
+  );
 }
 
 await test("Given the head, when step (a) runs, then check passes and the listed functions are listed", (): void => {
@@ -106,12 +119,13 @@ await test("Given the head, when step (a) runs, then check passes and the listed
   assert.equal(result.status, 0, result.stderr);
 });
 
-await test("Given the base, when step (a) runs, then it prints SKIPPED", (): void => {
+await test("Given the base, when step (a) runs, then it fails and names the missing file", (): void => {
   const dir = mkdtempSync(join(tmpdir(), "uncertain-addin-base-"));
   try {
     const result = bashStep("Excel: functions.json matches the JSDoc", dir);
-    assert.equal(result.status, 0, result.stderr);
-    assert.match(result.stdout, /SKIPPED: node or excel\/tools\/addin\.mjs missing/);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /excel\/tools\/addin\.mjs missing/);
+    assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -8,24 +8,30 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const gate = fileURLToPath(new URL('../../tools/gate.sh', import.meta.url));
-const targets = ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu', 'wasm32-unknown-unknown'];
-const tools = ['rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy',
-  'cppcheck', 'node', 'tsc', 'ruff', 'cc', 'c++', 'go', 'gofumpt', 'goimports',
-  'staticcheck', 'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort',
-  'cmp', 'awk', 'diff', 'head', 'mkdir', 'dirname',
-  'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove', 'cobc',
-  'java', 'javac', 'javadoc', 'jar', 'dotnet'];
+const targets = ['thumbv7em-none-eabihf', 'aarch64-unknown-linux-gnu', 'wasm32-unknown-unknown', 'x86_64-pc-windows-gnu'];
+const tools = [
+  'rustup', 'rustc', 'cargo', 'grep', 'python3', 'gcc', 'g++', 'clang-tidy', 'cppcheck', 'node',
+  'tsc', 'ruff', 'cc', 'c++', 'go', 'gofmt', 'gofumpt', 'goimports', 'staticcheck',
+  'golangci-lint', 'maturin', 'aarch64-linux-gnu-gcc', 'find', 'sort', 'cmp', 'awk', 'diff',
+  'head', 'mkdir', 'dirname', 'basename', 'perl', 'podchecker', 'perlcritic', 'perltidy', 'prove',
+  'cobc', 'java', 'javac', 'javadoc', 'jar', 'dotnet', 'bash', 'sh', 'sed', 'cat', 'cp', 'mv',
+  'mktemp', 'tar', 'make', 'nice', 'env', 'git', 'pkg-config', 'cut', 'touch', 'tee', 'tail',
+  'gzip', 'ls', 'rm', 'ld', 'as', 'ar', 'readelf', 'gfortran', 'fpm', 'R', 'Rscript', 'gprbuild', 'gprls', 'gnatprove', 'gnatcheck',
+  'gnatformat', 'octave', 'mkoctfile', 'mh_style', 'mh_lint', 'mh_metric', 'eslint', 'prettier',
+  'x86_64-w64-mingw32-gcc', 'wine', 'kotlinc', 'php', 'swift', 'swiftc', 'readlink',
+];
 const grep = '/usr/bin/grep';
 
-function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false }) {
+function run({ missingTarget, missingTool, rustupFailure = false, sharedTsc = false, sharedGnatcheck = false, missingTools = [], staticQemu = false }) {
   const root = mkdtempSync(join(tmpdir(), 'uncertain-gate-'));
   try {
     const bin = join(root, 'bin');
     mkdirSync(bin);
-    for (const tool of [...tools, 'qemu-aarch64']) {
-      if (tool === missingTool) continue;
+    for (const tool of [...tools, 'qemu-aarch64', ...(staticQemu ? ['qemu-aarch64-static'] : [])]) {
+      if (tool === missingTool || missingTools.includes(tool)) continue;
       const directory = tool === 'tsc' && sharedTsc
-        ? join(root, '.local/share/ricemath-js-tools/node_modules/.bin') : bin;
+        ? join(root, '.local/share/ricemath-js-tools/node_modules/.bin')
+        : tool === 'gnatcheck' && sharedGnatcheck ? join(root, '.local/opt/gnatcheck/gate-bin') : bin;
       mkdirSync(directory, { recursive: true });
       const path = join(directory, tool);
       if (tool === 'grep') {
@@ -62,23 +68,84 @@ function check(result, message) {
 
 for (const target of targets) {
   test(`missing Rust target ${target} fails before a build`, () => {
-    check(run({ missingTarget: target }), `required Rust target ${target} is not installed`);
+    check(run({ missingTarget: target }), `MISSING TOOL: Rust target ${target}`);
   });
 }
 for (const tool of tools) {
   test(`missing tool ${tool} fails before a build`, () => {
-    check(run({ missingTool: tool }), `required tool ${tool} is not installed`);
+    check(run({ missingTool: tool }), `MISSING TOOL: ${tool}`);
   });
 }
 test('missing QEMU fails before a build', () => {
-  check(run({ missingTool: 'qemu-aarch64' }), 'required tool qemu-aarch64-static or qemu-aarch64 is not installed');
+  check(run({ missingTool: 'qemu-aarch64' }), 'MISSING TOOL: qemu-aarch64-static or qemu-aarch64');
 });
 test('Rust target discovery failure is diagnosed', () => {
   check(run({ rustupFailure: true }), 'cannot list installed Rust targets');
 });
 test('shared TypeScript installation is found before checking subsequent tools', () => {
-  check(run({ sharedTsc: true, missingTool: 'ruff' }), 'required tool ruff is not installed');
+  check(run({ sharedTsc: true, missingTool: 'ruff' }), 'MISSING TOOL: ruff');
 });
+
+test('all missing programs are named in one failed startup', () => {
+  const result = run({ missingTools: ['ruff', 'maturin', 'gnatprove', 'qemu-aarch64'] });
+  for (const tool of ['ruff', 'maturin', 'gnatprove']) check(result, `MISSING TOOL: ${tool}`);
+  check(result, 'MISSING TOOL: qemu-aarch64-static or qemu-aarch64');
+});
+test('dedicated gnatcheck installation is found during startup', () => {
+  const result = run({ sharedGnatcheck: true, missingTool: 'ruff' });
+  check(result, 'MISSING TOOL: ruff');
+  assert.doesNotMatch(result.stderr, /MISSING TOOL: gnatcheck/);
+});
+test('gate scripts contain no missing-tool SKIPPED fallback', () => {
+  for (const path of ['tools/gate.sh', 'tools/gate.d/10-open-points.sh', 'tools/lint.sh',
+    'tools/python/build_sdist.sh', 'tools/python/sdist_install_check.sh',
+    'kotlin/gate.sh', 'php/gate.sh', 'swift/gate.sh', 'vb/gate.sh', 'csharp/pack.sh']) {
+    assert.doesNotMatch(readFileSync(new URL('../../' + path, import.meta.url), 'utf8'), /SKIPPED/);
+  }
+});
+
+test('static QEMU satisfies the emulator alternative', () => {
+  check(run({ missingTool: 'qemu-aarch64', staticQemu: true, missingTarget: targets[0] }),
+    `MISSING TOOL: Rust target ${targets[0]}`);
+});
+
+// Given a missing module, when its actual prerequisite probe runs, then it fails by name.
+for (const [program, name] of [
+  ['python3', 'Python module pytest'], ['python3', 'Python modules pip/venv'],
+  ['perl', 'Perl module Test2::V0'], ['perl', 'Perl module Perl::Tidy'],
+  ['Rscript', 'R packages testthat/codetools'], ['gprls', 'Ada library AUnit'],
+  ['cargo', 'Rust component rustfmt'], ['cargo', 'Rust component clippy'],
+  ['rustup', 'Rust toolchain $MSRV_TOOLCHAIN'],
+]) {
+  test(`missing ${name} stops its prerequisite probe`, () => {
+    const source = readFileSync(gate, 'utf8');
+    const probe = source.split('\n').find(line => line.startsWith(program + ' ') &&
+      line.includes(`|| missing_tool "${name}"`));
+    assert.ok(probe, name);
+    const helpers = source.slice(source.indexOf('fail()'), source.indexOf('# Check every program'));
+    const result = spawnSync('/bin/bash', ['-euc',
+      helpers + `\nMSRV_TOOLCHAIN=1.85.0\n${program}() { return 1; }\n` + probe],
+      { encoding: 'utf8', timeout: 2000 });
+    check(result, `MISSING TOOL: ${name.replace('$MSRV_TOOLCHAIN', '1.85.0')}`);
+  });
+}
+
+for (const [path, tool] of [
+  ['kotlin/gate.sh', 'kotlinc'], ['php/gate.sh', 'php'],
+  ['swift/gate.sh', 'swift'], ['vb/gate.sh', 'dotnet'], ['csharp/pack.sh', 'dotnet'],
+]) {
+  test(`${path} fails when ${tool} is absent`, () => {
+    const root = mkdtempSync(join(tmpdir(), 'uncertain-language-gate-'));
+    try {
+      symlinkSync('/usr/bin/dirname', join(root, 'dirname'));
+      const result = spawnSync('/bin/bash', [fileURLToPath(new URL('../../' + path, import.meta.url))],
+        { env: { PATH: root }, encoding: 'utf8', timeout: 2000 });
+      check(result, `MISSING TOOL: ${tool}`);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+}
 
 // Given POD output, when the gate checks it, then only diagnostics cause failure.
 const gateSource = readFileSync(gate, 'utf8');
@@ -183,6 +250,51 @@ function checkStep(result, status) {
   assert.ifError(result.error);
   assert.equal(result.signal, null);
   assert.equal(result.status, status, result.stdout + result.stderr);
+}
+
+// Given a repository gate, when it tests the unpacked crate, then only repository mode is cleared.
+for (const status of [0, 23]) {
+  test(`unpacked package clears repository mode and preserves test exit ${status}`, () => {
+    const root = mkdtempSync(join(tmpdir(), 'uncertain-package-mode-'));
+    try {
+      const bin = join(root, 'bin');
+      const packageName = 'ricemath-uncertain-test';
+      mkdirSync(bin);
+      mkdirSync(join(root, packageName));
+      mkdirSync(join(root, 'target/package'), { recursive: true });
+      const archive = spawnSync('tar', ['-czf', join(root, 'target/package', packageName + '.crate'),
+        '-C', root, packageName], { encoding: 'utf8', timeout: 2000 });
+      checkStep(archive, 0);
+      writeFileSync(join(bin, 'cargo'), `#!/bin/bash
+if [ "$1" = package ]; then exit 0; fi
+[ "$1" = test ] || exit 81
+[ "\${RICEMATH_REPO_TESTS+x}" != x ] || exit 82
+[ "$CARGO_NET_OFFLINE" = true ] || exit 83
+[ "$PACKAGE_TEST_MARKER" = retained ] || exit 84
+for tool in python3 node git; do
+  "$tool" --version >/dev/null 2>&1
+  [ "$?" = 127 ] || exit 85
+done
+printf 'test result: ok. 1 passed; 0 failed\n'
+exit ${status}
+`);
+      chmodSync(join(bin, 'cargo'), 0o755);
+      const start = gateSource.indexOf('step "crates.io package: unpacked package tests');
+      const end = gateSource.indexOf('\nstep "', start + 1);
+      assert.ok(start > 0 && end > start);
+      const result = spawnSync('/bin/bash', ['-euo', 'pipefail', '-c',
+        'step() { :; }\n' + gateSource.slice(start, end)], {
+        cwd: root, encoding: 'utf8', timeout: 10000,
+        env: { ...process.env, PATH: bin + ':' + process.env.PATH,
+          RICEMATH_REPO_TESTS: '1', CARGO_NET_OFFLINE: 'true', PACKAGE_TEST_MARKER: 'retained' },
+      });
+      checkStep(result, status === 0 ? 0 : 1);
+      assert.match(result.stdout + result.stderr, status === 0
+        ? /package tests passed: 1/ : /package tests failed \(exit 23\)/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 }
 
 test('real release files pass the release gate step', () => {
