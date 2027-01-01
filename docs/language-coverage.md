@@ -16,11 +16,32 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | excel | `line_scatter_at_chi2` | the name is `UNCERTAIN.FIT_LINE_SCATTER` (`targetChi2` argument) |
 | excel | `monte_carlo` | takes a callback function, which an Excel worksheet formula cannot pass |
 | excel | `*_work_len*` | the add-in allocates its own work memory; worksheet cells pass no C work buffer |
-| excel-xll | `clone` | values are numeric worksheet cell ranges, not opaque C handles |
-| excel-xll | `fit_parameters` | the name is `UNCERTAIN.CORRELATED_VALUES` |
-| excel-xll | `format_f32` | Excel cell numbers are 64-bit IEEE 754 doubles only, with no 32-bit float type |
-| excel-xll | `monte_carlo` | takes a C function pointer callback, which an Excel worksheet formula cannot pass |
 | excel-xll | `*_work_len*` | the XLL manages its own work memory; worksheet cells pass no C work buffer |
+| excel-xll | `clone` | values are numeric worksheet cell ranges, not opaque C handles |
+| excel-xll | `fit_gls` | the XLL UDF contract accepts two ranges; this C fit needs additional matrix, model and work-buffer arguments |
+| excel-xll | `fit_line_bayes` | the XLL UDF contract accepts two ranges; this C fit also needs an options struct and work buffers |
+| excel-xll | `fit_line_bces` | the XLL UDF contract accepts two ranges; this C fit needs additional measurement and covariance arrays |
+| excel-xll | `fit_line_scatter` | the XLL UDF contract accepts two ranges; this C fit needs additional measurement arrays and fit settings |
+| excel-xll | `fit_line_scatter_ml` | the XLL UDF contract accepts two ranges; this C fit needs additional measurement arrays and fit settings |
+| excel-xll | `fit_line_weighted` | the XLL UDF contract accepts two ranges; this C fit needs x, y and standard-deviation arrays |
+| excel-xll | `fit_line_york` | the XLL UDF contract accepts two ranges; this C fit needs x, y, both standard-deviation arrays and correlations |
+| excel-xll | `fit_linear_model` | the XLL UDF contract accepts two ranges; this C fit needs additional model, response and weight arguments |
+| excel-xll | `fit_parameters` | the name is `UNCERTAIN.CORRELATED_VALUES` |
+| excel-xll | `fit_polynomial` | the XLL UDF contract accepts two ranges; this C fit also needs a polynomial degree and fit settings |
+| excel-xll | `format` | the worksheet interface exchanges numeric ranges; this C function writes formatted text into a caller-owned byte buffer |
+| excel-xll | `format_f32` | Excel cell numbers are 64-bit IEEE 754 doubles only, with no 32-bit float type |
+| excel-xll | `line_chi2` | the XLL UDF contract accepts two ranges; this C tool also needs line parameters and measurement uncertainties |
+| excel-xll | `line_ln_likelihood` | the XLL UDF contract accepts two ranges; this C tool also needs line parameters, scatter and measurement uncertainties |
+| excel-xll | `line_predict` | the XLL UDF contract accepts two ranges; this C tool needs a fit-result struct, an x value and an x uncertainty |
+| excel-xll | `line_scatter_at_chi2` | the XLL UDF contract accepts two ranges; this C tool also needs measurement uncertainties and a target chi2 |
+| excel-xll | `monte_carlo` | takes a C function pointer callback, which an Excel worksheet formula cannot pass |
+| excel-xll | `parse` | the worksheet interface exchanges numeric ranges; this C function consumes a byte string and returns parse diagnostics |
+| excel-xll | `ratio_interval_of` | the XLL UDF contract accepts two ranges; this handle-based C function also needs k; use UNCERTAIN.CORRELATION with UNCERTAIN.RATIO_INTERVAL for shared inputs |
+| excel-xll | `version` | the computational UDF interface returns numeric ranges; this C function returns a pointer to version text for C callers |
+| excel-xll | `weighted_mean_correlated` | the two-range mean interface takes values and standard deviations; this C function needs a covariance matrix and work buffers |
+| excel-xll | `weighted_mean_of` | the mean UDF consumes numeric values and standard deviations; this C function consumes an array of opaque uncertain handles and returns a handle plus statistics |
+| excel-xll | `weighted_mean_scaled` | the two-range mean interface takes values and standard deviations; this C function also needs a scale setting |
+| excel-xll | `weights_of_mean` | the mean UDF returns six summary statistics; this C function instead writes a variable-length weights vector to a caller buffer |
 | go | `format_f32` | the name is `FormatUncertainF32` |
 | go | `parse` | the name is `ParseUncertain` |
 | go | `*_work_len*` | Go functions allocate their own work slices; callers pass no C work buffer |

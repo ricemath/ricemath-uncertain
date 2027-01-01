@@ -81,6 +81,9 @@ fn missing(header: &str, list: &str) -> Vec<String> {
 
 #[test]
 fn every_header_function_is_a_row_or_an_exception() {
+    if !repository_files_present() {
+        return;
+    }
     let header = fs::read_to_string("capi/include/ricemath_uncertain.h").expect("header");
     let list = fs::read_to_string("excel-xll/src/udf_list.h").expect("list");
     assert_eq!(missing(&header, &list), Vec::<String>::new());
@@ -88,6 +91,9 @@ fn every_header_function_is_a_row_or_an_exception() {
 
 #[test]
 fn a_copy_without_a_function_fails_and_names_it() {
+    if !repository_files_present() {
+        return;
+    }
     let header = fs::read_to_string("capi/include/ricemath_uncertain.h").expect("header");
     let list = fs::read_to_string("excel-xll/src/udf_list.h").expect("list");
     let copy: Vec<&str> = list
@@ -100,6 +106,9 @@ fn a_copy_without_a_function_fails_and_names_it() {
 
 #[test]
 fn exceptions_are_real_and_named_on_the_page() {
+    if !repository_files_present() {
+        return;
+    }
     let header = names_of_header();
     let list = list_names(&fs::read_to_string("excel-xll/src/udf_list.h").expect("list"));
     let page = fs::read_to_string("docs/excel-xll.md").expect("page");
@@ -116,4 +125,79 @@ fn exceptions_are_real_and_named_on_the_page() {
 
 fn names_of_header() -> BTreeSet<String> {
     header_names(&fs::read_to_string("capi/include/ricemath_uncertain.h").expect("header"))
+}
+
+/// Repository-only coverage checks are also built when testing an unpacked crate.
+fn repository_files_present() -> bool {
+    if std::path::Path::new("excel-xll").is_dir() {
+        true
+    } else {
+        println!("SKIPPED: XLL repository files are absent from the crate package");
+        false
+    }
+}
+
+/// Given the 21 scoped exclusions, when coverage is checked, then every reason is
+/// in the central table and none remains in the generated XLL gap list.
+#[test]
+fn scoped_exclusions_have_central_reasons_and_no_gaps() {
+    if !repository_files_present() {
+        return;
+    }
+    let table = fs::read_to_string("docs/language-coverage.md").expect("coverage table");
+    let gap_path = std::path::Path::new("tools/language_gaps/excel-xll.txt");
+    let gaps = if gap_path.exists() {
+        fs::read_to_string(gap_path).expect("XLL gaps")
+    } else {
+        String::new()
+    };
+    let scoped = [
+        "fit_gls",
+        "fit_line_bayes",
+        "fit_line_bces",
+        "fit_line_scatter",
+        "fit_line_scatter_ml",
+        "fit_line_weighted",
+        "fit_line_york",
+        "fit_linear_model",
+        "fit_polynomial",
+        "format",
+        "line_chi2",
+        "line_ln_likelihood",
+        "line_predict",
+        "line_scatter_at_chi2",
+        "parse",
+        "ratio_interval_of",
+        "version",
+        "weighted_mean_correlated",
+        "weighted_mean_of",
+        "weighted_mean_scaled",
+        "weights_of_mean",
+    ];
+    for name in scoped {
+        assert!(
+            EXCEPTIONS.iter().any(|(entry, _)| *entry == name),
+            "{name} must already be a documented XLL exclusion"
+        );
+        let prefix = format!("| excel-xll | `{name}` | ");
+        let reasons: Vec<_> = table
+            .lines()
+            .filter_map(|line| line.strip_prefix(&prefix))
+            .collect();
+        assert_eq!(
+            reasons.len(),
+            1,
+            "{name} needs exactly one central coverage row"
+        );
+        assert!(
+            !reasons[0]
+                .trim_matches(|c: char| c == '|' || c.is_whitespace())
+                .is_empty(),
+            "{name} needs a technical reason"
+        );
+        assert!(
+            !gaps.lines().any(|line| line == name),
+            "{name} is still a gap"
+        );
+    }
 }

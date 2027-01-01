@@ -1,0 +1,1 @@
+- Recorded the 21 existing XLL exclusions in the shared language coverage table, with technical reasons matching the numeric two-range interface.
