@@ -6,6 +6,46 @@ is
    function Finite (V : Real) return Boolean
    is (V = V and then abs V <= Real'Last);
 
+   --  Standard deviation sqrt(sum_ij g_i g_j w_ij) for a sum that overflowed.
+   --  G: slope times deviation per input; W: n by n row-major weights. Zero terms add
+   --  nothing. Uses g_i/m, m = largest |g_i|, times m. OK is False when not finite.
+   function Scaled_Quadratic_SD (G, W : Real_Array; OK : out Boolean) return Real;
+   function Scaled_Quadratic_SD (G, W : Real_Array; OK : out Boolean) return Real is
+      M   : Real := 0.0;
+      Sum : Real := 0.0;
+      N   : constant Natural := G'Length;
+   begin
+      OK := False;
+      for I in G'Range loop
+         if not Finite (G (I)) then
+            return 0.0;
+         end if;
+         M := Real'Max (M, abs G (I));
+      end loop;
+      if M = 0.0 then
+         OK := True;
+         return 0.0;
+      end if;
+      for I in 0 .. N - 1 loop
+         for J in 0 .. N - 1 loop
+            if G (G'First + I) /= 0.0
+              and then G (G'First + J) /= 0.0
+              and then W (W'First + I * N + J) /= 0.0
+            then
+               Sum :=
+                 Sum
+                 + (G (G'First + I) / M) * (G (G'First + J) / M)
+                   * W (W'First + I * N + J);
+            end if;
+         end loop;
+      end loop;
+      if not Finite (Sum) then
+         return 0.0;
+      end if;
+      OK := True;
+      return M * Scalar.Sqrt (Real'Max (Sum, 0.0));
+   end Scaled_Quadratic_SD;
+
    function Fail (E : Combine_Error) return Combine_Result
    is (Success => False, Error => E);
 
@@ -278,10 +318,21 @@ is
       declare
          Var : constant Real :=
            U_A * U_A + U_B * U_B - 2.0 * Correlation * U_A * U_B;
+         SD  : Real;
+         OK  : Boolean;
       begin
-         return
-           (Success => True,
-            Agrees  => abs (A - B) <= K * Scalar.Sqrt (Real'Max (Var, 0.0)));
+         if Finite (Var) then
+            SD := Scalar.Sqrt (Real'Max (Var, 0.0));
+         else
+            --  The plain sum overflowed: rescale instead of clamping NaN to 0.
+            SD :=
+              Scaled_Quadratic_SD
+                ([U_A, -U_B], [1.0, Correlation, Correlation, 1.0], OK);
+            if not OK then
+               return (Success => False, Error => Non_Finite);
+            end if;
+         end if;
+         return (Success => True, Agrees => abs (A - B) <= K * SD);
       end;
    end Agrees_Within;
 
