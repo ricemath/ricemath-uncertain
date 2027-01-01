@@ -3,3 +3,4 @@ I will verify the eight language functions through their existing coverage and r
 I will run focused gate steps and generator checks; the factory owns the full gate run.
 No task plan, fixture, Rust result, or C API change is intended.
 Applied gnatformat to the retained Ada text package; checking its exact gate lint commands and language coverage next.
+Ada coverage passed 3 tests and Perl coverage/text replay passed 48 assertions. The test-project formatter also found api_tests.adb; formatted it. mw-test selected incompatible Python arguments for Cargo, so running the named Rust tests directly.
