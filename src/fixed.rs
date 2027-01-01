@@ -755,6 +755,51 @@ ops! {
     };
 }
 
+impl<const N: usize> UncertainN<f64, N> {
+    /// Creates a value with no uncertain input from a 64-bit whole number.
+    ///
+    /// # Usage
+    /// The rule is "exact or refused": the value goes in with no rounding, or the
+    /// call returns an error. `i64::MIN` (-2^63) is exact; `i64::MAX` is refused.
+    /// Only the `f64` form exists; an `f32` cannot hold every `i32`.
+    ///
+    /// # Errors
+    /// Returns `Err(UncertainError::InexactInteger(value))` when `value` is not
+    /// exact in `T`, for example 2^53 + 1.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::UncertainN;
+    /// let big = UncertainN::<f64, 1>::exact_i64(9_007_199_254_740_992).unwrap();
+    /// assert_eq!(big.nominal(), 9_007_199_254_740_992.0);
+    /// assert_eq!(big.std_dev(), 0.0);
+    /// assert!(UncertainN::<f64, 1>::exact_i64(9_007_199_254_740_993).is_err());
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::exact`] takes a float.
+    ///
+    /// # References
+    /// Method: `docs/methods/fixed.md#UncertainN::exact_i64` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
+    pub fn exact_i64(value: i64) -> Result<Self, crate::UncertainError> {
+        let wide = value as f64;
+        // `as i128` does not saturate for any i64 input, so 2^63 is not mistaken for i64::MAX.
+        if wide as i128 == i128::from(value) {
+            Ok(Self::exact(wide))
+        } else {
+            Err(crate::UncertainError::InexactInteger(value))
+        }
+    }
+}
+
+impl<const N: usize> From<i32> for UncertainN<f64, N> {
+    /// Creates an exact value from a 32-bit whole number. Every `i32` is exact in an `f64`.
+    fn from(value: i32) -> Self {
+        Self::exact(f64::from(value))
+    }
+}
+
 impl<T: Float, const N: usize> Neg for UncertainN<T, N> {
     type Output = Self;
     fn neg(self) -> Self {
