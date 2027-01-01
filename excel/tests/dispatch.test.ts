@@ -103,18 +103,20 @@ function excelSteps(source: string): string {
   return source.slice(start, end + 1);
 }
 const tail = excelSteps(gate);
-const setup = 'set -euo pipefail; step() { printf "\\n== %s\\n" "$*"; }; ';
+const helpersStart = gate.indexOf("\nfail()");
+const helpersEnd = gate.indexOf("\nrequire_target()", helpersStart);
+assert.ok(helpersStart >= 0 && helpersEnd > helpersStart, "gate.sh has no tool-check functions");
+const setup = `set -euo pipefail; step() { printf "\\n== %s\\n" "$*"; }; ${gate.slice(helpersStart, helpersEnd)}\n`;
 
-await test("Given missing optional tools, Excel steps skip and finish green", (): void => {
+await test("Given missing optional tools, the Excel steps fail and name the missing tool", (): void => {
   const result = spawnSync("bash", ["-c", `${setup} command() { return 1; }; ${tail}`], {
     encoding: "utf8",
     env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
     timeout: 10_000,
   });
-  assert.equal(result.status, 0, result.stderr);
-  for (const tool of ["tsc", "eslint", "prettier", "node"]) {
-    assert.match(result.stdout, new RegExp(`SKIPPED: .*${tool}`));
-  }
+  assert.equal(result.status, 1, result.stderr);
+  assert.match(result.stderr, /MISSING TOOL: node/);
+  assert.doesNotMatch(result.stdout + result.stderr, /SKIPPED/);
   const later = [
     "XLL",
     "Kotlin package tests",
@@ -137,7 +139,7 @@ await test("Given a slow step after the Excel steps, the Excel text still finish
     env: { ...process.env, RICEMATH_JS_TOOLS: "/nonexistent-excel-tools" },
     timeout: 10_000,
   });
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 1, result.stderr);
 });
 
 await test("Given the gate script, GATE GREEN is printed once and after every step", (): void => {
