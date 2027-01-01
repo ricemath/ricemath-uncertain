@@ -2,9 +2,8 @@ function varargout = parse(text, implied_last_digit)
 % PARSE Call the C library parse operation.
 % Usage: [result, err] = ricemath.uncertain.parse(text, implied_last_digit).
 % With one output a C status throws; with two, err holds the status, no throw.
-%   Data vectors are real columns of one length n; rho (and upper) may be []; matrices are MATLAB matrices.
-%   scale: 0 or 1. Names follow the C header.
-% Output: a struct (fit and mean results: params, cov, chi2, dof, ...), a number, or a column of weights; values are never handles except the field value of weighted_mean_of, which is owned.
+%   text: one character row; implied_last_digit: 0 or 1.
+% Output: row [value, uncertainty], in the units of the text; bad text fails.
 % Free owned IDs with ricemath.uncertain.free; clones retain correlations.
 % Errors: ricemath:uncertain:<C status name>, or invalid_argument.
 % Copyright (c) 2026 Kevin J. Rice

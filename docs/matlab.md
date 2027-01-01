@@ -2516,9 +2516,37 @@ ricemath.uncertain.free([a, b]);
 Bounded 1.76575 4.14207
 ```
 
-## Not offered yet: text forms
+## Text conversion
 
-The MEX gateway in `matlab/generated/` is made by `tools/matlab/gen_mex.py` from the C header. It does not yet hold `rm_uncertain_format`, `rm_uncertain_format_f32` and `rm_uncertain_parse` (see `docs/c-api.md`). They need a text buffer in the MEX file. This is not available yet.
+### `format`
+
+**In plain words:** Gives a value with its uncertainty as a `String`.
+
+`ricemath.uncertain.format(value, uncertainty, digits, style, exponent, always_sign)` returns character text. All numeric inputs are double scalars. Digits is 1 to 3; style is 0 (`+/-`), 1 (`±`), 2 (parenthesis), 3 (LaTeX) or 4 (percent); exponent is 0 (auto), 1 (never), 2 (always) or 3 (engineering); always_sign is 0 or 1. Negative uncertainty or invalid options return the C error. There is no single-precision form.
+
+```matlab
+text = ricemath.uncertain.format(1.2345678, 0.0234, 2, 0, 0, 0);
+printf('%s\n', text);
+```
+
+```text
+1.235+/-0.023
+```
+
+### `parse`
+
+**In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
+
+`ricemath.uncertain.parse(text, implied_last_digit)` returns the row `[value, uncertainty]`, without allocating handles. Text is one character row; implied_last_digit is 0 or 1. Malformed text returns the C parse error. The two-output form reports errors through `err` as for other functions.
+
+```matlab
+pair = ricemath.uncertain.parse('1.234(56)', 0);
+printf('%g %g\n', pair);
+```
+
+```text
+1.234 0.056
+```
 
 The C function `rm_uncertain_fit_parameters` has no MATLAB function of that name. Use `correlated_values` with the `params` and `cov` of a fit result: it gives the same correlated handles. The C `fit_work_len_*`, `combine_work_len` and `line_bayes_work_len` functions give the size of the work memory. The fit functions of MATLAB own that memory, so these functions are not needed.
 

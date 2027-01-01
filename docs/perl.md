@@ -154,7 +154,7 @@ Each section below has its own example. Notes on the other names are after the s
 - [`monte_carlo`](#monte_carlo)
 - [`McResult::agrees_with`](#mcresultagrees_with)
 
-Not in this language: format, format_f32, parse (the text forms are not written for this dist), add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
+Not in this language: format_f32 (Perl numbers use double precision), add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 ### `Uncertain::new`
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
@@ -1145,9 +1145,19 @@ Newest first. Only changes that a Perl user can see are listed.
 
 The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-uncertain/blob/main/CHANGELOG.md).
 
-## Not offered yet: text forms and the weighted mean
+## Text conversion
 
-This dist is pure Perl and does not call the C library. The functions `format_uncertain`, `parse_uncertain`, `weighted_mean`, `weighted_mean_scaled`, `weighted_mean_correlated`, `weights_of_mean`, `agrees_within` and `weighted_mean_of` need a port of the exact decimal writer and of the matrix code of the Rust core. That port is not done. These functions, and `sprintf`-like `format` as the method of the value, are not available yet.
+### format_uncertain
+
+**In plain words:** Gives a value with its uncertainty as a `String`.
+
+`format_uncertain($value, $uncertainty, $digits)` writes finite decimal numbers joined by `+/-`, with no common exponent. Digits defaults to 2 and must be 1, 2 or 3. Rounding is half to even from the exact binary value. Negative or nonfinite uncertainty and nonfinite values cause an error.
+
+### parse_uncertain
+
+**In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
+
+`parse_uncertain($text, $implied_last_digit)` returns `[$value, $uncertainty]`. This finite-number form reads decimal numbers, `+/-` pairs and parenthesis notation with an optional common exponent. The optional flag assigns one last-place unit to a plain number. Bad text causes an error. Both names can be imported from `Math::RiceMath::Uncertain`.
 
 ## Help
 
