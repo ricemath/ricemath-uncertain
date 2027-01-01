@@ -9,8 +9,11 @@ is
    --  Standard deviation sqrt(sum_ij g_i g_j w_ij) for a sum that overflowed.
    --  G: slope times deviation per input; W: n by n row-major weights. Zero terms add
    --  nothing. Uses g_i/m, m = largest |g_i|, times m. OK is False when not finite.
-   function Scaled_Quadratic_SD (G, W : Real_Array; OK : out Boolean) return Real;
-   function Scaled_Quadratic_SD (G, W : Real_Array; OK : out Boolean) return Real is
+   function Scaled_Quadratic_SD
+     (G, W : Real_Array; OK : out Boolean) return Real;
+   function Scaled_Quadratic_SD
+     (G, W : Real_Array; OK : out Boolean) return Real
+   is
       M   : Real := 0.0;
       Sum : Real := 0.0;
       N   : constant Natural := G'Length;
@@ -34,7 +37,8 @@ is
             then
                Sum :=
                  Sum
-                 + (G (G'First + I) / M) * (G (G'First + J) / M)
+                 + (G (G'First + I) / M)
+                   * (G (G'First + J) / M)
                    * W (W'First + I * N + J);
             end if;
          end loop;
