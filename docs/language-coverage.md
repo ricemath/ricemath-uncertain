@@ -33,7 +33,6 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | r | `format_f32` | R numeric vectors are 64-bit double precision only, with no 32-bit float type |
 | wasm | `*_work_len*` | the JavaScript wrapper allocates work memory inside WebAssembly; callers pass no C work buffer |
 | ada | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
-| cobol | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
 | csharp | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
 | fortran | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
 | go | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
