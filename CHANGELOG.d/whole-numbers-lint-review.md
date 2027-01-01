@@ -1,0 +1,1 @@
+- Wrap the MATLAB generator's checked-integer exclusion list to meet the Python line-length rule without changing generated bindings.

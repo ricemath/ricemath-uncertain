@@ -406,6 +406,25 @@ class Uncertain internal constructor(internal val java: JUncertain) : AutoClosea
             Uncertain(JUncertain.exact(value))
 
         /**
+         * Makes an exact whole number, refusing values that a double cannot hold exactly.
+         * Long.MIN_VALUE is exact; Long.MAX_VALUE and 2^53 + 1 are refused.
+         * @param value the whole number
+         * @return a value with zero uncertainty
+         * @throws UncertainException with INEXACT_INTEGER when rounding would be needed
+         */
+        fun exactI64(value: Long): Uncertain =
+            Uncertain(JUncertain.exactI64(value))
+
+        /**
+         * Makes an exact whole number with no caller conversion.
+         * @param value the whole number
+         * @return a value with zero uncertainty
+         * @throws UncertainException when the whole number is not exact in a double
+         */
+        fun exact(value: Long): Uncertain =
+            Uncertain(JUncertain.exact(value))
+
+        /**
          * Writes a value and its uncertainty as text, for example `1.234+/-0.056`.
          *
          * @param value the value

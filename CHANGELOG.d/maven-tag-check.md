@@ -1,0 +1,1 @@
+- Compare the Maven jar version with the ref name only for tag refs; branch builds skip the comparison and mismatched tags report both values.

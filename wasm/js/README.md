@@ -235,10 +235,10 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
   | Name | Type | Unit | Meaning | Limits |
   |---|---|---|---|---|
-  | `value` | `number` | any unit | The constant. | any `number`, also infinity and NaN |
+  | `value` | `number` or `bigint` | any unit | The constant. | any `number`, or a `bigint` that a 64-bit float holds without rounding |
 
 - **Result:** An `Uncertain` with uncertainty 0.
-- **Errors:** No status error.
+- **Errors:** `UncertainError` with status 33 (`inexact_integer`) when `value` is a `bigint` that cannot be held without rounding, such as `2n ** 53n + 1n` or `2n ** 63n - 1n`. No status error for a `number`.
 - **Example:**
 
   ```js

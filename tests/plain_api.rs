@@ -3,6 +3,7 @@
 //! ARM64, so the file also proves the same bits on both. After a wanted change run it with `WRITE_PINS=1`.
 //!
 //! Names of the C header that have no Rust call here (see `tests/api_names.rs`):
+// not here: exact_i64: exact integer results are compared bit for bit in tests/whole_numbers.rs
 // not here: free: the C handle is released by the C library only
 // not here: status_name: gives a text for a C status code
 // not here: version: the constant `VERSION` is a text

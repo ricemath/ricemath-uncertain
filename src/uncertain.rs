@@ -25,6 +25,8 @@ pub enum UncertainError {
     NotPositiveSemidefinite,
     /// All independent input identities have been used.
     VarIdExhausted,
+    /// A whole number that an `f64` cannot hold exactly (for example 2^53 + 1).
+    InexactInteger(i64),
 }
 
 impl fmt::Display for UncertainError {
@@ -36,6 +38,9 @@ impl fmt::Display for UncertainError {
             Self::NotSymmetric => "covariance matrix is not symmetric",
             Self::NotPositiveSemidefinite => "covariance matrix is not positive semidefinite",
             Self::VarIdExhausted => "independent input identities exhausted",
+            Self::InexactInteger(v) => {
+                return write!(f, "whole number {v} is not exact in an f64");
+            }
         })
     }
 }
@@ -181,6 +186,43 @@ impl Uncertain {
     #[must_use]
     pub fn from_fraction(fraction: num_core::Fraction) -> Option<Self> {
         fraction.to_float::<f64>().map(Self::exact)
+    }
+
+    /// Creates a value with no uncertain input from a 64-bit whole number.
+    ///
+    /// # Usage
+    /// The rule is "exact or refused": the value goes in with no rounding, or the
+    /// call returns an error. An `f64` holds every whole number up to 2^53 exactly,
+    /// and some larger ones. `i64::MIN` (-2^63) is a power of two, so it is exact;
+    /// `i64::MAX` (2^63 - 1) is not, so it is refused. Uncertainty is zero.
+    ///
+    /// # Errors
+    /// Returns `Err(UncertainError::InexactInteger(value))` when `value` is not
+    /// exact in an `f64`, for example 2^53 + 1.
+    ///
+    /// # Examples
+    /// ```
+    /// use ricemath_uncertain::{Uncertain, UncertainError};
+    ///
+    /// let big = Uncertain::exact_i64(9_007_199_254_740_992).unwrap();
+    /// assert_eq!(big.nominal(), 9_007_199_254_740_992.0);
+    /// assert_eq!(big.std_dev(), 0.0);
+    /// assert_eq!(
+    ///     Uncertain::exact_i64(9_007_199_254_740_993).unwrap_err(),
+    ///     UncertainError::InexactInteger(9_007_199_254_740_993)
+    /// );
+    /// ```
+    ///
+    /// # See also
+    /// [`Self::exact`] takes a float; `Uncertain::from(i32)` never fails.
+    ///
+    /// # References
+    /// Method: `docs/methods/uncertain.md#Uncertain::exact_i64` (kind: definition).
+    /// - No outside source: the section gives the definition or the derivation.
+    pub fn exact_i64(value: i64) -> Result<Self, UncertainError> {
+        whole_to_f64(value)
+            .map(Self::exact)
+            .ok_or(UncertainError::InexactInteger(value))
     }
 
     /// Returns the nominal value.
@@ -1945,6 +1987,29 @@ pub fn erfc(value: &Uncertain) -> Uncertain {
 pub fn gamma(value: &Uncertain) -> Uncertain {
     let (nominal, derivative) = crate::math::d_gamma(value.nominal);
     value.unary(nominal, derivative)
+}
+
+/// Returns `value` as an `f64` when an `f64` holds it exactly, else `None`.
+///
+/// A whole number is exact when its significant bits (from the top set bit to the
+/// lowest set bit) fit in the 53 bits of the mantissa. No float-to-integer cast is used.
+pub(crate) fn whole_to_f64(value: i64) -> Option<f64> {
+    let magnitude = value.unsigned_abs();
+    if magnitude != 0 && 64 - magnitude.leading_zeros() - magnitude.trailing_zeros() > 53 {
+        return None;
+    }
+    let high = u32::try_from(magnitude >> 32).ok()?;
+    let low = u32::try_from(magnitude & 0xFFFF_FFFF).ok()?;
+    // Both terms and their sum are exact: the sum is a number that an f64 holds.
+    let unsigned = f64::from(high) * 4_294_967_296.0 + f64::from(low);
+    Some(if value < 0 { -unsigned } else { unsigned })
+}
+
+impl From<i32> for Uncertain {
+    /// Creates an exact value from a 32-bit whole number. Every `i32` is exact in an `f64`.
+    fn from(value: i32) -> Self {
+        Self::exact(f64::from(value))
+    }
 }
 
 #[cfg(test)]

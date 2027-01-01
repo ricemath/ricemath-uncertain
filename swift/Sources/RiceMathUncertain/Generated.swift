@@ -28,6 +28,18 @@ extension Uncertain {
         return Uncertain(owning: out)
     }
 
+    public static func exactI64(_ value: Int64) throws -> Uncertain {
+        var out: OpaquePointer?
+        try check(rm_uncertain_exact_i64(value, &out), "rm_uncertain_exact_i64")
+        return Uncertain(owning: out)
+    }
+
+    public static func exact(_ value: Int64) throws -> Uncertain {
+        var out: OpaquePointer?
+        try check(rm_uncertain_exact_i64(value, &out), "rm_uncertain_exact_i64")
+        return Uncertain(owning: out)
+    }
+
     public func copy() throws -> Uncertain {
         var out: OpaquePointer?
         try check(rm_uncertain_clone(handle, &out), "rm_uncertain_clone")

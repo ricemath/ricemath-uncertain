@@ -99,7 +99,7 @@ def emit_one(short: str, types: tuple[str, ...]) -> str | None:
         result += _method(swift, cname, "_ value: Float", "handle, Double(value), ")
     elif types == WITH_INT:
         result = _method(swift, cname, "_ exponent: Int32", "handle, exponent, ")
-    elif short in ("new", "exact"):
+    elif short in ("new", "exact", "exact_i64"):
         result = _static(short, cname)
     return result
 
@@ -136,6 +136,12 @@ def _static(short: str, cname: str) -> str:
             "newInput(_ nominal: {t}, _ stdDev: {t})",
             ("nominal, stdDev", "Double(nominal), Double(stdDev)"),
         )
+    elif short == "exact_i64":
+        out = ""
+        for name in ("exactI64", "exact"):
+            out += f"    public static func {name}(_ value: Int64) throws -> Uncertain {{\n"
+            out += body.format(c=cname, a="value")
+        return out
     else:
         sig, args = "exact(_ value: {t})", ("value", "Double(value)")
     out = ""
@@ -210,8 +216,9 @@ def table(funcs: list[tuple[str, tuple[str, ...], str]]) -> str:
             call, inputs, result = HAND[short], "see the Swift call", "see the Swift call"
         else:
             call = f"`{camel('copy' if short == 'clone' else short)}`"
-            if short in ("new", "exact"):
-                call = f"`Uncertain.{'newInput' if short == 'new' else 'exact'}`"
+            if short in ("new", "exact", "exact_i64"):
+                names = {"new": "newInput", "exact": "exact", "exact_i64": "exactI64"}
+                call = f"`Uncertain.{names[short]}`"
             inputs, result = input_text(types), result_text(types)
         call = call if call.startswith(("`", "not")) else f"`{call}`"
         rows.append(f"| {call} | `rm_uncertain_{short}` | {inputs} | {result} | {comment} |")

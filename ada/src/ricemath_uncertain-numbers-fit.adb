@@ -12,6 +12,51 @@ is
    function Finite (V : Real) return Boolean
    is (V = V and then abs V <= Real'Last);
 
+   --  Standard deviation sqrt(sum_ij g_i g_j w_ij) for a sum that overflowed.
+   --  G: slope times deviation per input; W: n by n row-major weights.
+   --  Zero terms add nothing. Uses g_i/m, m = largest |g_i|, times m.
+   --  OK is False when not finite.
+   function Scaled_Quadratic_SD
+     (G, W : Real_Array; OK : out Boolean) return Real;
+   function Scaled_Quadratic_SD
+     (G, W : Real_Array; OK : out Boolean) return Real
+   is
+      M   : Real := 0.0;
+      Sum : Real := 0.0;
+      N   : constant Natural := G'Length;
+   begin
+      OK := False;
+      for I in G'Range loop
+         if not Finite (G (I)) then
+            return 0.0;
+         end if;
+         M := Real'Max (M, abs G (I));
+      end loop;
+      if M = 0.0 then
+         OK := True;
+         return 0.0;
+      end if;
+      for I in 0 .. N - 1 loop
+         for J in 0 .. N - 1 loop
+            if G (G'First + I) /= 0.0
+              and then G (G'First + J) /= 0.0
+              and then W (W'First + I * N + J) /= 0.0
+            then
+               Sum :=
+                 Sum
+                 + (G (G'First + I) / M)
+                   * (G (G'First + J) / M)
+                   * W (W'First + I * N + J);
+            end if;
+         end loop;
+      end loop;
+      if not Finite (Sum) then
+         return 0.0;
+      end if;
+      OK := True;
+      return M * Scalar.Sqrt (Real'Max (Sum, 0.0));
+   end Scaled_Quadratic_SD;
+
    function All_Finite (V : Real_Array) return Boolean;
    function All_Finite (V : Real_Array) return Boolean is
    begin
@@ -565,10 +610,19 @@ is
         At_I (Cov, 0)
         + X * (At_I (Cov, 1) + At_I (Cov, 2))
         + X * X * At_I (Cov, 3);
+      SD  : Real;
+      OK  : Boolean;
    begin
-      return
-        (Value   => At_I (Params, 0) + At_I (Params, 1) * X,
-         Std_Dev => Scalar.Sqrt (Real'Max (Var, 0.0)));
+      if Finite (Var) then
+         SD := Scalar.Sqrt (Real'Max (Var, 0.0));
+      else
+         --  The plain sum overflowed: rescale; preserve it when that fails.
+         SD := Scaled_Quadratic_SD ([1.0, X], Cov, OK);
+         if not OK then
+            SD := Var;
+         end if;
+      end if;
+      return (Value => At_I (Params, 0) + At_I (Params, 1) * X, Std_Dev => SD);
    end Line_Predict;
 
    function Fit_Parameters (Params, Cov : Real_Array) return Values_Result is

@@ -92,6 +92,8 @@ The batch and bulk calls are not in the C library, so Kotlin has no function for
 |---|---|---|---|
 | `newInput` | `nominal`, `stdDev`: nominal the best guess, in any unit; stdDev the uncertainty, in the unit of nominal; zero or more | a new value | `newInput(nominal: Double, stdDev: Double)` |
 | `exact` | `value`: value the number | a new value | `exact(value: Double)` |
+| `exactI64` | `value`: value the whole number | a value with zero uncertainty | `exactI64(value: Long)` |
+| `exact` | `value`: value the whole number | a value with zero uncertainty | `exact(value: Long)` |
 | `format` | `value`, `uncertainty`, `options`: value the value; uncertainty the standard deviation; zero or above; options the options; null for the default | the text | `format(value: Double, uncertainty: Double, options: TextOptions = TextOptions())` |
 | `formatF32` | `value`, `uncertainty`, `options`: value the value; uncertainty the standard deviation; zero or above; options the options; null for the default | the text | `formatF32(value: Float, uncertainty: Float, options: TextOptions = TextOptions())` |
 | `parse` | `text`, `impliedLastDigit`: text the text; impliedLastDigit true to give a plain number the uncertainty 1 at its last digit | the value and the uncertainty, in this order | `parse(text: String, impliedLastDigit: Boolean = false)` |
@@ -172,6 +174,14 @@ The batch and bulk calls are not in the C library, so Kotlin has no function for
 ### `newInput`
 
 **In plain words:** Makes a measured value from your best guess and its uncertainty. Use it for each input that you measured.
+
+### `exact`
+
+**In plain words:** Makes a constant for a fixed-size calculation.
+
+### `exactI64`
+
+**In plain words:** Makes an exact whole number, refusing values that a double cannot hold exactly. Long.MIN_VALUE is exact; Long.MAX_VALUE and 2^53 + 1 are refused.
 
 ### `exact`
 

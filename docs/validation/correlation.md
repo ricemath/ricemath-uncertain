@@ -4,6 +4,7 @@ Functions:
 
 - `new`: Makes an independent input from a nominal value and a standard deviation; invalid input returns an error.
 - `exact`: Makes a value with no uncertainty (no input derivatives).
+- `exact_i64`: Makes an exact value from a 64-bit whole number for both the allocating and fixed-size types; refuses an input that binary64 cannot hold exactly and names it in the error.
 - `nominal`: Returns the nominal value.
 - `std_dev`: Returns sqrt(sum((derivative * input std dev)^2)) over the inputs.
 - `variance`: Returns the square of the standard deviation.
@@ -34,6 +35,7 @@ Derivatives refer to the original independent inputs; zero derivatives are disca
 
 - Property and numerical routes: `tests/core.rs` (shared inputs cancel, central finite differences, covariance round trips, 1,000 deterministic quadratic forms).
 - Fixed-size type: `tests/replay_fixed.rs` replays route O and route X fixtures.
+- Checked whole-number constructors: `tests/whole_numbers.rs` checks exact values at 2^53, both 32-bit endpoints, rejection of positive and negative 2^53 + 1, and exact acceptance of the 64-bit minimum with rejection of the 64-bit maximum.
 - Monte Carlo: `tests/mc.rs` (linear agreement, exp underestimate, same seed same bits, degenerate inputs).
 - Tolerance rule of `docs/core-spec.md`: covariance symmetry and Cholesky residual checks use 1e-12 times the largest absolute matrix entry; analytic comparisons use relative 1e-12 with floor 1e-12; finite differences use step 1e-5 and relative 1e-8 with floor 1e-8.
 

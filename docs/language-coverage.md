@@ -54,5 +54,11 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | perl | `*_work_len*` | pure Perl allocates its own arrays; callers pass no C work buffer |
 | r | `format_f32` | R numeric vectors are 64-bit double precision only, with no 32-bit float type |
 | wasm | `*_work_len*` | the JavaScript wrapper allocates work memory inside WebAssembly; callers pass no C work buffer |
+| ada | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
+| matlab | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
+| perl | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
+| r | `exact_i64` | R core integers are signed 32-bit and numeric values are binary64; neither can carry 2^53 + 1 to a checked 64-bit constructor |
+| excel | `exact_i64` | a worksheet cell is a 64-bit double and cannot hold 2^53 + 1, so no whole number reaches the checked constructor |
+| excel-xll | `exact_i64` | a worksheet cell is a 64-bit double and cannot hold 2^53 + 1, so no whole number reaches the checked constructor |
 
 tools/language_gaps/LANGUAGE.txt: change only the file of your language, with `python3 -I tools/check_language_functions.py --write`. After a merge conflict in tools/language_gaps.txt or in this folder: take the version of the base (when the base does not have the file, `git rm` it), then run the same command. Never join both sides: this brings back lines of finished functions.

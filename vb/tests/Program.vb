@@ -196,6 +196,16 @@ Module Tests
         End Try
         Require(caught IsNot Nothing, "no exception")
         Require(caught.Kind = ErrorKind.InvalidStdDev AndAlso caught.Function = "rm_uncertain_new" AndAlso caught.StatusName = "invalid_std_dev", "kind and field")
+        Using p53 As Uncertain = Uncertain.Exact(1L << 53)
+            Require(p53.Nominal() = CDbl(1L << 53) AndAlso p53.StdDev() = 0.0, "2^53 exact")
+        End Using
+        Dim badInt As UncertainException = Nothing
+        Try
+            Uncertain.Exact((1L << 53) + 1L)
+        Catch e As UncertainException
+            badInt = e
+        End Try
+        Require(badInt IsNot Nothing AndAlso badInt.Kind = ErrorKind.InexactInteger AndAlso badInt.StatusName = "inexact_integer", "2^53 + 1 refused")
     End Sub
 
     ' Each function name of the page exists in the assembly.

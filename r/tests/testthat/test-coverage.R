@@ -11,6 +11,7 @@ r_names <- c(
 
 # C name -> reason that R has no function of that name. Each reason is a fact about R.
 exceptions <- c(
+  exact_i64 = "R core integers are signed 32-bit; numeric values are binary64 and cannot carry 2^53 + 1",
   add = "operator + (Ops.uncertain)", sub = "operator - (Ops.uncertain)",
   mul = "operator * (Ops.uncertain)", div = "operator / (Ops.uncertain)",
   neg = "unary operator - (Ops.uncertain)",

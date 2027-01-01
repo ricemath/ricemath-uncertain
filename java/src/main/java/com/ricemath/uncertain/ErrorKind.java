@@ -56,6 +56,8 @@ public enum ErrorKind {
     COMBINE_WORK_TOO_SMALL(26),
     /** An option code is outside its range. */
     INVALID_OPTION(27),
+    /** The whole number cannot be held exactly in a double. */
+    INEXACT_INTEGER(33),
     /** The C library could not be loaded. */
     LIBRARY_NOT_LOADED(-1);
 

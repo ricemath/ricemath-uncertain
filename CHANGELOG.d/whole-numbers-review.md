@@ -1,0 +1,1 @@
+- Preserve wasm text parsing alongside checked bigint construction; register whole-number tests in API validation and the gate. Add checked Go, Java and C# constructors and document the R core numeric limit.

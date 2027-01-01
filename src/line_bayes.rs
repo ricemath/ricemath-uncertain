@@ -602,6 +602,10 @@ fn initialize<'a>(
 /// # See also
 /// - [`fit_line_scatter_ml`](crate::line_scatter::fit_line_scatter_ml): maximum likelihood without limits.
 /// - [`line_bayes_work_len`]: the work length.
+///
+/// # References
+/// Method: `docs/methods/line_bayes.md#fit_line_bayes` (kind: algorithm).
+/// - algorithm: Kelly, Brandon C., Some Aspects of Measurement Error in Linear Regression of Astronomical Data (2007), locator missing, not read.
 pub fn fit_line_bayes(
     data: &LineBayesData<'_>,
     options: &LineBayesOptions,

@@ -1,0 +1,1 @@
+- An overflow in an uncertainty sum (agrees_within, line_predict and their Go and Ada copies) now gives the rescaled standard deviation or an error, never 0.

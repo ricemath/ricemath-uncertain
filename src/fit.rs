@@ -819,10 +819,13 @@ pub fn fit_gls(
 #[must_use]
 pub fn line_predict(params: &[f64; 2], cov: &[f64; 4], x: f64) -> (f64, f64) {
     let var = at(cov, 0) + x * (at(cov, 1) + at(cov, 2)) + x * x * at(cov, 3);
-    (
-        at(params, 0) + at(params, 1) * x,
-        crate::math::sqrt(var.max(0.0)),
-    )
+    let sd = if var.is_finite() {
+        crate::math::sqrt(var.max(0.0))
+    } else {
+        // The plain sum overflowed: rescale it; "not available" (NaN) when that fails too.
+        crate::combine::scaled_quadratic_sd(&[1.0, x], cov).unwrap_or(f64::NAN)
+    };
+    (at(params, 0) + at(params, 1) * x, sd)
 }
 
 /// Turns fitted parameters and their covariance matrix into correlated `Uncertain` values.

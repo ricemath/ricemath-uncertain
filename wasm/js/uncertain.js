@@ -70,7 +70,7 @@ const handleKey = Symbol('handle');
 export const STATUS = Object.freeze({
   OK: 0, INVALID_STD_DEV: 1, DIMENSION_MISMATCH: 2, NON_FINITE_COVARIANCE: 3,
   NOT_SYMMETRIC: 4, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7,
-  NOT_POSITIVE_SEMIDEFINITE: 8, VAR_ID_EXHAUSTED: 9, NOT_AN_INPUT: 10,
+  NOT_POSITIVE_SEMIDEFINITE: 8, VAR_ID_EXHAUSTED: 9, NOT_AN_INPUT: 10, INEXACT_INTEGER: 33,
 });
 export class UncertainError extends Error {
   /** @param {number} status @param {string} statusName */
@@ -386,8 +386,13 @@ export async function load(source) {
         return { value: view.getFloat64(out, true), uncertainty: view.getFloat64(out + 8, true) };
       }));
     },
-    /** @param {number} value @returns {UncertainValue} */
-    exact(value) { return call(state, 'exact', [value]); },
+    /** A bigint goes in exactly or is refused (status 33, inexact_integer), for example 2n ** 53n + 1n.
+     * @param {number | bigint} value @returns {UncertainValue} */
+    exact(value) {
+      if (typeof value !== 'bigint') return call(state, 'exact', [value]);
+      if (BigInt.asIntN(64, value) !== value) throw new UncertainError(33, 'inexact_integer');
+      return call(state, 'exact_i64', [/** @type {any} */ (value)]);
+    },
     /** @param {number[]} nominals @param {number[][]} covariance @returns {UncertainValue[]} */
     correlatedValues(nominals, covariance) {
       const n = nominals.length;

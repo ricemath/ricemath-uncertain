@@ -13,6 +13,7 @@ const camel = (name) => name.replace(/_(\w)/g, (_, c) => c.toUpperCase());
 
 /** C name without the prefix -> reason that the wrapper has no member of that name. */
 export const exceptions = {
+  exact_i64: 'exact accepts bigint inputs and calls the checked integer constructor',
   fit_work_len_normal: 'the wrapper owns the work memory of each fit; the caller never sizes it',
   fit_work_len_gls: 'the wrapper owns the work memory of each fit; the caller never sizes it',
   combine_work_len: 'weightedMeanCorrelated allocates the work memory itself',

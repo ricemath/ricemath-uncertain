@@ -521,7 +521,16 @@ func FitGLS(design []float64, p int, y, covY []float64, scaleByReducedChi2 bool)
 // LinePredict returns the value and the standard deviation of a + b x for a fitted line.
 func LinePredict(params, cov []float64, x float64) (value, stdDev float64) {
 	variance := cov[0] + float64(x*(cov[1]+cov[2])) + float64(float64(x*x)*cov[3])
-	return params[0] + float64(params[1]*x), math.Sqrt(math.Max(variance, 0))
+	sd := math.Sqrt(math.Max(variance, 0))
+	if !isFinite(variance) {
+		// The plain sum overflowed: rescale it; NaN ("not available") when that fails too.
+		if r, ok := scaledQuadraticSD([]float64{1, x}, cov); ok {
+			sd = r
+		} else {
+			sd = math.NaN()
+		}
+	}
+	return params[0] + float64(params[1]*x), sd
 }
 
 // FitParameters turns fitted parameters and their row-major covariance matrix into correlated Uncertain values.
