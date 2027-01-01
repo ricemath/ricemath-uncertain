@@ -6,7 +6,7 @@ import argparse
 import contextlib
 import csv
 import ctypes as ct
-import importlib.util
+import importlib
 import io
 import json
 import math
@@ -17,6 +17,7 @@ import secrets
 import struct
 import sys
 import tempfile
+import types
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -402,7 +403,7 @@ def case(check: Check, function: Function, source: list, rng: CaseRandom) -> boo
     inputs = []
     for _attempt in range(MAX_ATTEMPTS):
         inputs = [
-            draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
+            draw(cast("random.Random", rng), p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
         ]
         try:
             result = check.invoke(function, inputs)
@@ -491,23 +492,24 @@ def reference_rows(root: Path) -> list[dict[str, str]]:
 def load_callable(root: Path, program: str, name: str) -> Callable:
     """Import a program of tools/oracle/ as a module; it writes no file."""
     path = root / program
-    sys.dont_write_bytecode = True
     sys.path.insert(0, str(path.parent))
-    spec = importlib.util.spec_from_file_location("reference_" + path.stem, path)
-    validate(spec is not None and spec.loader is not None, f"cannot import {program}")
-    module = importlib.util.module_from_spec(cast("importlib.machinery.ModuleSpec", spec))
-    cast("importlib.machinery.ModuleSpec", spec).loader.exec_module(module)  # type: ignore[union-attr]
+    module = types.ModuleType("reference_" + path.stem)
+    module.__dict__["__file__"] = str(path)
+    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), module.__dict__)  # noqa: S102
     return cast("Callable", getattr(module, name))
 
 
 def reference_case(check: Check, function: Function, source: list, line: dict, mp: object) -> bool:
     """Draw one case, compare the Rust nominal with the mpmath result, print a failure."""
-    rng, reference = check.rng, check.reference[function.name]
+    rng, references = check.rng, check.reference
+    validate(rng is not None and references is not None, "reference mode needs rng and references")
+    reference = cast("dict", references)[function.name]
     names = line["arguments"].split(",")
     inputs: list = []
     for _attempt in range(MAX_ATTEMPTS):
         inputs = [
-            draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
+            draw(cast("random.Random", rng), p, s, check.types)
+            for p, s in zip(function.inputs, source, strict=True)
         ]
         try:
             result = check.invoke(function, inputs)
