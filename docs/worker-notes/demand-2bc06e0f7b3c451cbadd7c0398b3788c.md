@@ -4,3 +4,4 @@ I will run focused gate steps and generator checks; the factory owns the full ga
 No task plan, fixture, Rust result, or C API change is intended.
 Applied gnatformat to the retained Ada text package; checking its exact gate lint commands and language coverage next.
 Ada coverage passed 3 tests and Perl coverage/text replay passed 48 assertions. The test-project formatter also found api_tests.adb; formatted it. mw-test selected incompatible Python arguments for Cargo, so running the named Rust tests directly.
+Ada formatter checks and gnatcheck passed; the six Rust language-checker/parity tests passed. Built the C library so MATLAB, R and notebook generator checks can run without missing-library failures.
