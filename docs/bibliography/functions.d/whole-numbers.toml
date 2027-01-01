@@ -1,0 +1,7 @@
+["Uncertain::exact_i64"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::exact_i64"
+
+["UncertainN::exact_i64"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::exact_i64"

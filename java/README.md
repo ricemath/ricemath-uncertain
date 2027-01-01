@@ -883,11 +883,11 @@ All methods are safe to call from more than one thread. A value never changes. E
 The code and the tests are in [the `java` folder](https://github.com/ricemath/ricemath-uncertain/tree/main/java).
 
 
+Checked whole numbers: `Uncertain.exact(long)` and `exactI64(long)` accept 2^53 with zero uncertainty and refuse 2^53 + 1 (`inexact_integer`). The minimum signed 64-bit value is exact; the maximum is refused.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Checked whole numbers: `Uncertain.exact(long)` and `exactI64(long)` accept 2^53 with zero uncertainty and refuse 2^53 + 1 (`inexact_integer`). The minimum signed 64-bit value is exact; the maximum is refused.

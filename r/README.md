@@ -301,11 +301,11 @@ The status name `not an input` of the C library is written `not_an_input` in R.
 
 The same functions with more detail are in [the function list](https://github.com/ricemath/ricemath-uncertain/blob/main/docs/pages/functions.md).
 
+Whole numbers: `uncertain_exact` accepts 2^53 exactly with zero uncertainty. R core integers are signed 32-bit and numeric values are binary64, so neither can carry 2^53 + 1 to a checked 64-bit constructor.
+
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.
 
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
-
-Whole numbers: `uncertain_exact` accepts 2^53 exactly with zero uncertainty. R core integers are signed 32-bit and numeric values are binary64, so neither can carry 2^53 + 1 to a checked 64-bit constructor.
