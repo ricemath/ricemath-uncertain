@@ -267,6 +267,12 @@ is
    begin
       Assert (Agrees (10.0, 1.0, 12.0, 1.0, 0.0, 2.0), "within 2");
       Assert (not Agrees (10.0, 1.0, 12.0, 1.0, 0.0, 1.0), "not within 1");
+      Assert
+        (not Agrees (0.0, 1.0E200, 1.0E200, 1.0E200, -0.5, 0.5),
+         "overflowing correlated spread below 0.5 sigma");
+      Assert
+        (Agrees (0.0, 1.0E200, 1.0E200, 1.0E200, -0.5, 1.0),
+         "overflowing correlated spread within 1 sigma");
       Assert (not Agrees (10.0, 1.0, 10.5, 1.0, 0.9, 1.0), "correlated");
       Assert (Agrees (10.0, 1.0, 10.5, 1.0, 0.0, 1.0), "uncorrelated");
       Values.Append (A.Value);
