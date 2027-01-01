@@ -14,6 +14,7 @@ import random
 import re
 import secrets
 import struct
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -319,7 +320,10 @@ def comparison(
     if base == function.name or base not in functions:
         return result, True, "no corresponding plain form"
     plain = functions[base]
-    converted = [nominal(v) for v in inputs]
+    converted = [
+        int(nominal(v)) if p.kind in SCALARS and p.kind not in ("double", "float") else nominal(v)
+        for p, v in zip(plain.inputs, inputs, strict=True)
+    ]
     expected = check.invoke(plain, converted)
     value = nominal(result)
     expected = nominal(expected)
@@ -353,6 +357,12 @@ def comparison(
     return expected, cell(value, "double") == cell(expected, "double"), "identical f64 bits"
 
 
+def describe(value: object) -> str:
+    """Format result values with stable decimal text and hexadecimal bits."""
+    kind = "double" if isinstance(value, (int, float)) else HANDLE
+    return f"{nominal(value):.17g}({cell(value, kind)})"
+
+
 def diagnostic(seed: int, function: Function, inputs: list, observed: tuple) -> str:
     """Include decimal values, bits, both results, difference, and the limit."""
     result, expected, limit = observed
@@ -361,8 +371,9 @@ def diagnostic(seed: int, function: Function, inputs: list, observed: tuple) -> 
         for p, v in zip(function.inputs, inputs, strict=True)
     )
     return (
-        f"seed {seed} {function.name} inputs=[{values}] result={result!r} "
-        f"expected={expected!r} difference={nominal(result) - nominal(expected):.17g} limit={limit}"
+        f"seed {seed} {function.name} inputs=[{values}] result={describe(result)} "
+        f"expected={describe(expected)} difference={nominal(result) - nominal(expected):.17g} "
+        f"limit={limit}"
     )
 
 
@@ -523,6 +534,25 @@ def self_test() -> None:
             raise InvalidCaseError
 
         assert capture(19, always_invalid)[0] == 1
+        code = (
+            "import runpy,sys; from pathlib import Path; "
+            f"m=runpy.run_path({str(Path(__file__).resolve())!r}); "
+            "f=m['Function']; p=m['Parameter']; "
+            "fs=[f('probe','double',(p('double','x'),)), "
+            "f('probe_f32','float',(p('float','x'),))]; "
+            "wrong=lambda f,x: x[0]*2+(1 if f.name.endswith('_f32') else 0); "
+            f"sys.exit(m['run'](m['Check'](19,1,fs,m['SCALARS'],wrong,Path({str(root)!r}))))"
+        )
+        command = [sys.executable, "-I", "-c", code]
+        process = subprocess.run(
+            command,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        assert process.returncode == 1
+        assert "repeat with RICEMATH_RANDOM_SEED=19" in process.stdout
     print("random check self-test: ok")
 
 
