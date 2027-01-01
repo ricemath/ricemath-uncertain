@@ -71,12 +71,8 @@ SETUP = re.compile(r"\s*(#.*|(export\s+)?[A-Za-z_]\w*=.*|export( \w+)+)?$")
 END = re.compile(r"^(# A step of a task|for \w+ in tools/gate\.d/|printf '\\nGATE GREEN)")
 
 
-def owner(name: str) -> str | None:
-    """Return the language of a changed file, "" for a neutral file and None for each other file."""
-    if name.startswith(NEUTRAL):
-        return ""
-    if name.startswith("tests/"):
-        return "core"
+def _language_file(name: str) -> str | None:
+    """Return the language whose folder or own file holds the name."""
     for lang, (_, folders, stems) in LANGUAGES.items():
         if name.startswith(folders):
             return lang
@@ -84,16 +80,31 @@ def owner(name: str) -> str | None:
             own = rf"(docs/{stem}\.md|docs/{stem}/.+|tools/{stem}/.+|tools/gen_{stem}\.\w+)"
             if re.fullmatch(own, name):
                 return lang
-    if name.startswith(PART_DIRS):
-        base = name.rsplit("/", 1)[-1].lower()
-        for lang, (_, _, stems) in LANGUAGES.items():
-            for stem in stems:
-                if re.search(rf"(?<![a-z0-9]){re.escape(stem)}(?![a-z0-9])", base):
-                    return lang
-        return None
-    if name in PAGES or name.startswith("docs/"):
-        return ""
     return None
+
+
+def _part_language(name: str) -> str | None:
+    """Return the language that the file name of a gate part holds."""
+    base = name.rsplit("/", 1)[-1].lower()
+    for lang, (_, _, stems) in LANGUAGES.items():
+        for stem in stems:
+            if re.search(rf"(?<![a-z0-9]){re.escape(stem)}(?![a-z0-9])", base):
+                return lang
+    return None
+
+
+def owner(name: str) -> str | None:
+    """Return the language of a changed file, "" for a neutral file and None for each other file."""
+    if name.startswith(NEUTRAL):
+        return ""
+    if name.startswith("tests/"):
+        return "core"
+    found = _language_file(name)
+    if found:
+        return found
+    if name.startswith(PART_DIRS):
+        return _part_language(name)
+    return "" if name in PAGES or name.startswith("docs/") else None
 
 
 def kept(changed: list[str]) -> set[str] | None:
