@@ -60,3 +60,4 @@ work_len_correlated	whole-number size: no float bits
 work_len_gls	whole-number size: no float bits
 work_len_normal	whole-number size: no float bits
 write_uncertain	gives a text: checked by tests/format.rs with the generated cases
+exact_i64	exact whole-number inputs and rejected boundaries: compared bit for bit in tests/whole_numbers.rs

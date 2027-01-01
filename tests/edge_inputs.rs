@@ -544,3 +544,5 @@ fn line_scatter_functions_special_floats() {
 // not here: ratio_interval_of_n: pinned in tests/plain_api.rs, edge inputs checked with ratio_interval in tests/ratio.rs
 // not here: work_len_correlated, work_len_gls, work_len_normal: whole-number sizes
 // not here: write_uncertain: gives a text, checked by tests/format.rs with the generated cases
+
+// not here: exact_i64: integer boundaries and rejection are checked in tests/whole_numbers.rs
