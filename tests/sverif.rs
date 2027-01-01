@@ -337,7 +337,12 @@ fn d2_3_fresh_points_nominal_matches_libm_bits() {
     for r in rows().filter(|r| !["add", "sub", "mul", "div", "neg"].contains(&r.0)) {
         let actual = eval_f64(&r).0;
         let expected = libm_f64(r.0, r.1, r.2.unwrap_or(r.1));
-        assert!(same(actual, expected), "{}({}): {actual} != {expected}", r.0, r.1);
+        assert!(
+            same(actual, expected),
+            "{}({}): {actual} != {expected}",
+            r.0,
+            r.1
+        );
         checked.insert(r.0);
     }
     assert_eq!(checked.len(), 31);
