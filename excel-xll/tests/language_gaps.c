@@ -27,10 +27,10 @@ static int gaps_replay(gaps_udf_fn mean, gaps_udf_fn weights, XLOPER12 *values, 
     char line[4096]; unsigned seen = 0; int failed = 0;
     while (fgets(line, sizeof(line), file) != NULL) {
         if (strncmp(line, "weighted_mean_scaled(&values, &sigma)\t", strlen("weighted_mean_scaled(&values, &sigma)\t")) == 0) {
-            double row[6] = {0}; size_t dof = 0;
-            int fields = sscanf(line, "weighted_mean_scaled(&values, &sigma)\tOk(CombineResult { mean: %lf, u_internal: %lf, chi2: %lf, dof: %zu, birge_ratio: %lf, u_external: %lf })",
-                                &row[0], &row[1], &row[2], &dof, &row[4], &row[5]);
-            row[3] = (double)dof; ++seen;
+            double row[6] = {0};
+            int fields = sscanf(line, "weighted_mean_scaled(&values, &sigma)\tOk(CombineResult { mean: %lf, u_internal: %lf, chi2: %lf, dof: %lf, birge_ratio: %lf, u_external: %lf })",
+                                &row[0], &row[1], &row[2], &row[3], &row[4], &row[5]);
+            ++seen;
             if (fields != 6 || !gaps_equal(mean(values, sigma), row, 6)) { failed = 1; }
         }
         if (strncmp(line, "with(&[0.0; 4], |out| weights_of_mean(&sigma, out))\t", strlen("with(&[0.0; 4], |out| weights_of_mean(&sigma, out))\t")) == 0) {

@@ -93,7 +93,6 @@ call on the same thread; the native return storage lasts until that next call.
 | `UNCERTAIN.SQRT` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_sqrt` |
 | `UNCERTAIN.ADD` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_add` |
 | `UNCERTAIN.MUL` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_mul` |
-
 | `UNCERTAIN.WEIGHTED_MEAN_SCALED` | `a`: values; `b`: standard deviations. Returns the six WEIGHTED_MEAN statistics with external deviation scaled by at least one. | `rm_uncertain_weighted_mean_scaled` |
 | `UNCERTAIN.WEIGHTS_OF_MEAN` | `a`: positive standard deviations. Returns one row of normalized weights, up to 16384 columns. | `rm_uncertain_weights_of_mean` |
 
