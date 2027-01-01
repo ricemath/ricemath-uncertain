@@ -1,0 +1,1 @@
+- Independently recheck the R5 route O repair against regenerated fixtures; refresh verification evidence, preserve the two grade B limits, and record the remaining D5.17 coverage gap. Add a fresh-point nominal-bit comparison with libm.
