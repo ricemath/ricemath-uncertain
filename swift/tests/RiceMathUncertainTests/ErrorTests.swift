@@ -11,6 +11,17 @@ final class ErrorTests: XCTestCase {
         }
     }
 
+    func testWholeNumberExactOrRefused() throws {
+        let ok = try Uncertain.exact(Int64(1) << 53)
+        XCTAssertEqual(try ok.nominal(), Double(Int64(1) << 53))
+        XCTAssertEqual(try ok.stdDev(), 0.0)
+        XCTAssertThrowsError(try Uncertain.exact((Int64(1) << 53) + 1)) { error in
+            guard let e = error as? UncertainError else { return XCTFail("wrong error type") }
+            XCTAssertEqual(e.kind, .inexactInteger)
+            XCTAssertEqual(e.statusName, "inexact_integer")
+        }
+    }
+
     func testFloatOverloadsAgreeWithDouble() throws {
         let a = try Uncertain.newInput(Float(2.5), Float(0.5))
         let b = try Uncertain.newInput(2.5, 0.5)

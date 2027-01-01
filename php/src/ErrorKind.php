@@ -41,6 +41,7 @@ enum ErrorKind: int
     case RatioInvalidCorrelation = 30;
     case RatioInvalidFactor = 31;
     case RatioZeroDenominator = 32;
+    case InexactInteger = 33;
     case LibraryNotLoaded = -1;
     case Unknown = 0;
 
