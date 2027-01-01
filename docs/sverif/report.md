@@ -47,6 +47,11 @@ SVERIF-2 report: ricemath-uncertain 0.1 against docs/sverif/dod.md, 2026-12-08. 
 
 ## Findings
 
+Current recheck scope (2026-12-31, base e450fd148a63f0c09eadab46d5183fa3d939fcb6):
+rerun the evidence for F1–F8, the failed or partial statement rows, and the two named limits.
+Historical recheck results below describe their own bases; they are not proof of the current base.
+The final SVERIF line records the current result.
+
 - F1 (D3.1, grade C, special value, closed). Recheck 2: closed by FIX-1 (merge head 5183ba50 is an ancestor of the base): D3.1 of docs/sverif/dod.md and the doc of `Uncertain::new` now both accept positive infinity and reject negative infinity and NaN; `d3_1_new_rejects_infinite_std_dev` checks both and passes without `#[ignore]`. Recheck 1: `d3_1_new_rejects_infinite_std_dev` still fails (left `None`, right `Some(InvalidStdDev)`); the FIX-1 merge head is not an ancestor of the base of this row. `Uncertain::new(1.0, f64::INFINITY)` returns `Ok`; D3.1 expects `Err(InvalidStdDev)`; the doc of `new` says only "negative or NaN". Ignored test `d3_1_new_rejects_infinite_std_dev`.
 - F2 (D2.3, grade C, regime change, closed). Recheck 2: closed by FIX-1 (src/math.rs gamma derivative near the minimum); `f2_regime_change_derivative_near_zero_route_o` passes without `#[ignore]` against route O. Recheck 1: `f2_regime_change_derivative_near_zero_route_o` still fails (tests/sverif.rs:98). gamma at x = 1.4615107774734497 and 1.4616892337799072 (sides of the minimum): crate std dev
   5.938216477315258e-7 and 2.7933297115665936e-7, route O 5.938216477357219e-7 and 2.7933297115516466e-7; relative error 7e-12 and
