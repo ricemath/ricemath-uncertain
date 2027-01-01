@@ -2254,3 +2254,5 @@ If something is wrong or unclear, open an issue: https://github.com/ricemath/ric
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Checked whole numbers: `ExactI64(int64)` accept 2^53 with zero uncertainty and refuse 2^53 + 1 (`inexact_integer`). The minimum signed 64-bit value is exact; the maximum is refused.

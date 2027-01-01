@@ -111,6 +111,31 @@ public final class Uncertain implements AutoCloseable {
         }
     }
 
+    /**
+     * Makes an exact whole number, refusing values that a double cannot hold exactly.
+     * Long.MIN_VALUE is exact; Long.MAX_VALUE and 2^53 + 1 are refused.
+     * @param value the whole number
+     * @return a value with zero uncertainty
+     * @throws UncertainException with INEXACT_INTEGER when rounding would be needed
+     */
+    public static Uncertain exactI64(long value) {
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment out = arena.allocate(ValueLayout.ADDRESS);
+            Native.call("exact_i64", value, out);
+            return new Uncertain(out.get(ValueLayout.ADDRESS, 0));
+        }
+    }
+
+    /**
+     * Makes an exact whole number with no caller conversion.
+     * @param value the whole number
+     * @return a value with zero uncertainty
+     * @throws UncertainException when the whole number is not exact in a double
+     */
+    public static Uncertain exact(long value) {
+        return exactI64(value);
+    }
+
     private static MemorySegment optionStruct(Arena arena, TextOptions o) {
         MemorySegment s = arena.allocate(16, 4);
         s.set(ValueLayout.JAVA_INT, 0, o.digits());

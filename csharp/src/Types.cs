@@ -6,6 +6,8 @@ namespace RiceMath.Uncertain;
 /// <summary>The kind of an error.</summary>
 public enum ErrorKind
 {
+    /// <summary>The whole number cannot be held exactly in a double.</summary>
+    InexactInteger,
     /// <summary>The uncertainty is negative or NaN.</summary>
     InvalidStdDev,
 

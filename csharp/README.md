@@ -128,7 +128,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 The batch functions are not in the C library, so C# has no method for them. Use a loop.
 
-Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, Uncertain::from_fraction, UncertainN::from_fraction, Uncertain::exact_i64, UncertainN::exact_i64
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, Uncertain::from_fraction, UncertainN::from_fraction
 
 The fixed-size type `UncertainN`, the numeric propagation and the check of a Monte Carlo result are not in the C library, so C# has no method for them. The text is made by `Format` and read by `Parse`; there is no call that writes into a buffer that you own.
 
@@ -1407,3 +1407,5 @@ The code and the tests are in [the `csharp` folder](https://github.com/ricemath/
 Copyright (c) 2026 Kevin J. Rice. Licensed under the [MIT licence](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-MIT) or the [Apache Licence 2.0](https://github.com/ricemath/ricemath-uncertain/blob/main/LICENSE-APACHE), at your option.
 
 <!-- user-page -->
+
+Checked whole numbers: `Uncertain.Exact(long)` and `ExactI64(long)` accept 2^53 with zero uncertainty and refuse 2^53 + 1 (`inexact_integer`). The minimum signed 64-bit value is exact; the maximum is refused.
