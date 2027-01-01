@@ -10,6 +10,7 @@ const metadata = readFileSync(new URL("excel/generated/functions.json", root), "
 export const exceptions: Readonly<Record<string, string>> = {
   new: "a value is made with CORRELATED_VALUES, with one nominal and a 1 by 1 covariance",
   exact: "a plain number in a cell is already a value without uncertainty",
+  exact_i64: "a worksheet cell is a 64-bit double and cannot hold 2^53 + 1, so no whole number reaches the checked constructor",
   free: "the wrapper owns the memory of every value; a cell never frees it",
   clone: "a value is not changed in place, so a copy is never needed",
   status_name: "the Excel error carries the status name in its message",

@@ -108,6 +108,7 @@ Index:
 |---|---|
 | [`rm_uncertain_new`](#rm_uncertain_new) | Independent input. |
 | [`rm_uncertain_exact`](#rm_uncertain_exact) | Value with zero uncertainty. |
+| [`rm_uncertain_exact_i64`](#rm_uncertain_exact_i64) | Exact whole number; status 33 inexact_integer when an f64 would round it. |
 | [`rm_uncertain_free`](#rm_uncertain_free) | Frees one owned handle; null does nothing. |
 | [`rm_uncertain_clone`](#rm_uncertain_clone) | Clone retaining correlations. |
 | [`rm_uncertain_neg`](#rm_uncertain_neg) | Negates a value. |
@@ -251,6 +252,37 @@ end function
 - `RM_PANIC` (6): the library caught a panic. Nothing was written. This is a fault in the library: report it.
 
 **Method:** It stores the value with no input identity, so every derivative is zero.
+
+### `rm_uncertain_exact_i64`
+
+**In plain words:** Makes a constant from a whole number (`i64`). The number goes in exactly, or the call fails. There is no silent rounding. For an `i32`, use `Uncertain::from(n)`, which always works.
+
+**Call:**
+
+```fortran
+function rm_uncertain_exact_i64(value, out)
+  integer(c_int32_t) :: rm_uncertain_exact_i64
+  integer(c_int64_t), value :: value
+  type(c_ptr), intent(out) :: out
+end function
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `integer(c_int64_t)` | any | the whole number | exact in a `real(c_double)`: 2^53 goes in, 2^53 + 1 is refused |
+| `out` | `type(c_ptr)` | - | receives the new handle | not null |
+
+**Result:** A new handle in `out` with standard deviation zero. You own it. `-2^63` goes in; `2^63 - 1` is refused.
+
+**Errors:**
+
+- `RM_INEXACT_INTEGER` (33): `real(c_double)` cannot hold the whole number without rounding. `out` is unchanged.
+- `RM_NULL_POINTER` (5): the output pointer is null. Pass a writable output.
+- `RM_PANIC` (6): the library caught a panic. Nothing was written. This is a fault in the library: report it.
+
+**Method:** It checks that `real(c_double)` holds the 64-bit integer with no loss and stores it with zero derivatives.
 
 ### `rm_uncertain_free`
 

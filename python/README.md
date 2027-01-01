@@ -203,17 +203,17 @@ print(f"{x.nominal:.2f} +/- {x.std_dev:.2f} m")
 
 **In plain words:** Makes a constant that has no uncertainty. Use it for a number that you know exactly, such as a conversion factor.
 
-**Call:** `Uncertain.exact(value: float) -> Uncertain`
+**Call:** `Uncertain.exact(value: float | int) -> Uncertain`
 
 **Inputs:**
 
 | Name | Type | Unit | Meaning | Limits |
 |---|---|---|---|---|
-| `value` | `float` | Chosen unit | Exact constant. | NaN and infinity are accepted. |
+| `value` | `float \| int` | Chosen unit | Exact constant. | Any `float` (including NaN and infinity), or an `int` that a 64-bit float holds without rounding. |
 
 **Result:** `Uncertain` in the chosen unit, with zero uncertainty.
 
-**Errors:** No exception for valid argument types. NaN or infinity can occur for an undefined or out-of-range result.
+**Errors:** `UncertainError` (`inexact_integer`, status 33) when `value` is an `int` that a 64-bit float cannot hold without rounding, such as `2**53 + 1` or `2**63 - 1`. No exception for `float` or `bool`.
 
 **Example:**
 

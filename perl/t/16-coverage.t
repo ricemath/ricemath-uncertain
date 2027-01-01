@@ -29,6 +29,7 @@ my %reason = (
     combine_work_len    => 'internal: pure Perl needs no work space',
     line_bayes_work_len => 'internal: pure Perl needs no work space',
     format_f32          => 'Perl has only double numbers, no float form',
+    exact_i64           => 'the caller has the plain constructor; this language gets the checked one with its next change of the C interface',
 );
 
 # Names of the header that the dist does not have yet: none.
