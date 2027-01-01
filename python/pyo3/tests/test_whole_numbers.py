@@ -5,7 +5,7 @@ from pyrmathuncertain import _native_pyo3 as native  # pyright: ignore[reportMis
 
 
 def test_two_pow_53_is_exact_and_the_next_int_is_refused() -> None:
-    """Given 2**53 and 2**53 + 1, then the first is exact with deviation 0 and the second is refused."""
+    """Given 2**53 and 2**53 + 1, then the first is exact and the second is refused."""
     x = native.Uncertain.exact(2**53)
     assert (x.nominal, x.std_dev) == (float(2**53), 0.0)
     assert native.Uncertain.exact(-(2**63)).std_dev == 0.0

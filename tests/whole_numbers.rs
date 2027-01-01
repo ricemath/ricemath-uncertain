@@ -1,5 +1,6 @@
 //! Whole numbers go in exactly or are refused (rule LIB-NUM-04).
 #![cfg(test)]
+#![cfg(feature = "alloc")]
 
 use ricemath_uncertain::{Uncertain, UncertainError, UncertainN};
 

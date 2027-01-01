@@ -24,4 +24,4 @@ def test_two_pow_53_plus_one_is_refused() -> None:
 def test_float_and_bool_keep_the_float_path() -> None:
     """Given a float or a bool, when it goes into exact, then it is not refused."""
     assert u.Uncertain.exact(float(TWO53 + 1)).nominal == float(TWO53)
-    assert u.Uncertain.exact(True).nominal == 1.0
+    assert u.Uncertain.exact(bool(1)).nominal == 1.0

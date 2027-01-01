@@ -782,6 +782,7 @@ impl<const N: usize> UncertainN<f64, N> {
     /// # References
     /// Method: `docs/methods/fixed.md#UncertainN::exact_i64` (kind: definition).
     /// - No outside source: the section gives the definition or the derivation.
+    #[cfg(feature = "alloc")]
     pub fn exact_i64(value: i64) -> Result<Self, crate::UncertainError> {
         crate::uncertain::whole_to_f64(value)
             .map(Self::exact)
