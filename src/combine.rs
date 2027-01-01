@@ -454,7 +454,52 @@ pub fn agrees_within(
         return Err(CombineError::InvalidUncertainty);
     }
     let var = u_a * u_a + u_b * u_b - 2.0 * correlation * u_a * u_b;
-    Ok((a - b).abs() <= k * sqrt(var.max(0.0)))
+    let sd = if var.is_finite() {
+        sqrt(var.max(0.0))
+    } else {
+        // The plain sum overflowed (inf or inf - inf); rescale it instead of clamping a NaN to 0.
+        scaled_quadratic_sd(&[u_a, -u_b], &[1.0, correlation, correlation, 1.0])
+            .ok_or(CombineError::NonFinite)?
+    };
+    Ok((a - b).abs() <= k * sd)
+}
+
+/// Standard deviation `sqrt(sum_ij g_i g_j w_ij)` for a sum that overflowed.
+///
+/// `g` holds the slope times deviation of each input and `w` the n by n row-major weights
+/// (correlations or covariances). Terms with a zero `g` or a zero weight add nothing. The
+/// sum is computed from `g_i / m` with `m` the largest `|g_i|`, then multiplied back by `m`.
+/// Returns `None` when an entry is not finite or the rescaled sum is not finite. Callers use
+/// it only after the plain sum is not finite, so finite results are never changed.
+pub(crate) fn scaled_quadratic_sd(g: &[f64], w: &[f64]) -> Option<f64> {
+    let n = g.len();
+    let mut m = 0.0_f64;
+    for &gi in g {
+        let a = gi.abs();
+        if !a.is_finite() {
+            return None;
+        }
+        if a > m {
+            m = a;
+        }
+    }
+    if m == 0.0 {
+        return Some(0.0);
+    }
+    let mut sum = 0.0_f64;
+    for i in 0..n {
+        for j in 0..n {
+            let wij = *w.get(i * n + j)?;
+            if g[i] == 0.0 || g[j] == 0.0 || wij == 0.0 {
+                continue;
+            }
+            sum += (g[i] / m) * (g[j] / m) * wij;
+        }
+    }
+    if !sum.is_finite() {
+        return None;
+    }
+    Some(m * sqrt(sum.max(0.0)))
 }
 
 /// Weighted mean of values of the crate, keeping the shared sources of uncertainty.
