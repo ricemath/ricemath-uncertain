@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { publish, requiredSecrets } from './central.mjs';
 
@@ -152,7 +153,6 @@ for (const state of ['PUBLISHED', 'FAILED', 'TIMEOUT', 'HTTP_ERROR', 'UPLOAD_ERR
   });
 }
 
-
 test('jar calls the tag check without the push-event comparison', () => {
   const jar = workflow.split('  jar:\n')[1].split('  replay:\n')[0];
   assert.match(jar, /^          node java\/tools\/tag-check\.mjs$/m);
@@ -162,9 +162,11 @@ test('jar calls the tag check without the push-event comparison', () => {
 const cargoVersion = readFileSync(new URL('../../Cargo.toml', import.meta.url), 'utf8')
   .match(/^version = "([^"]+)"/m)[1];
 function runTagCheck(refType, refName, event = 'push') {
-  return spawnSync(process.execPath, [new URL('./tag-check.mjs', import.meta.url).pathname], {
+  const env = { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF_TYPE: refType, GITHUB_REF_NAME: refName };
+  if (refType === undefined) delete env.GITHUB_REF_TYPE;
+  return spawnSync(process.execPath, [fileURLToPath(new URL('./tag-check.mjs', import.meta.url))], {
     cwd: new URL('../', import.meta.url),
-    env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF_TYPE: refType, GITHUB_REF_NAME: refName },
+    env,
     encoding: 'utf8',
     timeout: 2000,
   });
@@ -198,7 +200,7 @@ test('mismatched tags fail and report the actual and expected values', () => {
 });
 
 test('an unset ref type has no tag to compare', () => {
-  const result = runTagCheck('', 'not-a-tag', 'workflow_dispatch');
+  const result = runTagCheck(undefined, 'not-a-tag', 'workflow_dispatch');
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /no tag to compare/i);
