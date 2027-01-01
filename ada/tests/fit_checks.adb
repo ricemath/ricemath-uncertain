@@ -233,4 +233,14 @@ is
         (not Not_Pd.Success and then Not_Pd.Error = F.Not_Positive_Definite,
          "not positive definite");
    end Invalid_Input;
+
+   procedure Overflowing_Prediction (T : in out Test) is
+      pragma Unreferenced (T);
+      P : constant F.Prediction :=
+        F.Line_Predict ([0.0, 1.0], [0.0, 0.0, 0.0, 1.0], 1.0E200);
+   begin
+      Assert
+        (P.Std_Dev > 0.9E200 and then P.Std_Dev < 1.1E200,
+         "overflowing variance with zero covariance terms");
+   end Overflowing_Prediction;
 end Fit_Checks;
