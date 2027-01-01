@@ -1147,6 +1147,8 @@ The full list is in the [CHANGELOG.md](https://github.com/ricemath/ricemath-unce
 
 ## Text conversion
 
+Import `format_uncertain` and `parse_uncertain` from `Math::RiceMath::Uncertain`.
+
 ### format_uncertain
 
 **In plain words:** Gives a value with its uncertainty as a `String`.

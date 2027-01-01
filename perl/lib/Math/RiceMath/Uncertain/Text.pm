@@ -77,7 +77,7 @@ Math::RiceMath::Uncertain::Text - decimal uncertainty text
 =head1 SYNOPSIS
 
     use Math::RiceMath::Uncertain::Text qw(format_uncertain parse_uncertain);
-    my $pair = parse_uncertain('1.234(56)');
+    my $pair = parse_uncertain('1+/-0');
     my $text = format_uncertain(@{$pair});
 
 =head1 DESCRIPTION
