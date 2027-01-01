@@ -487,13 +487,13 @@ pub(crate) fn scaled_quadratic_sd(g: &[f64], w: &[f64]) -> Option<f64> {
         return Some(0.0);
     }
     let mut sum = 0.0_f64;
-    for i in 0..n {
-        for j in 0..n {
+    for (i, &gi) in g.iter().enumerate() {
+        for (j, &gj) in g.iter().enumerate() {
             let wij = *w.get(i * n + j)?;
-            if g[i] == 0.0 || g[j] == 0.0 || wij == 0.0 {
+            if gi == 0.0 || gj == 0.0 || wij == 0.0 {
                 continue;
             }
-            sum += (g[i] / m) * (g[j] / m) * wij;
+            sum += (gi / m) * (gj / m) * wij;
         }
     }
     if !sum.is_finite() {
