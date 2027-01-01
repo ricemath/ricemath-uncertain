@@ -472,7 +472,7 @@ def run(check: Check) -> int:
 def find_mpmath() -> object | None:
     """Return the mpmath module in the required version, or None."""
     try:
-        import mpmath  # noqa: PLC0415 (a missing module is reported by name, never skipped)
+        mpmath = importlib.import_module("mpmath")
     except ImportError:
         return None
     return mpmath if mpmath.__version__ == MPMATH_VERSION else None
@@ -506,7 +506,9 @@ def reference_case(check: Check, function: Function, source: list, line: dict, m
     names = line["arguments"].split(",")
     inputs: list = []
     for _attempt in range(MAX_ATTEMPTS):
-        inputs = [draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)]
+        inputs = [
+            draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
+        ]
         try:
             result = check.invoke(function, inputs)
         except (InvalidCaseError, OverflowError, ZeroDivisionError):
