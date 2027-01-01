@@ -355,8 +355,13 @@ export async function load(source) {
     },
     /** @param {number} nominal @param {number} stdDev @returns {UncertainValue} */
     create(nominal, stdDev) { return call(state, 'new', [nominal, stdDev]); },
-    /** @param {number} value @returns {UncertainValue} */
-    exact(value) { return call(state, 'exact', [value]); },
+    /** A bigint goes in exactly or is refused (status 33, inexact_integer), for example 2n ** 53n + 1n.
+     * @param {number | bigint} value @returns {UncertainValue} */
+    exact(value) {
+      if (typeof value !== 'bigint') return call(state, 'exact', [value]);
+      if (BigInt.asIntN(64, value) !== value) throw new UncertainError(33, 'inexact_integer');
+      return call(state, 'exact_i64', [/** @type {any} */ (value)]);
+    },
     /** @param {number[]} nominals @param {number[][]} covariance @returns {UncertainValue[]} */
     correlatedValues(nominals, covariance) {
       const n = nominals.length;
