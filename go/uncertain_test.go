@@ -137,8 +137,8 @@ func TestExactI64(t *testing.T) {
 		}
 	}
 	for _, value := range []int64{1<<53 + 1, -(1<<53 + 1), 1<<63 - 1} {
-		if _, err := ExactI64(value); err == nil {
-			t.Fatalf("ExactI64(%d) rounded silently", value)
+		if _, err := ExactI64(value); !errors.Is(err, ErrInexactInteger) || !strings.Contains(err.Error(), fmt.Sprint(value)) {
+			t.Fatalf("ExactI64(%d): %v", value, err)
 		}
 	}
 }

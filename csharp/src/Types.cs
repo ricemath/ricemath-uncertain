@@ -6,8 +6,6 @@ namespace RiceMath.Uncertain;
 /// <summary>The kind of an error.</summary>
 public enum ErrorKind
 {
-    /// <summary>The whole number cannot be held exactly in a double.</summary>
-    InexactInteger,
     /// <summary>The uncertainty is negative or NaN.</summary>
     InvalidStdDev,
 
@@ -91,6 +89,10 @@ public enum ErrorKind
 
     /// <summary>An option code is out of range.</summary>
     InvalidOption,
+
+    /// <summary>The whole number cannot be held exactly in a double.</summary>
+    InexactInteger,
+
 }
 
 /// <summary>The result of a fit of data with uncertainties.</summary>

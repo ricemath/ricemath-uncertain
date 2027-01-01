@@ -70,7 +70,7 @@ const handleKey = Symbol('handle');
 export const STATUS = Object.freeze({
   OK: 0, INVALID_STD_DEV: 1, DIMENSION_MISMATCH: 2, NON_FINITE_COVARIANCE: 3,
   NOT_SYMMETRIC: 4, NULL_POINTER: 5, PANIC: 6, UNKNOWN_ERROR: 7,
-  NOT_POSITIVE_SEMIDEFINITE: 8, VAR_ID_EXHAUSTED: 9, NOT_AN_INPUT: 10,
+  NOT_POSITIVE_SEMIDEFINITE: 8, VAR_ID_EXHAUSTED: 9, NOT_AN_INPUT: 10, INEXACT_INTEGER: 33,
 });
 export class UncertainError extends Error {
   /** @param {number} status @param {string} statusName */
