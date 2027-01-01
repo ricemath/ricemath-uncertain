@@ -102,7 +102,7 @@ function gateHelpers(): string {
 }
 
 function bashStep(title: string, cwd: string): SpawnSyncReturns<string> {
-  return spawnSync("bash", ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateHelpers()} ${gateStep(title)}`], {
+  return spawnSync("bash", ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateHelpers()}\n${gateStep(title)}`], {
     cwd,
     encoding: "utf8",
   });
