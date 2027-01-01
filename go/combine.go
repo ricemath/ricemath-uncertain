@@ -250,7 +250,53 @@ func AgreesWithin(a, ua, b, ub, correlation, k float64) (bool, error) {
 		return false, ErrCombineInvalidUncertainty
 	}
 	v := ua*ua + ub*ub - 2*correlation*ua*ub
-	return math.Abs(a-b) <= k*math.Sqrt(math.Max(v, 0)), nil
+	sd := math.Sqrt(math.Max(v, 0))
+	if !isFinite(v) {
+		// The plain sum overflowed (Inf or Inf-Inf); rescale it instead of clamping NaN to 0.
+		var ok bool
+		if sd, ok = scaledQuadraticSD([]float64{ua, -ub}, []float64{1, correlation, correlation, 1}); !ok {
+			return false, ErrCombineNonFinite
+		}
+	}
+	return math.Abs(a-b) <= k*sd, nil
+}
+
+// scaledQuadraticSD returns sqrt(sum_ij g_i g_j w_ij) for a sum that overflowed.
+// g holds slope times deviation per input, w the n by n row-major weights. Terms with a zero
+// g or a zero weight add nothing. The sum uses g_i/m with m the largest |g_i|, times m.
+// ok is false when an entry or the rescaled sum is not finite.
+func scaledQuadraticSD(g, w []float64) (float64, bool) {
+	n := len(g)
+	m := 0.0
+	for _, gi := range g {
+		a := math.Abs(gi)
+		if !isFinite(a) {
+			return 0, false
+		}
+		if a > m {
+			m = a
+		}
+	}
+	if m == 0 {
+		return 0, true
+	}
+	sum := 0.0
+	for i := 0; i < n; i++ {
+		for j := 0; j < n; j++ {
+			if i*n+j >= len(w) {
+				return 0, false
+			}
+			wij := w[i*n+j]
+			if g[i] == 0 || g[j] == 0 || wij == 0 {
+				continue
+			}
+			sum += (g[i] / m) * (g[j] / m) * wij
+		}
+	}
+	if !isFinite(sum) {
+		return 0, false
+	}
+	return m * math.Sqrt(math.Max(sum, 0)), true
 }
 
 // WeightedMeanOf combines values of this package, keeping their correlation with the inputs.
