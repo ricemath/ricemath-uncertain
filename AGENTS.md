@@ -93,3 +93,5 @@ git), and put the lines that your branch added into your own part. In src/MODULE
 the text at run time from `python3 -I tools/parts.py --show NAME` (std::process::Command, current_dir CARGO_MANIFEST_DIR); it uses no `include_str!`
 and no read_to_string of a joined file. A test that reads files outside of the package gets a line `"!/tests/NAME.rs"` in `include` of Cargo.toml
 when it cannot pass in the package.
+
+The gate runs `tools/random_check.py`; see `docs/random-input-check.md` for seed replay, input tables, and open findings.
