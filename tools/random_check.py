@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "rm_uncertain_"
@@ -76,7 +75,7 @@ def declarations(folder: Path) -> tuple[list[Function], dict[str, type]]:
         msg = f"no C headers in {folder}"
         raise ValueError(msg)
     text = "\n".join(p.read_text() for p in files)
-    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.DOTALL)
     types = dict(SCALARS)
     for name, body, alias in re.findall(r"typedef struct (\w+)\s*\{([^}]+)\}\s*(\w+);", text):
         fields = re.findall(r"(\w+)\s+(\w+)\s*;", body)
@@ -228,7 +227,7 @@ def input_source(function: Function, ranges: dict, examples: dict, root: Path) -
     if not example:
         spec = root / "spec/functions" / (base + ".yaml")
         if spec.exists():
-            match = re.search(r"^example:\s*(\{.*\}|\[.*\])\s*$", spec.read_text(), re.M)
+            match = re.search(r"^example:\s*(\{.*\}|\[.*\])\s*$", spec.read_text(), re.MULTILINE)
             example = match[1] if match else None
     values = json.loads(example) if example else {}
     if isinstance(values, list):
@@ -394,7 +393,8 @@ def self_test() -> None:
 
         first = capture(19, stand_in)
         assert first == capture(19, stand_in)
-        assert first[0] == 0 and first[1].startswith("random check: seed 19\n")
+        assert first[0] == 0
+        assert first[1].startswith("random check: seed 19\n")
         seed_a, seed_b = secrets.randbits(63), secrets.randbits(63)
         assert seed_a != seed_b
         assert capture(seed_a, stand_in)[2] != capture(seed_b, stand_in)[2]
