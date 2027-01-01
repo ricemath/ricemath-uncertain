@@ -7,8 +7,9 @@ is
    is (V = V and then abs V <= Real'Last);
 
    --  Standard deviation sqrt(sum_ij g_i g_j w_ij) for a sum that overflowed.
-   --  G: slope times deviation per input; W: n by n row-major weights. Zero terms add
-   --  nothing. Uses g_i/m, m = largest |g_i|, times m. OK is False when not finite.
+   --  G: slope times deviation per input; W: n by n row-major weights.
+   --  Zero terms add nothing. Uses g_i/m, m = largest |g_i|, times m.
+   --  OK is False when not finite.
    function Scaled_Quadratic_SD
      (G, W : Real_Array; OK : out Boolean) return Real;
    function Scaled_Quadratic_SD
@@ -310,7 +311,7 @@ is
       function Bad_U (U : Real) return Boolean
       is (not (Finite (U) and then U > 0.0));
    begin
-      --  Zero deviations are rejected here, so that overflow case cannot reach this sum.
+      --  Zero deviations are rejected here, so the zero case cannot reach it.
       if not (Finite (A) and then Finite (B)) then
          return (Success => False, Error => Non_Finite);
       elsif Bad_U (U_A)

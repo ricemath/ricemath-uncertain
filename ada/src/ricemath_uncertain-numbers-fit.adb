@@ -13,8 +13,9 @@ is
    is (V = V and then abs V <= Real'Last);
 
    --  Standard deviation sqrt(sum_ij g_i g_j w_ij) for a sum that overflowed.
-   --  G: slope times deviation per input; W: n by n row-major weights. Zero terms add
-   --  nothing. Uses g_i/m, m = largest |g_i|, times m. OK is False when not finite.
+   --  G: slope times deviation per input; W: n by n row-major weights.
+   --  Zero terms add nothing. Uses g_i/m, m = largest |g_i|, times m.
+   --  OK is False when not finite.
    function Scaled_Quadratic_SD
      (G, W : Real_Array; OK : out Boolean) return Real;
    function Scaled_Quadratic_SD
@@ -615,7 +616,7 @@ is
       if Finite (Var) then
          SD := Scalar.Sqrt (Real'Max (Var, 0.0));
       else
-         --  The plain sum overflowed: rescale; the plain value (NaN or Inf) when that fails.
+         --  The plain sum overflowed: rescale; preserve it when that fails.
          SD := Scaled_Quadratic_SD ([1.0, X], Cov, OK);
          if not OK then
             SD := Var;
