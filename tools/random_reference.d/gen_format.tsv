@@ -1,0 +1,4 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+format	tools/oracle/gen_format.py	none				none: text result; the oracle is a table lookup of stored cases
+format_f32	tools/oracle/gen_format.py	none				none: text result; the oracle is a table lookup of stored cases
+parse	tools/oracle/gen_format.py	none				none: text result; the oracle is a table lookup of stored cases

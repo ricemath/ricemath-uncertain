@@ -144,6 +144,17 @@ def table(measurements: dict) -> None:
         print(f"Route {route.upper()} overrides: " + overrides)
 
 
+def reference_value(name: str, *args: float) -> Num:
+    """Return the mpmath result of one operation at 50 digits for the random check."""
+    with mp.workdps(50):
+        nodes = [{"input": index} for index in range(len(args))]
+        if name in ("log", "powi", "powf"):
+            nodes = [nodes[0], {"constant": args[1]}]
+        if name == "neg":
+            return -mp.mpf(args[0])
+        return evaluate({"op": name, "args": nodes}, [mp.mpf(a) for a in args])
+
+
 def main() -> None:
     """Load the cases and both route fixtures, then print the table."""
     cases = json.loads((ROOT / "tools/oracle/cases_math.json").read_text())["cases"]

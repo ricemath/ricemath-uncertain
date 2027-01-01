@@ -50,6 +50,7 @@ QEMU=$(command -v qemu-aarch64-static || command -v qemu-aarch64) || missing_too
 PY_INC=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["include"])')
 [ -f "$PY_INC/Python.h" ] || fail "required Python header $PY_INC/Python.h is missing"
 python3 -c 'import pytest' || missing_tool "Python module pytest"
+python3 -c 'import mpmath; assert mpmath.__version__ == "1.3.0"' || missing_tool "Python module mpmath (version 1.3.0)"
 perl -MTest2::V0 -e1 >/dev/null 2>&1 || missing_tool "Perl module Test2::V0"
 python3 -c 'import pip, venv' || missing_tool "Python modules pip/venv"
 perl -MPerl::Tidy -e1 >/dev/null 2>&1 || missing_tool "Perl module Perl::Tidy"

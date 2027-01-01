@@ -1,0 +1,2 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+cases_arith	tools/oracle/gen_cases_arith.py	none				none: the program writes inputs and no answers; the answers of the operators are in compare_math_routes.tsv

@@ -111,7 +111,8 @@ test('static QEMU satisfies the emulator alternative', () => {
 
 // Given a missing module, when its actual prerequisite probe runs, then it fails by name.
 for (const [program, name] of [
-  ['python3', 'Python module pytest'], ['python3', 'Python modules pip/venv'],
+  ['python3', 'Python module pytest'], ['python3', 'Python module mpmath (version 1.3.0)'],
+  ['python3', 'Python modules pip/venv'],
   ['perl', 'Perl module Test2::V0'], ['perl', 'Perl module Perl::Tidy'],
   ['Rscript', 'R packages testthat/codetools'], ['gprls', 'Ada library AUnit'],
   ['cargo', 'Rust component rustfmt'], ['cargo', 'Rust component clippy'],
