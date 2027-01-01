@@ -8,10 +8,12 @@ use Math::RiceMath::Uncertain qw(format_uncertain parse_uncertain);
 my $path = "$FindBin::Bin/../../tests/data/plain_api.tsv";
 plan( skip_all => 'repository checkout required' ) if !-f $path;
 open my $file, '<', $path or croak "cannot open data: $!";
+my @lines = <$file>;
+close $file or croak 'cannot close data';
 my $count = 0;
 
 # Given the shared text rows, when replayed, then output matches the data.
-while ( my $line = <$file> ) {
+for my $line (@lines) {
     if ( $line =~ /\Aformat_uncertain[(]([^,]+),[ ]*([^,]+),.*Ok[(]"([^"]+)"/x ) {
         my ( $v, $u, $want ) = ( $1, $2, $3 );
         s/_//gx for $v, $u;
@@ -26,7 +28,6 @@ while ( my $line = <$file> ) {
         $count++;
     }
 }
-close $file or croak 'cannot close data';
 is( $count, 4, 'all four text rows' );
 for my $bad ( q{}, '1(2', '1+/- -2', '1junk' ) {
     like( dies { parse_uncertain($bad) }, qr/invalid/x, 'bad text rejected' );
