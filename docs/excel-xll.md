@@ -93,6 +93,8 @@ call on the same thread; the native return storage lasts until that next call.
 | `UNCERTAIN.SQRT` | `a`: dimensionless affine range. Returns an affine row (nominal, 0, then identity and coefficient pairs). | `rm_uncertain_sqrt` |
 | `UNCERTAIN.ADD` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_add` |
 | `UNCERTAIN.MUL` | `a, b`: affine ranges. Shared identities keep their correlation. Returns an affine row. | `rm_uncertain_mul` |
+| `UNCERTAIN.WEIGHTED_MEAN_SCALED` | `a`: values; `b`: standard deviations. Returns the six WEIGHTED_MEAN statistics with external deviation scaled by at least one. | `rm_uncertain_weighted_mean_scaled` |
+| `UNCERTAIN.WEIGHTS_OF_MEAN` | `a`: positive standard deviations. Returns one row of normalized weights, up to 16384 columns. | `rm_uncertain_weights_of_mean` |
 
 The two-argument functions register as `QQQ$`; the one-argument functions as
 `QQ$`. The C exports are `xll_<lowercase ID>`; their second pointer is unused
@@ -105,7 +107,7 @@ These functions of the C library are not in the XLL. Each has a reason.
 
 - The line and model fits (`fit_line_weighted`, `fit_line_york`, `fit_line_bces`, `fit_line_scatter`, `fit_line_scatter_ml`, `fit_line_bayes`, `fit_polynomial`, `fit_linear_model`, `fit_gls`, `line_scatter_at_chi2`) and the line tools (`line_chi2`, `line_ln_likelihood`, `line_predict`): each takes four to fourteen arguments (arrays, options and work memory). Every UDF of this add-in has two range arguments, and the cell layout for the fit results is not decided.
 - `ratio_interval_of`: it takes two handles and `k`, and a UDF has two range arguments. For two values that share an input, read their correlation with `UNCERTAIN.CORRELATION` and give it to `UNCERTAIN.RATIO_INTERVAL`. There is no fraction type: to get an exact fraction, divide two exact numbers.
-- `weighted_mean_scaled`, `weighted_mean_correlated`, `weighted_mean_of` and `weights_of_mean`: they need a covariance matrix or a settings argument as a third argument. `WEIGHTED_MEAN` is offered.
+- `weighted_mean_correlated` needs a covariance matrix and work buffers. `weighted_mean_of` consumes opaque handles and returns a handle plus statistics. The mean UDF instead consumes numeric values and standard deviations and returns six statistics.
 - `format`, `format_f32` and `parse`: they work with text in a caller buffer. Excel formats and reads numbers itself.
 - `new`, `exact`, `clone`, `free`, `nominal`, `variance`, `derivative`, `fit_parameters`: handles do not exist in a cell. An affine range holds the value.
 - `monte_carlo`: it takes a callback, and a cell function cannot pass one.
