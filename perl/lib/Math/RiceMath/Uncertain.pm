@@ -73,6 +73,19 @@ Class name functions take no arguments. They return class name strings without e
 
 Examples assume their names were imported. Use consistent units.
 
+=head2 format_uncertain
+
+C<format_uncertain($value, $uncertainty, $digits)> returns decimal text joined by
+C<+/->, without a common exponent. Digits defaults to 2 and must be 1, 2 or 3.
+Finite values and nonnegative finite uncertainty are required; invalid input croaks.
+
+=head2 parse_uncertain
+
+C<parse_uncertain($text, $implied_last_digit)> returns C<[$value, $uncertainty]>.
+It accepts decimal numbers, C<+/-> pairs and parenthesis notation with an optional
+common exponent. The optional flag assigns one last-place unit to plain numbers.
+Malformed text, negative uncertainty and nonfinite numbers croak.
+
 =head2 Uncertain
 
 C<Uncertain()> returns C<Math::RiceMath::Uncertain::Uncertain>, the measured-value class.

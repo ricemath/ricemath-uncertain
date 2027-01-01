@@ -67,3 +67,27 @@ sub parse_uncertain {
     return [ $value, $u ];
 }
 1;
+__END__
+
+=head1 NAME
+
+Math::RiceMath::Uncertain::Text - decimal uncertainty text
+
+=head1 SYNOPSIS
+
+    use Math::RiceMath::Uncertain::Text qw(format_uncertain parse_uncertain);
+    my $pair = parse_uncertain('1.234(56)');
+    my $text = format_uncertain(@{$pair});
+
+=head1 DESCRIPTION
+
+Finite decimal formatting and parsing. See the main module for the public API.
+Formatting rounds the exact binary value half to even, using core Math::BigFloat.
+
+=head1 AUTHOR
+
+Kevin J. Rice
+
+=head1 LICENSE
+
+MIT or Apache-2.0, at your option.

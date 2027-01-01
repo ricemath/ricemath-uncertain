@@ -1,19 +1,53 @@
 with Ada.Strings.Fixed;
-with Ada.Text_IO;
 
 --  Native floating-point text conversion uses the Ada runtime.
 package body Ricemath_Uncertain.Text
   with SPARK_Mode => Off
 is
-   package IO is new Ada.Text_IO.Float_IO (Long_Float);
    use Ada.Strings.Fixed;
 
    function Decimal (Value : Long_Float) return String;
    function Decimal (Value : Long_Float) return String is
-      Buffer : String (1 .. 700);
+      --  Extract binary digits exactly, then use decimal integer arithmetic.
+      Buffer : String (1 .. 1600) := [others => '0'];
+      Fraction : Long_Float := Long_Float'Fraction (abs Value);
+      Power : constant Integer := Long_Float'Exponent (abs Value)
+        - Long_Float'Machine_Mantissa;
+      procedure Multiply (Factor : Positive; Extra : Natural := 0);
+      procedure Multiply (Factor : Positive; Extra : Natural := 0) is
+         Carry : Natural := Extra;
+         Digit : Natural;
+      begin
+         for I in reverse Buffer'Range loop
+            Digit := (Character'Pos (Buffer (I)) - Character'Pos ('0'))
+              * Factor + Carry;
+            Buffer (I) := Character'Val (Character'Pos ('0') + Digit mod 10);
+            Carry := Digit / 10;
+         end loop;
+      end Multiply;
    begin
-      IO.Put (Buffer, abs Value, Aft => 340, Exp => 0);
-      return Trim (Buffer, Ada.Strings.Both);
+      for I in 1 .. Long_Float'Machine_Mantissa loop
+         Fraction := Fraction * 2.0;
+         Multiply (2, (if Fraction >= 1.0 then 1 else 0));
+         if Fraction >= 1.0 then
+            Fraction := Fraction - 1.0;
+         end if;
+      end loop;
+      for I in 1 .. abs Power loop
+         Multiply ((if Power < 0 then 5 else 2));
+      end loop;
+      declare
+         Point : constant Integer := Buffer'Last + Integer'Min (Power, 0);
+         First : Positive := Buffer'First;
+      begin
+         while First < Point and then Buffer (First) = '0' loop
+            First := First + 1;
+         end loop;
+         return (1 .. 320 - (Point - First + 1) => '0')
+           & Buffer (First .. Point) & "."
+           & Buffer (Point + 1 .. Buffer'Last)
+           & (1 .. 1100 - (Buffer'Last - Point) => '0');
+      end;
    end Decimal;
 
    function Place_Of (Text : String) return Integer;
@@ -49,7 +83,7 @@ is
             Carry := Carry or Text (I) /= '0';
          end loop;
       end if;
-      Text (Keep + 1 .. Text'Last) := (others => '0');
+      Text (Keep + 1 .. Text'Last) := [others => '0'];
       for I in reverse Text'First .. Keep loop
          exit when not Carry;
          if Text (I) = '9' then
