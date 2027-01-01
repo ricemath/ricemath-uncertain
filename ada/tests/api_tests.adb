@@ -73,7 +73,8 @@ package body API_Tests is
       end loop;
       Ada.Text_IO.Close (File);
       Assert (Count = 4, "text replay must cover four rows");
-      --  A decimal-arithmetic oracle is independent of the shared API examples.
+      --  A decimal-arithmetic oracle is independent of the shared API
+      --  examples.
       Ada.Text_IO.Open (File, Ada.Text_IO.In_File,
                         "tests/fixtures/format.json");
       Count := 0;
