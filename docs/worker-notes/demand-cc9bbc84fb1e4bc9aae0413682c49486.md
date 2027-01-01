@@ -1,3 +1,5 @@
 Fix the reported random-check typing and complexity findings without changing its checks.
 Read repository instructions and inspect the existing tool and focused tests.
 Run focused random-check tests and declared lint steps; leave the full gate to the factory.
+The existing tool and Node regressions cover the requested behavior; the CodeGraph index contains no symbols.
+I will narrow supported value types and simplify redundant checks, preserving numerical comparisons and retry limits.
