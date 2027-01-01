@@ -102,10 +102,14 @@ function gateHelpers(): string {
 }
 
 function bashStep(title: string, cwd: string): SpawnSyncReturns<string> {
-  return spawnSync("bash", ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateHelpers()}\n${gateStep(title)}`], {
-    cwd,
-    encoding: "utf8",
-  });
+  return spawnSync(
+    "bash",
+    ["-c", `step() { printf '\\n== %s\\n' "$*"; }; ${gateHelpers()}\n${gateStep(title)}`],
+    {
+      cwd,
+      encoding: "utf8",
+    },
+  );
 }
 
 await test("Given the head, when step (a) runs, then check passes and the listed functions are listed", (): void => {
