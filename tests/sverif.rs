@@ -330,6 +330,19 @@ fn same(a: f64, b: f64) -> bool {
     a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
 }
 
+/// D2.3: compare nominal bits with libm at the existing fresh math points.
+#[test]
+fn d2_3_fresh_points_nominal_matches_libm_bits() {
+    let mut checked = std::collections::BTreeSet::new();
+    for r in rows().filter(|r| !["add", "sub", "mul", "div", "neg"].contains(&r.0)) {
+        let actual = eval_f64(&r).0;
+        let expected = libm_f64(r.0, r.1, r.2.unwrap_or(r.1));
+        assert!(same(actual, expected), "{}({}): {actual} != {expected}", r.0, r.1);
+        checked.insert(r.0);
+    }
+    assert_eq!(checked.len(), 31);
+}
+
 #[test]
 fn d2_5_std_dev_from_derivatives_uncorrelated() {
     let mut rng = Lcg(25);
