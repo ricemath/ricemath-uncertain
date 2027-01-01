@@ -160,6 +160,7 @@ def load() -> c.CDLL:
     groups = [
         ("new", [double, double, output]),
         ("exact", [double, output]),
+        ("exact_i64", [c.c_int64, output]),
         (
             (
                 "clone neg exp exp2 exp_m1 ln ln_1p log10 log2 sqrt cbrt "

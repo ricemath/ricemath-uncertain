@@ -53,7 +53,15 @@ class Uncertain:
 
     @classmethod
     def exact(cls, value: float) -> Uncertain:
-        """Create a constant with zero uncertainty."""
+        """Create a constant with zero uncertainty.
+
+        A Python `int` goes in exactly or is refused (`UncertainError`, status 33
+        `inexact_integer`), for example 2**53 + 1. `bool` is treated as a float.
+        """
+        if isinstance(value, int) and not isinstance(value, bool):
+            if not -(2**63) <= value < 2**63:
+                raise UncertainError(_INEXACT_INTEGER)
+            return cls._call("exact_i64", c.c_int64(value))
         return cls._call("exact", value)
 
     def _read(self, name: str) -> float:
