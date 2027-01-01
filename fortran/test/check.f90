@@ -82,9 +82,9 @@ contains
     st = rm_uncertain_exact_i64(9007199254740992_c_int64_t, c)
     call expect(st == RM_OK, "exact_i64 2^53 status")
     st = rm_uncertain_nominal(c, v)
-    call expect(v == 9007199254740992.0_c_double, "exact_i64 2^53 nominal")
+    call expect(abs(v - 9007199254740992.0_c_double) <= 0.0_c_double, "exact_i64 2^53 nominal")
     st = rm_uncertain_std_dev(c, v)
-    call expect(v == 0.0_c_double, "exact_i64 2^53 std_dev")
+    call expect(abs(v) <= 0.0_c_double, "exact_i64 2^53 std_dev")
     call rm_uncertain_free(c)
     c = c_null_ptr
     st = rm_uncertain_exact_i64(9007199254740993_c_int64_t, c)
