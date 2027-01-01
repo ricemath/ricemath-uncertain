@@ -15,6 +15,7 @@ import re
 import secrets
 import struct
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -29,10 +30,18 @@ EXACT_REL_LIMIT = 1e-9
 EXACT_ABS_LIMIT = 1e-12
 MAX_ATTEMPTS = 20
 SCALARS = {
-    "double": ct.c_double, "float": ct.c_float, "int": ct.c_int,
-    "int8_t": ct.c_int8, "int16_t": ct.c_int16, "int32_t": ct.c_int32,
-    "int64_t": ct.c_int64, "uint8_t": ct.c_uint8, "uint16_t": ct.c_uint16,
-    "uint32_t": ct.c_uint32, "uint64_t": ct.c_uint64, "size_t": ct.c_size_t,
+    "double": ct.c_double,
+    "float": ct.c_float,
+    "int": ct.c_int,
+    "int8_t": ct.c_int8,
+    "int16_t": ct.c_int16,
+    "int32_t": ct.c_int32,
+    "int64_t": ct.c_int64,
+    "uint8_t": ct.c_uint8,
+    "uint16_t": ct.c_uint16,
+    "uint32_t": ct.c_uint32,
+    "uint64_t": ct.c_uint64,
+    "size_t": ct.c_size_t,
 }
 HANDLE = "rm_uncertain"
 
@@ -56,7 +65,7 @@ class Function:
     reason: str = ""
 
 
-class InvalidCase(Exception):
+class InvalidCaseError(Exception):
     """The C function rejected the input or returned a nonfinite result."""
 
 
@@ -80,42 +89,56 @@ def declarations(folder: Path) -> tuple[list[Function], dict[str, type]]:
     for name, body, alias in re.findall(r"typedef struct (\w+)\s*\{([^}]+)\}\s*(\w+);", text):
         fields = re.findall(r"(\w+)\s+(\w+)\s*;", body)
         names = [n for _, n in fields]
-        if len(fields) == 2 and names in (["numerator", "denominator"], ["value", "std_dev"], ["nominal", "std_dev"]):
-            if all(t in SCALARS for t, _ in fields):
-                types[alias] = type(name, (ct.Structure,), {"_fields_": [(n, SCALARS[t]) for t, n in fields]})
-    functions = []
+        if (
+            len(fields) == 2
+            and names
+            in (["numerator", "denominator"], ["value", "std_dev"], ["nominal", "std_dev"])
+            and all(t in SCALARS for t, _ in fields)
+        ):
+            types[alias] = type(
+                name, (ct.Structure,), {"_fields_": [(n, SCALARS[t]) for t, n in fields]}
+            )
     pattern = r"([\w\s*]+?)\b(" + PREFIX + r"\w+)\s*\(([^;{}]*)\)\s*;"
-    for result, symbol, arguments in re.findall(pattern, text):
-        params = []
-        for arg in arguments.split(","):
-            if arg.strip() in ("", "void"):
-                continue
-            match = re.fullmatch(r"\s*(.*?)\b(\w+)\s*", arg)
-            if match is None:
-                msg = f"unparsed C parameter: {symbol}: {arg}"
-                raise ValueError(msg)
-            kind = re.sub(r"\s+", " ", match[1].replace("*", " * ")).strip()
-            params.append(Parameter(kind, match[2]))
-        result = result.strip().splitlines()[-1].strip()
-        output = ""
-        if result == "int32_t" and params:
-            last = params[-1]
-            if last.kind == HANDLE + " * *" and last.name == "out":
-                output = HANDLE
-            elif last.kind.endswith(" *") and last.kind[:-2] in types and last.name in ("out", "agrees"):
-                output = last.kind[:-2]
-            if output:
-                params.pop()
-        reason = ""
-        if (output or result) not in {*types, HANDLE}:
-            reason = "text, void, or unsupported result structure"
-        elif any(p.kind not in types and p.kind != "const " + HANDLE + " *" for p in params):
-            reason = "array, text, callback, pointer, or unsupported input structure"
-        functions.append(Function(symbol.removeprefix(PREFIX), result, tuple(params), output, reason))
+    functions = [
+        prototype(result, symbol, arguments, types)
+        for result, symbol, arguments in re.findall(pattern, text)
+    ]
     if not functions:
         msg = "no C prototypes discovered"
         raise ValueError(msg)
     return functions, types
+
+
+def prototype(result: str, symbol: str, arguments: str, types: dict) -> Function:
+    """Classify one prototype, allowing only unambiguous scalar output pointers."""
+    params = []
+    for arg in arguments.split(","):
+        if arg.strip() in ("", "void"):
+            continue
+        match = re.fullmatch(r"\s*(.*?)\b(\w+)\s*", arg)
+        if match is None:
+            msg = f"unparsed C parameter: {symbol}: {arg}"
+            raise ValueError(msg)
+        kind = re.sub(r"\s+", " ", match[1].replace("*", " * ")).strip()
+        params.append(Parameter(kind, match[2]))
+    result = result.strip().splitlines()[-1].strip()
+    output = ""
+    if result == "int32_t" and params:
+        last = params[-1]
+        if last.kind == HANDLE + " * *" and last.name == "out":
+            output = HANDLE
+        elif (
+            last.kind.endswith(" *") and last.kind[:-2] in types and last.name in ("out", "agrees")
+        ):
+            output = last.kind[:-2]
+        if output:
+            params.pop()
+    reason = ""
+    if (output or result) not in {*types, HANDLE}:
+        reason = "text, void, or unsupported result structure"
+    elif any(p.kind not in types and p.kind != "const " + HANDLE + " *" for p in params):
+        reason = "array, text, callback, pointer, or unsupported input structure"
+    return Function(symbol.removeprefix(PREFIX), result, tuple(params), output, reason)
 
 
 def cell(value: object, kind: str) -> str:
@@ -162,9 +185,13 @@ class Library:
             for parameter, value in zip(function.inputs, inputs, strict=True):
                 if parameter.kind == "const " + HANDLE + " *":
                     handle = ct.c_void_p()
-                    self.lib.rm_uncertain_new.argtypes = [ct.c_double, ct.c_double, ct.POINTER(ct.c_void_p)]
+                    self.lib.rm_uncertain_new.argtypes = [
+                        ct.c_double,
+                        ct.c_double,
+                        ct.POINTER(ct.c_void_p),
+                    ]
                     if self.lib.rm_uncertain_new(*value, ct.byref(handle)):
-                        raise InvalidCase
+                        raise InvalidCaseError
                     handles.append(handle)
                     args.append(handle)
                     kinds.append(ct.c_void_p)
@@ -177,7 +204,7 @@ class Library:
                 out = ct.c_void_p() if function.output == HANDLE else self.types[function.output]()
                 call.argtypes = [*kinds, ct.POINTER(type(out))]
                 if call(*args, ct.byref(out)):
-                    raise InvalidCase
+                    raise InvalidCaseError
                 if function.output == HANDLE:
                     handles.append(out)
                     result = []
@@ -186,10 +213,14 @@ class Library:
                         get = getattr(self.lib, PREFIX + accessor)
                         get.argtypes = [ct.c_void_p, ct.POINTER(ct.c_double)]
                         if get(out, ct.byref(scalar)):
-                            raise InvalidCase
+                            raise InvalidCaseError
                         result.append(scalar.value)
                     return tuple(result)
-                return out.value if hasattr(out, "value") and not isinstance(out, ct.Structure) else out
+                return (
+                    out.value
+                    if hasattr(out, "value") and not isinstance(out, ct.Structure)
+                    else out
+                )
             call.argtypes = kinds
             return call(*args)
         finally:
@@ -213,7 +244,10 @@ def sources(root: Path) -> tuple[dict, dict, set[str]]:
     for row in read_tsv(root / "tools/random_inputs.d/ranges.tsv"):
         ranges[(row["function"], row["input"])] = row
     examples = {}
-    for path in [root / "docs/number-forms.tsv", *sorted((root / "docs/number-forms").glob("*.tsv"))]:
+    for path in [
+        root / "docs/number-forms.tsv",
+        *sorted((root / "docs/number-forms").glob("*.tsv")),
+    ]:
         for row in read_tsv(path):
             examples[row["function"]] = row
     findings = {r["function"] for r in read_tsv(root / "tools/random_inputs.d/findings.tsv")}
@@ -276,92 +310,151 @@ def draw(rng: random.Random, parameter: Parameter, source: dict, types: dict) ->
     return int(value)
 
 
-def comparison(function: Function, inputs: list, result: object, functions: dict,
-               invoke: Callable, examples: dict) -> tuple[object, bool, str]:
+def comparison(
+    function: Function, inputs: list, result: object, check: Check
+) -> tuple[object, bool, str]:
     """Compare a form against the plain call at exactly its nominal inputs."""
+    functions = {f.name: f for f in check.functions if not f.reason}
     base = base_name(function.name)
     if base == function.name or base not in functions:
         return result, True, "no corresponding plain form"
     plain = functions[base]
     converted = [nominal(v) for v in inputs]
-    expected = invoke(plain, converted)
+    expected = check.invoke(plain, converted)
     value = nominal(result)
     expected = nominal(expected)
+    _, examples, _ = sources(check.root)
     row = examples.get(function.name, examples.get(base, {}))
-    semantics = " ".join(row.values())
+    column = {"_f32": "f32", "_ratio": "ratio", "_i64": "integer"}
+    semantics = next((row.get(v, "") for k, v in column.items() if function.name.endswith(k)), "")
     if function.name.endswith("_f32"):
         if "native" in semantics:
-            return expected, math.isclose(value, expected, rel_tol=F32_REL_LIMIT), f"relative {F32_REL_LIMIT}"
+            return (
+                expected,
+                math.isclose(value, expected, rel_tol=F32_REL_LIMIT),
+                f"relative {F32_REL_LIMIT}",
+            )
         expected = ct.c_float(expected).value
         return expected, cell(value, "float") == cell(expected, "float"), "identical f32 bits"
     if function.name.endswith("_u"):
         uncertainty = result[1] if isinstance(result, tuple) else result.std_dev
         valid = math.isfinite(uncertainty) and uncertainty >= 0
-        return expected, valid and cell(value, "double") == cell(expected, "double"), "identical nominal bits; finite nonnegative uncertainty"
+        return (
+            expected,
+            valid and cell(value, "double") == cell(expected, "double"),
+            "identical nominal bits; finite nonnegative uncertainty",
+        )
     if "exact" in semantics:
-        return expected, math.isclose(value, expected, rel_tol=EXACT_REL_LIMIT, abs_tol=EXACT_ABS_LIMIT), f"relative {EXACT_REL_LIMIT} or absolute {EXACT_ABS_LIMIT}"
+        return (
+            expected,
+            math.isclose(value, expected, rel_tol=EXACT_REL_LIMIT, abs_tol=EXACT_ABS_LIMIT),
+            f"relative {EXACT_REL_LIMIT} or absolute {EXACT_ABS_LIMIT}",
+        )
     return expected, cell(value, "double") == cell(expected, "double"), "identical f64 bits"
 
 
-def diagnostic(seed: int, function: Function, inputs: list, result: object,
-               expected: object, limit: str) -> str:
+def diagnostic(seed: int, function: Function, inputs: list, observed: tuple) -> str:
     """Include decimal values, bits, both results, difference, and the limit."""
-    values = ",".join(f"{nominal(v):.17g}({cell(v, HANDLE if isinstance(v, tuple) else p.kind)})"
-                       for p, v in zip(function.inputs, inputs, strict=True))
-    return (f"seed {seed} {function.name} inputs=[{values}] result={result!r} "
-            f"expected={expected!r} difference={nominal(result) - nominal(expected):.17g} limit={limit}")
+    result, expected, limit = observed
+    values = ",".join(
+        f"{nominal(v):.17g}({cell(v, HANDLE if isinstance(v, tuple) else p.kind)})"
+        for p, v in zip(function.inputs, inputs, strict=True)
+    )
+    return (
+        f"seed {seed} {function.name} inputs=[{values}] result={result!r} "
+        f"expected={expected!r} difference={nominal(result) - nominal(expected):.17g} limit={limit}"
+    )
 
 
-def run(seed: int, count: int, functions: list[Function], types: dict, invoke: Callable,
-        root: Path, table: io.TextIOBase | None = None) -> int:
+class CaseRandom(random.Random):
+    """A reproducible test-case generator; its output has no security purpose."""
+
+
+@dataclass
+class Check:
+    """The inputs and destinations of a single seeded check."""
+
+    seed: int
+    count: int
+    functions: list[Function]
+    types: dict
+    invoke: Callable
+    root: Path
+    table: io.TextIOBase | None = None
+
+
+def valid_result(check: Check, function: Function, inputs: list) -> object:
+    """Reject nonfinite nominal results as invalid cases."""
+    result = check.invoke(function, inputs)
+    if not math.isfinite(nominal(result)):
+        raise InvalidCaseError
+    return result
+
+
+def case(check: Check, function: Function, source: list, rng: CaseRandom) -> bool:
+    """Try one case at most twenty times and write either evidence or a failure."""
+    for _attempt in range(MAX_ATTEMPTS):
+        inputs = [
+            draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
+        ]
+        try:
+            result = valid_result(check, function, inputs)
+            expected, passed, limit = comparison(function, inputs, result, check)
+            break
+        except (InvalidCaseError, OverflowError, ZeroDivisionError):
+            continue
+    else:
+        print(
+            diagnostic(
+                check.seed,
+                function,
+                inputs,
+                (math.nan, math.nan, f"{MAX_ATTEMPTS} attempts; expected valid result"),
+            )
+        )
+        return False
+    if not passed:
+        print(diagnostic(check.seed, function, inputs, (result, expected, limit)))
+    if check.table:
+        cells = [
+            cell(v, HANDLE if isinstance(v, tuple) else p.kind)
+            for p, v in zip(function.inputs, inputs, strict=True)
+        ]
+        check.table.write(
+            "\t".join([function.name, *cells, cell(result, function.output or function.result)])
+            + "\n"
+        )
+    return passed
+
+
+def run(check: Check) -> int:
     """Run bounded draws; every rejection is retried and every failure is reported."""
-    print(f"random check: seed {seed}")
-    if table:
-        table.write(f"# seed {seed}\n")
-    rng = random.Random(seed)
-    ranges, examples, findings = sources(root)
+    print(f"random check: seed {check.seed}")
+    if check.table:
+        check.table.write(f"# seed {check.seed}\n")
+    rng = CaseRandom(check.seed)
+    ranges, examples, findings = sources(check.root)
     print(f"open findings: {len(findings)}")
     failures, cases, drawn = 0, 0, 0
     missing = []
-    available = {f.name: f for f in functions if not f.reason}
-    for function in functions:
+    for function in check.functions:
         if function.reason or function.name in findings:
             continue
-        source = input_source(function, ranges, examples, root)
+        source = input_source(function, ranges, examples, check.root)
         if source is None:
             missing.append(function.name)
             continue
-        valid = 0
-        for _ in range(count):
-            for _attempt in range(MAX_ATTEMPTS):
-                inputs = [draw(rng, p, s, types) for p, s in zip(function.inputs, source, strict=True)]
-                try:
-                    result = invoke(function, inputs)
-                    if not math.isfinite(nominal(result)):
-                        raise InvalidCase
-                    expected, passed, limit = comparison(function, inputs, result, available, invoke, examples)
-                    break
-                except (InvalidCase, OverflowError, ZeroDivisionError):
-                    continue
-            else:
-                failures += 1
-                print(f"seed {seed} {function.name} inputs={inputs!r} result=error expected=valid difference=unknown limit={MAX_ATTEMPTS} attempts")
-                continue
-            valid += 1
+        for _ in range(check.count):
+            passed = case(check, function, source, rng)
+            failures += not passed
             cases += 1
-            if not passed:
-                failures += 1
-                print(diagnostic(seed, function, inputs, result, expected, limit))
-            if table:
-                cells = [cell(v, HANDLE if isinstance(v, tuple) else p.kind) for p, v in zip(function.inputs, inputs, strict=True)]
-                table.write("\t".join([function.name, *cells, cell(result, function.output or function.result)]) + "\n")
-        drawn += bool(valid)
+        drawn += 1
     print(f"no inputs: {len(missing)}" + (" " + ",".join(missing) if missing else ""))
     if cases == 0:
         failures += 1
         print("random check: table has no case")
     if failures:
-        print(f"random check: {failures} failures; repeat with RICEMATH_RANDOM_SEED={seed}")
+        print(f"random check: {failures} failures; repeat with RICEMATH_RANDOM_SEED={check.seed}")
         return 1
     print(f"random check: {cases} cases, {drawn} functions, 0 failures")
     return 0
@@ -369,8 +462,6 @@ def run(seed: int, count: int, functions: list[Function], types: dict, invoke: C
 
 def self_test() -> None:
     """Prove seed replay, new entropy, bounded retry, and a deliberately bad form."""
-    import tempfile
-
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         data = root / "tools/random_inputs.d"
@@ -388,7 +479,7 @@ def self_test() -> None:
         def capture(seed: int, invoke: Callable) -> tuple[int, str, str]:
             stdout, table = io.StringIO(), io.StringIO()
             with contextlib.redirect_stdout(stdout):
-                status = run(seed, 3, functions, SCALARS, invoke, root, table)
+                status = run(Check(seed, 3, functions, SCALARS, invoke, root, table))
             return status, stdout.getvalue(), table.getvalue()
 
         first = capture(19, stand_in)
@@ -404,23 +495,41 @@ def self_test() -> None:
 
         status, output, _ = capture(19, wrong)
         assert status == 1
-        assert all(s in output for s in ("seed 19", "probe_f32", "inputs=", "result=", "expected=", "difference=", "limit=", "repeat with RICEMATH_RANDOM_SEED=19"))
+        assert all(
+            s in output
+            for s in (
+                "seed 19",
+                "probe_f32",
+                "inputs=",
+                "result=",
+                "expected=",
+                "difference=",
+                "limit=",
+                "repeat with RICEMATH_RANDOM_SEED=19",
+            )
+        )
         attempts = []
 
         def rejected(function: Function, inputs: list) -> float:
             attempts.append(function.name)
             if len(attempts) == 1:
-                raise InvalidCase
+                raise InvalidCaseError
             return stand_in(function, inputs)
 
         assert capture(19, rejected)[0] == 0
         assert len(attempts) == 10
 
         def always_invalid(_function: Function, _inputs: list) -> float:
-            raise InvalidCase
+            raise InvalidCaseError
 
         assert capture(19, always_invalid)[0] == 1
     print("random check self-test: ok")
+
+
+def validate(condition: bool, message: str) -> None:
+    """Raise a useful configuration error without silently skipping work."""
+    if not condition:
+        raise ValueError(message)
 
 
 def main() -> int:
@@ -428,26 +537,35 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, default=200)
     parser.add_argument("--table", type=Path)
-    parser.add_argument("--library", type=Path, default=ROOT / "target/release/libricemath_uncertain_capi.so")
+    parser.add_argument(
+        "--library", type=Path, default=ROOT / "target/release/libricemath_uncertain_capi.so"
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return 0
-    seed = int(os.environ["RICEMATH_RANDOM_SEED"]) if "RICEMATH_RANDOM_SEED" in os.environ else secrets.randbits(63)
+    seed = (
+        int(os.environ["RICEMATH_RANDOM_SEED"])
+        if "RICEMATH_RANDOM_SEED" in os.environ
+        else secrets.randbits(63)
+    )
     try:
-        if args.count < 1:
-            msg = "--count must be positive"
-            raise ValueError(msg)
         functions, types = declarations(ROOT / "capi/include")
-        listed = {r["function"]: r["reason"] for r in read_tsv(ROOT / "tools/random_inputs.d/not-drawn.tsv")}
+        listed = {
+            r["function"]: r["reason"]
+            for r in read_tsv(ROOT / "tools/random_inputs.d/not-drawn.tsv")
+        }
         actual = {f.name: f.reason for f in functions if f.reason}
-        if listed != actual:
-            msg = "not-drawn.tsv does not match header exclusions"
-            raise ValueError(msg)
+        validate(args.count > 0, "--count must be positive")
+        validate(listed == actual, "not-drawn.tsv does not match header exclusions")
         library = Library(args.library, types)
-        with args.table.open("w", encoding="utf-8", newline="") if args.table else contextlib.nullcontext() as table:
-            return run(seed, args.count, functions, types, library.invoke, ROOT, table)
+        with (
+            args.table.open("w", encoding="utf-8", newline="")
+            if args.table
+            else contextlib.nullcontext() as table
+        ):
+            return run(Check(seed, args.count, functions, types, library.invoke, ROOT, table))
     except (OSError, ValueError) as error:
         print(f"random check: seed {seed}")
         print(f"random check: {error}")
