@@ -7,6 +7,7 @@ import test from "node:test";
 
 /** C name without the prefix -> reason that Ada has no function of that name. */
 export const exceptions = {
+  exact_i64: "the caller has the plain constructor; this language gets the checked one with its next change of the C interface",
   status_name: "Error_Text gives the text of an error record",
   free: "values are plain records; there is no manual memory",
   clone: "values are plain records; assignment copies them",
