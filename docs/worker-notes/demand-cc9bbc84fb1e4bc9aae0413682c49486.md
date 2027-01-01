@@ -4,3 +4,4 @@ Add the gate part and focused stand-in tests; preserve fixtures and public APIs.
 Run the affected gate steps and lints; the factory will run the full gate.
 Header inspection found opaque uncertainty handles and status/out scalar functions; number-form tables have no example column. Implementing a handle adapter plus explicit input ranges and exhaustive exclusions.
 - 2027-01-01T16:45:16Z launcher: no commit for 60 s; 121 s elapsed. Files changed so far: docs/worker-notes/demand-cc9bbc84fb1e4bc9aae0413682c49486.md.
+Wrote the first checker implementation with ctypes ownership, header discovery, deterministic draws, bounded retries, comparisons, diagnostics, and self-tests. Next generate explicit header exclusions and run focused checks.
