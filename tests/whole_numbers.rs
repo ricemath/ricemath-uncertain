@@ -29,6 +29,7 @@ fn two_pow_53_plus_one_is_refused_and_named() {
         assert!(e.to_string().contains(&v.to_string()));
         let e = UncertainN::<f64, 1>::exact_i64(v).unwrap_err();
         assert_eq!(e, UncertainError::InexactInteger(v));
+        assert!(e.to_string().contains(&v.to_string()));
     }
 }
 
