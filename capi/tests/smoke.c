@@ -222,6 +222,8 @@ static void test_statuses(void)
         check(strcmp(rm_uncertain_status_name((int32_t)i), names[i]) == 0,
               names[i], "status text");
     }
+    check(strcmp(rm_uncertain_status_name(RM_UNCERTAIN_INEXACT_INTEGER),
+                 "inexact_integer") == 0, "inexact_integer", "status text");
     check(strcmp(rm_uncertain_status_name(99), "unknown") == 0, "unknown", "status text");
     check(rm_uncertain_version()[0] != '\0', "version", "not empty");
 }
@@ -245,6 +247,16 @@ int main(void)
     RESULT("clone difference", rm_uncertain_sub(clone, x, &r), 0.0, 0.0);
     check(rm_uncertain_exact(7.0, &exact) == 0, "exact", "status");
     inspect(exact, "exact", 7.0, 0.0);
+    {
+        rm_uncertain *whole = NULL;
+        check(rm_uncertain_exact_i64(INT64_C(9007199254740992), &whole) == 0,
+              "exact_i64 2^53", "status");
+        inspect(whole, "exact_i64 2^53", 9007199254740992.0, 0.0);
+        check(rm_uncertain_exact_i64(INT64_C(9007199254740993), &whole) ==
+              RM_UNCERTAIN_INEXACT_INTEGER, "exact_i64 2^53 + 1", "status");
+        inspect(whole, "exact_i64 output preserved", 9007199254740992.0, 0.0);
+        rm_uncertain_free(whole);
+    }
 
     test_functions(x, y);
     test_correlated(x, y);
