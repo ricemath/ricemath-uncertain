@@ -73,6 +73,44 @@ package body API_Tests is
       end loop;
       Ada.Text_IO.Close (File);
       Assert (Count = 4, "text replay must cover four rows");
+      --  A decimal-arithmetic oracle is independent of the shared API examples.
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File,
+                        "tests/fixtures/format.json");
+      Count := 0;
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+            function Field (Key : String) return String;
+            function Field (Key : String) return String is
+               Start : constant Natural := Index (Line, """" & Key & """: ");
+               First : constant Positive := Start + Key'Length + 4;
+               Stop : constant Natural := Index
+                 (Line (First .. Line'Last), ",");
+            begin
+               return Trim (Line (First .. Stop - 1), Ada.Strings.Both);
+            end Field;
+         begin
+            if Index (Line, """style"": ""PlusMinus""") /= 0
+              and then Index (Line, """exponent"": ""Never""") /= 0
+            then
+               declare
+                  V : constant Long_Float := Long_Float'Value (Field ("v"));
+                  U : constant Long_Float := Long_Float'Value (Field ("u"));
+                  D : constant Positive := Positive'Value (Field ("digits"));
+                  Start : constant Positive := Index (Line, """text"": """)
+                    + 9;
+                  Stop : constant Positive := Index
+                    (Line (Start .. Line'Last), """");
+               begin
+                  Assert (Text.Format (V, U, D) = Line (Start .. Stop - 1),
+                          "decimal oracle replay differs: " & Line);
+               end;
+               Count := Count + 1;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Count > 0, "decimal oracle replay must cover rows");
       for I in 1 .. 4 loop
          begin
             declare
