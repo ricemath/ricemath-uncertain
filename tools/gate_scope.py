@@ -262,8 +262,6 @@ def self_test() -> int:
             errors.append(f"{lang}: its own step is left out")
         if "GATE GREEN (SCOPED)" not in short:
             errors.append(f"{lang}: it does not print GATE GREEN (SCOPED)")
-    if "cargo test" not in {t for t in shorten(text, {"core"})[1]}:
-        pass
     core_out = shorten(text, {"core"})[1]
     if any(CORE.match(t) for t in core_out) or not any(language(t) for t in core_out):
         errors.append("tests only: a Rust step is left out or no binding step is")
