@@ -1,16 +1,16 @@
-KEY_TAIL: SVERIF-FIX-R5-1-ROUTE-O-IMPORT-CYCLE
-TITLE: Break the import cycle between gen_route_o_math.py and compare_math_routes.py
-STATUS: repaired
-TEXT: Finding F8 of docs/sverif/report.md (D7.2): the unchanged evaluator now lives in route_o_math_eval.py, imported by both modules without a cycle. `cargo test --offline --test sverif_repo d7_2_route_o_modules_import_independently` passes; both imports failed before the repair. Scratch copies of gen_route_o_math.py and gen_route_o.py run under target/ with `--date 2026-11-29` and exit 0; `cmp` confirms math_o.jsonl and arith_o.jsonl are identical to the committed fixtures. `cargo test --offline --test sverif` passes (36 tests, none ignored).
-CRITERIA:
-1. Given tools/oracle/, when `python3 tools/oracle/gen_route_o_math.py --date 2026-11-29` runs into a temp tree under target/, then it exits 0 (D7.2).
-2. Given that run and gen_route_o.py with the same date, when `cmp` runs against tests/fixtures/math_o.jsonl and arith_o.jsonl, then the files are identical (D7.2).
-3. Given the head, when `cargo test --offline --test sverif` runs, then all tests pass.
-
 KEY_TAIL: SVERIF-FIX-R4-2-CITATION-READ-ROUTE-X
-TITLE: Read citation locators (D6.2) and rerun route X (D7.2)
-STATUS: cannot be closed in this repository (limit)
-REASON: D6.2 needs a person with the cited sources to read each locator; AGENTS.md 3.2 forbids writing a locator that was not read. D7.2 route X needs the Python package `uncertainties` 3.2.4, which is not installed and cannot be downloaded offline. Both stay SKIPPED and keep grade B.
+TITLE: Resolve the D6.2 citation-reading and D7.2 route X limits
+STATUS: open limits, grade B
+REASON: D6.2 requires authorized human reading of the cited locators; this offline check cannot establish that reading, and AGENTS.md 3.2 forbids inventing it. D7.2 route X requires uncertainties 3.2.4; the current isolated Python import gives ModuleNotFoundError. Keep both statements SKIPPED until their prerequisites are available.
 CRITERIA:
-1. Given each citation in docs/*.md, when its locator is read against the source, then it is kept as `direct` or `via`, or set to `missing` (D6.2).
-2. Given gen_route_x*.py run with `--date 2026-11-29` into a temp tree under target/, when `cmp` runs against tests/fixtures/math_x.jsonl and arith_x.jsonl, then the files are identical (D7.2).
+1. Given each citation and an authorized source, when a person reads its locator against that source, then its direct/via status is supported or the locator is set to missing (D6.2).
+2. Given uncertainties 3.2.4 and scratch copies of gen_route_x*.py with their case files, when both generators run with --date 2026-11-29, then cmp against tests/fixtures/math_x.jsonl and arith_x.jsonl exits 0 (D7.2).
+
+KEY_TAIL: SVERIF-D5-17-ALL-BINDINGS-FRESH-POINTS
+TITLE: Demonstrate D5.17 at 100 fresh seeded points for every binding
+STATUS: open verification gap, grade B (F9)
+REASON: The current d4_16_cross_target_hash passes for native Rust and wasm at four fixed points. It does not prove the full D5.17 statement. This recheck corrects the previous yes label to partial and preserves the existing passing evidence.
+CRITERIA:
+1. Given 100 fresh seeded points per function and every binding named by D5, when the 31 math functions run through each binding and the native Rust core, then their result bits agree, with explicit reporting of any nonfinite outcomes and unavailable binding (D5.17).
+
+Closed in this recheck: F8. Both route O generators exited 0 and regenerated math_o.jsonl and arith_o.jsonl byte for byte; there is no remaining import-cycle repair row.
