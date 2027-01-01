@@ -220,13 +220,9 @@ impl Uncertain {
     /// Method: `docs/methods/uncertain.md#Uncertain::exact_i64` (kind: definition).
     /// - No outside source: the section gives the definition or the derivation.
     pub fn exact_i64(value: i64) -> Result<Self, UncertainError> {
-        let f = value as f64;
-        // `f as i128` does not saturate for any i64 input, so 2^63 is not mistaken for i64::MAX.
-        if f as i128 == i128::from(value) {
-            Ok(Self::exact(f))
-        } else {
-            Err(UncertainError::InexactInteger(value))
-        }
+        whole_to_f64(value)
+            .map(Self::exact)
+            .ok_or(UncertainError::InexactInteger(value))
     }
 
     /// Returns the nominal value.
@@ -1993,6 +1989,29 @@ pub fn gamma(value: &Uncertain) -> Uncertain {
     value.unary(nominal, derivative)
 }
 
+/// Returns `value` as an `f64` when an `f64` holds it exactly, else `None`.
+///
+/// A whole number is exact when its significant bits (from the top set bit to the
+/// lowest set bit) fit in the 53 bits of the mantissa. No float-to-integer cast is used.
+pub(crate) fn whole_to_f64(value: i64) -> Option<f64> {
+    let magnitude = value.unsigned_abs();
+    if magnitude != 0 && 64 - magnitude.leading_zeros() - magnitude.trailing_zeros() > 53 {
+        return None;
+    }
+    let high = u32::try_from(magnitude >> 32).ok()?;
+    let low = u32::try_from(magnitude & 0xFFFF_FFFF).ok()?;
+    // Both terms and their sum are exact: the sum is a number that an f64 holds.
+    let unsigned = f64::from(high) * 4_294_967_296.0 + f64::from(low);
+    Some(if value < 0 { -unsigned } else { unsigned })
+}
+
+impl From<i32> for Uncertain {
+    /// Creates an exact value from a 32-bit whole number. Every `i32` is exact in an `f64`.
+    fn from(value: i32) -> Self {
+        Self::exact(f64::from(value))
+    }
+}
+
 #[cfg(test)]
 mod mutants_core_tests {
     #[cfg(not(feature = "std"))]
@@ -2066,12 +2085,5 @@ mod mutants_core_tests {
         // Scale is one: the asymmetry and zero-pivot residual equal tolerance.
         assert!(cholesky(&[vec![0.0, 0.0], vec![1e-12, 1.0]]).is_ok());
         assert!(cholesky(&[vec![0.0, 1e-12], vec![1e-12, 1.0]]).is_ok());
-    }
-}
-
-impl From<i32> for Uncertain {
-    /// Creates an exact value from a 32-bit whole number. Every `i32` is exact in an `f64`.
-    fn from(value: i32) -> Self {
-        Self::exact(f64::from(value))
     }
 }

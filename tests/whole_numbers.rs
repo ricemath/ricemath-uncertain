@@ -7,12 +7,12 @@ const P53: i64 = 9_007_199_254_740_992;
 
 #[test]
 fn two_pow_53_is_exact() {
-    for v in [P53, -P53] {
+    for (v, want) in [(P53, 9_007_199_254_740_992.0), (-P53, -9_007_199_254_740_992.0)] {
         let u = Uncertain::exact_i64(v).unwrap();
-        assert_eq!(u.nominal(), v as f64);
+        assert_eq!(u.nominal(), want);
         assert_eq!(u.std_dev(), 0.0);
         let n = UncertainN::<f64, 2>::exact_i64(v).unwrap();
-        assert_eq!(n.nominal(), v as f64);
+        assert_eq!(n.nominal(), want);
         assert_eq!(n.std_dev(), 0.0);
     }
 }
@@ -31,8 +31,14 @@ fn two_pow_53_plus_one_is_refused_and_named() {
 #[test]
 fn i64_ends_exact_or_refused() {
     // i64::MIN is -2^63, exact in an f64; i64::MAX is 2^63 - 1, refused.
-    assert_eq!(Uncertain::exact_i64(i64::MIN).unwrap().nominal(), -(2f64.powi(63)));
-    assert_eq!(UncertainN::<f64, 1>::exact_i64(i64::MIN).unwrap().std_dev(), 0.0);
+    assert_eq!(
+        Uncertain::exact_i64(i64::MIN).unwrap().nominal(),
+        -(2f64.powi(63))
+    );
+    assert_eq!(
+        UncertainN::<f64, 1>::exact_i64(i64::MIN).unwrap().std_dev(),
+        0.0
+    );
     assert_eq!(
         Uncertain::exact_i64(i64::MAX).unwrap_err(),
         UncertainError::InexactInteger(i64::MAX)
@@ -50,4 +56,20 @@ fn i32_ends_are_exact() {
         assert_eq!(n.nominal(), f64::from(v));
         assert_eq!(n.std_dev(), 0.0);
     }
+}
+
+#[test]
+fn larger_whole_numbers_are_exact_only_when_an_f64_holds_them() {
+    // 2^54 and 2^53 + 2 have few significant bits; 2^54 + 1 has 55.
+    assert_eq!(
+        Uncertain::exact_i64(18_014_398_509_481_984).unwrap().nominal(),
+        18_014_398_509_481_984.0
+    );
+    assert_eq!(
+        Uncertain::exact_i64(9_007_199_254_740_994).unwrap().nominal(),
+        9_007_199_254_740_994.0
+    );
+    assert!(Uncertain::exact_i64(18_014_398_509_481_985).is_err());
+    assert_eq!(Uncertain::exact_i64(0).unwrap().nominal(), 0.0);
+    assert_eq!(Uncertain::exact_i64(-1).unwrap().nominal(), -1.0);
 }

@@ -783,13 +783,9 @@ impl<const N: usize> UncertainN<f64, N> {
     /// Method: `docs/methods/fixed.md#UncertainN::exact_i64` (kind: definition).
     /// - No outside source: the section gives the definition or the derivation.
     pub fn exact_i64(value: i64) -> Result<Self, crate::UncertainError> {
-        let wide = value as f64;
-        // `as i128` does not saturate for any i64 input, so 2^63 is not mistaken for i64::MAX.
-        if wide as i128 == i128::from(value) {
-            Ok(Self::exact(wide))
-        } else {
-            Err(crate::UncertainError::InexactInteger(value))
-        }
+        crate::uncertain::whole_to_f64(value)
+            .map(Self::exact)
+            .ok_or(crate::UncertainError::InexactInteger(value))
     }
 }
 

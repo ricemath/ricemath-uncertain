@@ -99,7 +99,7 @@ Definition: a value with the given nominal, no derivative and no input deviation
 
 ## Uncertain::exact_i64
 
-Definition: a value like `Uncertain::exact`, from a whole number `n`. The value `n as f64` is checked: `(n as f64) as i128` must equal `n`. If it does not (for example 2^53 + 1), the result is `InexactInteger(n)` and nothing is rounded. Every whole number up to 2^53 in size passes, and so does `i64::MIN` (-2^63, a power of two); `i64::MAX` is refused. The `i128` cast never saturates, so 2^63 is not taken for `i64::MAX`.
+Definition: a value like `Uncertain::exact`, from a whole number `n`. The number is exact in an `f64` when the bits from its top set bit to its lowest set bit number at most 53. If not (for example 2^53 + 1), the result is `InexactInteger(n)` and nothing is rounded. Every whole number of size up to 2^53 passes, and so does `i64::MIN` (-2^63, a power of two); `i64::MAX` is refused. No float-to-integer cast is used, so 2^63 is not taken for `i64::MAX`.
 
 ## Uncertain::from_fraction
 
