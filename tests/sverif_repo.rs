@@ -5,6 +5,28 @@
 mod tool_present;
 use tool_present::tool_present;
 
+/// D7.2/F8: each oracle module must import first in a fresh interpreter.
+#[test]
+fn d7_2_route_o_modules_import_independently() {
+    let mut failures = Vec::new();
+    for module in ["gen_route_o_math", "compare_math_routes"] {
+        let script = format!("import sys; sys.path.insert(0, 'tools/oracle'); import {module}");
+        let output = std::process::Command::new("python3")
+            .args(["-I", "-B", "-c", &script])
+            .current_dir(env!("CARGO_MANIFEST_DIR"))
+            .output()
+            .expect("python3 must run the independent oracle import check");
+        if !output.status.success() {
+            failures.push(format!(
+                "{module}: {}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
 // ---- SVERIF-FIX-R3-1: the statements that were SKIPPED (D5.7, D6.6, D7.6) ----
 
 fn read(path: &str) -> String {
