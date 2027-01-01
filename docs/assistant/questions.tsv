@@ -1,0 +1,24 @@
+How strongly do the errors of two measured values move together?	correlation
+What is the Pearson r of two uncertain numbers?	correlation
+Is the linear link between two measurements strong, from -1 to 1?	correlation
+How do I get the CORREL of two values that have uncertainty?	correlation
+How much error do two measured values share?	covariance
+What is the COVAR of two uncertain readings?	covariance
+What is the joint variance of two values built from the same inputs?	covariance
+Do two results share any input error, and how much?	covariance
+Give me the table of all pairs of shared errors for my list of values	covariance_matrix
+I need the variance-covariance table for several uncertain values	covariance_matrix
+How do I build an error matrix for a list of measurements?	covariance_matrix
+Make a square table that shows how all my values vary together	covariance_matrix
+How do I check an uncertainty by random sampling of the inputs?	monte_carlo
+I want a simulation of my formula with random draws and a 95 percent range	monte_carlo
+Can I check a first-order result with what-if sampling and a fixed seed?	monte_carlo
+What is the mean and spread of my formula when the inputs are drawn at random?	monte_carlo
+How do I get the Fieller interval of a ratio of two numbers with errors?	ratio_interval
+What range can the true quotient a over b take if b may be close to zero?	ratio_interval
+How do I give a confidence interval of a ratio of means from plain numbers?	ratio_interval
+I have two numbers, their uncertainties and the correlation: what is the range of the quotient?	ratio_interval
+What is the interval of a division of two uncertain values that share inputs?	ratio_interval_of
+How do I get a quotient interval when I already hold two uncertain values?	ratio_interval_of
+Give me the range of the ratio of uncertain values with their shared errors	ratio_interval_of
+What is the interval of a ratio of values that come from the same measurements?	ratio_interval_of
