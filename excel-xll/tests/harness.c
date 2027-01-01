@@ -21,6 +21,11 @@ int docs_check(HMODULE module);
 #endif
 int replay(HMODULE module, const char *path);
 int replay_ratio(HMODULE module, const char *path);
+#ifdef __clang__
+int language_gaps_check(HMODULE module);
+#else
+#include "language_gaps.c"
+#endif
 static unsigned registrations;
 static unsigned frees;
 static unsigned failures;
@@ -34,6 +39,7 @@ static int reject_coercion;
 #define type_whole_power "QQQ$"
 #define type_scalar "QQ$"
 #define type_combine "QQQ$"
+#define type_weights "QQ$"
 #define type_agree "QQQ$"
 #define type_ratio "QQQ$"
 static const char *const ids[] = {
@@ -116,7 +122,7 @@ static void exercise(HMODULE module, const char *symbol, c_fn native) {
 static void coverage(HMODULE module) {
     const char *const expected[] = {"covariance", "correlation", "covariance_matrix", "correlated_values", "erf", "erfc", "gamma",
         "abs", "acos", "acosh", "agrees_within", "asinh", "atan", "atan2", "atanh", "cbrt", "cos", "cosh", "div", "exp2", "exp_m1",
-        "hypot", "ln_1p", "log", "log10", "log2", "neg", "pow", "powf", "powi", "sinh", "std_dev", "sub", "tan", "tanh", "weighted_mean", "ratio_interval", "asin", "exp", "ln", "sin", "sqrt", "add", "mul"};
+        "hypot", "ln_1p", "log", "log10", "log2", "neg", "pow", "powf", "powi", "sinh", "std_dev", "sub", "tan", "tanh", "weighted_mean", "weighted_mean_scaled", "weights_of_mean", "ratio_interval", "asin", "exp", "ln", "sin", "sqrt", "add", "mul"};
     const char *const rows[] = {
 #define UDF(name, id, shape, help) #name,
 #include "udf_list.h"
@@ -225,6 +231,7 @@ int main(int argc, char **argv) {
 #define exercise_real_power(name)
 #define exercise_whole_power(name)
 #define exercise_scalar(name)
+#define exercise_weights(name)
 #define exercise_combine(name)
 #define exercise_agree(name)
 #define exercise_ratio(name)
@@ -233,6 +240,7 @@ int main(int argc, char **argv) {
 #undef UDF
     check(replay(module, argc >= 3 ? argv[2] : NULL) == 0);
     check(replay_ratio(module, argc >= 5 ? argv[4] : NULL) == 0);
+    check(language_gaps_check(module) == 0);
     new_shapes(module); scalar_functions(module); invalid_inputs(module); check(docs_check(module) == 0); check(frees > 0); lifecycle(module); check(FreeLibrary(module) != 0);
     printf("XLL: %u registrations, %u failures\n", registrations, failures);
     return failures == 0 ? 0 : 1;
