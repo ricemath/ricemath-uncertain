@@ -1,5 +1,9 @@
 use crate::errors::NotAnInputError;
-use pyo3::{exceptions::PyTypeError, prelude::*, types::PyInt};
+use pyo3::{
+    exceptions::PyTypeError,
+    prelude::*,
+    types::{PyBool, PyInt},
+};
 use ricemath_uncertain::Uncertain as CoreValue;
 
 #[pyclass(frozen, name = "Uncertain", module = "pyrmathuncertain")]
@@ -106,8 +110,18 @@ impl $class {
             .map_err(crate::errors::convert)
     }
     #[staticmethod]
-    fn exact(value: f64) -> Self {
-        Self(CoreValue::exact(value))
+    fn exact(value: &Bound<'_, PyAny>) -> PyResult<Self> {
+        // A Python int goes in exactly or is refused; a bool and a float take the float path.
+        if value.is_instance_of::<PyInt>() && !value.is_instance_of::<PyBool>() {
+            // An int outside the 64-bit range is refused, like an int that an f64 would round.
+            let whole = value
+                .extract::<i64>()
+                .map_err(|_| crate::errors::inexact_integer(&value.to_string()))?;
+            return CoreValue::exact_i64(whole)
+                .map(Self)
+                .map_err(crate::errors::convert);
+        }
+        Ok(Self(CoreValue::exact(value.extract::<f64>()?)))
     }
     #[getter]
     fn nominal(&self) -> f64 {
