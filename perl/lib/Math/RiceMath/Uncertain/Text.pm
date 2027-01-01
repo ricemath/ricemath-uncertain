@@ -13,7 +13,7 @@ sub rounded {
     my $decimal = Math::BigFloat->new( sprintf '%.1074f', $value );
     $decimal->bfround( $place >= 0 ? $place + 1 : $place, 'even' );
     my $text = $decimal->bstr();
-    my $aft = $place < 0 ? -$place : 0;
+    my $aft  = $place < 0 ? -$place : 0;
     $text .= q{.} if $aft && $text !~ /[.]/x;
     my ($tail) = $text =~ /[.]([0-9]*)/x;
     $text .= '0' x ( $aft - length( $tail // q{} ) );
@@ -28,12 +28,13 @@ sub format_uncertain {
         if !isfinite($value) || !isfinite($uncertainty) || $uncertainty < 0;
     return "$value+/-0" if !$uncertainty;
     my ($exponent) = ( sprintf '%e', $uncertainty ) =~ /e([+-][0-9]+)/x;
-    my $place = $exponent - $digits + 1;
-    my $u = rounded( $uncertainty, $place );
-    my ($after) = ( sprintf '%e', $u ) =~ /e([+-][0-9]+)/x;
+    my $place      = $exponent - $digits + 1;
+    my $u          = rounded( $uncertainty, $place );
+    my ($after)    = ( sprintf '%e', $u ) =~ /e([+-][0-9]+)/x;
+
     if ( $after > $exponent ) {
         $place = $after - $digits + 1;
-        $u = rounded( $uncertainty, $place );
+        $u     = rounded( $uncertainty, $place );
     }
     return rounded( $value, $place ) . '+/-' . $u;
 }
@@ -50,16 +51,16 @@ sub parse_uncertain {
     elsif ( $text =~ /\A($number)[(]([0-9]+(?:[.][0-9]+)?)[)]([eE][+-]?[0-9]+)?\z/x ) {
         my ( $nominal, $spread, $suffix ) = ( $1, $2, $3 // q{} );
         my ($fraction) = $nominal =~ /[.]([0-9]*)/x;
-        my ($power) = $nominal =~ /[eE]([+-]?[0-9]+)/x;
-        my $scale = 10**( ( $power // 0 ) - length( $fraction // q{} ) );
-        my $common = $suffix eq q{} ? 1 : 10**substr( $suffix, 1 );
+        my ($power)    = $nominal =~ /[eE]([+-]?[0-9]+)/x;
+        my $scale      = 10**( ( $power // 0 ) - length( $fraction // q{} ) );
+        my $common     = $suffix eq q{} ? 1 : 10**substr( $suffix, 1 );
         $value = $nominal * $common;
-        $u = $spread * ( $spread =~ /[.]/x ? 1 : $scale ) * $common;
+        $u     = $spread * ( $spread =~ /[.]/x ? 1 : $scale ) * $common;
     }
     elsif ( $text =~ /\A($number)\z/x ) {
         $value = $1 + 0;
         my ($fraction) = $text =~ /[.]([0-9]*)/x;
-        my ($power) = $text =~ /[eE]([+-]?[0-9]+)/x;
+        my ($power)    = $text =~ /[eE]([+-]?[0-9]+)/x;
         $u = $implied ? 10**( ( $power // 0 ) - length( $fraction // q{} ) ) : 0;
     }
     else { croak 'invalid uncertain text'; }

@@ -15,7 +15,7 @@ use Math::RiceMath::Uncertain::Combine
     qw(weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 use Math::RiceMath::Uncertain::Ratio qw(ratio_interval ratio_interval_of);
 use Math::RiceMath::Uncertain::Fixed ();
-use Math::RiceMath::Uncertain::Text qw(format_uncertain parse_uncertain);
+use Math::RiceMath::Uncertain::Text  qw(format_uncertain parse_uncertain);
 our @EXPORT_OK
     = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma
     fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters
