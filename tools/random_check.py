@@ -18,7 +18,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -150,7 +150,7 @@ def cell(value: Value, kind: str) -> str:
     if isinstance(value, ct.Structure) and hasattr(value, "numerator"):
         return f"r:{value.numerator}/{value.denominator}"
     if isinstance(value, ct.Structure):
-        return cell((nominal(value), getattr(value, "std_dev")), HANDLE)
+        return cell((nominal(value), value.std_dev), HANDLE)
     if kind == "float":
         return "f:" + struct.pack(">f", value).hex()
     if kind == "double":
@@ -216,11 +216,7 @@ class Library:
                             raise InvalidCaseError
                         result.append(scalar.value)
                     return result[0], result[1]
-                return (
-                    out.value
-                    if hasattr(out, "value") and not isinstance(out, ct.Structure)
-                    else out
-                )
+                return cast(Value, out if isinstance(out, ct.Structure) else out.value)
             call.argtypes = kinds
             return call(*args)
         finally:
@@ -340,7 +336,7 @@ def comparison(
         expected = ct.c_float(expected).value
         return expected, cell(value, "float") == cell(expected, "float"), "identical f32 bits"
     if function.name.endswith("_u"):
-        uncertainty = result[1] if isinstance(result, tuple) else getattr(result, "std_dev")
+        uncertainty = result[1] if isinstance(result, tuple) else cast(ct.Structure, result).std_dev
         valid = math.isfinite(uncertainty) and uncertainty >= 0
         return (
             expected,
@@ -393,14 +389,6 @@ class Check:
     table: io.TextIOBase | None = None
 
 
-def valid_result(check: Check, function: Function, inputs: list) -> Value:
-    """Reject nonfinite nominal results as invalid cases."""
-    result = check.invoke(function, inputs)
-    if not math.isfinite(nominal(result)):
-        raise InvalidCaseError
-    return result
-
-
 def case(check: Check, function: Function, source: list, rng: CaseRandom) -> bool:
     """Try one case at most twenty times and write either evidence or a failure."""
     inputs = []
@@ -409,7 +397,9 @@ def case(check: Check, function: Function, source: list, rng: CaseRandom) -> boo
             draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
         ]
         try:
-            result = valid_result(check, function, inputs)
+            result = check.invoke(function, inputs)
+            if not math.isfinite(nominal(result)):
+                raise InvalidCaseError
             expected, passed, limit = comparison(function, inputs, result, check)
             break
         except (InvalidCaseError, OverflowError, ZeroDivisionError):
@@ -481,10 +471,8 @@ def self_test() -> None:
         plain = Function("probe", "double", (Parameter("double", "x"),))
         form = Function("probe_f32", "float", (Parameter("float", "x"),))
         functions = [plain, form]
-        calls = []
 
         def stand_in(function: Function, inputs: list) -> float:
-            calls.append(function.name)
             return nominal(inputs[0]) * 2
 
         def capture(seed: int, invoke: Callable) -> tuple[int, str, str]:
@@ -571,6 +559,22 @@ def form_self_test() -> None:
         assert cell(1, "double") == "d:3ff0000000000000"
         assert cell(ct.c_float(1).value, "float") == "f:3f800000"
         assert cell((1, 0), HANDLE) == "u:d:3ff0000000000000,d:0000000000000000"
+        for field in ("value", "nominal"):
+            pair = type(
+                "Pair",
+                (ct.Structure,),
+                {"_fields_": [(field, ct.c_double), ("std_dev", ct.c_double)]},
+            )
+            assert nominal(pair(1, 0)) == 1
+            assert cell(pair(1, 0), "pair") == cell((1, 0), HANDLE)
+            assert comparison(uncertain, [pair(1, 0)], pair(1, 0), check)[1]
+        ratio_type = type(
+            "Ratio",
+            (ct.Structure,),
+            {"_fields_": [("numerator", ct.c_int64), ("denominator", ct.c_int64)]},
+        )
+        assert nominal(ratio_type(1, 2)) == 1 / 2
+        assert cell(ratio_type(1, 2), "ratio") == "r:1/2"
 
 
 def validate(condition: object, message: str) -> None:
