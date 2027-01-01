@@ -81,3 +81,92 @@ Recheck 9 (fix open findings): `cargo test --offline --test sverif_repo`: `ok. 4
 - F8 (D7.2 route O math/arithmetic, grade B, closed). Recheck 11 independently reran `d7_2_route_o_modules_import_independently` (both import orders in fresh interpreters) and both repaired generators in a scratch tree with `--date 2026-11-29`. Each generator exited 0, and both `cmp` commands exited 0: `math_o.jsonl` and `arith_o.jsonl` match the committed fixtures byte for byte. The old import-cycle failure is recorded in Recheck 10; the repair label in followups was not used as proof.
 Recheck 10 (2026-12-30, base da36219a, mpmath 1.3.0 under `python3 -I`): `cargo test --offline --features mc --test sverif --test sverif_repo`: `ok. 43 passed; 0 failed` and `ok. 4 passed; 0 failed`; no `#[ignore]` in tests. Closed findings F1, F2, F4, F5, F6, F7 re-checked by these tests: they stay closed. D6.6 and D5.7 (finding F3 part, repaired in Recheck 9): `grep -c NOT_AN_INPUT docs/wasm.md` -> 1, `grep -c 'Method and function list' docs/wasm.md` -> 1, `d6_6_docs_name_every_c_and_wasm_function` and `d5_7_status_table_agrees_in_js_header_and_docs` pass: closed. Limits (named, grade kept): D6.2 needs the cited sources, which AGENTS.md 1 does not let us read here; D7.2 route X needs `uncertainties` 3.2.4: `python3 -I -c 'import uncertainties'` and the same with the second environment both give ModuleNotFoundError, the run is offline. F3 stays open for these two limits (grade B). F8 is new (grade B). Lowest open grade: B.
 SVERIF: B 2026-12-30 da36219a
+
+## Recheck 11: independent result after R5
+
+2026-12-31, base e450fd148a63f0c09eadab46d5183fa3d939fcb6, mpmath 1.3.0 under
+`python3 -I`. No implementation, fixture or generator was changed. The new test
+`d2_3_fresh_points_nominal_matches_libm_bits` closes the table's stale nominal-comparison
+SKIPPED note. It uses the existing generated fresh points and libm reference helper.
+Route X replay tests use existing generated values; they do not regenerate route X.
+
+Current finding status (historical failures above retain their original context):
+
+| finding | grade | status | current evidence |
+|---|---|---|---|
+| F1 | C | closed | `d3_1_new_rejects_infinite_std_dev` |
+| F2 | C | closed | `f2_regime_change_derivative_near_zero_route_o` |
+| F3 | B | limit | D6.2 requires authorized human source reading; D7.2 route X import raises ModuleNotFoundError offline |
+| F4 | C | closed | `mc_statements::d2_14_agrees_with_checks_mean` |
+| F5 | B | closed | `d2_8_correlation_relative_4_ulp` |
+| F6 | B | closed | `d4_6_self_correlation_exactly_one` |
+| F7 | B | closed | `d4_12_tanh_identity_8_ulp` |
+| F8 | B | closed | `d7_2_route_o_modules_import_independently`; both generators exit 0 and both cmp checks exit 0 |
+| F9 | B | open | D5.17 test covers four fixed native/wasm points, rather than 100 fresh points for every binding |
+
+The named Rust tests run in
+`nice -n 10 cargo test --offline -j 2 --features mc --test sverif --test sverif_repo -- --nocapture`:
+**44 passed, 0 failed, 0 ignored** in sverif; **5 passed, 0 failed, 0 ignored** in
+sverif_repo. The Node test in sverif_repo returned early because its default wasm build
+was absent. The explicit Node probe below ran all six checks successfully against the
+wasm artifact built by `d4_16_cross_target_hash`.
+
+Reproduce the isolated route O regeneration from the repository root:
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import shutil, subprocess, sys, tempfile
+root = Path.cwd()
+scratch = Path(tempfile.mkdtemp(prefix='sverif-r6-', dir=root/'target'))
+(scratch/'tools/oracle').mkdir(parents=True)
+(scratch/'tests/fixtures').mkdir(parents=True)
+for name in ['gen_route_o_math.py', 'gen_route_o.py', 'route_o_math_eval.py',
+             'compare_math_routes.py', 'cases_math.json', 'cases_arith.json']:
+    shutil.copyfile(root/'tools/oracle'/name, scratch/'tools/oracle'/name)
+for name in ['gen_route_o_math.py', 'gen_route_o.py']:
+    subprocess.run([sys.executable, '-B', str(scratch/'tools/oracle'/name),
+                    '--date', '2026-11-29'], check=True)
+    print(name, 'exit 0')
+for name in ['math_o.jsonl', 'arith_o.jsonl']:
+    subprocess.run(['cmp', str(scratch/'tests/fixtures'/name),
+                    str(root/'tests/fixtures'/name)], check=True)
+    print('cmp', name, 'identical')
+PY
+```
+
+Observed: both generators `exit 0`; `cmp math_o.jsonl identical` and
+`cmp arith_o.jsonl identical`. Committed fixtures were not overwritten.
+
+Reproduce the explicit status probe after the cross-target Rust test:
+
+```sh
+python3 -I - <<'PY'
+from pathlib import Path
+import subprocess
+script = Path('tests/sverif/status_probe.mjs').read_text()
+wasm = 'target/sverif-wasm/wasm32-unknown-unknown/release/ricemath_uncertain_wasm.wasm'
+result = subprocess.run(['node', '--input-type=module', '-e', script, wasm],
+                        capture_output=True, text=True, check=True)
+print(result.stdout, end='')
+lines = result.stdout.splitlines()
+assert len(lines) == 6 and all(line.startswith('OK ') for line in lines)
+PY
+```
+
+Observed: `OK 1 invalid_std_dev`, `OK 2 dimension_mismatch`,
+`OK 3 non_finite_covariance`, `OK 4 not_symmetric`,
+`OK 8 not_positive_semidefinite`, `OK 10 not an input`.
+
+Focused gate checks: `cargo fmt --all -- --check`,
+`cargo clippy --offline -j 2 --features mc --test sverif --test sverif_repo -- -D warnings`,
+`python3 -I tools/parts.py --check`, `python3 -I tools/lint/check_fn_docs.py`,
+and `python3 -I tools/check_pages.py` all exit 0.
+The requested `mw-test tests/sverif.rs tests/sverif_repo.rs` wrapper selected no files
+and then passed unsupported `--collect-only` to cargo; the direct focused cargo run
+above supplies the test evidence. The whole gate was not run, as required by the
+session instructions; its exit 0 and final `GATE GREEN` remain for factory validation.
+
+Lowest grade of the open findings, including limits: **B** (F3 and F9).
+
+SVERIF: B 2026-12-31 e450fd148a63f0c09eadab46d5183fa3d939fcb6
