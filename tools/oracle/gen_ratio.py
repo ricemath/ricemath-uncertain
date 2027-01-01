@@ -155,5 +155,6 @@ def main() -> None:
     OUT.write_text(json.dumps({"header": header, "cases": cases}, indent=1) + "\n")
 
 
-with mpmath.workprec(PREC_BITS):
-    main()
+if __name__ == "__main__":
+    with mpmath.workprec(PREC_BITS):
+        main()

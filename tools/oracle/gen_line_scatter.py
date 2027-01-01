@@ -130,23 +130,29 @@ def ml(
                     verify=False)
 
 
-cases = []
-for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (20, True, 3.5)]):
-    x, y, sx, sy, rho = make(n, scatter, with_rho=with_rho)
-    data = (x, y, sx, sy, rho)
-    case = {"id": k, "x": x, "y": y, "sx": sx, "sy": sy, "rho": rho,
-            "bces": bces(x, y, sx, sy, rho)}
-    a, b, s = mpf(1), mpf(3) / 4, mpf(1) / 8
-    case["eval"] = {"a": 1.0, "b": 0.75, "eps": float(sqrt(s)),
-                    "eps_exact": "0.35355339059327376220042218105242451964241796884424",
-                    "chi2": str(chi2(data, a, b, mpf(sqrt(s)) ** 2)),
-                    "ln_likelihood": str(lnl(data, a, b, mpf(sqrt(s)) ** 2))}
-    case["eval"]["eps"] = float(sqrt(s))
-    sol = ml(x, y, sx, sy, rho)
-    case["ml"] = {"a": str(sol[0]), "b": str(sol[1]), "s": str(sol[2]),
-                  "ln_likelihood": str(lnl(data, sol[0], sol[1], sol[2]))}
-    cases.append(case)
-header = {"generator": "tools/oracle/gen_line_scatter.py", "version": 1, "backend": "mpmath 1.3.0",
-          "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-7}
-with Path("tests/fixtures/line_scatter.json").open("w") as fh:
-    json.dump({"header": header, "cases": cases}, fh, indent=1)
+def main() -> None:
+    """Write the stored table in tests/fixtures/."""
+    cases = []
+    for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (20, True, 3.5)]):
+        x, y, sx, sy, rho = make(n, scatter, with_rho=with_rho)
+        data = (x, y, sx, sy, rho)
+        case = {"id": k, "x": x, "y": y, "sx": sx, "sy": sy, "rho": rho,
+                "bces": bces(x, y, sx, sy, rho)}
+        a, b, s = mpf(1), mpf(3) / 4, mpf(1) / 8
+        case["eval"] = {"a": 1.0, "b": 0.75, "eps": float(sqrt(s)),
+                        "eps_exact": "0.35355339059327376220042218105242451964241796884424",
+                        "chi2": str(chi2(data, a, b, mpf(sqrt(s)) ** 2)),
+                        "ln_likelihood": str(lnl(data, a, b, mpf(sqrt(s)) ** 2))}
+        case["eval"]["eps"] = float(sqrt(s))
+        sol = ml(x, y, sx, sy, rho)
+        case["ml"] = {"a": str(sol[0]), "b": str(sol[1]), "s": str(sol[2]),
+                      "ln_likelihood": str(lnl(data, sol[0], sol[1], sol[2]))}
+        cases.append(case)
+    header = {"generator": "tools/oracle/gen_line_scatter.py", "version": 1, "backend": "mpmath 1.3.0",
+              "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-7}
+    with Path("tests/fixtures/line_scatter.json").open("w") as fh:
+        json.dump({"header": header, "cases": cases}, fh, indent=1)
+
+
+if __name__ == "__main__":
+    main()

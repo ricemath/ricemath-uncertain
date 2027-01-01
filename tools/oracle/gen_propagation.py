@@ -410,4 +410,5 @@ def main() -> None:
     out.write_text(json.dumps(doc, indent=1) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -263,4 +263,5 @@ def main() -> None:
     OUT.write_text(json.dumps({"header": header, "cases": cases}, indent=1) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()
