@@ -524,6 +524,7 @@ def self_test() -> None:
             raise InvalidCaseError
 
         assert capture(19, always_invalid)[0] == 1
+        assert capture(19, lambda _function, _inputs: math.nan)[0] == 1
     form_self_test()
     print("random check self-test: ok")
 
