@@ -23,7 +23,9 @@ pub(crate) fn length_mismatch(py: Python<'_>, lengths: [usize; 7]) -> PyErr {
 
 /// The error for a Python int that no 64-bit whole number holds.
 pub(crate) fn inexact_integer(text: &str) -> PyErr {
-    UncertainError::new_err(format!("inexact_integer: whole number {text} is not exact in an f64"))
+    UncertainError::new_err(format!(
+        "inexact_integer: whole number {text} is not exact in an f64"
+    ))
 }
 
 macro_rules! errors {
