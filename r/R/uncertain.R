@@ -326,3 +326,9 @@ fit_line_bayes <- function(x, y, sx, sy, rho = NULL, upper_limit = NULL, compone
     "fit_line_bayes"
   )
 }
+
+# Read a value/uncertainty pair; this creates no correlated input handle.
+parse_uncertain <- function(text, implied_last_digit = FALSE) {
+  pair <- .unc_check(.Call(C_parse, text, implied_last_digit), "parse_uncertain")
+  setNames(pair, c("value", "uncertainty"))
+}

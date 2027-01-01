@@ -65,7 +65,7 @@ Angles are in radians.
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
 The batch functions work on arrays, and R code can loop over values instead.
-The text functions `format_f32` and `parse` are not in this package: R has no float form, and `format()` writes a value with its uncertainty.
+The text function `format_f32` has no R form because R uses double precision. `format()` writes a value with its uncertainty; `parse_uncertain()` reads a pair from text.
 
 ### uncertain_new
 
@@ -285,9 +285,11 @@ ratio_interval(10, 0.5, 4, 0.8, 0, 1.96)$kind
 
 **It fails when:** there are no values, a value is not finite, an uncertainty is not above 0, or the matrix is not positive definite (error class `uncertain_error`).
 
-## Not offered yet: text forms and the weighted mean
+### parse_uncertain
 
-The R package does not yet call `rm_uncertain_format`, `rm_uncertain_parse` and the weighted mean functions of the C library (the planned R function `format` and the S4 method `format` of a value). The C code in `r/src/` has no wrapper for them, and the R tests have no replay of the reference files. They are not available yet.
+**In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
+
+`parse_uncertain(text, implied_last_digit = FALSE)` calls the C parser and returns a named numeric pair, `value` and `uncertainty`. Text must be one non-missing string. The optional flag assigns one last-place unit to a plain number. Bad syntax or uncertainty stops with an `uncertain_error`. This call creates no input handle; use `uncertain_new` when an independent uncertain number is needed.
 
 ## Release notes
 

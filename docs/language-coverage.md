@@ -11,6 +11,7 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | ada | `sub` | the name is operator `-` |
 | ada | `*_work_len*` | Ada functions allocate their own work memory; callers pass no C work buffer |
 | excel | `clone` | worksheet cells pass immutable value references without handle ownership |
+| excel | `format` | the JavaScript package has no text output; Excel formats numbers itself |
 | excel | `format_f32` | Excel cell numbers are 64-bit IEEE 754 doubles only, with no 32-bit float type |
 | excel | `free` | the add-in owns value memory; worksheet formulas cannot free handles |
 | excel | `line_scatter_at_chi2` | the name is `UNCERTAIN.FIT_LINE_SCATTER` (`targetChi2` argument) |
@@ -47,7 +48,9 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | matlab | `format_f32` | the MEX binding passes double-precision numbers only, with no single-precision form |
 | matlab | `*_work_len*` | the MEX gateway allocates its own work memory; MATLAB callers pass no C work buffer |
 | perl | `clone` | `Uncertain` objects are immutable references managed by Perl reference counting |
+| perl | `format` | the name is `format_uncertain` |
 | perl | `format_f32` | Perl scalars use double-precision floating-point numbers, with no 32-bit float type |
+| perl | `parse` | the name is `parse_uncertain` |
 | perl | `*_work_len*` | pure Perl allocates its own arrays; callers pass no C work buffer |
 | r | `format_f32` | R numeric vectors are 64-bit double precision only, with no 32-bit float type |
 | wasm | `*_work_len*` | the JavaScript wrapper allocates work memory inside WebAssembly; callers pass no C work buffer |

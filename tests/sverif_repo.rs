@@ -104,7 +104,7 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
     // Every name of wasm/js/uncertain.d.ts is in docs/wasm.md. Only C-only calls are left out:
     // the work-length helpers (fitWorkLenNormal, fitWorkLenGls, lineBayesWorkLen, combineWorkLen),
     // `lineScatterAtChi2` (the `targetChi2` option of `fitLineScatter`) and the text calls
-    // `format`, `formatF32` and `parse`.
+    // `format` and `formatF32`.
     let dts = read("wasm/js/uncertain.d.ts");
     let missing_d: Vec<&String> = missing_w
         .iter()
@@ -114,7 +114,7 @@ fn d6_6_docs_name_every_c_and_wasm_function() {
         missing_d.is_empty(),
         "docs/wasm.md misses d.ts names: {missing_d:?}"
     );
-    assert_eq!(missing_w.len(), 8, "docs/wasm.md misses: {missing_w:?}");
+    assert_eq!(missing_w.len(), 7, "docs/wasm.md misses: {missing_w:?}");
 }
 
 /// D5.7 (static half): `STATUS` of wasm/js/uncertain.js, the C header and both documents carry

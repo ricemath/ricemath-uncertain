@@ -1,0 +1,1 @@
+- WebAssembly: add `api.parse` with an implied-last-digit option, UTF-8 error positions, TypeScript declarations and replay coverage.

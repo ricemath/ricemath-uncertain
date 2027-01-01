@@ -123,6 +123,11 @@ and the test `d6_6_docs_name_every_c_and_wasm_function` diff it against the
 wrapper and the C header.
 
 - `api.version()` returns the library version string.
+- `api.parse(text, { impliedLastDigit: false })` reads a value and its uncertainty
+  from text and returns `{ value, uncertainty }` as plain numbers. The options
+  argument is optional. Set `impliedLastDigit` to `true` to infer uncertainty from
+  the last digit when none is written. Invalid text throws `UncertainError` with
+  status 21 (`parse_error`), an error `kind` and a UTF-8 byte `position`.
 - Arithmetic methods: `neg`, `add`, `sub`, `mul`, `div`, `pow`, `powf`, `powi`,
   `atan2` and `hypot`.
 - Unary methods: `abs`, `sqrt`, `cbrt`, `exp2`, `log2`, `log10`, `acos`, `asin`,

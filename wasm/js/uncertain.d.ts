@@ -48,6 +48,8 @@ export declare class UncertainError extends Error {
   constructor(status: number, statusName: string);
   readonly status: number;
   readonly statusName: string;
+  readonly kind?: number;
+  readonly position?: number;
 }
 export declare class FitError extends Error {
   constructor(status: number);
@@ -159,6 +161,8 @@ export interface LibmFunctions {
   cos(x: number): number;
 }
 export interface UncertainModule {
+  /** Reads text; parse errors have status 21, kind and a UTF-8 byte position. */
+  parse(text: string, options?: { impliedLastDigit?: boolean }): { value: number; uncertainty: number };
   monteCarlo(inputs: Uncertain[], f: (x: Float64Array) => number, samples: number, seed: number | bigint): McResult;
   libm: LibmFunctions;
   create(nominal: number, stdDev: number): Uncertain;

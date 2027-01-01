@@ -15,12 +15,13 @@ use Math::RiceMath::Uncertain::Combine
     qw(weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of);
 use Math::RiceMath::Uncertain::Ratio qw(ratio_interval ratio_interval_of);
 use Math::RiceMath::Uncertain::Fixed ();
+use Math::RiceMath::Uncertain::Text  qw(format_uncertain parse_uncertain);
 our @EXPORT_OK
     = qw(UncertainN McResult monte_carlo VarId Uncertain UncertainError covariance correlation covariance_matrix correlated_values erf erfc gamma
     fit_line_weighted fit_line_york fit_polynomial fit_linear_model fit_gls line_predict fit_parameters
     fit_line_bces line_chi2 line_ln_likelihood fit_line_scatter line_scatter_at_chi2 fit_line_scatter_ml fit_line_bayes
     weighted_mean weighted_mean_scaled weighted_mean_correlated weights_of_mean agrees_within weighted_mean_of
-    ratio_interval ratio_interval_of);
+    ratio_interval ratio_interval_of format_uncertain parse_uncertain);
 sub UncertainN     { return 'Math::RiceMath::Uncertain::UncertainN' }
 sub McResult       { return 'Math::RiceMath::Uncertain::McResult' }
 sub VarId          { return 'Math::RiceMath::Uncertain::VarId' }
@@ -71,6 +72,19 @@ Class name functions take no arguments. They return class name strings without e
 =head1 FUNCTIONS
 
 Examples assume their names were imported. Use consistent units.
+
+=head2 format_uncertain
+
+C<format_uncertain($value, $uncertainty, $digits)> returns decimal text joined by
+C<+/->, without a common exponent. Digits defaults to 2 and must be 1, 2 or 3.
+Finite values and nonnegative finite uncertainty are required; invalid input croaks.
+
+=head2 parse_uncertain
+
+C<parse_uncertain($text, $implied_last_digit)> returns C<[$value, $uncertainty]>.
+It accepts decimal numbers, C<+/-> pairs and parenthesis notation with an optional
+common exponent. The optional flag assigns one last-place unit to plain numbers.
+Malformed text, negative uncertainty and nonfinite numbers croak.
 
 =head2 Uncertain
 

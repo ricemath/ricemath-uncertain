@@ -15,6 +15,11 @@ The module carries the error through each operation.
     printf "x: nominal=%.1f std_dev=%.1f\n", $x->nominal(), $x->std_dev();
     printf "erf(x): nominal=%.4f\n", erf($x)->nominal();
 
+## Text conversion
+
+Import `format_uncertain` to write finite decimal `+/-` text and `parse_uncertain` to read a pair.
+See [the Perl page](../docs/perl.md) for arguments and errors.
+
 ## Documentation
 
 See https://github.com/ricemath/ricemath-uncertain/blob/HEAD/docs/perl.md

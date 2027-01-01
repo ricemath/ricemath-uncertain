@@ -1,0 +1,1 @@
+- Apply Ada formatting to the text conversion package and its replay test so the language lint checks accept them.
