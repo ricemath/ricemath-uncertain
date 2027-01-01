@@ -1,0 +1,1 @@
+- Make the Kotlin, PHP, Swift, and Visual Basic gate scripts fail with a named missing-tool error, and add a focused regression check.
