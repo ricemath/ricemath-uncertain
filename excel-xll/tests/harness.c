@@ -21,7 +21,11 @@ int docs_check(HMODULE module);
 #endif
 int replay(HMODULE module, const char *path);
 int replay_ratio(HMODULE module, const char *path);
+#ifdef __clang__
+int language_gaps_check(HMODULE module);
+#else
 #include "language_gaps.c"
+#endif
 static unsigned registrations;
 static unsigned frees;
 static unsigned failures;

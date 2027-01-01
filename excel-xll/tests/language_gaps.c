@@ -4,18 +4,36 @@
 #include <minwindef.h>
 #include <libloaderapi.h>
 #include <stdint.h>
+#include <stdlib.h>
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
 typedef XLOPER12 *(WINAPI *gaps_udf_fn)(XLOPER12 *, XLOPER12 *);
 int language_gaps_check(HMODULE module);
 
+static uint64_t gaps_bits(double value) {
+    uint64_t raw = 0; memcpy(&raw, &value, sizeof(raw)); return raw;
+}
+
 static int gaps_equal(const XLOPER12 *out, const double *expected, size_t count) {
     if (out == NULL || out->xltype != xltypeMulti || out->val.array.rows != 1 ||
         out->val.array.columns != (int32_t)count) { return 0; }
     for (size_t i = 0; i < count; ++i) {
         if (out->val.array.lparray[i].xltype != xltypeNum ||
-            memcmp(&out->val.array.lparray[i].val.num, &expected[i], sizeof(double)) != 0) { return 0; }
+            gaps_bits(out->val.array.lparray[i].val.num) != gaps_bits(expected[i])) { return 0; }
+    }
+    return 1;
+}
+
+static int gaps_fields(const char *line, const char *const *markers, double *row, size_t count) {
+    for (size_t i = 0; i < count; ++i) {
+        const char *field = strstr(line, markers[i]);
+        if (field == NULL) { return 0; }
+        field += strlen(markers[i]);
+        char *end = NULL; errno = 0; row[i] = strtod(field, &end);
+        if (errno != 0 || end == field || (*end != ',' && *end != ' ' && *end != ']')) { return 0; }
+        line = end;
     }
     return 1;
 }
@@ -28,16 +46,15 @@ static int gaps_replay(gaps_udf_fn mean, gaps_udf_fn weights, XLOPER12 *values, 
     while (fgets(line, sizeof(line), file) != NULL) {
         if (strncmp(line, "weighted_mean_scaled(&values, &sigma)\t", strlen("weighted_mean_scaled(&values, &sigma)\t")) == 0) {
             double row[6] = {0};
-            int fields = sscanf(line, "weighted_mean_scaled(&values, &sigma)\tOk(CombineResult { mean: %lf, u_internal: %lf, chi2: %lf, dof: %lf, birge_ratio: %lf, u_external: %lf })",
-                                &row[0], &row[1], &row[2], &row[3], &row[4], &row[5]);
+            const char *const markers[] = {"mean: ", "u_internal: ", "chi2: ", "dof: ", "birge_ratio: ", "u_external: "};
             ++seen;
-            if (fields != 6 || !gaps_equal(mean(values, sigma), row, 6)) { failed = 1; }
+            if (!gaps_fields(line, markers, row, 6) || !gaps_equal(mean(values, sigma), row, 6)) { failed = 1; }
         }
         if (strncmp(line, "with(&[0.0; 4], |out| weights_of_mean(&sigma, out))\t", strlen("with(&[0.0; 4], |out| weights_of_mean(&sigma, out))\t")) == 0) {
             double row[4] = {0};
-            int fields = sscanf(line, "with(&[0.0; 4], |out| weights_of_mean(&sigma, out))\t(Ok(()), [%lf, %lf, %lf, %lf])", &row[0], &row[1], &row[2], &row[3]);
+            const char *const markers[] = {"(Ok(()), [", ", ", ", ", ", "};
             ++seen;
-            if (fields != 4 || !gaps_equal(weights(sigma, NULL), row, 4)) { failed = 1; }
+            if (!gaps_fields(line, markers, row, 4) || !gaps_equal(weights(sigma, NULL), row, 4)) { failed = 1; }
         }
     }
     if (ferror(file) != 0) { failed = 1; }
