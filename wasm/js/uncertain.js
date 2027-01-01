@@ -361,15 +361,6 @@ export async function load(source) {
     },
     /** @param {number} nominal @param {number} stdDev @returns {UncertainValue} */
     create(nominal, stdDev) { return call(state, 'new', [nominal, stdDev]); },
-<<<<<<< HEAD
-    /** A bigint goes in exactly or is refused (status 33, inexact_integer), for example 2n ** 53n + 1n.
-     * @param {number | bigint} value @returns {UncertainValue} */
-    exact(value) {
-      if (typeof value !== 'bigint') return call(state, 'exact', [value]);
-      if (BigInt.asIntN(64, value) !== value) throw new UncertainError(33, 'inexact_integer');
-      return call(state, 'exact_i64', [/** @type {any} */ (value)]);
-    },
-=======
     /** Read text as a value and its uncertainty, without creating an owned handle.
      * @param {string} text @param {{ impliedLastDigit?: boolean }} [options]
      * @returns {{ value: number, uncertainty: number }} */
@@ -395,9 +386,13 @@ export async function load(source) {
         return { value: view.getFloat64(out, true), uncertainty: view.getFloat64(out + 8, true) };
       }));
     },
-    /** @param {number} value @returns {UncertainValue} */
-    exact(value) { return call(state, 'exact', [value]); },
->>>>>>> d6148d680c20721a7447bccfd7cebc502a799a21
+    /** A bigint goes in exactly or is refused (status 33, inexact_integer), for example 2n ** 53n + 1n.
+     * @param {number | bigint} value @returns {UncertainValue} */
+    exact(value) {
+      if (typeof value !== 'bigint') return call(state, 'exact', [value]);
+      if (BigInt.asIntN(64, value) !== value) throw new UncertainError(33, 'inexact_integer');
+      return call(state, 'exact_i64', [/** @type {any} */ (value)]);
+    },
     /** @param {number[]} nominals @param {number[][]} covariance @returns {UncertainValue[]} */
     correlatedValues(nominals, covariance) {
       const n = nominals.length;
