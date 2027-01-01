@@ -15,9 +15,11 @@ if TYPE_CHECKING:
     from types import NotImplementedType
 
 from . import _display
-from ._errors import DimensionMismatchError, check
+from ._errors import DimensionMismatchError, UncertainError, check
 from ._native import CombineStats, lib
 from ._text import CombineResult, TextOptions, combine_result, format_uncertain
+
+_INEXACT_INTEGER = 33
 
 
 def _unary(name: str) -> Callable[[Uncertain], Uncertain]:
@@ -53,7 +55,16 @@ class Uncertain:
 
     @classmethod
     def exact(cls, value: float) -> Uncertain:
-        """Create a constant with zero uncertainty."""
+        """Create a constant with zero uncertainty.
+
+        A Python `int` goes in exactly or is refused (`UncertainError`, status 33
+        `inexact_integer`), for example 2**53 + 1. An int outside 64 bits is refused too;
+        `bool` is treated as a float.
+        """
+        if isinstance(value, int) and not isinstance(value, bool):
+            if not -(2**63) <= value < 2**63:
+                raise UncertainError(_INEXACT_INTEGER)
+            return cls._call("exact_i64", c.c_int64(value))
         return cls._call("exact", value)
 
     def _read(self, name: str) -> float:

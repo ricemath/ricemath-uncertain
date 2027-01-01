@@ -123,6 +123,7 @@ Index:
 |---|---|
 | [`rm_uncertain_new`](#rm_uncertain_new) | Independent input. |
 | [`rm_uncertain_exact`](#rm_uncertain_exact) | Value with zero uncertainty. |
+| [`rm_uncertain_exact_i64`](#rm_uncertain_exact_i64) | Exact whole number; status 33 inexact_integer when an f64 would round it. |
 | [`rm_uncertain_free`](#rm_uncertain_free) | Frees one owned handle; null does nothing. |
 | [`rm_uncertain_clone`](#rm_uncertain_clone) | Clone retaining correlations. |
 | [`rm_uncertain_neg`](#rm_uncertain_neg) | Negates a value. |
@@ -226,6 +227,31 @@ Printed result:
 ```
 
 **Method:** It stores the value and gives it a new identity with derivative 1.
+
+### `rm_uncertain_exact_i64`
+
+**In plain words:** Makes a constant from a whole number. The number goes in exactly, or the call fails; it is never rounded.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_exact_i64(int64_t value, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `int64_t` | any | the whole number | exact in a `double`: 2^53 is accepted, 2^53 + 1 is refused |
+| `out` | `rm_uncertain **` | - | receives the new handle | not null |
+
+**Result:** A new handle in `*out` with standard deviation zero. You own it. `INT64_MIN` (-2^63) is accepted; `INT64_MAX` is refused.
+
+**Errors:**
+
+- `RM_UNCERTAIN_INEXACT_INTEGER` (33): a `double` cannot hold the number exactly. `*out` is unchanged.
+- `RM_UNCERTAIN_NULL_POINTER` (5): the output pointer is null. Pass a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
 
 ### `rm_uncertain_exact`
 
@@ -3297,6 +3323,7 @@ Most functions return an `int32_t` status. `RM_UNCERTAIN_OK` (0) means success. 
 | `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix. Correct it. |
 | `RM_UNCERTAIN_VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted. Restart the program. |
 | `RM_UNCERTAIN_NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input. |
+| `RM_UNCERTAIN_INEXACT_INTEGER` | 33 | `inexact_integer` | Whole number cannot be held exactly in a `double`. |
 
 `rm_uncertain_free` gives no status. A failed memory allocation stops the process, and no code can catch that.
 

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { publish, requiredSecrets } from './central.mjs';
 
@@ -150,3 +152,56 @@ for (const state of ['PUBLISHED', 'FAILED', 'TIMEOUT', 'HTTP_ERROR', 'UPLOAD_ERR
     if (state === 'TIMEOUT') assert.equal(polls, 40);
   });
 }
+
+test('jar calls the tag check without the push-event comparison', () => {
+  const jar = workflow.split('  jar:\n')[1].split('  replay:\n')[0];
+  assert.match(jar, /^          node java\/tools\/tag-check\.mjs$/m);
+  assert.doesNotMatch(workflow, /"\$GITHUB_EVENT_NAME" == push/);
+});
+
+const cargoVersion = readFileSync(new URL('../../Cargo.toml', import.meta.url), 'utf8')
+  .match(/^version = "([^"]+)"/m)[1];
+function runTagCheck(refType, refName, event = 'push') {
+  const env = { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF_TYPE: refType, GITHUB_REF_NAME: refName };
+  if (refType === undefined) delete env.GITHUB_REF_TYPE;
+  return spawnSync(process.execPath, [fileURLToPath(new URL('./tag-check.mjs', import.meta.url))], {
+    cwd: new URL('../', import.meta.url),
+    env,
+    encoding: 'utf8',
+    timeout: 2000,
+  });
+}
+
+test('branch pushes have no tag to compare', () => {
+  const result = runTagCheck('branch', 'not-a-tag');
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /no tag to compare/i);
+});
+
+test('matching version tags pass for pushes and manual starts', () => {
+  for (const event of ['push', 'workflow_dispatch']) {
+    const result = runTagCheck('tag', `v${cargoVersion}`, event);
+    assert.ifError(result.error);
+    assert.equal(result.status, 0, result.stderr);
+  }
+});
+
+test('mismatched tags fail and report the actual and expected values', () => {
+  for (const name of ['v9.9.9', cargoVersion, `v${cargoVersion}-extra`, '']) {
+    for (const event of ['push', 'workflow_dispatch']) {
+      const result = runTagCheck('tag', name, event);
+      assert.ifError(result.error);
+      assert.equal(result.status, 1);
+      assert.ok(result.stderr.includes(JSON.stringify(name)), result.stderr);
+      assert.ok(result.stderr.includes(JSON.stringify(`v${cargoVersion}`)), result.stderr);
+    }
+  }
+});
+
+test('an unset ref type has no tag to compare', () => {
+  const result = runTagCheck(undefined, 'not-a-tag', 'workflow_dispatch');
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /no tag to compare/i);
+});

@@ -6,6 +6,10 @@ A value of `UncertainN<T, N>` holds a nominal value `v`, the derivatives `d_i = 
 
 Definition: makes input number `index` with nominal `nominal` and standard deviation `std_dev`: derivative 1 in slot `index`, 0 elsewhere, `s_index = std_dev`. Returns `None` if `index >= N`, or `std_dev` is negative or NaN.
 
+## UncertainN::exact_i64
+
+Definition: the same check and the same result as `Uncertain::exact_i64`, for `UncertainN<f64, N>`: a whole number that an `f64` holds exactly gives a value with uncertainty 0; any other gives `InexactInteger(n)`.
+
 ## UncertainN::exact
 
 Definition: a value with nominal `value`, all derivatives 0 and no input slot. Its uncertainty is 0, even when its nominal is NaN.

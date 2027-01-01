@@ -21,7 +21,14 @@ RENAME = {"new": "newInput", "clone": "copy"}
 NULLABLE = {"rho", "upper_limit"}
 FIELD_CAST = {("rm_uncertain_ratio_result", "kind"): "RatioKind::from({})"}
 PREFIX = "rm_uncertain_"
-SCALAR = {"double": "float", "float": "float", "int32_t": "int", "size_t": "int", "uint64_t": "int"}
+SCALAR = {
+    "double": "float",
+    "float": "float",
+    "int32_t": "int",
+    "int64_t": "int",
+    "size_t": "int",
+    "uint64_t": "int",
+}
 
 
 def camel(name: str, *, upper: bool = False) -> str:

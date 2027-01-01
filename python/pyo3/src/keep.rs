@@ -3,7 +3,7 @@ use core::sync::atomic::AtomicPtr;
 
 /// Pointers to the exported C functions; the linker keeps what they name.
 #[used]
-pub(crate) static KEEP: [AtomicPtr<()>; 80] = [
+pub(crate) static KEEP: [AtomicPtr<()>; 81] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_abs as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_acos as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_acosh as *mut ()),
@@ -28,6 +28,7 @@ pub(crate) static KEEP: [AtomicPtr<()>; 80] = [
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_erf as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_erfc as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exact as *mut ()),
+    AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exact_i64 as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exp as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exp2 as *mut ()),
     AtomicPtr::new(ricemath_uncertain_capi::rm_uncertain_exp_m1 as *mut ()),

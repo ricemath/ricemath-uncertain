@@ -78,6 +78,7 @@ public sealed unsafe partial class Uncertain : IDisposable
         16 => ErrorKind.FitWorkTooSmall,
         17 => ErrorKind.FitNoDegreesOfFreedom,
         18 => ErrorKind.FitNoConvergence,
+        33 => ErrorKind.InexactInteger,
         _ => ErrorKind.UnknownError,
     };
 
@@ -115,6 +116,22 @@ public sealed unsafe partial class Uncertain : IDisposable
         Check(Native.rm_uncertain_exact(value, out nint o), "rm_uncertain_exact");
         return new Uncertain(o);
     }
+
+    /// <summary>Makes an exact whole number or refuses it. Int64.MinValue is exact; Int64.MaxValue is refused.</summary>
+    /// <param name="value">The whole number.</param>
+    /// <returns>A value with zero uncertainty.</returns>
+    /// <exception cref="UncertainException">The whole number is not exact in a double.</exception>
+    public static Uncertain ExactI64(long value)
+    {
+        Check(Native.rm_uncertain_exact_i64(value, out nint o), "rm_uncertain_exact_i64");
+        return new Uncertain(o);
+    }
+
+    /// <summary>Makes an exact whole number with no caller conversion.</summary>
+    /// <param name="value">The whole number.</param>
+    /// <returns>A value with zero uncertainty.</returns>
+    /// <exception cref="UncertainException">The whole number is not exact in a double.</exception>
+    public static Uncertain Exact(long value) => ExactI64(value);
 
     /// <summary>Makes a copy that keeps the correlations.</summary>
     /// <returns>A new value.</returns>

@@ -1,6 +1,7 @@
 package uncertain
 
 import (
+	"fmt"
 	"math"
 	"sync/atomic"
 )
@@ -44,6 +45,17 @@ func New(nominal, stdDev float64) (Uncertain, error) {
 
 // Exact creates a value with no uncertain inputs.
 func Exact(v float64) Uncertain { return Uncertain{nominal: v} }
+
+// ExactI64 creates an exact whole number or returns ErrInexactInteger.
+// MinInt64 is exact; MaxInt64 and 2^53 + 1 are refused.
+func ExactI64(value int64) (Uncertain, error) {
+	rounded := float64(value)
+	// The upper bound excludes values rounded to 2^63 before converting back.
+	if rounded >= 0x1p63 || int64(rounded) != value {
+		return Uncertain{}, fmt.Errorf("%w: %d", ErrInexactInteger, value)
+	}
+	return Exact(float64(value)), nil
+}
 
 // Nominal returns the nominal value.
 func (u Uncertain) Nominal() float64 { return u.nominal }

@@ -44,6 +44,10 @@ procedure Run_Tests is
         (Fit_Caller.Create
            ("fit invalid input", Fit_Checks.Invalid_Input'Access));
       Result.Add_Test
+        (Fit_Caller.Create
+           ("fit overflowing prediction",
+            Fit_Checks.Overflowing_Prediction'Access));
+      Result.Add_Test
         (Combine_Caller.Create
            ("combine replay of the reference file",
             Combine_Checks.Replay_Fixture'Access));

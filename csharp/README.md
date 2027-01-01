@@ -128,7 +128,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 The batch functions are not in the C library, so C# has no method for them. Use a loop.
 
-Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, Uncertain::from_fraction, UncertainN::from_fraction
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, write_uncertain, write_uncertain_f32, Uncertain::from_fraction, UncertainN::from_fraction, UncertainN::exact_i64
 
 The fixed-size type `UncertainN`, the numeric propagation and the check of a Monte Carlo result are not in the C library, so C# has no method for them. The text is made by `Format` and read by `Parse`; there is no call that writes into a buffer that you own.
 
@@ -1389,6 +1389,18 @@ bool same = Uncertain.AgreesWithin(10.0, 1.0, 12.0, 1.0, 0.0, 2.0);
 
 **Errors:** None.
 
+### `ExactI64`
+
+**In plain words:** Makes a constant from a whole number (`i64`). The number goes in exactly, or the call fails. There is no silent rounding. For an `i32`, use `Uncertain::from(n)`, which always works.
+
+**Call:** `static Uncertain ExactI64(long value)` or `Exact(long value)`.
+
+**Inputs:** One signed 64-bit whole number.
+
+**Result:** The same whole number with zero uncertainty. The minimum signed 64-bit value is exact.
+
+**Errors:** `UncertainException` with kind `InexactInteger` and status name `inexact_integer` if rounding would be needed, including 2^53 + 1 and the maximum signed 64-bit value.
+
 ## Threads
 
 All methods are safe to call from more than one thread. A value never changes. Each call uses its own memory and frees it before the call returns.
@@ -1400,6 +1412,8 @@ All methods are safe to call from more than one thread. A value never changes. E
 ## More
 
 The code and the tests are in [the `csharp` folder](https://github.com/ricemath/ricemath-uncertain/tree/main/csharp).
+
+Checked whole numbers: `Uncertain.Exact(long)` and `ExactI64(long)` accept 2^53 with zero uncertainty and refuse 2^53 + 1 (`inexact_integer`). The minimum signed 64-bit value is exact; the maximum is refused.
 
 ---
 **[justanyone.com](https://justanyone.com)** is the home page of Kevin J. Rice, who makes this library.

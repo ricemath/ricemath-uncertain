@@ -108,6 +108,7 @@ The constants below are members of `STATUS`:
 | `NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix |
 | `VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted |
 | `NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input |
+| `INEXACT_INTEGER` | 33 | `inexact_integer` | Whole number (`bigint`) is not exact in an `f64` |
 
 For example, `api.create(1.0, -1.0)` throws status `STATUS.INVALID_STD_DEV`.
 Argument checks can also throw JavaScript `TypeError` or `RangeError`.
@@ -123,6 +124,10 @@ and the test `d6_6_docs_name_every_c_and_wasm_function` diff it against the
 wrapper and the C header.
 
 - `api.version()` returns the library version string.
+- `api.exact(value)` accepts a `number` or a `bigint`; a `bigint` calls
+  `rm_uncertain_exact_i64` (there is no separate `exactI64` member) and throws
+  `UncertainError` with status 33 (`STATUS.INEXACT_INTEGER`) when an `f64` cannot
+  hold it without rounding, such as `2n ** 53n + 1n`.
 - `api.parse(text, { impliedLastDigit: false })` reads a value and its uncertainty
   from text and returns `{ value, uncertainty }` as plain numbers. The options
   argument is optional. Set `impliedLastDigit` to `true` to infer uncertainty from

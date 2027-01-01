@@ -1,0 +1,1 @@
+- Add `rm_uncertain_exact_i64` bindings, tests and documentation across COBOL, Fortran, Kotlin, PHP, Swift and Visual Basic; record worksheet and language coverage exclusions in `excel`, `excel-xll`, `matlab` and `perl`; update C and WebAssembly status tables for `INEXACT_INTEGER` (status 33).

@@ -12,6 +12,7 @@ public enum UncertainErrorKind: Int32, Sendable {
     case notPositiveSemidefinite = 8
     case varIdExhausted = 9
     case notAnInput = 10
+    case inexactInteger = 33
     case other = -1
 }
 

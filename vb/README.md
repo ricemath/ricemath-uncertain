@@ -225,6 +225,12 @@ The batch functions are not in the C library, so there is no method for them. Us
 
 **Call from C#:** `static Uncertain[] CorrelatedValues(ReadOnlySpan<double> nominals, ReadOnlySpan<double> covariance)`
 
+### `ExactI64`
+
+**In plain words:** Makes a constant from a whole number (`i64`). The number goes in exactly, or the call fails. There is no silent rounding. For an `i32`, use `Uncertain::from(n)`, which always works.
+
+**Call from C#:** `static Uncertain ExactI64(long value)` or `Exact(long value)`
+
 ## Release notes
 
 No release yet.

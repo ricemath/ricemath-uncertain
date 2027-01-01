@@ -30,7 +30,15 @@ where an uncertain result has no meaning. The remaining integer work must accept
 32-bit and 64-bit inputs without a caller cast, preserve count/index/order types,
 and reject a 64-bit input that cannot be represented exactly. Tests must cover
 both integer widths, the exactly representable value `2^53`, and rejection of
-`2^53 + 1`. These API changes exceed this completed inventory and specification
+`2^53 + 1`. Whole numbers (LIB-NUM-04, done for `i32` and `i64`): `Uncertain::exact_i64` and
+`UncertainN::<f64, N>::exact_i64` return `InexactInteger(n)` when an `f64` cannot
+hold `n`, and `From<i32>` is exact. `2^53` goes in, `2^53 + 1` is refused, `i64::MIN`
+goes in and `i64::MAX` is refused (tests/whole_numbers.rs). C has `rm_uncertain_exact_i64`
+(status 33), Python `Uncertain.exact(int)` and wasm `exact(bigint)` follow the same rule.
+Other languages are listed in docs/language-coverage.md. Index types and real
+parameters still take no integer form.
+
+These API changes exceed this completed inventory and specification
 part and remain for continuation.
 
 The bibliography check uses the same expanded inventory, so macro-generated

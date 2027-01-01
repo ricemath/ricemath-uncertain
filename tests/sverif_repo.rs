@@ -143,7 +143,7 @@ fn d5_7_status_table_agrees_in_js_header_and_docs() {
         );
         assert!(w.contains(&format!("`{k}` | {v} |")), "wasm {k}");
     }
-    assert_eq!(n, 11);
+    assert_eq!(n, 12);
 }
 
 /// D5.7 (Node half): when the release wasm module exists (the gate builds it), each status the
@@ -173,7 +173,7 @@ fn d5_7_node_probe_each_status() {
     );
     assert_eq!(
         text.lines().filter(|l| l.starts_with("OK ")).count(),
-        6,
+        7,
         "{text}"
     );
 }

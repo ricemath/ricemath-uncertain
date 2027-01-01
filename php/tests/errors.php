@@ -27,6 +27,11 @@ check($e !== null && $e->kind === ErrorKind::InvalidStdDev, 'negative std dev gi
 check($e !== null && $e->function === 'rm_uncertain_new' && $e->statusName === 'invalid_std_dev', 'error names function and status');
 check($e !== null && $e->status === 1 && $e->errKind === null, 'status 1, no parse detail');
 
+$p53 = U::exactI64(1 << 53);
+check(U::nominal($p53) === (float) (1 << 53) && U::stdDev($p53) === 0.0, '2^53 is exact');
+$e = kindOf(static fn () => U::exactI64((1 << 53) + 1));
+check($e !== null && $e->kind === ErrorKind::InexactInteger && $e->statusName === 'inexact_integer', '2^53 + 1 gives InexactInteger');
+
 $e = kindOf(static fn () => U::fitLineWeighted([0.0, 1.0], [1.0], [0.1, 0.1], false));
 check($e !== null && $e->kind === ErrorKind::DimensionMismatch, 'lists of different length give DimensionMismatch');
 $e = kindOf(static fn () => U::correlatedValues([1.0, 2.0], [[1.0, 0.5], [0.4, 2.0]]));

@@ -42,6 +42,7 @@ typedef struct rm_uncertain_mc_result {
 #define RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE 8
 #define RM_UNCERTAIN_VAR_ID_EXHAUSTED 9
 #define RM_UNCERTAIN_NOT_AN_INPUT 10
+#define RM_UNCERTAIN_INEXACT_INTEGER 33
 
 #ifdef __cplusplus
 extern "C" {
@@ -50,6 +51,7 @@ extern "C" {
 const char *rm_uncertain_status_name(int32_t status); /* Status text, or "unknown". */
 int32_t rm_uncertain_new(double nominal, double std_dev, rm_uncertain **out); /* Independent input. */
 int32_t rm_uncertain_exact(double value, rm_uncertain **out); /* Value with zero uncertainty. */
+int32_t rm_uncertain_exact_i64(int64_t value, rm_uncertain **out); /* Exact whole number; status 33 inexact_integer when an f64 would round it. */
 void rm_uncertain_free(rm_uncertain *x); /* Frees one owned handle; null does nothing. */
 int32_t rm_uncertain_clone(const rm_uncertain *x, rm_uncertain **out); /* Clone retaining correlations. */
 int32_t rm_uncertain_neg(const rm_uncertain *x, rm_uncertain **out); /* Negates a value. */
