@@ -687,7 +687,7 @@ step "Python: wheel install and replay through the pyo3 module"
     unset RICEMATH_UNCERTAIN_LIB PYTHONPATH
     "$VENV_PY" -c 'import pyrmathuncertain as p, pyrmathuncertain._native_pyo3 as n, sys; sys.exit(0 if "site-packages" in n.__file__ and p.Uncertain is n.Uncertain and "pyrmathuncertain._native" not in sys.modules else f"not the pyo3 module of the installed wheel: {n.__file__}")'
     PYTHONDONTWRITEBYTECODE=1 RICEMATH_UNCERTAIN_CORE="$ROOT_DIR/target/python/core_results.jsonl" \
-      "$VENV_PY" -m pytest -q -p no:cacheprovider "$ROOT_DIR/python/tests/test_replay.py"
+      "$VENV_PY" -m pytest -q -p no:cacheprovider "$ROOT_DIR/python/tests/test_replay.py" "$ROOT_DIR/python/tests/test_assistant.py"
   )
 
 

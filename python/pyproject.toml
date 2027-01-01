@@ -49,3 +49,5 @@ manifest-path = "pyo3/Cargo.toml"
 bindings = "pyo3"
 module-name = "pyrmathuncertain._native_pyo3"
 python-source = "."
+# The description file for assistants is package data: it is part of the wheel.
+include = [{ path = "pyrmathuncertain/assistant.json", format = ["sdist", "wheel"] }]
