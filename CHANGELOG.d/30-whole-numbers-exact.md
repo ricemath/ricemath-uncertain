@@ -1,0 +1,1 @@
+- Whole numbers go in exactly or are refused: `Uncertain::exact_i64`, `UncertainN::exact_i64`, `From<i32>`, C `rm_uncertain_exact_i64` (status 33), Python `exact(int)` and wasm `exact(bigint)` refuse 2^53 + 1.

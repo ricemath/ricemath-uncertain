@@ -255,6 +255,14 @@ method = "docs/methods/uncertain.md#Uncertain::new"
 kind = "definition"
 method = "docs/methods/uncertain.md#Uncertain::exact"
 
+["Uncertain::exact_i64"]
+kind = "definition"
+method = "docs/methods/uncertain.md#Uncertain::exact_i64"
+
+["UncertainN::exact_i64"]
+kind = "definition"
+method = "docs/methods/fixed.md#UncertainN::exact_i64"
+
 ["Uncertain::nominal"]
 kind = "definition"
 method = "docs/methods/uncertain.md#Uncertain::nominal"

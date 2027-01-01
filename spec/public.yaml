@@ -30,6 +30,7 @@
     "erf",
     "erfc",
     "exact",
+    "exact_i64",
     "exp",
     "exp2",
     "exp_m1",
@@ -183,6 +184,12 @@
       "source": "src/uncertain.rs",
       "signature": "pub fn exact(value: f64) -> Self",
       "contract": "Creates a value with no uncertain inputs.\n\n# Usage\nUse for a constant with no uncertain inputs, in any consistent physical units.\n`value` accepts any `f64`, including infinities and NaN. Its uncertainty is zero,\neven after a math operation with an undefined derivative; this does not make\nits nominal value finite. Use [`Self::new`] for a measured value, even when\nits supplied standard deviation is zero, if an input identity is needed."
+    },
+    "Uncertain::exact_i64": {
+      "function": "Uncertain::exact_i64",
+      "source": "src/uncertain.rs",
+      "signature": "pub fn exact_i64(value: i64) -> Result<Self, UncertainError>",
+      "contract": "Creates a value with no uncertain input from a 64-bit whole number.\n\n# Usage\nThe rule is \"exact or refused\": the value goes in with no rounding, or the\ncall returns an error. An `f64` holds every whole number up to 2^53 exactly,\nand some larger ones. `i64::MIN` (-2^63) is a power of two, so it is exact;\n`i64::MAX` (2^63 - 1) is not, so it is refused. Uncertainty is zero.\n\n# Errors\nReturns `Err(UncertainError::InexactInteger(value))` when `value` is not\nexact in an `f64`, for example 2^53 + 1."
     },
     "Uncertain::exp": {
       "function": "Uncertain::exp",
@@ -441,6 +448,12 @@
       "source": "src/fixed.rs",
       "signature": "pub fn exact(value: T) -> Self",
       "contract": "Creates a value with no uncertain inputs.\n\n# Usage\nUse for a constant with zero uncertainty; use [`Self::input`] for a measurement.\n`value` may be any `T`, including infinity or NaN, in the quantity's units.\nNo input index is occupied. An exact value keeps zero uncertainty even when\nits nominal value or a subsequent derivative is NaN."
+    },
+    "UncertainN::exact_i64": {
+      "function": "UncertainN::exact_i64",
+      "source": "src/fixed.rs",
+      "signature": "pub fn exact_i64(value: i64) -> Result<Self, crate::UncertainError>",
+      "contract": "Creates a value with no uncertain input from a 64-bit whole number.\n\n# Usage\nThe rule is \"exact or refused\": the value goes in with no rounding, or the\ncall returns an error. `i64::MIN` (-2^63) is exact; `i64::MAX` is refused.\nOnly the `f64` form exists; an `f32` cannot hold every `i32`.\n\n# Errors\nReturns `Err(UncertainError::InexactInteger(value))` when `value` is not\nexact in `T`, for example 2^53 + 1."
     },
     "UncertainN::exp": {
       "function": "UncertainN::exp",
