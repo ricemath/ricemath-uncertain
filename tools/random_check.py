@@ -44,6 +44,7 @@ SCALARS = {
     "size_t": ct.c_size_t,
 }
 HANDLE = "rm_uncertain"
+Value = int | float | tuple[float, float] | ct.Structure
 
 
 @dataclass(frozen=True)
@@ -85,7 +86,7 @@ def declarations(folder: Path) -> tuple[list[Function], dict[str, type]]:
         raise ValueError(msg)
     text = "\n".join(p.read_text() for p in files)
     text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.DOTALL)
-    types = dict(SCALARS)
+    types: dict[str, type] = SCALARS.copy()
     for name, body, alias in re.findall(r"typedef struct (\w+)\s*\{([^}]+)\}\s*(\w+);", text):
         fields = re.findall(r"(\w+)\s+(\w+)\s*;", body)
         names = [n for _, n in fields]
@@ -141,16 +142,15 @@ def prototype(result: str, symbol: str, arguments: str, types: dict) -> Function
     return Function(symbol.removeprefix(PREFIX), result, tuple(params), output, reason)
 
 
-def cell(value: object, kind: str) -> str:
+def cell(value: Value, kind: str) -> str:
     """Encode a value without rounding its representation."""
-    if kind == HANDLE or (isinstance(value, tuple) and len(value) == 2):
+    if isinstance(value, tuple):
         first, second = value
         return "u:" + cell(first, "double") + "," + cell(second, "double")
     if isinstance(value, ct.Structure) and hasattr(value, "numerator"):
         return f"r:{value.numerator}/{value.denominator}"
-    if hasattr(value, "std_dev"):
-        nominal = getattr(value, "value", getattr(value, "nominal", 0))
-        return cell((nominal, value.std_dev), HANDLE)
+    if isinstance(value, ct.Structure):
+        return cell((nominal(value), getattr(value, "std_dev")), HANDLE)
     if kind == "float":
         return "f:" + struct.pack(">f", value).hex()
     if kind == "double":
@@ -158,13 +158,13 @@ def cell(value: object, kind: str) -> str:
     return f"i:{value}"
 
 
-def nominal(value: object) -> float:
+def nominal(value: Value) -> float:
     """Convert any supported number form to its nominal double."""
     if isinstance(value, tuple):
         return value[0]
-    if isinstance(value, ct.Structure) and hasattr(value, "numerator"):
-        return value.numerator / value.denominator
-    if hasattr(value, "std_dev"):
+    if isinstance(value, ct.Structure):
+        if hasattr(value, "numerator"):
+            return value.numerator / value.denominator
         return getattr(value, "value", getattr(value, "nominal", 0))
     return value
 
@@ -177,7 +177,7 @@ class Library:
         self.lib = ct.CDLL(str(path.resolve()))
         self.types = types
 
-    def invoke(self, function: Function, inputs: list) -> object:
+    def invoke(self, function: Function, inputs: list) -> Value:
         """Call once and release every owned handle even on a C error."""
         handles = []
         try:
@@ -215,7 +215,7 @@ class Library:
                         if get(out, ct.byref(scalar)):
                             raise InvalidCaseError
                         result.append(scalar.value)
-                    return tuple(result)
+                    return result[0], result[1]
                 return (
                     out.value
                     if hasattr(out, "value") and not isinstance(out, ct.Structure)
@@ -244,10 +244,10 @@ def sources(root: Path) -> tuple[dict, dict, set[str]]:
     for row in read_tsv(root / "tools/random_inputs.d/ranges.tsv"):
         ranges[(row["function"], row["input"])] = row
     examples = {}
-    for path in [
+    for path in (
         root / "docs/number-forms.tsv",
         *sorted((root / "docs/number-forms").glob("*.tsv")),
-    ]:
+    ):
         for row in read_tsv(path):
             examples[row["function"]] = row
     findings = {r["function"] for r in read_tsv(root / "tools/random_inputs.d/findings.tsv")}
@@ -278,7 +278,7 @@ def input_source(function: Function, ranges: dict, examples: dict, root: Path) -
     return result
 
 
-def draw(rng: random.Random, parameter: Parameter, source: dict, types: dict) -> object:
+def draw(rng: random.Random, parameter: Parameter, source: dict, types: dict) -> Value:
     """Draw a typed input from a range or a log-scaled example."""
     kind = parameter.kind
     if "example" in source:
@@ -303,7 +303,7 @@ def draw(rng: random.Random, parameter: Parameter, source: dict, types: dict) ->
         return ct.c_float(value).value if kind == "float" else value
     scalar = types[kind]
     if issubclass(scalar, ct.Structure):
-        names = [n for n, _ in scalar._fields_]
+        names = [field[0] for field in scalar._fields_]
         if names == ["numerator", "denominator"]:
             return scalar(rng.randint(-1000, 1000), rng.randint(1, 1000))
         return scalar(value, abs(value) * 10 ** rng.uniform(-6, -2))
@@ -311,8 +311,8 @@ def draw(rng: random.Random, parameter: Parameter, source: dict, types: dict) ->
 
 
 def comparison(
-    function: Function, inputs: list, result: object, check: Check
-) -> tuple[object, bool, str]:
+    function: Function, inputs: list, result: Value, check: Check
+) -> tuple[Value, bool, str]:
     """Compare a form against the plain call at exactly its nominal inputs."""
     functions = {f.name: f for f in check.functions if not f.reason}
     base = base_name(function.name)
@@ -340,7 +340,7 @@ def comparison(
         expected = ct.c_float(expected).value
         return expected, cell(value, "float") == cell(expected, "float"), "identical f32 bits"
     if function.name.endswith("_u"):
-        uncertainty = result[1] if isinstance(result, tuple) else result.std_dev
+        uncertainty = result[1] if isinstance(result, tuple) else getattr(result, "std_dev")
         valid = math.isfinite(uncertainty) and uncertainty >= 0
         return (
             expected,
@@ -356,7 +356,7 @@ def comparison(
     return expected, cell(value, "double") == cell(expected, "double"), "identical f64 bits"
 
 
-def describe(value: object) -> str:
+def describe(value: Value) -> str:
     """Format result values with stable decimal text and hexadecimal bits."""
     kind = "double" if isinstance(value, (int, float)) else HANDLE
     return f"{nominal(value):.17g}({cell(value, kind)})"
@@ -393,7 +393,7 @@ class Check:
     table: io.TextIOBase | None = None
 
 
-def valid_result(check: Check, function: Function, inputs: list) -> object:
+def valid_result(check: Check, function: Function, inputs: list) -> Value:
     """Reject nonfinite nominal results as invalid cases."""
     result = check.invoke(function, inputs)
     if not math.isfinite(nominal(result)):
@@ -403,6 +403,7 @@ def valid_result(check: Check, function: Function, inputs: list) -> object:
 
 def case(check: Check, function: Function, source: list, rng: CaseRandom) -> bool:
     """Try one case at most twenty times and write either evidence or a failure."""
+    inputs = []
     for _attempt in range(MAX_ATTEMPTS):
         inputs = [
             draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
