@@ -31,7 +31,10 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     ("parse", "text in a caller buffer"),
     ("new", "handles do not exist in a cell"),
     ("exact", "handles do not exist in a cell"),
-    ("exact_i64", "a cell is a 64-bit double and cannot hold 2^53 + 1"),
+    (
+        "exact_i64",
+        "a cell is a 64-bit double and cannot hold 2^53 + 1",
+    ),
     ("clone", "handles do not exist in a cell"),
     ("free", "handles do not exist in a cell"),
     ("nominal", "handles do not exist in a cell"),
