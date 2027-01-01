@@ -7,7 +7,10 @@ const P53: i64 = 9_007_199_254_740_992;
 
 #[test]
 fn two_pow_53_is_exact() {
-    for (v, want) in [(P53, 9_007_199_254_740_992.0), (-P53, -9_007_199_254_740_992.0)] {
+    for (v, want) in [
+        (P53, 9_007_199_254_740_992.0),
+        (-P53, -9_007_199_254_740_992.0),
+    ] {
         let u = Uncertain::exact_i64(v).unwrap();
         assert_eq!(u.nominal(), want);
         assert_eq!(u.std_dev(), 0.0);
@@ -62,11 +65,15 @@ fn i32_ends_are_exact() {
 fn larger_whole_numbers_are_exact_only_when_an_f64_holds_them() {
     // 2^54 and 2^53 + 2 have few significant bits; 2^54 + 1 has 55.
     assert_eq!(
-        Uncertain::exact_i64(18_014_398_509_481_984).unwrap().nominal(),
+        Uncertain::exact_i64(18_014_398_509_481_984)
+            .unwrap()
+            .nominal(),
         18_014_398_509_481_984.0
     );
     assert_eq!(
-        Uncertain::exact_i64(9_007_199_254_740_994).unwrap().nominal(),
+        Uncertain::exact_i64(9_007_199_254_740_994)
+            .unwrap()
+            .nominal(),
         9_007_199_254_740_994.0
     );
     assert!(Uncertain::exact_i64(18_014_398_509_481_985).is_err());
