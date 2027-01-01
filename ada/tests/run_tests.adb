@@ -70,6 +70,8 @@ procedure Run_Tests is
         (Ratio_Caller.Create
            ("ratio interval of values with a shared input",
             Ratio_Checks.Shared_Input'Access));
+      Result.Add_Test
+        (Caller.Create ("text replay", API_Tests.Text_Replay'Access));
       return Result;
    end Suite;
    function Run is new AUnit.Run.Test_Runner_With_Status (Suite);

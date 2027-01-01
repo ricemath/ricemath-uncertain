@@ -58,6 +58,10 @@ function result = call_core(name, varargin)
     % Convert real inputs to double and broadcast their shapes.
     % Handles are opaque IDs owned by the gateway; free them after use.
     % Copyright (c) 2026 Kevin J. Rice
+    if any(strcmp(name, {'format', 'parse'}))
+        result = ricemath_uncertain_mex(name, varargin{:});
+        return
+    end
     if any(strcmp(name, stats_names()))
         % Data-array functions: no broadcasting; the gateway checks the lengths.
         for index = 1:numel(varargin)

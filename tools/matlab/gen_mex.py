@@ -13,6 +13,8 @@ COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 # Data-array functions: name -> MATLAB argument names.
 # mex_stats.h implements them by hand.
 STATS = {
+    "format": ["value", "uncertainty", "digits", "style", "exponent", "always_sign"],
+    "parse": ["text", "implied_last_digit"],
     "fit_line_weighted": ["x", "y", "sy", "scale"],
     "fit_line_york": ["x", "y", "sx", "sy", "rho", "scale"],
     "fit_polynomial": ["x", "y", "sy", "degree", "scale"],
@@ -121,6 +123,13 @@ def generate() -> tuple[dict[str, str], list[str], list[str]]:
                            if name == "monte_carlo" else
                            "column vector; covariance entries are row-major, "
                            "handles are owned")
+        if name == "format":
+            help_inputs = ("%   value, uncertainty: double scalars in caller units.\n"
+                           "%   digits: 1..3; style: 0..4; exponent: 0..3; always_sign: 0 or 1.\n")
+            output_help = "UTF-8 character text; negative uncertainty or invalid options fail"
+        elif name == "parse":
+            help_inputs = ("%   text: one character row; implied_last_digit: 0 or 1.\n")
+            output_help = "row [value, uncertainty], in the units of the text; bad text fails"
         files[f"+ricemath/+uncertain/{name}.m"] = (
             f"function varargout = {name}({', '.join(args)})\n"
             f"% {name.upper()} Call the C library {name} operation.\n"
