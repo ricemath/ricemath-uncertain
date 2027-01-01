@@ -1,0 +1,31 @@
+function	reason
+status_name	text, void, or unsupported result structure
+free	text, void, or unsupported result structure
+correlated_values	array, text, callback, pointer, or unsupported input structure
+covariance_matrix	array, text, callback, pointer, or unsupported input structure
+monte_carlo	array, text, callback, pointer, or unsupported input structure
+fit_line_weighted	array, text, callback, pointer, or unsupported input structure
+fit_line_york	array, text, callback, pointer, or unsupported input structure
+fit_polynomial	array, text, callback, pointer, or unsupported input structure
+fit_linear_model	array, text, callback, pointer, or unsupported input structure
+fit_gls	array, text, callback, pointer, or unsupported input structure
+line_predict	array, text, callback, pointer, or unsupported input structure
+fit_parameters	array, text, callback, pointer, or unsupported input structure
+format	array, text, callback, pointer, or unsupported input structure
+format_f32	array, text, callback, pointer, or unsupported input structure
+parse	array, text, callback, pointer, or unsupported input structure
+weighted_mean	array, text, callback, pointer, or unsupported input structure
+weighted_mean_scaled	array, text, callback, pointer, or unsupported input structure
+weighted_mean_correlated	array, text, callback, pointer, or unsupported input structure
+weights_of_mean	array, text, callback, pointer, or unsupported input structure
+weighted_mean_of	array, text, callback, pointer, or unsupported input structure
+fit_line_bces	array, text, callback, pointer, or unsupported input structure
+line_chi2	array, text, callback, pointer, or unsupported input structure
+line_ln_likelihood	array, text, callback, pointer, or unsupported input structure
+fit_line_scatter	array, text, callback, pointer, or unsupported input structure
+line_scatter_at_chi2	array, text, callback, pointer, or unsupported input structure
+fit_line_scatter_ml	array, text, callback, pointer, or unsupported input structure
+fit_line_bayes	array, text, callback, pointer, or unsupported input structure
+version	text, void, or unsupported result structure
+ratio_interval	array, text, callback, pointer, or unsupported input structure
+ratio_interval_of	array, text, callback, pointer, or unsupported input structure

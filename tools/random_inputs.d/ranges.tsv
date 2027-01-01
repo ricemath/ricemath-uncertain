@@ -1,0 +1,72 @@
+function	input	low	high	kind	reason	check
+new	nominal	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+new	std_dev	0.001	0.01	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+exact	value	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+clone	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+neg	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+add	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+add	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+sub	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+sub	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+mul	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+mul	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+div	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+div	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+nominal	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+std_dev	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+variance	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+derivative	value	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+derivative	input	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+covariance	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+covariance	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+correlation	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+correlation	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+exp	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+exp2	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+exp_m1	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+ln	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+ln_1p	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+log10	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+log2	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+sqrt	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+cbrt	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+sin	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+cos	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+tan	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+asin	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+acos	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+atan	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+sinh	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+cosh	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+tanh	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+asinh	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+acosh	x	1.1	4	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+atanh	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+abs	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+erf	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+erfc	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+gamma	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+log	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+log	base	2	4	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+powf	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+powf	exponent	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+powi	x	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+powi	exponent	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
+pow	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+pow	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+atan2	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+atan2	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+hypot	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+hypot	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+fit_work_len_normal	p	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
+fit_work_len_gls	n	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
+fit_work_len_gls	p	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
+combine_work_len	n	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
+agrees_within	a	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+agrees_within	u_a	0.001	0.01	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+agrees_within	b	0.1	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+agrees_within	u_b	0.001	0.01	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+agrees_within	correlation	-0.9	0.9	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+agrees_within	k	1	4	real	Finite interior inputs; the header documents nonfinite domain outcomes.	finite result
+line_bayes_work_len	n	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
+line_bayes_work_len	components	1	10	integer	Small nonzero sizes and integer exponents avoid overflow.	finite result
