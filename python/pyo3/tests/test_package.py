@@ -69,7 +69,7 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
         "set -eu; "
         f'command() {{ [ "$2" != "{missing}" ]; }}; '
         'rustup() { printf "%s\\n" thumbv7em-none-eabihf aarch64-unknown-linux-gnu '
-        "wasm32-unknown-unknown; }; "
+        "wasm32-unknown-unknown x86_64-pc-windows-gnu; }; "
         '[() { if builtin [ "$1" = -d ]; then return 0; fi; builtin [ "$@"; }; '
         f'python3() {{ printf "%s\\n" "{tmp_path}"; }}; '
         'podchecker() { printf "%s\\n" '
@@ -87,8 +87,8 @@ def test_gate_skip(missing: str, tmp_path: Path) -> None:
     assert result.returncode == 1
     assert "SKIPPED" not in output
     expected = (
-        f"required Python header {tmp_path}/Python.h is missing"
+        f"gate: ERROR: required Python header {tmp_path}/Python.h is missing"
         if missing == "Python.h"
-        else f"required tool {missing} is not installed"
+        else f"MISSING TOOL: {missing}"
     )
-    assert f"gate: ERROR: {expected}" in output
+    assert expected in output

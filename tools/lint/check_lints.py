@@ -315,6 +315,8 @@ class Checker:
                 )
                 continue
             pairs.update((name, code) for code in codes)
+        if self.python_files and not shutil.which("ruff"):
+            self.fault("tools/lint/ruff-baseline.toml", "MISSING TOOL: ruff")
         if shutil.which("ruff") and self.python_files:
             # A literal command: ruff walks the same two trees that sources() collects from.
             result = subprocess.run(                [

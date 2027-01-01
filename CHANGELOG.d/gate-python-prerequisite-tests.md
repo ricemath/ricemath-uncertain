@@ -1,0 +1,1 @@
+- Align the Python package gate regression tests with the missing-tool diagnostic and all required Rust targets, so the Python header case reaches its intended check.

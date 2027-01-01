@@ -1,0 +1,1 @@
+- Clear repository-only test mode for the unpacked-crate check, keeping missing-tool failures strict in repository tests and preserving package test failures.
