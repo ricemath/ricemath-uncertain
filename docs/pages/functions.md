@@ -227,6 +227,25 @@ A measured value has a best guess and a spread. These functions make such values
 
 **Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
 
+### Uncertain::exact_i64
+
+**In plain words:** Makes a constant from a whole number (`i64`). The number goes in exactly, or the call fails. There is no silent rounding. For an `i32`, use `Uncertain::from(n)`, which always works.
+
+**More detail:** An `f64` holds every whole number up to 2^53 exactly, and some larger ones. 2^53 + 1 is not one of them, so it is refused. `i64::MIN` (-2^63) is a power of two, so it goes in; `i64::MAX` is refused.
+
+**How it fits:** Use [exact](#uncertainexact) for a float. The result has uncertainty zero, like `exact`.
+
+**Inputs:**
+- `value`: a whole number (`i64`).
+
+**Result:** An uncertain number with uncertainty zero, or an error.
+
+**It fails when:** the number is not exact in an `f64` (error `InexactInteger`, which names the number; C status 33 `inexact_integer`).
+
+**Method:** It casts to `f64` and back and compares, so it finds each rounded number.
+
+**Sources:** method in `docs/methods/uncertain.md` (kind: definition); no outside source.
+
 ### Uncertain::from_fraction
 
 **In plain words:** Makes a constant from an exact fraction such as 1/3. Use it to scale a measured value by an exact ratio.

@@ -68,6 +68,17 @@ public final class BindingTest {
     }
 
     private static void errors() {
+        // Given whole numbers, exact values survive and inexact ones return status 33.
+        for (long value : new long[] {0, -1, 1L << 53, -(1L << 53), Long.MIN_VALUE}) {
+            try (Uncertain x = Uncertain.exact(value)) {
+                require(x.nominal() == (double) value && x.stdDev() == 0, "exact whole number");
+            }
+        }
+        for (long value : new long[] {(1L << 53) + 1, -((1L << 53) + 1), Long.MAX_VALUE}) {
+            UncertainException bad = expect(() -> Uncertain.exact(value));
+            require(bad.kind() == ErrorKind.INEXACT_INTEGER && bad.statusName().equals("inexact_integer"), "inexact whole number");
+        }
+
         UncertainException e = expect(() -> Uncertain.newInput(1.0, -1.0));
         require(e.kind() == ErrorKind.INVALID_STD_DEV, "kind " + e.kind());
         require(e.function().equals("rm_uncertain_new"), "function " + e.function());

@@ -52,6 +52,7 @@ macro_rules! statuses {
         fn error_status(error: UncertainError) -> i32 {
             match error {
                 $($(UncertainError::$error => $name,)?)*
+                UncertainError::InexactInteger(_) => RM_UNCERTAIN_INEXACT_INTEGER,
                 _ => RM_UNCERTAIN_UNKNOWN_ERROR,
             }
         }
@@ -96,6 +97,7 @@ statuses! {
     RM_UNCERTAIN_RATIO_INVALID_CORRELATION = 30, c"ratio_invalid_correlation", "The ratio interval correlation is outside [-1, 1].";
     RM_UNCERTAIN_RATIO_INVALID_FACTOR = 31, c"ratio_invalid_factor", "The ratio interval factor k is not above 0.";
     RM_UNCERTAIN_RATIO_ZERO_DENOMINATOR = 32, c"ratio_zero_denominator", "The denominator is 0 with standard deviation 0.";
+    RM_UNCERTAIN_INEXACT_INTEGER = 33, c"inexact_integer", "A whole number is not exact in an f64.";
 }
 
 fn guarded<T>(operation: impl FnOnce() -> T) -> Result<T, i32> {
@@ -224,6 +226,19 @@ pub unsafe extern "C" fn rm_uncertain_new(
 pub unsafe extern "C" fn rm_uncertain_exact(value: f64, out: *mut *mut RmUncertain) -> i32 {
     // SAFETY: out satisfies output's contract by the caller's contract.
     unsafe { output(out, || Ok(handle(Uncertain::exact(value)))) }
+}
+
+/// Creates a value with no uncertainty from a 64-bit whole number that an `f64`
+/// holds exactly. Status 33 (`inexact_integer`) refuses 2^53 + 1 and every other
+/// value that would round. Errors leave `out` unchanged.
+///
+/// # Safety
+/// `out` must be null or aligned and writable for one handle pointer.
+/// The caller owns a successful output and must free it exactly once.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rm_uncertain_exact_i64(value: i64, out: *mut *mut RmUncertain) -> i32 {
+    // SAFETY: out satisfies output's contract by the caller's contract.
+    unsafe { output(out, || Uncertain::exact_i64(value).map(handle)) }
 }
 
 /// Frees a handle. A null pointer does nothing.
@@ -2404,6 +2419,18 @@ mod tests {
         }
         // SAFETY: x is live and scalar is writable; null arguments are rejected, and freeing null is supported.
         unsafe { rm_uncertain_free(null_mut()) };
+    }
+
+    #[test]
+    fn exact_i64_accepts_2_pow_53_and_refuses_the_next_whole_number() {
+        let ok = Handle(call!(rm_uncertain_exact_i64(9_007_199_254_740_992)));
+        assert_eq!(values(&ok)[0], 9_007_199_254_740_992.0);
+        assert_eq!(values(&ok)[1], 0.0);
+        let mut out: *mut RmUncertain = null_mut();
+        // SAFETY: out is writable for one handle pointer.
+        let status = unsafe { rm_uncertain_exact_i64(9_007_199_254_740_993, &raw mut out) };
+        assert_eq!(status, RM_UNCERTAIN_INEXACT_INTEGER);
+        assert!(out.is_null());
     }
 
     #[test]

@@ -233,6 +233,13 @@ private fun errors() {
     val closed = Uncertain.exact(1.0)
     closed.close()
     closed.close()
+    Uncertain.exact(1L shl 53).use { x ->
+        require(x.nominal() == (1L shl 53).toDouble() && x.stdDev() == 0.0) { "exact 2^53" }
+    }
+    val badWhole = try { Uncertain.exact((1L shl 53) + 1L); null } catch (x: UncertainException) { x }
+    require(badWhole != null && badWhole.kind() == ErrorKind.INEXACT_INTEGER && badWhole.statusName() == "inexact_integer") {
+        "inexact 2^53 + 1: $badWhole"
+    }
     val state = try { closed.nominal(); null } catch (x: IllegalStateException) { x }
     require(state != null) { "a closed value must not be used" }
     Uncertain.newInput(2.0, 0.5).use { v ->

@@ -36,6 +36,9 @@ COPY RMTYPES.
 01  N-ZERO                       BINARY-C-LONG UNSIGNED VALUE 0.
 01  SAMPLES                      BINARY-C-LONG UNSIGNED VALUE 10.
 01  SEED                         BINARY-DOUBLE UNSIGNED VALUE 7.
+01  WHOLE-OK                     BINARY-DOUBLE VALUE 9007199254740992.
+01  WHOLE-BAD                    BINARY-DOUBLE VALUE 9007199254740993.
+01  WHOLE-WANT                   COMP-2 VALUE 9007199254740992.0.
 01  NO-FN                        USAGE PROGRAM-POINTER.
 01  NAME-PTR                     USAGE POINTER.
 01  NAME-TEXT                    PIC X(40).
@@ -142,6 +145,21 @@ T-ARITHMETIC.
     MOVE "exact has zero std_dev" TO LABEL-TEXT
     PERFORM CHECK-NEAR
     CALL "rm_uncertain_free" USING BY VALUE H-W
+    CALL "rm_uncertain_exact_i64" USING
+        BY VALUE WHOLE-OK BY REFERENCE H-W RETURNING ST
+    MOVE "exact_i64 2^53" TO LABEL-TEXT
+    PERFORM CHECK-STATUS
+    CALL "rm_uncertain_nominal" USING
+        BY VALUE H-W BY REFERENCE A-VAL RETURNING ST
+    MOVE WHOLE-WANT TO B-VAL
+    MOVE "exact_i64 2^53 nominal" TO LABEL-TEXT
+    PERFORM CHECK-NEAR
+    CALL "rm_uncertain_std_dev" USING
+        BY VALUE H-W BY REFERENCE A-VAL RETURNING ST
+    MOVE 0.0 TO B-VAL
+    MOVE "exact_i64 2^53 has zero std_dev" TO LABEL-TEXT
+    PERFORM CHECK-NEAR
+    CALL "rm_uncertain_free" USING BY VALUE H-W
     CALL "rm_uncertain_clone" USING
         BY VALUE H-Z BY REFERENCE H-W RETURNING ST
     MOVE "clone" TO LABEL-TEXT
@@ -217,6 +235,18 @@ T-ERRORS.
         BY VALUE NOM-X BY VALUE BAD-SD BY REFERENCE H-W RETURNING ST
     PERFORM CHECK-STATUS
     MOVE "output unchanged after an error" TO LABEL-TEXT
+    IF H-W = NULL
+        PERFORM PASSED
+    ELSE
+        PERFORM FAILED
+    END-IF
+    MOVE RM-UNCERTAIN-INEXACT-INTEGER TO WANT-STATUS
+    MOVE "exact_i64 refuses 2^53 + 1" TO LABEL-TEXT
+    SET H-W TO NULL
+    CALL "rm_uncertain_exact_i64" USING
+        BY VALUE WHOLE-BAD BY REFERENCE H-W RETURNING ST
+    PERFORM CHECK-STATUS
+    MOVE "output unchanged after exact_i64 error" TO LABEL-TEXT
     IF H-W = NULL
         PERFORM PASSED
     ELSE

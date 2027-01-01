@@ -113,6 +113,7 @@ The C library has no `bulk` or `batch` call, so the table has no line for one. U
 | `Uncertain::statusName` | `int $status` (no unit) | `string` (same unit as the input) |
 | `Uncertain::newInput` | `float $nominal` (any unit); `float $stdDev` (any unit) | `Value` (same unit as the input) |
 | `Uncertain::exact` | `float $value` (any unit) | `Value` (same unit as the input) |
+| `Uncertain::exactI64` | `int $value` (no unit) | `Value` (same unit as the input) |
 | `Uncertain::copy` | `Value $x` (any unit) | `Value` (same unit as the input) |
 | `Uncertain::neg` | `Value $x` (any unit) | `Value` (same unit as the input) |
 | `Uncertain::add` | `Value $a` (any unit); `Value $b` (any unit) | `Value` (same unit as the input) |

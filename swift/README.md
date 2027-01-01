@@ -76,6 +76,7 @@ The table has one line for each function of the C library. The names of the Swif
 | `UncertainError.statusName` | `rm_uncertain_status_name` | see the Swift call | see the Swift call | Status text, or "unknown". |
 | `Uncertain.newInput` | `rm_uncertain_new` | see the C header | `Uncertain`: a new value, unit follows the function | Independent input. |
 | `Uncertain.exact` | `rm_uncertain_exact` | see the C header | `Uncertain`: a new value, unit follows the function | Value with zero uncertainty. |
+| `Uncertain.exactI64` | `rm_uncertain_exact_i64` | see the C header | `Uncertain`: a new value, unit follows the function | Exact whole number; status 33 inexact_integer when an f64 would round it. |
 | `automatic (deinit)` | `rm_uncertain_free` | see the Swift call | see the Swift call | Frees one owned handle; null does nothing. |
 | `copy` | `rm_uncertain_clone` | `self`: a value in any unit (angles in radians) | `Uncertain`: a new value, unit follows the function | Clone retaining correlations. |
 | `neg` | `rm_uncertain_neg` | `self`: a value in any unit (angles in radians) | `Uncertain`: a new value, unit follows the function | Negates a value. |

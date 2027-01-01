@@ -2,7 +2,7 @@
       *> rm_uncertain *   : USAGE POINTER (a handle).
       *> double           : USAGE COMP-2.   float: USAGE COMP-1.
       *> int32_t          : BINARY-LONG.    uint64_t: BINARY-DOUBLE UNSIGNED.
-      *> size_t (64 bit)  : BINARY-C-LONG UNSIGNED.
+      *> int64_t          : BINARY-DOUBLE.  size_t (64 bit): BINARY-C-LONG UNSIGNED.
       *> rm_uncertain_mc_fn: USAGE PROGRAM-POINTER (see README).
       *> Struct rm_uncertain_mc_result, passed BY REFERENCE:
        01  RM-UNCERTAIN-MC-RESULT.

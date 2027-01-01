@@ -11,7 +11,7 @@ module ricemath_uncertain
   public :: rm_mc_result, rm_status_name, rm_version
   public :: RM_OK, RM_INVALID_STD_DEV, RM_DIMENSION_MISMATCH, RM_NON_FINITE_COVARIANCE
   public :: RM_NOT_SYMMETRIC, RM_NULL_POINTER, RM_PANIC, RM_UNKNOWN_ERROR
-  public :: RM_NOT_POSITIVE_SEMIDEFINITE, RM_VAR_ID_EXHAUSTED, RM_NOT_AN_INPUT
+  public :: RM_NOT_POSITIVE_SEMIDEFINITE, RM_VAR_ID_EXHAUSTED, RM_NOT_AN_INPUT, RM_INEXACT_INTEGER
   public :: rm_uncertain_free, rm_uncertain_status_name_c, rm_uncertain_version_c
   public :: rm_uncertain_clone, rm_uncertain_neg, rm_uncertain_exp, rm_uncertain_exp2
   public :: rm_uncertain_exp_m1, rm_uncertain_ln, rm_uncertain_ln_1p, rm_uncertain_log10
@@ -21,7 +21,7 @@ module ricemath_uncertain
   public :: rm_uncertain_asinh, rm_uncertain_acosh, rm_uncertain_atanh, rm_uncertain_abs
   public :: rm_uncertain_erf, rm_uncertain_erfc, rm_uncertain_gamma, rm_uncertain_add
   public :: rm_uncertain_sub, rm_uncertain_mul, rm_uncertain_div, rm_uncertain_pow
-  public :: rm_uncertain_atan2, rm_uncertain_hypot, rm_uncertain_new, rm_uncertain_exact
+  public :: rm_uncertain_atan2, rm_uncertain_hypot, rm_uncertain_new, rm_uncertain_exact, rm_uncertain_exact_i64
   public :: rm_uncertain_nominal, rm_uncertain_std_dev, rm_uncertain_variance, rm_uncertain_derivative
   public :: rm_uncertain_covariance, rm_uncertain_correlation, rm_uncertain_log, rm_uncertain_powf
   public :: rm_uncertain_powi, rm_uncertain_correlated_values, rm_uncertain_covariance_matrix, rm_uncertain_monte_carlo
@@ -95,7 +95,8 @@ module ricemath_uncertain
   integer(c_int32_t), parameter :: RM_OK = 0, RM_INVALID_STD_DEV = 1, &
     RM_DIMENSION_MISMATCH = 2, RM_NON_FINITE_COVARIANCE = 3, RM_NOT_SYMMETRIC = 4, &
     RM_NULL_POINTER = 5, RM_PANIC = 6, RM_UNKNOWN_ERROR = 7, &
-    RM_NOT_POSITIVE_SEMIDEFINITE = 8, RM_VAR_ID_EXHAUSTED = 9, RM_NOT_AN_INPUT = 10
+    RM_NOT_POSITIVE_SEMIDEFINITE = 8, RM_VAR_ID_EXHAUSTED = 9, RM_NOT_AN_INPUT = 10, &
+    RM_INEXACT_INTEGER = 33
 
   type, bind(C) :: rm_mc_result
     real(c_double) :: mean, std_dev, low, high
@@ -367,6 +368,13 @@ module ricemath_uncertain
       real(c_double), value :: value
       type(c_ptr), intent(out) :: out
     end function rm_uncertain_exact
+
+    function rm_uncertain_exact_i64(value, out) bind(C, name="rm_uncertain_exact_i64")
+      import :: c_ptr, c_int32_t, c_int64_t
+      integer(c_int32_t) :: rm_uncertain_exact_i64
+      integer(c_int64_t), value :: value
+      type(c_ptr), intent(out) :: out
+    end function rm_uncertain_exact_i64
 
     function rm_uncertain_nominal(x, out) bind(C, name="rm_uncertain_nominal")
       import :: c_ptr, c_int32_t, c_double, c_size_t, c_int64_t

@@ -97,6 +97,10 @@ Definition: makes an independent input with nominal `nominal` and standard devia
 
 Definition: a value with the given nominal, no derivative and no input deviation. Its `std_dev` is 0, also when the nominal is NaN or infinite. No error.
 
+## Uncertain::exact_i64
+
+Definition: a value like `Uncertain::exact`, from a whole number `n`. The number is exact in an `f64` when the bits from its top set bit to its lowest set bit number at most 53. If not (for example 2^53 + 1), the result is `InexactInteger(n)` and nothing is rounded. Every whole number of size up to 2^53 passes, and so does `i64::MIN` (-2^63, a power of two); `i64::MAX` is refused. No float-to-integer cast is used, so 2^63 is not taken for `i64::MAX`.
+
 ## Uncertain::from_fraction
 
 Definition: a value with no derivative and no input deviation, whose nominal is `Fraction::to_float` of the fraction (one rounding). `None` when `to_float` gives `None`.

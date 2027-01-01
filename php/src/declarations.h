@@ -12,6 +12,7 @@ typedef struct rm_uncertain_mc_result {
 const char *rm_uncertain_status_name(int32_t status); 
 int32_t rm_uncertain_new(double nominal, double std_dev, rm_uncertain **out); 
 int32_t rm_uncertain_exact(double value, rm_uncertain **out); 
+int32_t rm_uncertain_exact_i64(int64_t value, rm_uncertain **out); 
 void rm_uncertain_free(rm_uncertain *x); 
 int32_t rm_uncertain_clone(const rm_uncertain *x, rm_uncertain **out); 
 int32_t rm_uncertain_neg(const rm_uncertain *x, rm_uncertain **out); 

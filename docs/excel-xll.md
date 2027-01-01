@@ -109,7 +109,7 @@ These functions of the C library are not in the XLL. Each has a reason.
 - `ratio_interval_of`: it takes two handles and `k`, and a UDF has two range arguments. For two values that share an input, read their correlation with `UNCERTAIN.CORRELATION` and give it to `UNCERTAIN.RATIO_INTERVAL`. There is no fraction type: to get an exact fraction, divide two exact numbers.
 - `weighted_mean_correlated` needs a covariance matrix and work buffers. `weighted_mean_of` consumes opaque handles and returns a handle plus statistics. The mean UDF instead consumes numeric values and standard deviations and returns six statistics.
 - `format`, `format_f32` and `parse`: they work with text in a caller buffer. Excel formats and reads numbers itself.
-- `new`, `exact`, `clone`, `free`, `nominal`, `variance`, `derivative`, `fit_parameters`: handles do not exist in a cell. An affine range holds the value.
+- `new`, `exact`, `exact_i64`, `clone`, `free`, `nominal`, `variance`, `derivative`, `fit_parameters`: handles do not exist in a cell, and a worksheet cell is a 64-bit double that cannot hold 2^53 + 1. An affine range holds the value.
 - `monte_carlo`: it takes a callback, and a cell function cannot pass one.
 - `version`, `status_name`, `combine_work_len`, `fit_work_len_gls`, `fit_work_len_normal`, `line_bayes_work_len`: they manage buffers and text for a C caller.
 

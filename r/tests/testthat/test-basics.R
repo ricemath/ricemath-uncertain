@@ -100,3 +100,12 @@ test_that("input that R itself rejects gives an R error", {
   expect_error(covariance_matrix(list(1)), "list of uncertain")
   expect_equal(nominal(uncertain_exact(5)), 5)
 })
+
+# Given core R numeric types, 2^53 survives exactly but 2^53 + 1 cannot reach an API.
+test_that("whole numbers respect the core R numeric limits", {
+  x <- uncertain_exact(2^53)
+  expect_identical(nominal(x), 2^53)
+  expect_identical(std_dev(x), 0)
+  expect_identical(2^53 + 1, 2^53)
+  expect_identical(.Machine$integer.max, 2147483647L)
+})

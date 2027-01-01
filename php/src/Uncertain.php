@@ -35,6 +35,16 @@ final class Uncertain
         return new Value($out[0]);
     }
 
+    /** Exact whole number; status 33 inexact_integer when an f64 would round it. */
+    public static function exactI64(int $value): Value
+    {
+        $ffi = Library::ffi();
+        $out = $ffi->new('rm_uncertain *[1]');
+        $status = $ffi->rm_uncertain_exact_i64($value, $out);
+        Marshal::check($status, 'rm_uncertain_exact_i64');
+        return new Value($out[0]);
+    }
+
     /** Clone retaining correlations. */
     public static function copy(Value $x): Value
     {
