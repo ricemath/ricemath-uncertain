@@ -14,6 +14,8 @@
  * @typedef {(...args: number[]) => number} ScalarExport
  * @typedef {WebAssembly.Exports & {
  *   memory: WebAssembly.Memory,
+ *   rm_uncertain_parse: (text: number, length: number, implied: number, value: number,
+ *     uncertainty: number, kind: number, position: number) => number,
  *   rm_uncertain_free: (pointer: number) => void,
  *   rm_uncertain_status_name: (status: number) => number,
  *   rm_uncertain_version: () => number,
@@ -77,6 +79,10 @@ export class UncertainError extends Error {
     this.name = 'UncertainError';
     this.status = status;
     this.statusName = statusName;
+    /** Parse error kind, as numbered by the C API. @type {number | undefined} */
+    this.kind = undefined;
+    /** Parse error position in UTF-8 bytes. @type {number | undefined} */
+    this.position = undefined;
   }
 }
 const FIT_STATUS_NAMES = ['ok', 'too_few_points', 'dimension_mismatch', 'non_finite', 'invalid_uncertainty',
@@ -355,6 +361,31 @@ export async function load(source) {
     },
     /** @param {number} nominal @param {number} stdDev @returns {UncertainValue} */
     create(nominal, stdDev) { return call(state, 'new', [nominal, stdDev]); },
+    /** Read text as a value and its uncertainty, without creating an owned handle.
+     * @param {string} text @param {{ impliedLastDigit?: boolean }} [options]
+     * @returns {{ value: number, uncertainty: number }} */
+    parse(text, options = {}) {
+      if (typeof text !== 'string') throw new TypeError('Expected text');
+      if (options.impliedLastDigit !== undefined && typeof options.impliedLastDigit !== 'boolean') {
+        throw new TypeError('Expected a boolean impliedLastDigit');
+      }
+      const bytes = new TextEncoder().encode(text);
+      return area(state, bytes.length, (input) => area(state, 24, (out) => {
+        new Uint8Array(state.memory.buffer, input, bytes.length).set(bytes);
+        const status = state.rm_uncertain_parse(input, bytes.length, Number(options.impliedLastDigit ?? false),
+          out, out + 8, out + 16, out + 20);
+        if (status === 21) {
+          const view = new DataView(state.memory.buffer);
+          const error = new UncertainError(status, 'parse_error');
+          error.kind = view.getInt32(out + 16, true);
+          error.position = view.getUint32(out + 20, true);
+          throw error;
+        }
+        check(state, status);
+        const view = new DataView(state.memory.buffer);
+        return { value: view.getFloat64(out, true), uncertainty: view.getFloat64(out + 8, true) };
+      }));
+    },
     /** @param {number} value @returns {UncertainValue} */
     exact(value) { return call(state, 'exact', [value]); },
     /** @param {number[]} nominals @param {number[][]} covariance @returns {UncertainValue[]} */
