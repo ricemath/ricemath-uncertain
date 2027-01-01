@@ -33,8 +33,8 @@ test('every C function has a member of the wrapper or a reason', () => {
 });
 
 test('a copy of the wrapper without one new function fails and names it', () => {
-  const copy = wrapper.replaceAll('weightedMeanScaled', 'removed').replaceAll('agreesWithin', 'removed');
-  assert.deepEqual(missing(header, copy), ['weighted_mean_scaled', 'agrees_within']);
+  const copy = wrapper.replaceAll('weightedMeanScaled', 'removed').replaceAll('agreesWithin', 'removed').replaceAll('parse', 'removed');
+  assert.deepEqual(missing(header, copy), ['parse', 'weighted_mean_scaled', 'agrees_within']);
 });
 
 test('every exception has a reason and still names a C function', () => {
@@ -67,6 +67,8 @@ test('parse handles options, Unicode, malformed input and recovery', async () =>
       Number.isInteger(error.kind) && Number.isInteger(error.position));
   }
   assert.throws(() => api.parse(''), (error) => error.kind === 0 && error.position === 0);
+  assert.throws(() => api.parse('12 ± 1 trailing'), (error) => error.kind === 7 &&
+    error.position === new TextEncoder().encode('12 ± 1 ').length);
   for (const text of [null, 12, {}, new Uint8Array()]) assert.throws(() => api.parse(text), TypeError);
   assert.throws(() => api.parse('12', { impliedLastDigit: 1 }), TypeError);
   assert.deepEqual(api.parse('12'), { value: 12, uncertainty: 0 });
