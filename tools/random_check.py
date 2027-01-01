@@ -525,8 +525,12 @@ def reference_case(check: Check, function: Function, source: list, line: dict, m
         return False
     by_name = {p.name: nominal(v) for p, v in zip(function.inputs, inputs, strict=True)}
     kinds = {p.name: p.kind for p in function.inputs}
-    values = [int(by_name[n]) if kinds[n] in SCALARS and kinds[n] not in ("double", "float")
-              else by_name[n] for n in names]
+    values = [
+        int(by_name[n])
+        if kinds[n] in SCALARS and kinds[n] not in ("double", "float")
+        else by_name[n]
+        for n in names
+    ]
     expected = reference(function.name, *values)
     number = cast("Callable", mp.mpf)  # type: ignore[attr-defined]
     difference = abs(number(nominal(result)) - number(expected))
