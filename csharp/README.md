@@ -1391,7 +1391,7 @@ bool same = Uncertain.AgreesWithin(10.0, 1.0, 12.0, 1.0, 0.0, 2.0);
 
 ### `ExactI64`
 
-**In plain words:** Makes a whole number exact, or refuses it when a double would round it.
+**In plain words:** Makes a constant from a whole number (`i64`). The number goes in exactly, or the call fails. There is no silent rounding. For an `i32`, use `Uncertain::from(n)`, which always works.
 
 **Call:** `static Uncertain ExactI64(long value)` or `Exact(long value)`.
 
