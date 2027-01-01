@@ -1,0 +1,1 @@
+- Added XLL weighted_mean_scaled and weights_of_mean with data replay tests; recorded the other 19 existing exclusions in the shared coverage table.
