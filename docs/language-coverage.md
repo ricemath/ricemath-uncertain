@@ -32,7 +32,7 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | excel-xll | `format_f32` | Excel cell numbers are 64-bit IEEE 754 doubles only, with no 32-bit float type |
 | excel-xll | `line_chi2` | the XLL UDF contract accepts two ranges; this C tool also needs line parameters and measurement uncertainties |
 | excel-xll | `line_ln_likelihood` | the XLL UDF contract accepts two ranges; this C tool also needs line parameters, scatter and measurement uncertainties |
-| excel-xll | `line_predict` | the XLL UDF contract accepts two ranges; this C tool needs a fit-result struct, an x value and an x uncertainty |
+| excel-xll | `line_predict` | the XLL UDF contract accepts two ranges; this C tool needs parameter and covariance arrays plus an x value |
 | excel-xll | `line_scatter_at_chi2` | the XLL UDF contract accepts two ranges; this C tool also needs measurement uncertainties and a target chi2 |
 | excel-xll | `monte_carlo` | takes a C function pointer callback, which an Excel worksheet formula cannot pass |
 | excel-xll | `parse` | the worksheet interface exchanges numeric ranges; this C function consumes a byte string and returns parse diagnostics |
@@ -40,8 +40,6 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | excel-xll | `version` | the computational UDF interface returns numeric ranges; this C function returns a pointer to version text for C callers |
 | excel-xll | `weighted_mean_correlated` | the two-range mean interface takes values and standard deviations; this C function needs a covariance matrix and work buffers |
 | excel-xll | `weighted_mean_of` | the mean UDF consumes numeric values and standard deviations; this C function consumes an array of opaque uncertain handles and returns a handle plus statistics |
-| excel-xll | `weighted_mean_scaled` | the two-range mean interface takes values and standard deviations; this C function also needs a scale setting |
-| excel-xll | `weights_of_mean` | the mean UDF returns six summary statistics; this C function instead writes a variable-length weights vector to a caller buffer |
 | go | `format_f32` | the name is `FormatUncertainF32` |
 | go | `parse` | the name is `ParseUncertain` |
 | go | `*_work_len*` | Go functions allocate their own work slices; callers pass no C work buffer |

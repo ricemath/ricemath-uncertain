@@ -26,8 +26,6 @@ const EXCEPTIONS: &[(&str, &str)] = &[
         "needs a covariance matrix as third argument",
     ),
     ("weighted_mean_of", "needs a settings argument"),
-    ("weighted_mean_scaled", "needs a scale argument"),
-    ("weights_of_mean", "needs a settings argument"),
     ("format", "text in a caller buffer"),
     ("format_f32", "text in a caller buffer"),
     ("parse", "text in a caller buffer"),
@@ -137,7 +135,7 @@ fn repository_files_present() -> bool {
     }
 }
 
-/// Given the 21 scoped exclusions, when coverage is checked, then every reason is
+/// Given the 19 scoped exclusions, when coverage is checked, then every reason is
 /// in the central table and none remains in the generated XLL gap list.
 #[test]
 fn scoped_exclusions_have_central_reasons_and_no_gaps() {
@@ -171,8 +169,6 @@ fn scoped_exclusions_have_central_reasons_and_no_gaps() {
         "version",
         "weighted_mean_correlated",
         "weighted_mean_of",
-        "weighted_mean_scaled",
-        "weights_of_mean",
     ];
     for name in scoped {
         assert!(

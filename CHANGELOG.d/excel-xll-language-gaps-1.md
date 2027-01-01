@@ -1,1 +1,1 @@
-- Recorded the 21 existing XLL exclusions in the shared language coverage table, with technical reasons matching the numeric two-range interface.
+- Added XLL weighted_mean_scaled and weights_of_mean with data replay tests; recorded the other 19 existing exclusions in the shared coverage table.

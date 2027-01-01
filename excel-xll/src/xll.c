@@ -46,6 +46,7 @@ static int register_udf(const XLOPER12 *module, const char *symbol, const char *
 #define type_whole_power "QQQ$"
 #define type_scalar "QQ$"
 #define type_combine "QQQ$"
+#define type_weights "QQ$"
 #define type_agree "QQQ$"
 #define type_ratio "QQQ$"
 XLL_EXPORT int WINAPI xlAutoOpen(void) {
@@ -272,6 +273,17 @@ static XLOPER12 *combine(XLOPER12 *a, XLOPER12 *b, combine_fn function) {
     const double row[6] = {fit.mean, fit.u_internal, fit.chi2, (double)fit.dof, fit.birge_ratio, fit.u_external};
     XLOPER12 *out = status == 0 ? numbers(row, 1, 6) : error_result(excel_error(status));
     free(values); free(sigma); release(&first); release(&second); return out;
+}
+typedef int32_t (*weights_fn)(const double *, size_t, double *);
+static XLOPER12 *weights(XLOPER12 *a, XLOPER12 *b, weights_fn function) {
+    (void)b; XLOPER12 range = {0};
+    if (!coerce(a, &range)) { return error_result(xlerrValue); }
+    size_t n = 0; double *sigma = plain_numbers(&range, &n);
+    double *values = calloc(n + 1, sizeof(double));
+    int32_t status = RM_UNCERTAIN_DIMENSION_MISMATCH;
+    if (sigma != NULL && values != NULL && n <= 16384) { status = function(sigma, n, values); }
+    XLOPER12 *out = status == 0 ? numbers(values, 1, n) : error_result(excel_error(status));
+    free(sigma); free(values); release(&range); return out;
 }
 typedef int32_t (*agree_fn)(double, double, double, double, double, double, int32_t *);
 static XLOPER12 *agree(XLOPER12 *a, XLOPER12 *b, agree_fn function) {
