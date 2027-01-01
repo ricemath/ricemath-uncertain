@@ -380,6 +380,8 @@ static const char *const function_names[] = {
     "fit_linear_model",
     "fit_gls",
     "line_predict",
+    "format",
+    "parse",
     "weighted_mean",
     "weighted_mean_scaled",
     "weighted_mean_correlated",

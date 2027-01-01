@@ -17,6 +17,8 @@ plan( skip_all => 'repository checkout required' ) if !-e $header;
 
 # C name -> reason that the dist has no function of that name.
 my %reason = (
+    format              => 'the name is format_uncertain',
+    parse               => 'the name is parse_uncertain',
     derivative          => 'method derivatives() returns all derivatives',
     clone               => 'Perl values are never changed in place, so a copy is the same object',
     free                => 'Perl frees each object when its last reference goes away',
@@ -26,9 +28,7 @@ my %reason = (
     fit_work_len_gls    => 'internal: pure Perl needs no work space',
     combine_work_len    => 'internal: pure Perl needs no work space',
     line_bayes_work_len => 'internal: pure Perl needs no work space',
-    format              => 'text forms are not offered by this dist; the page docs/perl.md says so',
     format_f32          => 'Perl has only double numbers, no float form',
-    parse               => 'text forms are not offered by this dist; the page docs/perl.md says so',
 );
 
 # Names of the header that the dist does not have yet: none.

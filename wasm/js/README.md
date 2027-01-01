@@ -86,6 +86,7 @@ The table is the index. Each name links to its section. Words to know: a value i
 |---|---|
 | [`load`](#load) | Loads the module and gives you `api`. |
 | [`create`](#create) | Makes a measured value from your best guess and its uncertainty. |
+| [`parse`](#parse) | Reads a value and its uncertainty from text. |
 | [`exact`](#exact) | Makes a constant for a fixed-size calculation. |
 | [`nominal`](#nominal) | Tells you the best guess of a value. |
 | [`stdDev`](#stddev) | Tells you how uncertain a value is. |
@@ -204,6 +205,26 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
   ```
 
 - **Method:** It stores the value, and gives the value a new identity with derivative 1.
+
+### `parse`
+
+**In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
+
+- **Call:** `api.parse(text, { impliedLastDigit: false })`. The options argument is optional.
+- **Inputs:** A string in the same forms as the Rust parser. Set `impliedLastDigit` to `true` to give a plain number uncertainty 1 at its last written digit.
+- **Result:** `{ value, uncertainty }`, two JavaScript numbers. No owned value is created.
+- **Errors:** `UncertainError` with status 21 (`parse_error`), numeric `kind` (the C API error kind) and `position` (a UTF-8 byte offset). A non-string input or non-boolean option throws `TypeError`.
+- **Example:**
+
+  ```js
+  const parsed = api.parse('1.234(56)');
+  console.log(parsed.value, parsed.uncertainty);
+  ```
+
+  ```text
+  1.234 0.056
+  ```
+- **Method:** Calls the C parser in WebAssembly with UTF-8 bytes and releases the temporary memory after success or failure.
 
 ### `exact`
 
