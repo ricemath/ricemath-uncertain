@@ -14,7 +14,6 @@ import random
 import re
 import secrets
 import struct
-import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -147,7 +146,7 @@ def cell(value: object, kind: str) -> str:
     if kind == HANDLE or (isinstance(value, tuple) and len(value) == 2):
         first, second = value
         return "u:" + cell(first, "double") + "," + cell(second, "double")
-    if hasattr(value, "numerator"):
+    if isinstance(value, ct.Structure) and hasattr(value, "numerator"):
         return f"r:{value.numerator}/{value.denominator}"
     if hasattr(value, "std_dev"):
         nominal = getattr(value, "value", getattr(value, "nominal", 0))
@@ -163,7 +162,7 @@ def nominal(value: object) -> float:
     """Convert any supported number form to its nominal double."""
     if isinstance(value, tuple):
         return value[0]
-    if hasattr(value, "numerator"):
+    if isinstance(value, ct.Structure) and hasattr(value, "numerator"):
         return value.numerator / value.denominator
     if hasattr(value, "std_dev"):
         return getattr(value, "value", getattr(value, "nominal", 0))
@@ -534,26 +533,43 @@ def self_test() -> None:
             raise InvalidCaseError
 
         assert capture(19, always_invalid)[0] == 1
-        code = (
-            "import runpy,sys; from pathlib import Path; "
-            f"m=runpy.run_path({str(Path(__file__).resolve())!r}); "
-            "f=m['Function']; p=m['Parameter']; "
-            "fs=[f('probe','double',(p('double','x'),)), "
-            "f('probe_f32','float',(p('float','x'),))]; "
-            "wrong=lambda f,x: x[0]*2+(1 if f.name.endswith('_f32') else 0); "
-            f"sys.exit(m['run'](m['Check'](19,1,fs,m['SCALARS'],wrong,Path({str(root)!r}))))"
-        )
-        command = [sys.executable, "-I", "-c", code]
-        process = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=10,
-        )
-        assert process.returncode == 1
-        assert "repeat with RICEMATH_RANDOM_SEED=19" in process.stdout
+    form_self_test()
     print("random check self-test: ok")
+
+
+def form_self_test() -> None:
+    """Check rounded/native floats, exact ratios, and uncertainty invariants."""
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "docs").mkdir()
+        path = root / "docs/number-forms.tsv"
+        plain = Function("probe", "double", (Parameter("double", "x"),))
+        float_form = Function("probe_f32", "float", (Parameter("float", "x"),))
+        uncertain = Function("probe_u", "pair", (Parameter("pair", "x"),))
+        ratio = Function("probe_ratio", "double", (Parameter("pair", "x"),))
+        check = Check(
+            1,
+            1,
+            [plain, float_form, uncertain, ratio],
+            SCALARS,
+            lambda _function, inputs: inputs[0],
+            root,
+        )
+        assert comparison(float_form, [ct.c_float(1 / 3).value], ct.c_float(1 / 3).value, check)[1]
+        assert not comparison(float_form, [1], 1 + 1 / 100, check)[1]
+        path.write_text("function\tf32\tratio\nprobe\tnative\texact\n")
+        assert comparison(float_form, [1], 1 + F32_REL_LIMIT / 2, check)[1]
+        assert not comparison(float_form, [1], 1 + F32_REL_LIMIT * 2, check)[1]
+        assert comparison(ratio, [1], 1 + EXACT_REL_LIMIT / 2, check)[1]
+        assert not comparison(ratio, [1], 1 + EXACT_REL_LIMIT * 2, check)[1]
+        assert comparison(uncertain, [(1, 0)], (1, 0), check)[1]
+        assert not comparison(uncertain, [(1, 0)], (1, -1), check)[1]
+        assert not comparison(uncertain, [(1, 0)], (1, math.nan), check)[1]
+        assert not comparison(uncertain, [(1, 0)], (2, 0), check)[1]
+        assert cell(1, "int64_t") == "i:1"
+        assert cell(1, "double") == "d:3ff0000000000000"
+        assert cell(ct.c_float(1).value, "float") == "f:3f800000"
+        assert cell((1, 0), HANDLE) == "u:d:3ff0000000000000,d:0000000000000000"
 
 
 def validate(condition: object, message: str) -> None:

@@ -24,6 +24,27 @@ assert.equal(self.status, 0, self.stdout + self.stderr);
 assert.match(self.stdout, /random check self-test: ok/);
 console.log("random_inputs: wrong_result_and_retry passed");
 
+const standinRoot = join(scratch, "standin");
+mkdirSync(join(standinRoot, "tools/random_inputs.d"), { recursive: true });
+writeFileSync(join(standinRoot, "tools/random_inputs.d/ranges.tsv"),
+  "function\tinput\tlow\thigh\tkind\nprobe\tx\t1\t4\treal\n");
+const badCode = `import runpy,sys
+from pathlib import Path
+m=runpy.run_path(sys.argv[1])
+f=m["Function"]; p=m["Parameter"]
+fs=[f("probe","double",(p("double","x"),)),f("probe_f32","float",(p("float","x"),))]
+wrong=lambda f,x: x[0]*2+(1 if f.name.endswith("_f32") else 0)
+sys.exit(m["run"](m["Check"](571,1,fs,m["SCALARS"],wrong,Path(sys.argv[2]))))
+`;
+const wrongResult = spawnSync("python3", ["-I", "-c", badCode, tool, standinRoot], {
+  cwd: root, encoding: "utf8", timeout: 15000,
+});
+assert.equal(wrongResult.status, 1, wrongResult.stdout + wrongResult.stderr);
+for (const field of ["seed 571", "probe_f32", "inputs=", "result=", "expected=", "difference=", "limit=", "repeat with RICEMATH_RANDOM_SEED=571"]) {
+  assert.ok(wrongResult.stdout.includes(field), wrongResult.stdout);
+}
+console.log("random_inputs: wrong_result_process_exit passed");
+
 const tableA = join(scratch, "a.tsv");
 const tableB = join(scratch, "b.tsv");
 const argsA = ["--count", "2", "--table", tableA];
