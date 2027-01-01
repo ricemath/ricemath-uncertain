@@ -25,6 +25,7 @@ internal static unsafe partial class Native
     internal static partial int rm_uncertain_exact(double value, out nint o);
 
     [LibraryImport(Lib)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial int rm_uncertain_exact_i64(long value, out nint o);
 
     [LibraryImport(Lib)]

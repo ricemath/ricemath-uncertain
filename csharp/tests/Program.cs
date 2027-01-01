@@ -506,6 +506,18 @@ internal static class Tests
 
     internal static void Errors()
     {
+        // Given whole numbers, exact values survive and inexact ones return status 33.
+        foreach (long value in new long[] { 0, -1, 1L << 53, -(1L << 53), long.MinValue })
+        {
+            using var exact = Uncertain.Exact(value);
+            Require(exact.Nominal() == (double)value && exact.StdDev() == 0, "exact whole number");
+        }
+        foreach (long value in new long[] { (1L << 53) + 1, -((1L << 53) + 1), long.MaxValue })
+        {
+            var bad = Assert<UncertainException>(() => Uncertain.Exact(value));
+            Require(bad.Kind == ErrorKind.InexactInteger && bad.StatusName == "inexact_integer", "inexact whole number");
+        }
+
         var e = Assert<UncertainException>(() => Uncertain.NewInput(1.0, -0.5));
         Require(e.Kind == ErrorKind.InvalidStdDev && e.Function == "rm_uncertain_new" && e.StatusName == "invalid_std_dev", "kind and fields of new");
         using var x = Uncertain.NewInput(1.0, 0.1);
