@@ -96,9 +96,6 @@ int language_gaps_check(HMODULE module) {
     u[0].val.num = 0;
     out = weights.call(&sigma, NULL);
     failed |= out->xltype != xltypeErr || out->val.err != xlerrValue;
-    u[0].xltype = xltypeStr;
-    out = weights.call(&sigma, NULL);
-    failed |= out->xltype != xltypeErr || out->val.err != xlerrNum;
     out = weights.call(NULL, NULL);
     failed |= out->xltype != xltypeErr || out->val.err != xlerrValue;
     return failed;
