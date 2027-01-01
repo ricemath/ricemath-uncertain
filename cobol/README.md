@@ -152,6 +152,7 @@ Index:
 |---|---|
 | [`rm_uncertain_new`](#rm_uncertain_new) | Independent input. |
 | [`rm_uncertain_exact`](#rm_uncertain_exact) | Value with zero uncertainty. |
+| [`rm_uncertain_exact_i64`](#rm_uncertain_exact_i64) | Exact whole number; status 33 inexact_integer when an f64 would round it. |
 | [`rm_uncertain_free`](#rm_uncertain_free) | Frees one owned handle; null does nothing. |
 | [`rm_uncertain_clone`](#rm_uncertain_clone) | Clone retaining correlations. |
 | [`rm_uncertain_neg`](#rm_uncertain_neg) | Negates a value. |
@@ -228,7 +229,7 @@ Index:
 
 Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_batch, variance_batch, batch_kernel
 
-Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, Uncertain::from_fraction, UncertainN::from_fraction, Uncertain::exact_i64, UncertainN::exact_i64
+Not in this language: McResult::agrees_with, Uncertain::propagate_numeric, UncertainN::input, UncertainN::exact, UncertainN::correlated, UncertainN::propagate, UncertainN::propagate_many, Uncertain::from_fraction, UncertainN::from_fraction, UncertainN::exact_i64
 
 Not in this language: fit_line_weighted, fit_line_york, fit_polynomial, fit_linear_model, fit_gls, line_predict, fit_parameters, work_len_normal, work_len_gls, fit_line_bces, line_chi2, line_ln_likelihood, line_scatter_at_chi2, fit_line_scatter, fit_line_scatter_ml, fit_line_bayes, line_bayes_work_len
 
@@ -301,6 +302,36 @@ CALL "rm_uncertain_exact" USING
 - `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. This is a fault in the library: report it.
 
 **Method:** It stores the value with no input identity, so every derivative is zero.
+
+### `rm_uncertain_exact_i64`
+
+**In plain words:** Makes a constant from a whole number (`i64`). The number goes in exactly, or the call fails. There is no silent rounding. For an `i32`, use `Uncertain::from(n)`, which always works.
+
+**Call:**
+
+```cobol
+CALL "rm_uncertain_exact_i64" USING
+    BY VALUE VALUE
+    BY REFERENCE OUT
+    RETURNING RM-STATUS
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `BINARY-DOUBLE` | any | the whole number | exact in a `COMP-2`: 2^53 goes in, 2^53 + 1 is refused |
+| `out` | `USAGE POINTER` | - | receives the new handle | not null |
+
+**Result:** A new handle in `out` with standard deviation zero. You own it. `-2^63` goes in; `2^63 - 1` is refused.
+
+**Errors:**
+
+- `RM-UNCERTAIN-INEXACT-INTEGER` (33): `COMP-2` cannot hold the whole number without rounding. `out` is unchanged.
+- `RM-UNCERTAIN-NULL-POINTER` (5): the output pointer is null. Pass a writable output.
+- `RM-UNCERTAIN-PANIC` (6): the library caught a panic. Nothing was written. This is a fault in the library: report it.
+
+**Method:** It checks that `COMP-2` holds the 64-bit integer with no loss and stores it with zero derivatives.
 
 ### `rm_uncertain_free`
 
@@ -2943,6 +2974,7 @@ The COBOL page does not bind `rm_uncertain_format`, `rm_uncertain_format_f32` an
 | `RM-UNCERTAIN-NOT-POSITIVE-SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix. Correct it. |
 | `RM-UNCERTAIN-VAR-ID-EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted. Restart the program. |
 | `RM-UNCERTAIN-NOT-AN-INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input. |
+| `RM-UNCERTAIN-INEXACT-INTEGER` | 33 | `inexact_integer` | Whole number cannot be held exactly in a `COMP-2`. |
 
 `rm_uncertain_free` gives no status. A failed memory allocation stops the process, and no code can catch that.
 

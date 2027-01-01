@@ -11,6 +11,7 @@ const probes = [
   [STATUS.NON_FINITE_COVARIANCE, () => api.correlatedValues([1], [[Infinity]])],
   [STATUS.NOT_SYMMETRIC, () => api.correlatedValues([1, 2], [[1, 0.5], [0.1, 1]])],
   [STATUS.NOT_POSITIVE_SEMIDEFINITE, () => api.correlatedValues([1, 2], [[1, 2], [2, 1]])],
+  [STATUS.INEXACT_INTEGER, () => api.exact(2n ** 53n + 1n)],
   // The JavaScript API has no `derivative`, so call the raw export of the module for code 10.
   [STATUS.NOT_AN_INPUT, () => {
     const [stateKey, handleKey] = Object.getOwnPropertySymbols(a);

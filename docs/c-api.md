@@ -123,6 +123,7 @@ Index:
 |---|---|
 | [`rm_uncertain_new`](#rm_uncertain_new) | Independent input. |
 | [`rm_uncertain_exact`](#rm_uncertain_exact) | Value with zero uncertainty. |
+| [`rm_uncertain_exact_i64`](#rm_uncertain_exact_i64) | Exact whole number; status 33 inexact_integer when an f64 would round it. |
 | [`rm_uncertain_free`](#rm_uncertain_free) | Frees one owned handle; null does nothing. |
 | [`rm_uncertain_clone`](#rm_uncertain_clone) | Clone retaining correlations. |
 | [`rm_uncertain_neg`](#rm_uncertain_neg) | Negates a value. |
@@ -3322,6 +3323,7 @@ Most functions return an `int32_t` status. `RM_UNCERTAIN_OK` (0) means success. 
 | `RM_UNCERTAIN_NOT_POSITIVE_SEMIDEFINITE` | 8 | `not_positive_semidefinite` | Indefinite covariance matrix. Correct it. |
 | `RM_UNCERTAIN_VAR_ID_EXHAUSTED` | 9 | `var_id_exhausted` | Independent input identities exhausted. Restart the program. |
 | `RM_UNCERTAIN_NOT_AN_INPUT` | 10 | `not an input` | Value does not depend on exactly one independent input. |
+| `RM_UNCERTAIN_INEXACT_INTEGER` | 33 | `inexact_integer` | Whole number cannot be held exactly in a `double`. |
 
 `rm_uncertain_free` gives no status. A failed memory allocation stops the process, and no code can catch that.
 
