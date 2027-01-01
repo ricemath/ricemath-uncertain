@@ -1,4 +1,7 @@
 with Ada.Text_IO;
+with Ada.Strings.Fixed;
+with Ada.Characters.Latin_1;
+with Ricemath_Uncertain.Text;
 with Propagation_Checks;
 with Edge_Checks;
 with AUnit.Assertions;
@@ -10,6 +13,82 @@ with Ricemath_Uncertain.Results;
 package body API_Tests is
    use AUnit.Assertions;
    use Ricemath_Uncertain;
+   procedure Text_Replay (T : in out Test) is
+      pragma Unreferenced (T);
+      use Ada.Strings.Fixed;
+      package Text renames Ricemath_Uncertain.Text;
+      File : Ada.Text_IO.File_Type;
+      Count : Natural := 0;
+   begin
+      --  Given the shared data, when text calls replay, then both forms agree.
+      Ada.Text_IO.Open (File, Ada.Text_IO.In_File,
+                        "tests/data/plain_api.tsv");
+      while not Ada.Text_IO.End_Of_File (File) loop
+         declare
+            Line : constant String := Ada.Text_IO.Get_Line (File);
+            Tab : constant Natural := Index
+              (Line, "" & Ada.Characters.Latin_1.HT);
+            Open : constant Natural := Index (Line, "(");
+            Comma : constant Natural := Index (Line, ",");
+            Quote : constant Natural := Index (Line, """");
+         begin
+            if Index (Line, "format_uncertain(") = 1 then
+               declare
+                  Last : constant Natural := Index
+                    (Line (Comma + 1 .. Line'Last), ",");
+                  V : constant Long_Float := Long_Float'Value
+                    (Line (Open + 1 .. Comma - 1));
+                  U : constant Long_Float := Long_Float'Value
+                    (Line (Comma + 1 .. Last - 1));
+               begin
+                  Assert (Text.Format (V, U) =
+                            Line (Quote + 1 .. Line'Last - 2),
+                          "format replay differs");
+               end;
+               Count := Count + 1;
+            elsif Index (Line, "parse_uncertain(") = 1 then
+               declare
+                  End_Quote : constant Natural := Index
+                    (Line (Quote + 1 .. Line'Last), """");
+                  Pair : constant Text.Parsed_Value := Text.Parse
+                    (Line (Quote + 1 .. End_Quote - 1));
+                  Start : constant Natural := Tab + 5;
+                  Mid : constant Natural := Index
+                    (Line (Start .. Line'Last), ",");
+                  V : constant Long_Float := Long_Float'Value
+                    (Line (Start .. Mid - 1));
+                  U : constant Long_Float := Long_Float'Value
+                    (Line (Mid + 1 .. Line'Last - 2));
+               begin
+                  Assert (abs (Pair.Value - V) <=
+                            Long_Float'Model_Epsilon * abs V,
+                          "parse nominal differs");
+                  Assert (abs (Pair.Uncertainty - U) <=
+                            Long_Float'Model_Epsilon * abs U,
+                          "parse uncertainty differs");
+               end;
+               Count := Count + 1;
+            end if;
+         end;
+      end loop;
+      Ada.Text_IO.Close (File);
+      Assert (Count = 4, "text replay must cover four rows");
+      for I in 1 .. 4 loop
+         begin
+            declare
+               Pair : constant Text.Parsed_Value := Text.Parse
+                 ((case I is
+                    when 1 => "", when 2 => "1(2",
+                    when 3 => "1+/- -2", when others => "1junk"));
+            begin
+               Assert (Pair.Uncertainty < 0.0, "bad text accepted");
+            end;
+         exception
+            when Constraint_Error => null;
+         end;
+      end loop;
+   end Text_Replay;
+
    procedure Check_Count (Actual, Expected : Natural);
    procedure Check_Count (Actual, Expected : Natural) is
    begin

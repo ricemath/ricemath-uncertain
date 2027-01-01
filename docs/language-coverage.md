@@ -33,7 +33,6 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | perl | `format_f32` | Perl scalars use double-precision floating-point numbers, with no 32-bit float type |
 | perl | `parse` | the name is `parse_uncertain` |
 | perl | `*_work_len*` | pure Perl allocates its own arrays; callers pass no C work buffer |
-| r | `parse` | the name is `parse_uncertain` |
 | r | `format_f32` | R numeric vectors are 64-bit double precision only, with no 32-bit float type |
 | wasm | `*_work_len*` | the JavaScript wrapper allocates work memory inside WebAssembly; callers pass no C work buffer |
 

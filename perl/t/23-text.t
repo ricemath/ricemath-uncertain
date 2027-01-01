@@ -1,0 +1,36 @@
+package main;
+use strict;
+use warnings;
+use Test2::V0;
+use Carp qw(croak);
+use FindBin;
+use Math::RiceMath::Uncertain qw(format_uncertain parse_uncertain);
+my $path = "$FindBin::Bin/../../tests/data/plain_api.tsv";
+plan( skip_all => 'repository checkout required' ) if !-f $path;
+open my $file, '<', $path or croak "cannot open data: $!";
+my $count = 0;
+# Given the shared text rows, when replayed, then output matches the data.
+while ( my $line = <$file> ) {
+    if ( $line =~ /\Aformat_uncertain[(]([^,]+),[ ]*([^,]+),.*Ok[(]"([^"]+)"/x ) {
+        my ( $v, $u, $want ) = ( $1, $2, $3 );
+        s/_//gx for $v, $u;
+        is( format_uncertain( $v + 0, $u + 0 ), $want, 'format data replay' );
+        $count++;
+    }
+    elsif ( $line =~ /\Aparse_uncertain[(]"([^"]+)".*Ok[(][(]([^,]+),[ ]*([^)]+)/x ) {
+        my ( $text, $v, $u ) = ( $1, $2, $3 );
+        my $got = parse_uncertain($text);
+        is( $got->[0], $v + 0, 'parse nominal replay' );
+        is( sprintf('%.15g', $got->[1]), sprintf('%.15g', $u), 'parse spread replay' );
+        $count++;
+    }
+}
+close $file or croak 'cannot close data';
+is( $count, 4, 'all four text rows' );
+for my $bad ( q{}, '1(2', '1+/- -2', '1junk' ) {
+    like( dies { parse_uncertain($bad) }, qr/invalid/x, 'bad text rejected' );
+}
+like( dies { format_uncertain( 1, -1 ) }, qr/nonnegative/x, 'negative spread rejected' );
+is( parse_uncertain('1.5e3', 1), [1500, 100], 'implied last digit includes exponent' );
+done_testing;
+1;
