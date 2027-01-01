@@ -133,7 +133,8 @@ def ml(
 def main() -> None:
     """Write the stored table in tests/fixtures/."""
     cases = []
-    for k, (n, with_rho, scatter) in enumerate([(12, False, 3.0), (15, True, 2.5), (20, True, 3.5)]):
+    setups = [(12, False, 3.0), (15, True, 2.5), (20, True, 3.5)]
+    for k, (n, with_rho, scatter) in enumerate(setups):
         x, y, sx, sy, rho = make(n, scatter, with_rho=with_rho)
         data = (x, y, sx, sy, rho)
         case = {"id": k, "x": x, "y": y, "sx": sx, "sy": sy, "rho": rho,
@@ -149,7 +150,8 @@ def main() -> None:
                       "ln_likelihood": str(lnl(data, sol[0], sol[1], sol[2]))}
         cases.append(case)
     header = {"generator": "tools/oracle/gen_line_scatter.py", "version": 1,
-              "backend": "mpmath 1.3.0", "precision": 50, "date": "2026-12-24", "tolerance_rel": 1e-7}
+              "backend": "mpmath 1.3.0", "precision": 50, "date": "2026-12-24",
+              "tolerance_rel": 1e-7}
     with Path("tests/fixtures/line_scatter.json").open("w") as fh:
         json.dump({"header": header, "cases": cases}, fh, indent=1)
 
