@@ -1,9 +1,9 @@
 package uncertain
 
 import (
+	"fmt"
 	"math"
- "math/bits"
- "fmt"
+	"math/bits"
 	"sync/atomic"
 )
 
@@ -50,12 +50,14 @@ func Exact(v float64) Uncertain { return Uncertain{nominal: v} }
 // ExactI64 creates an exact whole number or returns ErrInexactInteger.
 // MinInt64 is exact; MaxInt64 and 2^53 + 1 are refused.
 func ExactI64(value int64) (Uncertain, error) {
- magnitude := uint64(value)
- if value < 0 { magnitude = uint64(-(value + 1)) + 1 }
- if magnitude != 0 && bits.Len64(magnitude) - bits.TrailingZeros64(magnitude) > 53 {
-  return Uncertain{}, fmt.Errorf("%w: %d", ErrInexactInteger, value)
- }
- return Exact(float64(value)), nil
+	magnitude := uint64(value)
+	if value < 0 {
+		magnitude = uint64(-(value + 1)) + 1
+	}
+	if magnitude != 0 && bits.Len64(magnitude)-bits.TrailingZeros64(magnitude) > 53 {
+		return Uncertain{}, fmt.Errorf("%w: %d", ErrInexactInteger, value)
+	}
+	return Exact(float64(value)), nil
 }
 
 // Nominal returns the nominal value.

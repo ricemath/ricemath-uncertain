@@ -13,14 +13,14 @@ const (
 	ErrNotSymmetric
 	ErrNotPositiveSemidefinite
 	ErrVarIDExhausted
- ErrInexactInteger
+	ErrInexactInteger
 )
 
 func (e UncertainError) Error() string {
 	switch e {
 	case ErrInexactInteger:
- return "inexact_integer: whole number is not exact in an f64"
- case ErrInvalidStdDev:
+		return "inexact_integer: whole number is not exact in an f64"
+	case ErrInvalidStdDev:
 		return "standard deviation must be nonnegative and not NaN"
 	case ErrDimensionMismatch:
 		return "covariance dimensions do not match nominal values"

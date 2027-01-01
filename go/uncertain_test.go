@@ -130,11 +130,15 @@ func check(t *testing.T, ok bool, detail any) {
 
 // Given 64-bit boundaries, exact integers keep their value and inexact ones are refused.
 func TestExactI64(t *testing.T) {
- for _, value := range []int64{0, -1, 1 << 53, -(1 << 53), -1 << 63} {
-  x, err := ExactI64(value)
-  if err != nil || x.Nominal() != float64(value) || x.StdDev() != 0 { t.Fatalf("ExactI64(%d): %v, %v", value, x, err) }
- }
- for _, value := range []int64{1 << 53 + 1, -(1 << 53 + 1), 1 << 63 - 1} {
-  if _, err := ExactI64(value); err == nil { t.Fatalf("ExactI64(%d) rounded silently", value) }
- }
+	for _, value := range []int64{0, -1, 1 << 53, -(1 << 53), -1 << 63} {
+		x, err := ExactI64(value)
+		if err != nil || x.Nominal() != float64(value) || x.StdDev() != 0 {
+			t.Fatalf("ExactI64(%d): %v, %v", value, x, err)
+		}
+	}
+	for _, value := range []int64{1<<53 + 1, -(1<<53 + 1), 1<<63 - 1} {
+		if _, err := ExactI64(value); err == nil {
+			t.Fatalf("ExactI64(%d) rounded silently", value)
+		}
+	}
 }
