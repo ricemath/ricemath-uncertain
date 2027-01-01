@@ -1,0 +1,1 @@
+- WebAssembly: document `api.parse` in the API reference and update the documentation coverage check for its JavaScript wrapper.

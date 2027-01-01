@@ -17,3 +17,5 @@ S3method(Ops, uncertain)
 S3method(Math, uncertain)
 S3method(print, uncertain)
 S3method(format, uncertain)
+
+export(parse_uncertain)

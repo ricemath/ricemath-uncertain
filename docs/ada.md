@@ -36,7 +36,7 @@ Not in this language: add_batch, sub_batch, mul_batch, div_batch, covariance_bat
 
 Rust batch functions and fixed-size values have no Ada counterpart. Loop over scalar values.
 
-The text functions `format`, `format_f32` and `parse` of the C library have no Ada function yet. Use `Ada.Text_IO` with the values `Nominal` and `Std_Dev`. The C names `sub`, `mul`, `div` and `neg` are the operators `-`, `*`, `/` and unary `-`.
+The child package `Ricemath_Uncertain.Text` provides `Format` and `Parse` for `Long_Float`. There is no separate `format_f32` form. The C names `sub`, `mul`, `div` and `neg` are the operators `-`, `*`, `/` and unary `-`.
 
 ## Example
 
@@ -96,6 +96,20 @@ sum: 5.00 +/- 0.50
 product: 6.00 +/- 1.20
 invalid deviation: standard deviation must be nonnegative and not NaN
 ```
+
+## Text conversion
+
+### Format
+
+**In plain words:** Gives a value with its uncertainty as a `String`.
+
+`Ricemath_Uncertain.Text.Format(Value, Uncertainty, Digits_Count => 2)` returns decimal `+/-` text. The uncertainty has 1, 2 or 3 significant digits, rounded half to even from the exact binary value. The value rounds to the same place. This form uses no common exponent. Inputs must be finite and uncertainty nonnegative; a bad input raises `Constraint_Error`.
+
+### Parse
+
+**In plain words:** Reads a value with its uncertainty from text such as `1.234(56)`, `1.234 +/- 0.056` or `(1.234 ± 0.056) × 10^5`.
+
+`Ricemath_Uncertain.Text.Parse(Text, Implied_Last_Digit => False)` returns a `Parsed_Value` record with `Value` and `Uncertainty`. This finite-number form reads decimal numbers, `+/-` pairs and parenthesis notation with an optional common exponent. The optional flag assigns one last-place unit to a plain number. Bad text raises `Constraint_Error`.
 
 ## Functions
 

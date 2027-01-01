@@ -3,6 +3,7 @@
 
 # C name (without the prefix rm_uncertain_) -> the R function that covers it.
 r_names <- c(
+  parse = "parse_uncertain",
   new = "uncertain_new", exact = "uncertain_exact", pow = "uncertain_pow", powi = "uncertain_powi",
   powf = "uncertain_powf", log = "uncertain_log", atan2 = "atan2_uncertain", hypot = "hypot_uncertain",
   version = "library_version", ratio_interval = "ratio_interval", ratio_interval_of = "ratio_interval_of"
@@ -28,8 +29,7 @@ exceptions <- c(
   combine_work_len = "internal: the package makes the work space itself",
   line_bayes_work_len = "internal: the package makes the work space itself",
   format = "format() method format.uncertain (default options only)",
-  format_f32 = "R has only double numbers, no float form",
-  parse = "text parse is not offered by R; use as.numeric on the parts"
+  format_f32 = "R has only double numbers, no float form"
 )
 
 c_functions <- function(header_text) {

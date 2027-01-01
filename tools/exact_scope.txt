@@ -1,3 +1,6 @@
 src/line_scatter.rs
 src/line_bayes.rs
 src/ratio.rs
+ada/src/ricemath_uncertain-text.ads
+ada/src/ricemath_uncertain-text.adb
+perl/lib/Math/RiceMath/Uncertain/Text.pm

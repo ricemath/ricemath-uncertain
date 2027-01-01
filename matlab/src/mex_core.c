@@ -263,6 +263,49 @@ static mxArray *dispatch(const char *name, int count, const mxArray *inputs[])
     if (count == 4 && strcmp(name, "monte_carlo") == 0) { return monte_carlo_call(inputs); }
     return apply(find_binding(name, count), inputs);
 }
+/* Text operations take scalars and UTF-8 text, without handle ownership. */
+static double text_scalar(const mxArray *value)
+{
+    (void)check_arrays(1, &value);
+    if (mxGetNumberOfElements(value) != 1) {
+        fail("invalid_argument", "Text options and values must be double scalars.");
+    }
+    return mxGetScalar(value);
+}
+static mxArray *format_call(const mxArray *inputs[])
+{
+    double value = text_scalar(inputs[0]);
+    double uncertainty = text_scalar(inputs[1]);
+    rm_uncertain_format_options options;
+    options.digits = integer_arg(text_scalar(inputs[2]));
+    options.style = integer_arg(text_scalar(inputs[3]));
+    options.exponent = integer_arg(text_scalar(inputs[4]));
+    options.always_sign = integer_arg(text_scalar(inputs[5]));
+    size_t needed = 0;
+    int32_t status = rm_uncertain_format(value, uncertainty, &options, NULL, 0, &needed);
+    if (status != 0) { fail(rm_uncertain_status_name(status), "Cannot format value."); }
+    uint8_t *buffer = mxMalloc(needed + 1);
+    status = rm_uncertain_format(value, uncertainty, &options, buffer, needed + 1, &needed);
+    if (status != 0) { mxFree(buffer); fail(rm_uncertain_status_name(status), "Cannot format value."); }
+    mxArray *out = mxCreateString((const char *)buffer);
+    mxFree(buffer);
+    return out;
+}
+static mxArray *parse_call(const mxArray *inputs[])
+{
+    if (!mxIsChar(inputs[0]) || mxGetM(inputs[0]) > 1) {
+        fail("invalid_argument", "Text must be one character row.");
+    }
+    char *text = mxArrayToString(inputs[0]);
+    if (text == NULL) { fail("invalid_argument", "Cannot encode text."); }
+    mxArray *out = mxCreateDoubleMatrix(1, 2, mxREAL);
+    int32_t status = rm_uncertain_parse((const uint8_t *)text, strlen(text),
+        integer_arg(text_scalar(inputs[1])), mxGetPr(out), mxGetPr(out) + 1, NULL, NULL);
+    mxFree(text);
+    if (status != 0) { mxDestroyArray(out); fail(rm_uncertain_status_name(status), "Cannot parse text."); }
+    return out;
+}
+
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     static int initialized = 0;
@@ -288,6 +331,10 @@ void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
             release(mxGetPr(prhs[1])[index]);
         }
         plhs[0] = mxCreateDoubleMatrix(0, 0, mxREAL);
+    } else if (nrhs == 7 && strcmp(name, "format") == 0) {
+        plhs[0] = format_call(&prhs[1]);
+    } else if (nrhs == 3 && strcmp(name, "parse") == 0) {
+        plhs[0] = parse_call(&prhs[1]);
     } else {
         plhs[0] = dispatch(name, nrhs - 1, &prhs[1]);
     }
