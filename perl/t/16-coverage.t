@@ -26,9 +26,7 @@ my %reason = (
     fit_work_len_gls    => 'internal: pure Perl needs no work space',
     combine_work_len    => 'internal: pure Perl needs no work space',
     line_bayes_work_len => 'internal: pure Perl needs no work space',
-    format              => 'text forms are not offered by this dist; the page docs/perl.md says so',
     format_f32          => 'Perl has only double numbers, no float form',
-    parse               => 'text forms are not offered by this dist; the page docs/perl.md says so',
 );
 
 # Names of the header that the dist does not have yet: none.

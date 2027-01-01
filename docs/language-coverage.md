@@ -11,6 +11,7 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | ada | `sub` | the name is operator `-` |
 | ada | `*_work_len*` | Ada functions allocate their own work memory; callers pass no C work buffer |
 | excel | `clone` | worksheet cells pass immutable value references without handle ownership |
+| excel | `format` | the JavaScript package has no text output; Excel formats numbers itself |
 | excel | `format_f32` | Excel cell numbers are 64-bit IEEE 754 doubles only, with no 32-bit float type |
 | excel | `free` | the add-in owns value memory; worksheet formulas cannot free handles |
 | excel | `line_scatter_at_chi2` | the name is `UNCERTAIN.FIT_LINE_SCATTER` (`targetChi2` argument) |

@@ -17,9 +17,7 @@ export const exceptions = {
   fit_work_len_normal: "the fit functions own their work memory",
   fit_work_len_gls: "the fit functions own their work memory",
   combine_work_len: "Weighted_Mean_Correlated owns its work memory",
-  format: "OPEN: text output has no Ada function; a later row adds it",
   format_f32: "OPEN: text output has no Ada function; a later row adds it",
-  parse: "OPEN: text input has no Ada function; a later row adds it",
   ratio_interval: "OPEN: the ratio interval has no Ada function; a later row adds it",
   ratio_interval_of: "OPEN: the ratio interval has no Ada function; a later row adds it",
 };

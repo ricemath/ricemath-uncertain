@@ -965,7 +965,25 @@ SEXP C_fit_line_bayes(SEXP x, SEXP y, SEXP sx, SEXP sy, SEXP rho, SEXP upper, SE
     return out;
 }
 
+static SEXP C_parse(SEXP text, SEXP implied)
+{
+    if (TYPEOF(text) != STRSXP || XLENGTH(text) != 1 || STRING_ELT(text, 0) == NA_STRING) {
+        Rf_error("text must be one non-missing string");
+    }
+    const char *bytes = Rf_translateCharUTF8(STRING_ELT(text, 0));
+    double value = 0.0, uncertainty = 0.0;
+    int32_t status = rm_uncertain_parse((const uint8_t *)bytes, strlen(bytes),
+        get_flag(implied, "implied_last_digit"), &value, &uncertainty, NULL, NULL);
+    if (status != RM_UNCERTAIN_OK) { return status_result(status); }
+    SEXP out = PROTECT(Rf_allocVector(REALSXP, 2));
+    REAL(out)[0] = value;
+    REAL(out)[1] = uncertainty;
+    UNPROTECT(1);
+    return out;
+}
+
 static const R_CallMethodDef CALL_METHODS[] = {
+    {"C_parse", (DL_FUNC)&C_parse, 2},
     {"C_status_name", (DL_FUNC)&C_status_name, 1},
     {"C_version", (DL_FUNC)&C_version, 0},
     {"C_new", (DL_FUNC)&C_new, 2},

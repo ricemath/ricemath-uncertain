@@ -13,6 +13,8 @@ COPYRIGHT = "% Copyright (c) 2026 Kevin J. Rice\n"
 # Data-array functions: name -> MATLAB argument names.
 # mex_stats.h implements them by hand.
 STATS = {
+    "format": ["value", "uncertainty", "digits", "style", "exponent", "always_sign"],
+    "parse": ["text", "implied_last_digit"],
     "fit_line_weighted": ["x", "y", "sy", "scale"],
     "fit_line_york": ["x", "y", "sx", "sy", "rho", "scale"],
     "fit_polynomial": ["x", "y", "sy", "degree", "scale"],
