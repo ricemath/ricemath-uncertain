@@ -4,3 +4,4 @@ src/ratio.rs
 ada/src/ricemath_uncertain-text.ads
 ada/src/ricemath_uncertain-text.adb
 perl/lib/Math/RiceMath/Uncertain/Text.pm
+tools/random_check.py

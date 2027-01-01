@@ -25,9 +25,9 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "rm_uncertain_"
-F32_REL_LIMIT = 1e-4
-EXACT_REL_LIMIT = 1e-9
-EXACT_ABS_LIMIT = 1e-12
+F32_REL_LIMIT = 1 / 10000
+EXACT_REL_LIMIT = 1 / 1000000000
+EXACT_ABS_LIMIT = 1 / 1000000000000
 MAX_ATTEMPTS = 20
 SCALARS = {
     "double": ct.c_double,
@@ -526,7 +526,7 @@ def self_test() -> None:
     print("random check self-test: ok")
 
 
-def validate(condition: bool, message: str) -> None:
+def validate(condition: object, message: str) -> None:
     """Raise a useful configuration error without silently skipping work."""
     if not condition:
         raise ValueError(message)

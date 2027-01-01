@@ -1,0 +1,1 @@
+- Add fresh, replayable C input tables, number-form comparisons, bounded retries, and a required random-input gate step with CLI regression tests.
