@@ -7,6 +7,7 @@ import contextlib
 import csv
 import ctypes as ct
 import importlib
+import importlib.util
 import io
 import json
 import math
@@ -17,7 +18,6 @@ import secrets
 import struct
 import sys
 import tempfile
-import types
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
@@ -403,7 +403,8 @@ def case(check: Check, function: Function, source: list, rng: CaseRandom) -> boo
     inputs = []
     for _attempt in range(MAX_ATTEMPTS):
         inputs = [
-            draw(cast("random.Random", rng), p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
+            draw(cast("random.Random", rng), p, s, check.types)
+            for p, s in zip(function.inputs, source, strict=True)
         ]
         try:
             result = check.invoke(function, inputs)
@@ -493,9 +494,11 @@ def load_callable(root: Path, program: str, name: str) -> Callable:
     """Import a program of tools/oracle/ as a module; it writes no file."""
     path = root / program
     sys.path.insert(0, str(path.parent))
-    module = types.ModuleType("reference_" + path.stem)
-    module.__dict__["__file__"] = str(path)
-    exec(compile(path.read_text(encoding="utf-8"), str(path), "exec"), module.__dict__)  # noqa: S102
+    spec = importlib.util.spec_from_file_location("reference_" + path.stem, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(str(path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
     return cast("Callable", getattr(module, name))
 
 
