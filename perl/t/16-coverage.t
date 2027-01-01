@@ -17,6 +17,8 @@ plan( skip_all => 'repository checkout required' ) if !-e $header;
 
 # C name -> reason that the dist has no function of that name.
 my %reason = (
+    format => 'the name is format_uncertain',
+    parse => 'the name is parse_uncertain',
     derivative          => 'method derivatives() returns all derivatives',
     clone               => 'Perl values are never changed in place, so a copy is the same object',
     free                => 'Perl frees each object when its last reference goes away',

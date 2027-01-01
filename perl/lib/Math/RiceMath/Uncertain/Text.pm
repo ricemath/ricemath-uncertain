@@ -11,7 +11,7 @@ our @EXPORT_OK = qw(format_uncertain parse_uncertain);
 sub rounded {
     my ( $value, $place ) = @_;
     my $decimal = Math::BigFloat->new( sprintf '%.1074f', $value );
-    $decimal->bfround( $place, 'even' );
+    $decimal->bfround( $place >= 0 ? $place + 1 : $place, 'even' );
     my $text = $decimal->bstr();
     my $aft = $place < 0 ? -$place : 0;
     $text .= q{.} if $aft && $text !~ /[.]/x;
