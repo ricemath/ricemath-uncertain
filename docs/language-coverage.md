@@ -61,7 +61,6 @@ Every language package of `ricemath-uncertain` follows the public C header `capi
 | r | `exact_i64` | R core integers are signed 32-bit and numeric values are binary64; neither can carry 2^53 + 1 to a checked 64-bit constructor |
 | excel | `exact_i64` | a worksheet cell is a 64-bit double and cannot hold 2^53 + 1, so no whole number reaches the checked constructor |
 | excel-xll | `exact_i64` | a worksheet cell is a 64-bit double and cannot hold 2^53 + 1, so no whole number reaches the checked constructor |
-| cobol | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
 | kotlin | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
 | php | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
 | swift | `exact_i64` | the caller has the plain constructor; this language gets the checked one with its next change of the C interface |
