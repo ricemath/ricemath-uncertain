@@ -86,7 +86,7 @@ console.log("random_inputs: missing_library_and_zero_count passed");
 
 // The tool audits exact agreement between header classification and exclusions.
 assert.ok(readFileSync(join(root, "tools/random_inputs.d/not-drawn.tsv"), "utf8").includes("format_f32\t"));
-assert.match(fixedA.stdout, /100 cases, 50 functions, 0 failures/);
+assert.match(fixedA.stdout, /102 cases, 51 functions, 0 failures/);
 console.log("random_inputs: header_exclusion_inventory passed");
 
 const part = readFileSync(join(root, "tools/gate.d/40-random-inputs.sh"), "utf8");
