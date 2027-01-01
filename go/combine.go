@@ -245,6 +245,7 @@ func AgreesWithin(a, ua, b, ub, correlation, k float64) (bool, error) {
 	if !isFinite(a) || !isFinite(b) {
 		return false, ErrCombineNonFinite
 	}
+	// Zero deviations are rejected here, so that overflow case cannot reach this sum.
 	badU := func(u float64) bool { return !(isFinite(u) && u > 0) }
 	if badU(ua) || badU(ub) || !(isFinite(correlation) && correlation >= -1 && correlation <= 1) || !(isFinite(k) && k >= 0) {
 		return false, ErrCombineInvalidUncertainty

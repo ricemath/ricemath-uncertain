@@ -445,6 +445,7 @@ pub fn agrees_within(
     if !(a.is_finite() && b.is_finite()) {
         return Err(CombineError::NonFinite);
     }
+    // Zero deviations are rejected here, so the zero-deviation overflow case cannot reach this sum.
     let bad_u = |u: f64| !(u.is_finite() && u > 0.0);
     if bad_u(u_a)
         || bad_u(u_b)

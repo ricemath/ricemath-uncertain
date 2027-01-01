@@ -310,6 +310,7 @@ is
       function Bad_U (U : Real) return Boolean
       is (not (Finite (U) and then U > 0.0));
    begin
+      --  Zero deviations are rejected here, so that overflow case cannot reach this sum.
       if not (Finite (A) and then Finite (B)) then
          return (Success => False, Error => Non_Finite);
       elsif Bad_U (U_A)
