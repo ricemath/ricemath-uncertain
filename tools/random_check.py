@@ -216,7 +216,7 @@ class Library:
                             raise InvalidCaseError
                         result.append(scalar.value)
                     return result[0], result[1]
-                return cast(Value, out if isinstance(out, ct.Structure) else out.value)
+                return cast("Value", out if isinstance(out, ct.Structure) else out.value)
             call.argtypes = kinds
             return call(*args)
         finally:
@@ -336,7 +336,9 @@ def comparison(
         expected = ct.c_float(expected).value
         return expected, cell(value, "float") == cell(expected, "float"), "identical f32 bits"
     if function.name.endswith("_u"):
-        uncertainty = result[1] if isinstance(result, tuple) else cast(ct.Structure, result).std_dev
+        uncertainty = (
+            result[1] if isinstance(result, tuple) else cast("ct.Structure", result).std_dev
+        )
         valid = math.isfinite(uncertainty) and uncertainty >= 0
         return (
             expected,
@@ -399,7 +401,7 @@ def case(check: Check, function: Function, source: list, rng: CaseRandom) -> boo
         try:
             result = check.invoke(function, inputs)
             if not math.isfinite(nominal(result)):
-                raise InvalidCaseError
+                continue
             expected, passed, limit = comparison(function, inputs, result, check)
             break
         except (InvalidCaseError, OverflowError, ZeroDivisionError):
@@ -472,7 +474,7 @@ def self_test() -> None:
         form = Function("probe_f32", "float", (Parameter("float", "x"),))
         functions = [plain, form]
 
-        def stand_in(function: Function, inputs: list) -> float:
+        def stand_in(_function: Function, inputs: list) -> float:
             return nominal(inputs[0]) * 2
 
         def capture(seed: int, invoke: Callable) -> tuple[int, str, str]:
