@@ -9,3 +9,5 @@ All seven Node regression checks passed in about one second, including replay an
 Removed a redundant wrapper and unused self-test bookkeeping; added coverage for supported ctypes number structures.
 The focused gate part passed with seed 6223592533387644270: 10000 cases, 50 functions, zero failures.
 Rust formatting and workspace clippy passed; final Python lint checks are being verified. Full gate is reserved for factory checks.
+Final checks passed: pyright, refurb, ruff, lint-standard checks and self-test, cargo fmt, workspace clippy, exact-number checks, and focused Node regressions.
+Completed the post-check fixes and structure/nonfinite regression coverage; no full gate run, as required by the session budget.
