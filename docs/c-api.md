@@ -227,6 +227,31 @@ Printed result:
 
 **Method:** It stores the value and gives it a new identity with derivative 1.
 
+### `rm_uncertain_exact_i64`
+
+**In plain words:** Makes a constant from a whole number. The number goes in exactly, or the call fails; it is never rounded.
+
+**Call:**
+
+```c
+int32_t rm_uncertain_exact_i64(int64_t value, rm_uncertain **out);
+```
+
+**Inputs:**
+
+| Name | Type | Unit | Meaning | Limits |
+|---|---|---|---|---|
+| `value` | `int64_t` | any | the whole number | exact in a `double`: 2^53 is accepted, 2^53 + 1 is refused |
+| `out` | `rm_uncertain **` | - | receives the new handle | not null |
+
+**Result:** A new handle in `*out` with standard deviation zero. You own it. `INT64_MIN` (-2^63) is accepted; `INT64_MAX` is refused.
+
+**Errors:**
+
+- `RM_UNCERTAIN_INEXACT_INTEGER` (33): a `double` cannot hold the number exactly. `*out` is unchanged.
+- `RM_UNCERTAIN_NULL_POINTER` (5): the output pointer is null. Pass a writable output.
+- `RM_UNCERTAIN_PANIC` (6): the library caught a Rust panic. Nothing was written. This is a fault in the library: report it.
+
 ### `rm_uncertain_exact`
 
 **In plain words:** Makes a constant for a fixed-size calculation.
