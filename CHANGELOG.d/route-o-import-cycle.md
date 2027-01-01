@@ -1,0 +1,1 @@
+- Repair F8/D7.2 by moving the unchanged route O expression evaluator into a shared module. The independent-import regression changes from failing for both modules to passing; both route O generators now exit successfully and reproduce the committed fixtures byte for byte, with no computed value or tolerance change.
