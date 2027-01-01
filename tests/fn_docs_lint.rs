@@ -33,6 +33,11 @@ with tempfile.TemporaryDirectory() as directory:
     let mut child = match child {
         Ok(child) => child,
         Err(error) => {
+            assert_ne!(
+                std::env::var("RICEMATH_REPO_TESTS").as_deref(),
+                Ok("1"),
+                "MISSING TOOL: python3: {error}"
+            );
             eprintln!("SKIP: python3 cannot start: {error}");
             return None;
         }
@@ -119,6 +124,11 @@ fn given_crate_when_documentation_lint_runs_then_it_passes() {
     let output = match output {
         Ok(output) => output,
         Err(error) => {
+            assert_ne!(
+                std::env::var("RICEMATH_REPO_TESTS").as_deref(),
+                Ok("1"),
+                "MISSING TOOL: python3: {error}"
+            );
             eprintln!("SKIP: python3 cannot start: {error}");
             return;
         }

@@ -1,0 +1,1 @@
+- Fail the gate before builds when required programs are absent, naming every missing program together; require targets, modules and language checks instead of skipping them.
