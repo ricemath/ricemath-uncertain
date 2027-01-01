@@ -2,3 +2,4 @@ Will inspect the repository rules and Maven workflow checks before changing the 
 Will add a dependency-free Node check and regression coverage for branch and tag refs.
 Will preserve release triggers and publishing restrictions, and update the existing workflow contract checks.
 Will run focused Java and release checks; the factory will run the full gate.
+Inspected the workflow and its three contract checks; added the ref-type program, subprocess cases, and workflow assertions without changing the trigger or publish condition. Next run the focused Node and Rust checks and the Java gate steps.

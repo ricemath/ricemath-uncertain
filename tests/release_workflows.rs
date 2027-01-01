@@ -155,3 +155,33 @@ fn missing_installs_are_found() {
     let text = "jobs:\n  j:\n    steps:\n      - run: cpanm X\n      - run: python -m pytest\n      - run: javac A.java\n";
     assert_eq!(check("t.yml", text).len(), 4);
 }
+
+#[test]
+fn maven_jar_checks_tags_without_restricting_branch_builds() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(".github");
+    if !dir.is_dir() {
+        eprintln!("release_workflows: .github is not in this package; test skipped");
+        return;
+    }
+    let text = fs::read_to_string(dir.join("workflows/maven.yml"))
+        .expect("the repository must contain the Maven workflow");
+    let jar = jobs(&text)
+        .into_iter()
+        .find(|(name, _)| name == "jar")
+        .expect("Maven must have a jar job")
+        .1;
+    let check = jar
+        .iter()
+        .position(|line| line.trim() == "node java/tools/tag-check.mjs")
+        .expect("jar must call the dedicated tag check");
+    let assemble = jar
+        .iter()
+        .position(|line| line.contains("nice -n 10 mvn"))
+        .expect("jar must assemble the package");
+    assert!(check < assemble);
+    assert!(!text.contains("\"$GITHUB_EVENT_NAME\" == push"));
+    assert!(text.contains("push:\n    tags: ['v*']\n  workflow_dispatch:"));
+    assert!(text.contains(
+        "publish:\n    needs: replay\n    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')"
+    ));
+}

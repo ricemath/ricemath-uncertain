@@ -542,3 +542,14 @@ test('wheel template retains nine targets and both local replay routes', () => {
   assert.match(text, /LIB_REPLAY_EXAMPLE: core_results/);
   assert.doesNotMatch(text, /catalog|pyrmathroots|ricemath-roots|wheel_replay.py/);
 });
+
+// Given the Maven jar job, when checked, then ref-type validation runs before assembly.
+test('maven jar checks tags through the dedicated program and keeps publishing restricted', () => {
+  const text = readFileSync(join(repository, '.github/workflows/maven.yml'), 'utf8');
+  const jar = text.split('  jar:\n')[1].split('  replay:\n')[0];
+  assert.match(jar, /^          node java\/tools\/tag-check\.mjs$/m);
+  assert.ok(jar.indexOf('node java/tools/tag-check.mjs') < jar.indexOf('nice -n 10 mvn'));
+  assert.doesNotMatch(text, /"\$GITHUB_EVENT_NAME" == push/);
+  assert.match(text, /push:\n    tags: \['v\*'\]\n  workflow_dispatch:/);
+  assert.match(text, /publish:\n    needs: replay\n    if: github.event_name == 'push' && startsWith\(github.ref, 'refs\/tags\/v'\)/);
+});

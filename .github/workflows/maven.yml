@@ -93,10 +93,7 @@ jobs:
           javac --release 22 -Xlint:all -Werror -d target/java/metadata java/src/test/java/com/ricemath/uncertain/PackagingTest.java
           java -cp target/java/metadata com.ricemath.uncertain.PackagingTest
           node --test java/tools/central.test.mjs
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
-            version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml)
-            test "$GITHUB_REF_NAME" = "v$version"
-          fi
+          node java/tools/tag-check.mjs
           for platform in linux-x86_64 linux-aarch64 macos-x86_64 macos-aarch64 windows-x86_64; do
             test "$(find "java/src/main/resources/native/$platform" -type f | wc -l)" -eq 1
           done
