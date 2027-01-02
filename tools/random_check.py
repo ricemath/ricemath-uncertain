@@ -546,7 +546,7 @@ def reference_case(check: Check, function: Function, source: list, line: dict, m
     return passed
 
 
-def run_reference(check: Check, mp: object | None, complete: bool = False) -> int:
+def run_reference(check: Check, mp: object | None, *, complete: bool = False) -> int:
     """Compare every listed function with its independent mpmath calculation."""
     print(f"random check: seed {check.seed}")
     if mp is None:
@@ -784,7 +784,7 @@ def main() -> int:
             return run_reference(
                 Check(seed, args.count, functions, types, library.invoke, ROOT),
                 find_mpmath(),
-                args.complete,
+                complete=args.complete,
             )
         with (
             args.table.open("w", encoding="utf-8", newline="")
