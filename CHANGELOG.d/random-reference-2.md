@@ -1,0 +1,1 @@
+- Random input check: `--reference --complete` fails for a drawn function with no line in tools/random_reference.d/; lines for the handle functions added.

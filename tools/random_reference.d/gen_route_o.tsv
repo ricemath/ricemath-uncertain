@@ -1,0 +1,12 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+new	tools/oracle/gen_route_o.py	none				none: constructor: stores nominal and standard deviation; no formula
+exact	tools/oracle/gen_route_o.py	none				none: constructor: stores a nominal with zero uncertainty; no formula
+exact_i64	tools/oracle/gen_route_o.py	none				none: constructor: converts an integer to a nominal with zero uncertainty; no formula
+clone	tools/oracle/gen_route_o.py	none				none: copy of a handle; no formula
+nominal	tools/oracle/gen_route_o.py	none				none: accessor: returns the stored nominal value; no formula
+std_dev	tools/oracle/gen_route_o.py	none				none: accessor: returns the stored standard deviation; no formula
+variance	tools/oracle/gen_route_o.py	none				none: accessor: square of the stored standard deviation; the programs of this part give no separate calculation
+derivative	tools/oracle/gen_route_o.py	none				none: needs a tracked expression with several inputs; gen_route_o.py and gen_route_x.py take whole expression trees from cases_arith.json, not drawn scalars
+covariance	tools/oracle/gen_route_o.py	none				none: needs two handles that share a tracked expression; the tool draws independent handles
+correlation	tools/oracle/gen_route_o.py	none				none: needs two handles that share a tracked expression; the tool draws independent handles
+agrees_within	tools/oracle/gen_route_o.py	none				none: comparison of two handles with a coverage factor; no closed form in the programs and no free source cited for it

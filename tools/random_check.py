@@ -546,7 +546,7 @@ def reference_case(check: Check, function: Function, source: list, line: dict, m
     return passed
 
 
-def run_reference(check: Check, mp: object | None) -> int:
+def run_reference(check: Check, mp: object | None, *, complete: bool = False) -> int:
     """Compare every listed function with its independent mpmath calculation."""
     print(f"random check: seed {check.seed}")
     if mp is None:
@@ -555,6 +555,7 @@ def run_reference(check: Check, mp: object | None) -> int:
     mp.mp.dps = 50  # type: ignore[attr-defined]
     rows = reference_rows(check.root)
     lines = {r["function"]: r for r in rows if r["callable"] != "none"}
+    listed = {r["function"] for r in rows}
     none = sum(r["callable"] == "none" for r in rows)
     check.reference = {}
     for name, line in lines.items():
@@ -567,6 +568,11 @@ def run_reference(check: Check, mp: object | None) -> int:
         if function.reason or function.name in findings:
             continue
         source = input_source(function, ranges, examples, check.root)
+        if complete and function.name not in listed:
+            print(f"random check: {function.name} has no line in tools/random_reference.d/")
+            failures += 1
+            no_line += 1
+            continue
         if function.name not in lines or source is None:
             no_line += 1
             continue
@@ -754,6 +760,7 @@ def main() -> int:
     )
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--reference", action="store_true")
+    parser.add_argument("--complete", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
@@ -775,7 +782,9 @@ def main() -> int:
         library = Library(args.library, types)
         if args.reference:
             return run_reference(
-                Check(seed, args.count, functions, types, library.invoke, ROOT), find_mpmath()
+                Check(seed, args.count, functions, types, library.invoke, ROOT),
+                find_mpmath(),
+                complete=args.complete,
             )
         with (
             args.table.open("w", encoding="utf-8", newline="")

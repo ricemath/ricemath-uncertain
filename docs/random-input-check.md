@@ -104,3 +104,14 @@ goes to `tools/random_inputs.d/findings.tsv`; the tool leaves that function out 
 Part 1 covers compare_math_routes (math and arithmetic functions); the programs that take arrays
 have `none` lines. Known: with mpmath 1.3.0, gen_fit.py and gen_propagation.py write the last digit
 of some values and the date differently from the stored tables (they came from another mpmath).
+
+## Reference mode (part 2)
+
+`--reference --complete` also fails for each drawn function that has no line in
+`tools/random_reference.d/` (a reference or `none` with the reason). The gate runs it.
+The programs gen_route_o, gen_route_o_math, gen_route_x, gen_route_x_math, route_o_math_eval,
+verify_math_oracles and write_math_report already have `if __name__ == "__main__":`, so the tool
+imports them and no file is written. Their math functions are in `compare_math_routes.tsv`
+(same `evaluate` of route_o_math_eval); the handle functions without a closed form are in
+`gen_route_o.tsv` as `none`.
+Counts with a seed of 5 and 3 cases: reference 36, none 43 (32 of part 1, 11 of part 2), open findings 0.
