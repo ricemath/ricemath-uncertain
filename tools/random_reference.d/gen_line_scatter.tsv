@@ -1,0 +1,7 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+fit_line_bces	tools/oracle/gen_line_scatter.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+line_chi2	tools/oracle/gen_line_scatter.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+line_ln_likelihood	tools/oracle/gen_line_scatter.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_line_scatter	tools/oracle/gen_line_scatter.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+line_scatter_at_chi2	tools/oracle/gen_line_scatter.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_line_scatter_ml	tools/oracle/gen_line_scatter.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs

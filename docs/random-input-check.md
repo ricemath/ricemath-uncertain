@@ -90,3 +90,17 @@ There is no header row and no platform-dependent decimal float text.
 
 Plain functions and supported forms both produce rows. The seed line alone is not
 a case. Scratch tables remain under the gate work directory and are not fixtures.
+
+## Reference mode (part 1)
+
+`python3 -I tools/random_check.py --reference` draws new inputs for each function that has a line in
+`tools/random_reference.d/PROGRAM.tsv` and compares the Rust result with the mpmath result at 50
+digits. Columns: function, program file, callable, order of the arguments, relative limit, absolute
+limit (used when the reference result is 0), where the limit comes from. The limit is the limit of
+the stored-table test. A line with the callable `none` gives the reason why a function has no
+independent calculation. The programs of tools/oracle/ are imported as modules and write no file.
+Without mpmath 1.3.0 the run prints `MISSING TOOL: mpmath (version 1.3.0)` and exits 1. A real fault
+goes to `tools/random_inputs.d/findings.tsv`; the tool leaves that function out and counts it.
+Part 1 covers compare_math_routes (math and arithmetic functions); the programs that take arrays
+have `none` lines. Known: with mpmath 1.3.0, gen_fit.py and gen_propagation.py write the last digit
+of some values and the date differently from the stored tables (they came from another mpmath).

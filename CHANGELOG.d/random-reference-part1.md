@@ -1,0 +1,1 @@
+- Check new random inputs against an mpmath calculation: `python3 -I tools/random_check.py --reference` (list in tools/random_reference.d/, gate step 41).

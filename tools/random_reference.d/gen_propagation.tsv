@@ -1,0 +1,4 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+correlated_values	tools/oracle/gen_propagation.py	none				none: takes arrays or callbacks; no scalar form to draw
+covariance_matrix	tools/oracle/gen_propagation.py	none				none: takes arrays or callbacks; no scalar form to draw
+monte_carlo	tools/oracle/gen_propagation.py	none				none: takes arrays or callbacks; no scalar form to draw

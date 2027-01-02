@@ -1,0 +1,37 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+exp	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+exp2	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+exp_m1	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+ln	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+ln_1p	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+log10	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+log2	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+sqrt	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+cbrt	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+sin	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+cos	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+tan	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+asin	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+acos	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+atan	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+sinh	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+cosh	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+tanh	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+asinh	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+acosh	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+atanh	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+abs	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+erf	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+erfc	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+gamma	tools/oracle/compare_math_routes.py	reference_value	x	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+atan2	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+hypot	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+pow	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+powf	tools/oracle/compare_math_routes.py	reference_value	x,exponent	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+powi	tools/oracle/compare_math_routes.py	reference_value	x,exponent	1e-13		tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+log	tools/oracle/compare_math_routes.py	reference_value	x,base	1e-13	1e-13	tests/replay_math.rs check() with tolerance_rel in the header of tests/fixtures/math_o.jsonl
+add	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13		tests/replay_arith.rs check() with tolerance_rel in the header of tests/fixtures/arith_o.jsonl
+mul	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13		tests/replay_arith.rs check() with tolerance_rel in the header of tests/fixtures/arith_o.jsonl
+div	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13		tests/replay_arith.rs check() with tolerance_rel in the header of tests/fixtures/arith_o.jsonl
+sub	tools/oracle/compare_math_routes.py	reference_value	a,b	1e-13	1e-13	tests/replay_arith.rs check() with tolerance_rel in the header of tests/fixtures/arith_o.jsonl
+neg	tools/oracle/compare_math_routes.py	reference_value	x	1e-13	1e-13	tests/replay_arith.rs check() with tolerance_rel in the header of tests/fixtures/arith_o.jsonl

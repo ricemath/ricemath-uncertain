@@ -1,0 +1,7 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+weighted_mean	tools/oracle/gen_combine.py	none				none: takes arrays; a stored table with its own data and exact fractions; the tool draws only scalar inputs
+weighted_mean_scaled	tools/oracle/gen_combine.py	none				none: takes arrays; a stored table with its own data and exact fractions; the tool draws only scalar inputs
+weighted_mean_correlated	tools/oracle/gen_combine.py	none				none: takes arrays; a stored table with its own data and exact fractions; the tool draws only scalar inputs
+weights_of_mean	tools/oracle/gen_combine.py	none				none: takes arrays; a stored table with its own data and exact fractions; the tool draws only scalar inputs
+weighted_mean_of	tools/oracle/gen_combine.py	none				none: takes arrays; a stored table with its own data and exact fractions; the tool draws only scalar inputs
+combine_work_len	tools/oracle/gen_combine.py	none				none: a buffer size rule with no closed form in a free source

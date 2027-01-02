@@ -1,0 +1,3 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+ratio_interval	tools/oracle/gen_ratio.py	none				none: takes arrays or a record; the tool draws only scalar inputs
+ratio_interval_of	tools/oracle/gen_ratio.py	none				none: takes arrays or a record; the tool draws only scalar inputs

@@ -1,0 +1,9 @@
+function	program	callable	arguments	limit_rel	limit_abs	limit_source
+fit_line_weighted	tools/oracle/gen_fit.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_line_york	tools/oracle/gen_fit.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_polynomial	tools/oracle/gen_fit.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_linear_model	tools/oracle/gen_fit.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_gls	tools/oracle/gen_fit.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+line_predict	tools/oracle/gen_fit.py	none				none: takes arrays; a fit with its own data; the tool draws only scalar inputs
+fit_work_len_normal	tools/oracle/gen_fit.py	none				none: a buffer size rule with no closed form in a free source
+fit_work_len_gls	tools/oracle/gen_fit.py	none				none: a buffer size rule with no closed form in a free source

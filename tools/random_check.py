@@ -6,6 +6,8 @@ import argparse
 import contextlib
 import csv
 import ctypes as ct
+import importlib
+import importlib.util
 import io
 import json
 import math
@@ -29,6 +31,8 @@ F32_REL_LIMIT = 1 / 10000
 EXACT_REL_LIMIT = 1 / 1000000000
 EXACT_ABS_LIMIT = 1 / 1000000000000
 MAX_ATTEMPTS = 20
+MPMATH_VERSION = "1.3.0"
+REFERENCE_HEADER = "function\tprogram\tcallable\targuments\tlimit_rel\tlimit_abs\tlimit_source\n"
 SCALARS = {
     "double": ct.c_double,
     "float": ct.c_float,
@@ -237,8 +241,9 @@ def base_name(name: str) -> str:
 def sources(root: Path) -> tuple[dict, dict, set[str]]:
     """Read ranges, examples, documented form semantics, and open findings."""
     ranges = {}
-    for row in read_tsv(root / "tools/random_inputs.d/ranges.tsv"):
-        ranges[(row["function"], row["input"])] = row
+    for path in sorted((root / "tools/random_inputs.d").glob("ranges*.tsv")):
+        for row in read_tsv(path):
+            ranges[(row["function"], row["input"])] = row
     examples = {}
     for path in (
         root / "docs/number-forms.tsv",
@@ -389,6 +394,8 @@ class Check:
     invoke: Callable
     root: Path
     table: io.TextIOBase | None = None
+    rng: CaseRandom | None = None
+    reference: dict | None = None
 
 
 def case(check: Check, function: Function, source: list, rng: CaseRandom) -> bool:
@@ -396,7 +403,8 @@ def case(check: Check, function: Function, source: list, rng: CaseRandom) -> boo
     inputs = []
     for _attempt in range(MAX_ATTEMPTS):
         inputs = [
-            draw(rng, p, s, check.types) for p, s in zip(function.inputs, source, strict=True)
+            draw(cast("random.Random", rng), p, s, check.types)
+            for p, s in zip(function.inputs, source, strict=True)
         ]
         try:
             result = check.invoke(function, inputs)
@@ -460,6 +468,156 @@ def run(check: Check) -> int:
         print(f"random check: {failures} failures; repeat with RICEMATH_RANDOM_SEED={check.seed}")
         return 1
     print(f"random check: {cases} cases, {drawn} functions, 0 failures")
+    return 0
+
+
+def find_mpmath() -> object | None:
+    """Return the mpmath module in the required version, or None."""
+    try:
+        mpmath = importlib.import_module("mpmath")
+    except ImportError:
+        return None
+    return mpmath if mpmath.__version__ == MPMATH_VERSION else None
+
+
+def reference_rows(root: Path) -> list[dict[str, str]]:
+    """Read every program file of the list of references."""
+    rows = []
+    for path in sorted((root / "tools/random_reference.d").glob("*.tsv")):
+        rows.extend(read_tsv(path))
+    names = [r["function"] for r in rows]
+    validate(len(names) == len(set(names)), "a function has two lines in random_reference.d")
+    return rows
+
+
+def load_callable(root: Path, program: str, name: str) -> Callable:
+    """Import a program of tools/oracle/ as a module; it writes no file."""
+    path = root / program
+    sys.path.insert(0, str(path.parent))
+    spec = importlib.util.spec_from_file_location("reference_" + path.stem, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(str(path))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return cast("Callable", getattr(module, name))
+
+
+def reference_case(check: Check, function: Function, source: list, line: dict, mp: object) -> bool:
+    """Draw one case, compare the Rust nominal with the mpmath result, print a failure."""
+    rng, references = check.rng, check.reference
+    validate(rng is not None and references is not None, "reference mode needs rng and references")
+    reference = cast("dict", references)[function.name]
+    names = line["arguments"].split(",")
+    inputs: list = []
+    for _attempt in range(MAX_ATTEMPTS):
+        inputs = [
+            draw(cast("random.Random", rng), p, s, check.types)
+            for p, s in zip(function.inputs, source, strict=True)
+        ]
+        try:
+            result = check.invoke(function, inputs)
+        except (InvalidCaseError, OverflowError, ZeroDivisionError):
+            continue
+        if math.isfinite(nominal(result)):
+            break
+    else:
+        print(diagnostic(check.seed, function, inputs, (math.nan, math.nan, "no valid case")))
+        return False
+    by_name = {p.name: nominal(v) for p, v in zip(function.inputs, inputs, strict=True)}
+    kinds = {p.name: p.kind for p in function.inputs}
+    values = [
+        int(by_name[n])
+        if kinds[n] in SCALARS and kinds[n] not in ("double", "float")
+        else by_name[n]
+        for n in names
+    ]
+    expected = reference(function.name, *values)
+    number = cast("Callable", mp.mpf)  # type: ignore[attr-defined]
+    difference = abs(number(nominal(result)) - number(expected))
+    scale = abs(number(expected)) or 1
+    limit_abs = line["limit_abs"]
+    if number(expected) == 0 and limit_abs:
+        passed, limit = difference <= number(limit_abs), f"absolute {limit_abs}"
+    else:
+        passed = difference / scale <= number(line["limit_rel"])
+        limit = f"relative {line['limit_rel']}"
+    if not passed:
+        print(diagnostic(check.seed, function, inputs, (result, float(expected), limit)))
+    return passed
+
+
+def run_reference(check: Check, mp: object | None) -> int:
+    """Compare every listed function with its independent mpmath calculation."""
+    print(f"random check: seed {check.seed}")
+    if mp is None:
+        print(f"MISSING TOOL: mpmath (version {MPMATH_VERSION})")
+        return 1
+    mp.mp.dps = 50  # type: ignore[attr-defined]
+    rows = reference_rows(check.root)
+    lines = {r["function"]: r for r in rows if r["callable"] != "none"}
+    none = sum(r["callable"] == "none" for r in rows)
+    check.reference = {}
+    for name, line in lines.items():
+        check.reference[name] = load_callable(check.root, line["program"], line["callable"])
+    ranges, examples, findings = sources(check.root)
+    rng_functions = 0
+    failures, cases, no_line = 0, 0, 0
+    check.rng = CaseRandom(check.seed)
+    for function in check.functions:
+        if function.reason or function.name in findings:
+            continue
+        source = input_source(function, ranges, examples, check.root)
+        if function.name not in lines or source is None:
+            no_line += 1
+            continue
+        rng_functions += 1
+        for _ in range(check.count):
+            failures += not reference_case(check, function, source, lines[function.name], mp)
+            cases += 1
+    print(
+        f"reference: {rng_functions} functions, none: {none}, no line: {no_line}, "
+        f"open findings: {len(findings)}"
+    )
+    if cases == 0:
+        failures += 1
+        print("random check: table has no case")
+    if failures:
+        print(f"random check: {failures} failures; repeat with RICEMATH_RANDOM_SEED={check.seed}")
+        return 1
+    print(f"random check: {cases} cases, {rng_functions} functions, 0 failures")
+    return 0
+
+
+def reference_self_test() -> int:
+    """Prove that a wrong reference exits 1 and that a missing mpmath is named."""
+    mp = find_mpmath()
+    if mp is None:
+        return run_reference(Check(0, 1, [], {}, print, ROOT), None)
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "tools/random_reference.d").mkdir(parents=True)
+        (root / "tools/random_inputs.d").mkdir(parents=True)
+        (root / "tools/random_inputs.d/ranges.tsv").write_text(
+            "function\tinput\tlow\thigh\tkind\treason\tcheck\ndouble_it\tx\t1\t2\treal\tr\tc\n"
+        )
+        (root / "stand_in.py").write_text("def ref(name, x):\n    return 2 * x\n")
+        (root / "tools/random_reference.d/stand_in.tsv").write_text(
+            REFERENCE_HEADER + "double_it\tstand_in.py\tref\tx\t1e-13\t\tself-test\n"
+        )
+        function = Function("double_it", "double", (Parameter("double", "x"),))
+
+        def outcome(invoke: Callable) -> tuple[int, str]:
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = run_reference(Check(7, 3, [function], SCALARS, invoke, root), mp)
+            return code, out.getvalue()
+
+        code, _ = outcome(lambda _f, inputs: 2 * inputs[0])
+        validate(code == 0, "self-test: a right result must pass")
+        code, text = outcome(lambda _f, inputs: 2 * inputs[0] + 1)
+        validate(code == 1, "self-test: a wrong result must exit 1")
+        for part in ("seed 7 double_it", "inputs=[", "result=", "expected=", "repeat with"):
+            validate(part in text, f"self-test: the failure line lacks {part}")
     return 0
 
 
@@ -595,10 +753,11 @@ def main() -> int:
         "--library", type=Path, default=ROOT / "target/release/libricemath_uncertain_capi.so"
     )
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--reference", action="store_true")
     args = parser.parse_args()
     if args.self_test:
         self_test()
-        return 0
+        return reference_self_test()
     seed = (
         int(os.environ["RICEMATH_RANDOM_SEED"])
         if "RICEMATH_RANDOM_SEED" in os.environ
@@ -614,6 +773,10 @@ def main() -> int:
         validate(args.count > 0, "--count must be positive")
         validate(listed == actual, "not-drawn.tsv does not match header exclusions")
         library = Library(args.library, types)
+        if args.reference:
+            return run_reference(
+                Check(seed, args.count, functions, types, library.invoke, ROOT), find_mpmath()
+            )
         with (
             args.table.open("w", encoding="utf-8", newline="")
             if args.table

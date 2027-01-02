@@ -336,8 +336,14 @@ def chain() -> dict:
             "components": 3, "chain": ch}
 
 
-out = {"generator": "gen_line_bayes.py", "version": 1, "precision": "binary64 (Python floats)",
-       "date": "2026-12-24", "tolerance_chain_rel": 1e-8, "closed": closed(), "grid": grid(),
-       "chain": chain()}
-with Path("tests/fixtures/line_bayes.json").open("w") as fh:
-    json.dump(out, fh, indent=1)
+def main() -> None:
+    """Write the stored table in tests/fixtures/."""
+    out = {"generator": "gen_line_bayes.py", "version": 1, "precision": "binary64 (Python floats)",
+           "date": "2026-12-24", "tolerance_chain_rel": 1e-8, "closed": closed(), "grid": grid(),
+           "chain": chain()}
+    with Path("tests/fixtures/line_bayes.json").open("w") as fh:
+        json.dump(out, fh, indent=1)
+
+
+if __name__ == "__main__":
+    main()
